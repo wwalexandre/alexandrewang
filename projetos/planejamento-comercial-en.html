@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alexandre Wang">
+<meta name="copyright" content="© 2026 Alexandre Wang. All rights reserved.">
+<title>Commercial planning: sell-in, sell-out and stock in trade in Power BI | Alexandre Wang</title>
+<meta name="description" content="Power BI dashboard that compares two cycles of a commercial plan and shows whether stock at the customer stays healthy. SIT against a 60-day target, stock bridge, Pareto by brand family and a heatmap by customer. Fictional data.">
+<link rel="canonical" href="https://alexandrewang.vercel.app/projetos/planejamento-comercial-en.html">
+<link rel="alternate" hreflang="pt-BR" href="https://alexandrewang.vercel.app/projetos/planejamento-comercial.html">
+<link rel="alternate" hreflang="en" href="https://alexandrewang.vercel.app/projetos/planejamento-comercial-en.html">
+<link rel="alternate" hreflang="x-default" href="https://alexandrewang.vercel.app/projetos/planejamento-comercial.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Commercial planning and SIT in Power BI">
+<meta property="og:description" content="Cycle 2 raises sell-in. Can the customer's stock take it? Power BI dashboard with SIT, a stock bridge and a heatmap by customer. Fictional data.">
+<meta property="og:image" content="https://alexandrewang.vercel.app/assets/img/previews/planejamento-comercial.png">
+<meta property="og:url" content="https://alexandrewang.vercel.app/projetos/planejamento-comercial-en.html">
+<meta property="og:site_name" content="Alexandre Wang">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:image:alt" content="Commercial planning dashboard in Power BI with sell-in and SIT cards, stock bridge, Pareto chart and heatmap">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F1C2C">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="../assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/style.css">
+<script src="../assets/js/main.js" defer></script>
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "CreativeWork", "name": "Commercial planning: sell-in, sell-out and stock in trade in Power BI", "description": "Power BI dashboard that compares two cycles of a commercial plan and shows whether stock at the customer stays healthy. Fictional data.", "url": "https://alexandrewang.vercel.app/projetos/planejamento-comercial-en.html", "image": "https://alexandrewang.vercel.app/assets/img/previews/planejamento-comercial.png", "inLanguage": "en", "author": {"@type": "Person", "name": "Alexandre Wang", "url": "https://alexandrewang.vercel.app/en.html"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Alexandre Wang", "item": "https://alexandrewang.vercel.app/en.html"}, {"@type": "ListItem", "position": 2, "name": "Projects", "item": "https://alexandrewang.vercel.app/en.html#projects"}, {"@type": "ListItem", "position": 3, "name": "Commercial planning and SIT", "item": "https://alexandrewang.vercel.app/projetos/planejamento-comercial-en.html"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="nav" aria-label="Main">
+  <div class="wrap nav-inner">
+    <a href="../en.html" class="brand"><span class="brand-mark">AW</span><span>Alexandre Wang</span></a>
+    <div class="nav-links">
+      <a href="../en.html#experience">Experience</a>
+      <a href="../en.html#projects">Projects</a>
+      <a href="../en.html#publications">Publications</a>
+      <a href="../en.html#contact">Contact</a>
+    </div>
+    <div class="nav-tools">
+      <div class="lang" aria-label="Language"><a href="planejamento-comercial.html" hreflang="pt-BR">PT</a><a href="planejamento-comercial-en.html" class="on" aria-current="true">EN</a></div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="crumb"><a href="../en.html#projects">← Projects</a><span>Commercial planning</span></div>
+    <h1>The plan raises sell-in. Can the customer's stock take it?</h1>
+    <p class="lead">Power BI dashboard that compares two cycles of the January to March commercial plan. On one screen it shows how much more cycle 2 ships to the customer, how much the customer actually sells and how many days of stock are left on their shelf.</p>
+    <div class="meta"><span>Power BI</span><span>DAX</span><span>Sell-in, sell-out and SIT</span><span>Fictional data</span></div>
+  </div>
+</header>
+<main id="content">
+  <section class="pbi wrap" aria-label="Preview of the Power BI dashboard">
+    <a class="pbi-prev" href="https://app.powerbi.com/view?r=eyJrIjoiYWQ2NDhkYTctNzBlZS00ZjI4LWI4NzEtYTBjMTM3YzcxOTExIiwidCI6ImIxMDUxYzRiLTNiOTQtNDFhYi05NDQxLWU3M2E3MjM0MmZkZCJ9" target="_blank" rel="noopener" data-lead-demo="planejamento comercial power bi" data-umami-event="abrir-powerbi" data-umami-event-projeto="planejamento-comercial-en">
+      <img src="../assets/img/previews/planejamento-comercial.png" alt="Commercial Planning dashboard in Power BI: sell-in, SIT and sell-out cards at the top, stock bridge, Pareto of brand families, SIT heatmap by family and customer, and a comparison by customer" width="987" height="575">
+      <span class="pbi-cta">
+        <span><b>Open the interactive Power BI</b><small>Filter by customer and brand family. Opens in a new tab.</small></span>
+        <span class="btn btn-primary btn-sm" aria-hidden="true">See the dashboard</span>
+      </span>
+    </a>
+    <ul class="pbi-destaques" aria-label="What the dashboard shows">
+      <li><b>65.5 days</b><span>of stock at the customer in cycle 2, against a 60-day target</span></li>
+      <li><b>+3.9%</b><span>sell-in in cycle 2 over cycle 1</span></li>
+      <li><b>86%</b><span>of sell-out covered by cycle 2 sell-in</span></li>
+      <li><b>82%</b><span>of sell-in in five brand families</span></li>
+    </ul>
+  </section>
+
+  <article class="article" style="padding-top:8px">
+    <h2>The problem</h2>
+    <p>Every commercial planning cycle ends with a sell-in number, the volume the manufacturer sells to the distributor. A higher number looks like good news, but only if the customer can sell what they received. When product sits still, stock at the customer grows, the next order shrinks and expiry risk shows up months later.</p>
+    <p>The dashboard asks one question: cycle 2 raises sell-in over cycle 1. With this plan, does stock at the customer stay within a healthy range?</p>
+
+    <h2>How to read the dashboard</h2>
+    <ol>
+      <li><strong>The top cards.</strong> Cycle 1 sell-in at 5.48 M units and cycle 2 at 5.70 M, a gap of 216 K (+3.9%). Cycle 2 SIT (stock in trade, in days) is 65.5 days, against 62.5 in cycle 1 and a 60-day target. January to March sell-out adds up to 6.66 M.</li>
+      <li><strong>The stock bridge.</strong> Opening stock of 5.8 M, plus cycle 1 sell-in (5.5 M), plus the cycle 2 adjustment (0.2 M), minus sell-out (6.7 M), gives closing stock of 4.8 M. This is the math behind every day of SIT.</li>
+      <li><strong>The Pareto of brand families.</strong> Dorflex (1.4 M) and Novalgina (1.3 M) lead, and the top five families hold 82% of sell-in. That is where to look first.</li>
+      <li><strong>The heatmap.</strong> SIT by brand family and by customer, colored by who is above target. This is where the problem stops being an average and gets a name and an address.</li>
+      <li><strong>The customer comparison.</strong> Cycle 1 sell-in, cycle 2 sell-in and sell-out side by side, with each customer's SIT.</li>
+    </ol>
+
+    <h2>What the dashboard decided</h2>
+    <ul>
+      <li><strong>Where the imbalance is:</strong> at Customer C, Targifor Cewin has only 18 days of stock, while Dorflex 24 and Mucosolvan are above 190 days. The customer average hides both ends.</li>
+      <li><strong>Change the mix instead of cutting volume:</strong> 18.8 K more units of Targifor Cewin and 15 K fewer of Dorflex 24 and Mucosolvan at the same customer. Total sell-in barely moves, and stock sits where the product turns.</li>
+      <li><strong>Hold what is not moving:</strong> 30 items above 90 days have orders on hold until sell-out catches up.</li>
+      <li><strong>Size the risk:</strong> 436 K units are above 60 days, and 73% of them are in three families (Dorflex, Novalgina and Allegra).</li>
+    </ul>
+
+    <h2>Metric, indicator and KPI</h2>
+    <p>Not every number on the screen carries the same weight. Sell-in and sell-out are <strong>metrics</strong>: they measure volume. The gap between cycle 2 and cycle 1 is an <strong>indicator</strong>: it shows where the plan moved. The <strong>KPI</strong> is SIT, because it has a target (60 days) and triggers a decision: above it, the mix changes or the order waits.</p>
+
+    <h2>How it was built</h2>
+    <p>The base came from plan and sell-out spreadsheets and was modeled in Power BI, with measures in DAX. Before publishing, totals were checked against the source Excel so that the dashboard and the spreadsheet show one single number: 5,483,094 units in cycle 1 and 5,699,289 in cycle 2, the same on both sides.</p>
+
+    <div class="callout green">
+      <p><strong>About this page:</strong> the data is fictional and was created for this demo. Brand names appear only to make the example realistic and do not represent real sales, stock or customers. No company data was used.</p>
+    </div>
+    <aside class="cta-card" aria-label="Contact">
+      <div><h2>Want to talk about this project?</h2><p>For teams that want to tie the commercial plan to stock at the customer before closing the cycle.</p></div>
+      <div class="btn-row">
+        <a class="btn btn-wa btn-sm" href="/whatsapp/en" target="_blank" rel="noopener" data-umami-event="whatsapp" data-umami-event-origem="cta-planejamento-comercial-en">WhatsApp</a>
+        <a class="btn btn-primary btn-sm" href="#" data-cv data-umami-event="curriculo-clique" data-umami-event-origem="cta-planejamento-comercial-en">Download resume</a>
+        <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/alexandrewwang/" target="_blank" rel="noopener" data-umami-event="linkedin" data-umami-event-origem="cta-planejamento-comercial-en">LinkedIn</a>
+      </div>
+    </aside>
+    <div class="next-links">
+      <a href="sop-mensal-en.html"><small>Related project</small>Monthly S&amp;OP, slide by slide</a>
+      <a href="painel-fabrica-en.html"><small>Related project</small>Capacity and coverage of a confectionery plant</a>
+    </div>
+  </article>
+</main>
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Alexandre Wang</span>
+    <a href="../en.html">Back to portfolio</a>
+    <a href="../privacy.html">Privacy</a>
+  </div>
+</footer>
+</body>
+</html>

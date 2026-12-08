@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alexandre Wang">
+<meta name="copyright" content="© 2026 Alexandre Wang. Todos os direitos reservados.">
+<title>Planejamento comercial: sell-in, sell-out e estoque no cliente em Power BI | Alexandre Wang</title>
+<meta name="description" content="Painel em Power BI que compara dois ciclos de plano comercial e mostra se o estoque no cliente continua saudável. SIT contra a régua de 60 dias, ponte do estoque, Pareto por família e mapa de calor por cliente. Dados fictícios.">
+<link rel="canonical" href="https://alexandrewang.vercel.app/projetos/planejamento-comercial.html">
+<link rel="alternate" hreflang="pt-BR" href="https://alexandrewang.vercel.app/projetos/planejamento-comercial.html">
+<link rel="alternate" hreflang="en" href="https://alexandrewang.vercel.app/projetos/planejamento-comercial-en.html">
+<link rel="alternate" hreflang="x-default" href="https://alexandrewang.vercel.app/projetos/planejamento-comercial.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Planejamento comercial e SIT em Power BI">
+<meta property="og:description" content="O plano do ciclo 2 sobe o sell-in. O estoque no cliente aguenta? Painel em Power BI com SIT, ponte do estoque e mapa de calor por cliente. Dados fictícios.">
+<meta property="og:image" content="https://alexandrewang.vercel.app/assets/img/previews/planejamento-comercial.png">
+<meta property="og:url" content="https://alexandrewang.vercel.app/projetos/planejamento-comercial.html">
+<meta property="og:site_name" content="Alexandre Wang">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image:alt" content="Painel de planejamento comercial em Power BI com indicadores de sell-in, SIT, ponte do estoque, Pareto e mapa de calor">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F1C2C">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="../assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/style.css">
+<script src="../assets/js/main.js" defer></script>
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "CreativeWork", "name": "Planejamento comercial: sell-in, sell-out e estoque no cliente em Power BI", "description": "Painel em Power BI que compara dois ciclos de plano comercial e mostra se o estoque no cliente continua saudável. Dados fictícios.", "url": "https://alexandrewang.vercel.app/projetos/planejamento-comercial.html", "image": "https://alexandrewang.vercel.app/assets/img/previews/planejamento-comercial.png", "inLanguage": "pt-BR", "author": {"@type": "Person", "name": "Alexandre Wang", "url": "https://alexandrewang.vercel.app/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Alexandre Wang", "item": "https://alexandrewang.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "Projetos", "item": "https://alexandrewang.vercel.app/index.html#projetos"}, {"@type": "ListItem", "position": 3, "name": "Planejamento comercial e SIT", "item": "https://alexandrewang.vercel.app/projetos/planejamento-comercial.html"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<nav class="nav" aria-label="Principal">
+  <div class="wrap nav-inner">
+    <a href="../index.html" class="brand"><span class="brand-mark">AW</span><span>Alexandre Wang</span></a>
+    <div class="nav-links">
+      <a href="../index.html#trajetoria">Trajetória</a>
+      <a href="../index.html#projetos">Projetos</a>
+      <a href="../index.html#publicacoes">Publicações</a>
+      <a href="../index.html#contato">Contato</a>
+    </div>
+    <div class="nav-tools">
+      <div class="lang" aria-label="Idioma"><a href="planejamento-comercial.html" class="on" aria-current="true">PT</a><a href="planejamento-comercial-en.html" hreflang="en">EN</a></div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Alternar tema claro ou escuro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="crumb"><a href="../index.html#projetos">← Projetos</a><span>Planejamento comercial</span></div>
+    <h1>O plano sobe o sell-in. O estoque no cliente aguenta?</h1>
+    <p class="lead">Painel em Power BI que compara dois ciclos do plano comercial de janeiro a março. Em uma tela ele mostra quanto o ciclo 2 coloca a mais no cliente, quanto o cliente de fato vende e quantos dias de estoque sobram na prateleira dele.</p>
+    <div class="meta"><span>Power BI</span><span>DAX</span><span>Sell-in, sell-out e SIT</span><span>Dados fictícios</span></div>
+  </div>
+</header>
+<main id="conteudo">
+  <section class="pbi wrap" aria-label="Prévia do painel em Power BI">
+    <a class="pbi-prev" href="https://app.powerbi.com/view?r=eyJrIjoiYWQ2NDhkYTctNzBlZS00ZjI4LWI4NzEtYTBjMTM3YzcxOTExIiwidCI6ImIxMDUxYzRiLTNiOTQtNDFhYi05NDQxLWU3M2E3MjM0MmZkZCJ9" target="_blank" rel="noopener" data-lead-demo="planejamento comercial power bi" data-umami-event="abrir-powerbi" data-umami-event-projeto="planejamento-comercial">
+      <img src="../assets/img/previews/planejamento-comercial.png" alt="Painel Commercial Planning em Power BI: indicadores de sell-in, SIT e sell-out no topo, ponte do estoque, Pareto das famílias, mapa de calor de SIT por família e cliente e comparação por cliente" width="987" height="575">
+      <span class="pbi-cta">
+        <span><b>Abrir o Power BI interativo</b><small>Filtre por cliente e família. Abre em uma nova aba.</small></span>
+        <span class="btn btn-primary btn-sm" aria-hidden="true">Ver o painel</span>
+      </span>
+    </a>
+    <ul class="pbi-destaques" aria-label="O que o painel mostra">
+      <li><b>65,5 dias</b><span>de estoque no cliente no ciclo 2, contra a régua de 60</span></li>
+      <li><b>+3,9%</b><span>de sell-in no ciclo 2 sobre o ciclo 1</span></li>
+      <li><b>86%</b><span>do sell-out coberto pelo sell-in do ciclo 2</span></li>
+      <li><b>82%</b><span>do sell-in concentrado em cinco famílias</span></li>
+    </ul>
+  </section>
+
+  <article class="article" style="padding-top:8px">
+    <h2>O problema</h2>
+    <p>Todo ciclo de planejamento comercial termina com um número de sell-in, o volume que a indústria vende para o distribuidor. Subir esse número parece boa notícia, mas só é se o cliente conseguir vender o que recebeu. Quando o produto fica parado, o estoque no cliente cresce, o próximo pedido encolhe e o risco de vencimento aparece meses depois.</p>
+    <p>A pergunta do painel é direta: o ciclo 2 sobe o sell-in em relação ao ciclo 1. Com esse plano, o estoque no cliente continua dentro do saudável?</p>
+
+    <h2>Como ler o painel</h2>
+    <ol>
+      <li><strong>Os números do topo.</strong> Sell-in do ciclo 1 em 5,48 mi de unidades e do ciclo 2 em 5,70 mi, uma diferença de 216 mil (+3,9%). O SIT do ciclo 2 fica em 65,5 dias, contra 62,5 no ciclo 1 e uma régua de 60. O sell-out de janeiro a março soma 6,66 mi.</li>
+      <li><strong>A ponte do estoque.</strong> Estoque inicial de 5,8 mi, mais o sell-in do ciclo 1 (5,5 mi), mais o ajuste do ciclo 2 (0,2 mi), menos o sell-out (6,7 mi), dá o estoque final de 4,8 mi. É a conta que explica de onde vem cada dia de SIT.</li>
+      <li><strong>O Pareto das famílias.</strong> Dorflex (1,4 mi) e Novalgina (1,3 mi) puxam a fila, e as cinco primeiras famílias somam 82% do sell-in. É onde vale olhar primeiro.</li>
+      <li><strong>O mapa de calor.</strong> SIT por família e por cliente, com a cor indicando quem passou da régua. É aqui que o problema deixa de ser uma média e ganha nome e endereço.</li>
+      <li><strong>A comparação por cliente.</strong> Sell-in do ciclo 1, do ciclo 2 e sell-out lado a lado, com o SIT de cada cliente.</li>
+    </ol>
+
+    <h2>O que o painel decidiu</h2>
+    <ul>
+      <li><strong>Onde está o desequilíbrio:</strong> no Cliente C, Targifor Cewin tem só 18 dias de estoque, enquanto Dorflex 24 e Mucosolvan passam de 190 dias. A média do cliente esconde as duas pontas.</li>
+      <li><strong>Trocar o mix em vez de cortar volume:</strong> mais 18,8 mil unidades de Targifor Cewin e menos 15 mil de Dorflex 24 e Mucosolvan no mesmo cliente. O sell-in total quase não muda, e o estoque fica onde o produto gira.</li>
+      <li><strong>Segurar o que está parado:</strong> 30 itens acima de 90 dias ficam com pedido travado até o sell-out alcançar.</li>
+      <li><strong>Dimensionar o risco:</strong> 436 mil unidades estão acima de 60 dias, e 73% delas em três famílias (Dorflex, Novalgina e Allegra).</li>
+    </ul>
+
+    <h2>Métrica, indicador e KPI</h2>
+    <p>Nem todo número da tela tem o mesmo peso. Sell-in e sell-out são <strong>métricas</strong>: medem volume. A diferença entre o ciclo 2 e o ciclo 1 é um <strong>indicador</strong>: mostra para onde o plano andou. O <strong>KPI</strong> é o SIT, porque tem meta (a régua de 60 dias) e dispara decisão: acima dela, o mix muda ou o pedido espera.</p>
+
+    <h2>Como foi construído</h2>
+    <p>A base saiu de planilhas de plano e de sell-out e foi modelada no Power BI, com as medidas em DAX. Antes de publicar, os totais foram conferidos contra o Excel de origem para que o painel e a planilha mostrem um só número: 5.483.094 unidades no ciclo 1 e 5.699.289 no ciclo 2, iguais nos dois lados.</p>
+
+    <div class="callout green">
+      <p><strong>Sobre esta página:</strong> os dados são fictícios e foram criados para a demonstração. Os nomes de marcas aparecem só para dar realismo ao exemplo e não representam vendas, estoques ou clientes reais. Nenhum dado de empresa foi usado.</p>
+    </div>
+    <aside class="cta-card" aria-label="Contato">
+      <div><h2>Quer conversar sobre esse projeto?</h2><p>Para quem quer ligar o plano comercial ao estoque no cliente antes de fechar o ciclo.</p></div>
+      <div class="btn-row">
+        <a class="btn btn-wa btn-sm" href="/whatsapp" target="_blank" rel="noopener" data-umami-event="whatsapp" data-umami-event-origem="cta-planejamento-comercial">WhatsApp</a>
+        <a class="btn btn-primary btn-sm" href="#" data-cv data-umami-event="curriculo-clique" data-umami-event-origem="cta-planejamento-comercial">Baixar currículo</a>
+        <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/alexandrewwang/" target="_blank" rel="noopener" data-umami-event="linkedin" data-umami-event-origem="cta-planejamento-comercial">LinkedIn</a>
+      </div>
+    </aside>
+    <div class="next-links">
+      <a href="sop-mensal.html"><small>Projeto relacionado</small>S&amp;OP mensal</a>
+      <a href="painel-fabrica.html"><small>Projeto relacionado</small>Painel da fábrica</a>
+    </div>
+  </article>
+</main>
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Alexandre Wang</span>
+    <a href="../index.html">Voltar ao portfólio</a>
+    <a href="../privacidade.html">Privacidade</a>
+  </div>
+</footer>
+</body>
+</html>

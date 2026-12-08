@@ -404,6 +404,8 @@
     '/projetos/boletim-ruptura-en.html': 'Projeto: Boletim de Ruptura (inglês)',
     '/projetos/cacador-vencimentos.html': 'Projeto: Caçador de Vencimentos',
     '/projetos/cacador-vencimentos-en.html': 'Projeto: Caçador de Vencimentos (inglês)',
+    '/projetos/planejamento-comercial.html': 'Projeto: Planejamento comercial e SIT',
+    '/projetos/planejamento-comercial-en.html': 'Projeto: Planejamento comercial (inglês)',
     '/projetos/automacoes.html': 'Projeto: Automações com Power Automate',
     '/projetos/automacoes-en.html': 'Projeto: Automações (inglês)',
     '/publicacoes/incoterms.html': 'Artigo: Incoterms na prática',
