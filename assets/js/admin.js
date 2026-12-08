@@ -406,6 +406,8 @@
     '/projetos/cacador-vencimentos-en.html': 'Projeto: Caçador de Vencimentos (inglês)',
     '/projetos/automacoes.html': 'Projeto: Automações com Power Automate',
     '/projetos/automacoes-en.html': 'Projeto: Automações (inglês)',
+    '/publicacoes/lilly-x-novo.html': 'Artigo: Ozempic ou Mounjaro (Lilly x Novo)',
+    '/publicacoes/lilly-x-novo-en.html': 'Artigo: Ozempic ou Mounjaro (inglês)',
     '/publicacoes/incoterms.html': 'Artigo: Incoterms na prática',
     '/publicacoes/incoterms-en.html': 'Artigo: Incoterms (inglês)',
     '/publicacoes/forecast-erro.html': 'Artigo: Seu forecast erra?',
@@ -1165,6 +1167,7 @@
     ['/projetos/boletim-ruptura.html', 'Projeto: boletim de ruptura'],
     ['/projetos/cacador-vencimentos.html', 'Projeto: caçador de vencimentos'],
     ['/projetos/automacoes.html', 'Projeto: automações'],
+    ['/publicacoes/lilly-x-novo.html', 'Publicação: Lilly x Novo'],
     ['/publicacoes/incoterms.html', 'Publicação: Incoterms'],
     ['/publicacoes/forecast-erro.html', 'Publicação: erro de forecast'],
     ['/publicacoes/importacao-jogo.html', 'Publicação: importação']

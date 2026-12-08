@@ -154,6 +154,7 @@ Toda página tem versão em português (`nome.html`) e em inglês (`nome-en.html
 | `projetos/painel-fabrica.html` | Capacidade e cobertura de uma fábrica de confeitos (`assets/js/fabrica.js`) |
 | `publicacoes/importacao-jogo.html` | Artigo e vídeo: o fluxo de importação aérea como jogo de tabuleiro |
 | `publicacoes/forecast-erro.html` | Artigo e vídeo sobre erro de forecast (erro por família, FVA, Bias), com checklist em PDF |
+| `publicacoes/lilly-x-novo.html` | Pílula de mercado: Lilly x Novo Nordisk em três rodadas, com vídeo e comparativo em PDF com as fontes |
 | `publicacoes/incoterms.html` | Artigo e vídeo sobre os 11 Incoterms 2020, com simulador |
 | `publicacoes/ponto-de-pedido.html` | Reposição de estoque (quanto pedir, quando, estoque de segurança), com simulador (`assets/js/reposicao.js`) |
 | `publicacoes/cobertura-que-engana.html` | Cobertura de estoque: o mesmo estoque, duas leituras (`assets/js/cobertura.js`) |

@@ -183,3 +183,7 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - O assistente deixou de explicar como o site foi construído: README do site fora da base, regra de recusa e sugestões de pergunta trocadas
 - Proteção do assistente contra vazamento: regras confidenciais, filtro de saída (trechos das regras, nomes de variáveis, chaves e tokens viram recusa padrão) e gerador que apaga comentários do HTML e para se achar algo com cara de segredo
 - Banco: tabelas de loja fechadas só para o admin e escritas públicas desnecessárias cortadas; teste de ataque com a chave pública barrado em tudo
+
+### 08/12/2026
+
+- Publicação Ozempic ou Mounjaro (Lilly x Novo Nordisk), a primeira pílula de mercado: vídeo com legendas em PT e EN, comparativo em PDF com as fontes nas duas línguas, cartões na home e no `en.html`, sitemap e nomes no painel
