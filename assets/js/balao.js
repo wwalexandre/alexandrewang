@@ -95,9 +95,12 @@
   document.body.appendChild(botao);
   document.body.classList.add('tem-balao');
   // o avatar (avatar.js) vira o botão do assistente; o botão acima fica só de reserva
-  const av = document.createElement('script');
-  av.src = base + 'avatar.js';
-  document.head.appendChild(av);
+  (window.Mascotes ? ['avatar.js'] : ['mascotes.js', 'avatar.js']).forEach(arquivo => {
+    const av = document.createElement('script');
+    av.src = base + arquivo;
+    av.async = false;
+    document.head.appendChild(av);
+  });
 
   let carregado = false;
   function abrir() {
