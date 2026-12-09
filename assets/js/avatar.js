@@ -12,19 +12,19 @@
   const T = en ? {
     abrir: 'Ask the AI assistant about Alexandre',
     esconder: 'Hide the avatar',
-    ola: 'Hi, I am Alexandre. Let me show you around.',
+    ola: 'Hi, I am Alexandre. Click the blocks in the network to explore.',
     secoes: {
-      trajetoria: 'My path: Sanofi, Hering, Hypera, Abbott and FUNED.',
-      conquistas: 'Awards and certificates. Click one to see it.',
-      projetos: 'Dashboards and automations. The demos work.',
-      publicacoes: 'Videos and articles about supply chain.',
-      contato: 'Liked it? Talk to me here.'
+      experience: 'My path: Sanofi, Hering, Hypera, Abbott and FUNED.',
+      achievements: 'Awards and certificates. Click one to see it.',
+      projects: 'Dashboards and automations. The demos work.',
+      publications: 'Videos and articles about supply chain.',
+      contact: 'Liked it? Talk to me here.'
     },
     dica: 'Click me to ask anything.'
   } : {
     abrir: 'Perguntar ao assistente com IA sobre o Alexandre',
     esconder: 'Esconder o avatar',
-    ola: 'Oi, eu sou o Alexandre. Vou te mostrar o site.',
+    ola: 'Oi, eu sou o Alexandre. Clique nos blocos da rede para navegar.',
     secoes: {
       trajetoria: 'Minha trajetória: Sanofi, Hering, Hypera, Abbott e FUNED.',
       conquistas: 'Prêmios e certificados. Clique para ver cada um.',
