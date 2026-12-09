@@ -1,7 +1,7 @@
-// Avatar guia: um Alexandre em desenho (SVG) no canto da tela que vira o rosto
-// para o cursor do mouse (no celular, para o último toque) e comenta cada seção.
-// O efeito de 3D vem de camadas que se deslocam em velocidades diferentes:
-// cabelo de trás, orelhas, rosto, óculos e franja. Clicar abre o assistente.
+// Avatar guia: um Alexandre em desenho fofo, no canto da tela, que é o botão do assistente.
+// Vira o rosto para o cursor (no celular, para o último toque), pisca, acena e comenta cada
+// seção. O efeito de profundidade vem de camadas que se deslocam em velocidades diferentes.
+// Carregado pelo balao.js: enquanto o avatar está na tela, o botão "Pergunte" fica escondido.
 // Todo o texto é fixo deste arquivo; nada vem do visitante.
 (function () {
   if (window.__avatarGuia) return;
@@ -12,80 +12,86 @@
   const T = en ? {
     abrir: 'Ask the AI assistant about Alexandre',
     esconder: 'Hide the avatar',
-    ola: 'Hi, I am Alexandre. Click the blocks in the network to explore.',
+    selo: 'Ask me',
+    ola: 'Hi! I am Alexandre. Click me and ask anything.',
     secoes: {
       experience: 'My path: Sanofi, Hering, Hypera, Abbott and FUNED.',
       achievements: 'Awards and certificates. Click one to see it.',
       projects: 'Dashboards and automations. The demos work.',
       publications: 'Videos and articles about supply chain.',
       contact: 'Liked it? Talk to me here.'
-    },
-    dica: 'Click me to ask anything.'
+    }
   } : {
     abrir: 'Perguntar ao assistente com IA sobre o Alexandre',
     esconder: 'Esconder o avatar',
-    ola: 'Oi, eu sou o Alexandre. Clique nos blocos da rede para navegar.',
+    selo: 'Pergunte',
+    ola: 'Oi! Eu sou o Alexandre. Clique em mim e pergunte o que quiser.',
     secoes: {
       trajetoria: 'Minha trajetória: Sanofi, Hering, Hypera, Abbott e FUNED.',
       conquistas: 'Prêmios e certificados. Clique para ver cada um.',
       projetos: 'Dashboards e automações. As demos funcionam.',
       publicacoes: 'Vídeos e artigos sobre supply chain.',
       contato: 'Gostou? Me chama aqui.'
-    },
-    dica: 'Clique em mim para perguntar.'
+    }
   };
 
   const SVG = `
-<svg viewBox="0 0 200 210" aria-hidden="true" focusable="false">
+<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
   <defs>
-    <radialGradient id="av-pele" cx="42%" cy="38%" r="70%">
-      <stop offset="0" stop-color="#F6D7B8"/><stop offset=".65" stop-color="#EBC29C"/><stop offset="1" stop-color="#D9A982"/>
+    <radialGradient id="av-fundo" cx="35%" cy="28%" r="85%">
+      <stop offset="0" stop-color="#FFD9A0"/><stop offset=".55" stop-color="#FFA845"/><stop offset="1" stop-color="#EE7F1B"/>
     </radialGradient>
-    <radialGradient id="av-cabelo" cx="40%" cy="25%" r="80%">
-      <stop offset="0" stop-color="#3A3F4A"/><stop offset=".5" stop-color="#1C1F26"/><stop offset="1" stop-color="#0E1014"/>
+    <radialGradient id="av-pele" cx="42%" cy="36%" r="72%">
+      <stop offset="0" stop-color="#FFE6CF"/><stop offset=".7" stop-color="#F8CFAA"/><stop offset="1" stop-color="#EBB48A"/>
     </radialGradient>
-    <linearGradient id="av-camisa" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#343A44"/><stop offset="1" stop-color="#1A1E24"/>
-    </linearGradient>
+    <radialGradient id="av-cabelo" cx="38%" cy="22%" r="85%">
+      <stop offset="0" stop-color="#4A4F60"/><stop offset=".45" stop-color="#232633"/><stop offset="1" stop-color="#12141C"/>
+    </radialGradient>
+    <clipPath id="av-circulo"><circle cx="100" cy="100" r="96"/></clipPath>
   </defs>
-  <g class="av-corpo">
-    <rect x="84" y="138" width="32" height="34" rx="10" fill="#D7A57D"/>
-    <path d="M22 210 C26 176 56 158 100 158 C144 158 174 176 178 210 Z" fill="url(#av-camisa)"/>
-    <path d="M78 160 L100 186 L92 160 Z M122 160 L100 186 L108 160 Z" fill="#3F4651"/>
-    <path d="M100 172 V206" stroke="#14171C" stroke-width="2"/>
-    <circle cx="100" cy="184" r="2.4" fill="#596270"/><circle cx="100" cy="198" r="2.4" fill="#596270"/>
-  </g>
-  <g class="av-cabeca">
-    <g class="av-tras"><ellipse cx="100" cy="74" rx="57" ry="50" fill="url(#av-cabelo)"/></g>
-    <g class="av-orelhas">
-      <ellipse cx="49" cy="100" rx="9" ry="14" fill="#E2B38C"/><ellipse cx="151" cy="100" rx="9" ry="14" fill="#E2B38C"/>
-      <ellipse cx="50" cy="101" rx="4" ry="7" fill="#C99470"/><ellipse cx="150" cy="101" rx="4" ry="7" fill="#C99470"/>
+  <circle cx="100" cy="100" r="96" fill="url(#av-fundo)"/>
+  <g clip-path="url(#av-circulo)">
+    <g class="av-corpo">
+      <path d="M48 204 C50 164 70 150 100 150 C130 150 150 164 152 204 Z" fill="#1B2A41"/>
+      <path d="M82 153 L100 168 L90 176 Z M118 153 L100 168 L110 176 Z" fill="#fff"/>
     </g>
-    <g class="av-rosto">
-      <path d="M50 92 C50 56 72 40 100 40 C128 40 150 56 150 92 C150 128 128 152 100 152 C72 152 50 128 50 92 Z" fill="url(#av-pele)"/>
-    </g>
-    <g class="av-feicoes">
-      <ellipse cx="70" cy="124" rx="9" ry="5" fill="#E9967A" opacity=".28"/><ellipse cx="130" cy="124" rx="9" ry="5" fill="#E9967A" opacity=".28"/>
-      <path d="M66 80 Q78 74 92 79" stroke="#1C1F26" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-      <path d="M108 79 Q122 74 134 80" stroke="#1C1F26" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-      <g class="av-olhos">
-        <ellipse cx="80" cy="99" rx="7.5" ry="5.5" fill="#fff"/><ellipse cx="120" cy="99" rx="7.5" ry="5.5" fill="#fff"/>
-        <g class="av-pupilas"><circle cx="80" cy="99" r="3.6" fill="#22252B"/><circle cx="120" cy="99" r="3.6" fill="#22252B"/>
-        <circle cx="81.4" cy="97.6" r="1.1" fill="#fff"/><circle cx="121.4" cy="97.6" r="1.1" fill="#fff"/></g>
-        <path d="M72 103 Q80 99 88 103 M112 103 Q120 99 128 103" stroke="#D9A982" stroke-width="2" fill="none"/>
+    <g class="av-cabeca">
+      <g class="av-tras"><path d="M34 98 C28 44 66 18 104 20 C148 22 176 52 168 104 C166 128 156 138 150 142 L50 140 C40 132 35 118 34 98 Z" fill="url(#av-cabelo)"/></g>
+      <g class="av-orelhas">
+        <circle cx="43" cy="108" r="12" fill="#F3C29B"/><circle cx="157" cy="108" r="12" fill="#F3C29B"/>
+        <circle cx="44" cy="109" r="5" fill="#E3A57C"/><circle cx="156" cy="109" r="5" fill="#E3A57C"/>
       </g>
-      <g fill="rgba(255,255,255,.1)" stroke="#16181D" stroke-width="3.6">
-        <rect x="61" y="88" width="37" height="23" rx="6"/><rect x="102" y="88" width="37" height="23" rx="6"/>
+      <g class="av-rosto">
+        <path d="M44 94 C44 55 70 42 100 42 C130 42 156 55 156 94 C156 136 132 158 100 158 C68 158 44 136 44 94 Z" fill="url(#av-pele)"/>
       </g>
-      <path d="M98 95 Q100 92 102 95 M61 94 L50 92 M139 94 L150 92" stroke="#16181D" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M100 108 Q96 118 99 120 Q102 121 104 119" stroke="#C48E68" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-      <path d="M82 128 Q100 146 118 128 Q100 134 82 128 Z" fill="#fff" stroke="#9B4E3B" stroke-width="2.6" stroke-linejoin="round"/>
+      <g class="av-feicoes">
+        <ellipse cx="62" cy="128" rx="12" ry="7.5" fill="#FF7D7D" opacity=".42"/><ellipse cx="138" cy="128" rx="12" ry="7.5" fill="#FF7D7D" opacity=".42"/>
+        <g class="av-olhos">
+          <ellipse cx="74" cy="106" rx="11" ry="13.5" fill="#1B1D27"/><ellipse cx="126" cy="106" rx="11" ry="13.5" fill="#1B1D27"/>
+          <g class="av-pupilas">
+            <circle cx="78" cy="100" r="4.6" fill="#fff"/><circle cx="130" cy="100" r="4.6" fill="#fff"/>
+            <circle cx="70.5" cy="112" r="2.2" fill="#fff"/><circle cx="122.5" cy="112" r="2.2" fill="#fff"/>
+          </g>
+        </g>
+        <g fill="rgba(255,255,255,.12)" stroke="#2B2F3D" stroke-width="4">
+          <circle cx="74" cy="106" r="21"/><circle cx="126" cy="106" r="21"/>
+        </g>
+        <path d="M95 103 Q100 99 105 103 M53 103 L45 101 M147 103 L155 101" stroke="#2B2F3D" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+        <path d="M86 134 Q100 154 114 134 Z" fill="#7A2E33" stroke="#7A2E33" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M92 144 Q100 139 108 144 Q100 150 92 144 Z" fill="#FF8B8B"/>
+      </g>
+      <g class="av-franja">
+        <path d="M40 96 C34 52 68 26 104 28 C142 28 170 50 160 98 C154 82 148 74 140 70 C132 80 116 74 108 62 C98 76 76 82 62 74 C50 78 44 86 40 96 Z" fill="url(#av-cabelo)"/>
+        <path d="M98 30 C96 14 112 8 124 14 C112 16 108 22 110 30 Z" fill="#232633"/>
+        <path d="M68 46 C84 36 108 34 126 42" stroke="#6A7186" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>
+      </g>
     </g>
-    <g class="av-franja">
-      <path d="M46 92 C40 52 70 28 104 30 C138 30 162 52 154 92 C150 76 144 66 134 60 C128 70 114 62 106 54 C100 64 82 66 70 60 C60 66 52 76 46 92 Z" fill="url(#av-cabelo)"/>
-      <path d="M78 42 C94 34 118 34 134 44" stroke="#4A505C" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
+    <g class="av-mao">
+      <path d="M150 204 C150 180 156 170 166 164 L180 172 C176 186 174 196 174 204 Z" fill="#1B2A41"/>
+      <path d="M160 168 C152 156 154 140 162 138 C164 130 172 130 174 136 C180 132 186 138 184 144 C190 146 188 154 184 156 C184 166 178 174 170 174 Z" fill="#F8CFAA" stroke="#E3A57C" stroke-width="2"/>
     </g>
   </g>
+  <circle cx="100" cy="100" r="96" fill="none" stroke="#fff" stroke-width="7"/>
 </svg>`;
 
   const raiz = document.createElement('div');
@@ -95,6 +101,10 @@
   btn.className = 'avatar-btn';
   btn.setAttribute('aria-label', T.abrir);
   btn.innerHTML = SVG; // conteúdo fixo deste arquivo
+  const selo = document.createElement('span');
+  selo.className = 'avatar-selo';
+  selo.textContent = T.selo;
+  btn.appendChild(selo);
   const fala = document.createElement('p');
   fala.className = 'avatar-fala';
   fala.setAttribute('role', 'status');
@@ -106,16 +116,17 @@
   fechar.textContent = '×';
   raiz.append(fala, btn, fechar);
   document.body.appendChild(raiz);
+  document.body.classList.add('tem-avatar');
 
   const q = s => btn.querySelector(s);
   const camadas = [
-    [q('.av-corpo'), 2, 1],
-    [q('.av-tras'), -3, -2],
-    [q('.av-orelhas'), -1, 0],
+    [q('.av-corpo'), 2, 0],
+    [q('.av-tras'), -4, -3],
+    [q('.av-orelhas'), -2, 0],
     [q('.av-rosto'), 3, 3],
-    [q('.av-feicoes'), 9, 7],
-    [q('.av-pupilas'), 2.6, 1.8],
-    [q('.av-franja'), 6, 4]
+    [q('.av-feicoes'), 11, 9],
+    [q('.av-pupilas'), 2.6, 2],
+    [q('.av-franja'), 7, 5]
   ];
   const cabeca = q('.av-cabeca');
   const olhos = q('.av-olhos');
@@ -125,7 +136,7 @@
   let ax = 0, ay = 0, x = 0, y = 0, loop = 0, parado = 0;
   function desenhar() {
     camadas.forEach(([el, fx, fy]) => { el.setAttribute('transform', `translate(${(x * fx).toFixed(2)} ${(y * fy).toFixed(2)})`); });
-    cabeca.setAttribute('transform', `rotate(${(x * 6).toFixed(2)} 100 150)`);
+    cabeca.setAttribute('transform', `rotate(${(x * 7).toFixed(2)} 100 150)`);
   }
   function passo() {
     x += (ax - x) * 0.14; y += (ay - y) * 0.14;
@@ -135,7 +146,7 @@
   }
   function mirar(cx, cy) {
     const r = btn.getBoundingClientRect();
-    const ox = r.left + r.width / 2, oy = r.top + r.height * 0.45;
+    const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
     const lim = Math.max(240, Math.min(innerWidth, innerHeight) * 0.6);
     ax = Math.max(-1, Math.min(1, (cx - ox) / lim));
     ay = Math.max(-1, Math.min(1, (cy - oy) / lim));
@@ -175,14 +186,15 @@
     }), { rootMargin: '-45% 0px -45% 0px' }); // a seção cruza o meio da tela
     Object.keys(T.secoes).forEach(id => { const s = document.getElementById(id); if (s) io.observe(s); });
   }
-  btn.addEventListener('mouseenter', () => { if (!raiz.classList.contains('falando')) dizer(T.dica); });
 
   btn.addEventListener('click', () => {
     const b = document.querySelector('.balao-botao');
     if (b) b.click(); else location.href = en ? 'assistente-en.html' : 'assistente.html';
   });
+  // sem o avatar, o botão "Pergunte" volta
   fechar.addEventListener('click', () => {
     raiz.remove();
+    document.body.classList.remove('tem-avatar');
     try { sessionStorage.setItem('avatarOculto', '1'); } catch (e) { /* sem storage */ }
   });
 })();

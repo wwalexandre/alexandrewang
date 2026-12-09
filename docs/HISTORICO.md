@@ -199,3 +199,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Avatar guia na página principal (PT e EN): desenho do Alexandre que segue o cursor, fala uma frase por seção e abre o assistente. Ideia tirada do Reel de portfólio com avatar 3D salvo no vault
 - Rede do topo clicável: cada bloco mostra o nome e leva a uma seção, com onda no chão ao clicar. O avatar passou a convidar a clicar nos blocos, e as falas dele por seção foram corrigidas na versão em inglês (ids diferentes)
 - Rede do topo refeita a pedido do Alexandre: os cubos e caixas viraram ícones com nome (gráfico, maleta, vídeo, prédio, loja, troféu, envelope) e pontos de luz nas rotas
+- Topo mais limpo a pedido do Alexandre: mapa em canvas trocado por órbita de ícones em volta da foto redonda, fundo só com um brilho suave, avatar redesenhado (mais fofo) que passa a ser o único botão do assistente, e correção do menu que sobrava 9 px em telas estreitas
