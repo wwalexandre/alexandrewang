@@ -25,7 +25,7 @@ Este README serve para duas coisas: explicar o site e permitir que **qualquer pe
 
 ## Estado atual (leia primeiro)
 
-Atualizado em 26/11/2026.
+Atualizado em 09/12/2026.
 
 | Item | Situação |
 |---|---|
@@ -33,7 +33,8 @@ Atualizado em 26/11/2026.
 | Acesso | Português só no estado de São Paulo; de fora, o `middleware.js` leva para a mesma página em inglês (chave no painel, em Visitantes, "Acesso e bloqueios"). Redes bloqueadas veem acesso indisponível. Painel, robôs de busca e de prévia de link sempre liberados |
 | Assistente (balão e aba Pergunte) | Balão flutuante em todas as páginas (`assets/js/balao.js`, carregado pelo `main.js`; o link Pergunte/Ask do menu abre o balão). Versão em tela cheia em `assistente.html` e `assistente-en.html`. Função `api/chat.js` com Google Gemini no plano gratuito (`GEMINI_API_KEY` na Vercel). Responde só com o texto público das páginas e o README do repositório `conferencia-caixa`, mais um índice com datas. Não explica como o site foi construído (o README do site fica fora da base, a pedido do Alexandre). Filtro de saída troca por recusa qualquer resposta que repita as regras ou tenha cara de chave, token ou variável secreta; o gerador para se a base tiver algo assim (`api/_conhecimento.js`, gerado por `scripts/gerar_conhecimento.py`). Limite de 20 perguntas por rede e 200 no total por dia (`registrar_pergunta`) |
 | Segurança | Revisão de 24/11/2026 contra os 10 ataques mais comuns e teste de ataque de 26/11/2026 com a chave pública, tudo barrado (`docs/SUPABASE.md`). Tabelas de loja (`produtos`, `vendas`, `itens_venda`, vazias e sem uso) só para o admin. Cadastro de contas novas desligado no Supabase. `.env`, `.git` e arquivos de configuração dão 404 no site. Painel com verificação em duas etapas pronta, **ainda não ativada** |
-| Proteção do conteúdo | Texto não selecionável, cópia bloqueada, marca d'água e impressão desativada (`style.css` e `main.js`). Desencoraja, não impede |
+| Proteção do conteúdo | Texto não selecionável, cópia bloqueada, marca d'água (opacidade 3% desde 09/12/2026) e impressão desativada (`style.css` e `main.js`). Desencoraja, não impede |
+| Topo e Trajetória | Rede de supply chain em 3D atrás da foto do hero (`assets/js/topo-vivo.js`, canvas sem biblioteca, para quando sai da tela e fica parada com menos movimento). Na Trajetória, formato Tópicos, cada empresa mostra 3 tópicos e um botão abre o resto (`topicosResumidos` em `main.js`); a ordem dos `<li>` decide quais aparecem |
 | Banco em produção | Supabase (projeto `antgravity`), usado por contato, leads, visitas, avisos, textos editados e visibilidade dos cards |
 | Migração para Cloudflare | **Decidida, feita na branch `cloudflare-d1`, ainda não publicada.** A branch está atrás da `main` e não tem as mudanças feitas a partir de 07/11/2026 (mapa da trajetória, edição ao vivo, novas publicações e painéis, revisão de segurança). Ver [Pendências](#pendências) |
 | Estatísticas Umami | Código pronto, desligado (`UMAMI_ID` vazio em `assets/js/main.js`) |
