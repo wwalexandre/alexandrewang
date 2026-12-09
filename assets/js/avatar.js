@@ -6,7 +6,6 @@
 (function () {
   if (window.__avatarGuia) return;
   window.__avatarGuia = true;
-  try { if (sessionStorage.getItem('avatarOculto') === '1') return; } catch (e) { /* sem storage */ }
 
   const en = document.documentElement.lang.startsWith('en');
   const T = en ? {
@@ -15,7 +14,7 @@
     selo: 'Ask me',
     ola: 'Hi! I am Alexandre’s helper. Click me and ask.',
     secoes: {
-      experience: 'His path: Sanofi, Hering, Hypera, Abbott and FUNED.',
+      experience: 'Three ways to read it. I explain them there.',
       achievements: 'Awards and certificates. Click one to see it.',
       projects: 'Dashboards and automations. The demos work.',
       publications: 'Videos and articles about supply chain.',
@@ -27,7 +26,7 @@
     selo: 'Pergunte',
     ola: 'Oi! Sou o ajudante do Alexandre. Clique em mim e pergunte.',
     secoes: {
-      trajetoria: 'A trajetória do Alexandre: Sanofi, Hering, Hypera, Abbott e FUNED.',
+      trajetoria: 'Dá para ler de três jeitos. Eu explico ali.',
       conquistas: 'Prêmios e certificados. Clique para ver cada um.',
       projetos: 'Dashboards e automações. As demos funcionam.',
       publicacoes: 'Vídeos e artigos sobre supply chain.',
@@ -79,6 +78,64 @@
     </g>
   </g>
 </svg>`;
+
+  // guia da Trajetória: o mascote vai até a opção apontada e explica o que ela mostra
+  (function guiaTrajetoria() {
+    const grupo = document.querySelector('.traj-ctrl .seg');
+    const nota = document.querySelector('.traj-nota');
+    if (!grupo || !nota) return;
+    const G = en ? {
+      inicio: 'Not sure which one? Point at or tap each option and I explain.',
+      topicos: 'Bullets: a short summary of each job. Best for a quick read.',
+      star: 'STAR: like in an interview. The problem, what was done and what changed.',
+      chaves: 'Keywords: only tools and topics. Best to check the match with a job.'
+    } : {
+      inicio: 'Não sabe qual escolher? Aponte ou toque em cada opção que eu explico.',
+      topicos: 'Tópicos: o resumo de cada trabalho. Bom para ler rápido.',
+      star: 'STAR: como numa entrevista. O problema, o que foi feito e o que mudou.',
+      chaves: 'Palavras-chave: só ferramentas e temas. Bom para ver se bate com a vaga.'
+    };
+    const boneco = document.createElement('span');
+    boneco.className = 'guia-boneco';
+    boneco.innerHTML = SVG; // conteúdo fixo deste arquivo
+    const texto = document.createElement('span');
+    texto.className = 'guia-balao';
+    texto.textContent = G.inicio;
+    nota.textContent = '';
+    nota.classList.add('traj-guia');
+    nota.setAttribute('aria-live', 'polite');
+    nota.append(boneco, texto);
+
+    const botoes = [...grupo.querySelectorAll('[data-modo]')];
+    const marcado = () => botoes.find(b => b.getAttribute('aria-pressed') === 'true') || botoes[0];
+    function ir(b) {
+      const base = nota.getBoundingClientRect(), r = b.getBoundingClientRect();
+      nota.style.setProperty('--x', Math.round(r.left - base.left + r.width / 2) + 'px');
+    }
+    function explicar(b) {
+      ir(b);
+      texto.textContent = G[b.dataset.modo];
+      boneco.classList.remove('pula'); void boneco.offsetWidth; boneco.classList.add('pula');
+    }
+    botoes.forEach(b => ['pointerenter', 'focus', 'click'].forEach(ev => b.addEventListener(ev, () => explicar(b))));
+    ir(marcado());
+    // enquanto o seletor está na tela, o mascote sai do canto e vem para cá
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => {
+      const aqui = es[0].isIntersecting;
+      const canto = document.querySelector('.avatar-guia .avatar-btn');
+      if (aqui && canto && !document.body.classList.contains('guia-ativo') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const de = canto.getBoundingClientRect(), para = boneco.getBoundingClientRect();
+        boneco.animate([
+          { transform: `translate(${de.left + de.width / 2 - para.left - para.width / 2}px, ${de.top + de.height / 2 - para.top - para.height / 2}px) scale(${de.width / para.width})` },
+          { transform: 'none' }
+        ], { duration: 900, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
+      }
+      document.body.classList.toggle('guia-ativo', aqui);
+    }, { threshold: .9 }).observe(nota);
+    if ('ResizeObserver' in window) new ResizeObserver(() => ir(marcado())).observe(grupo);
+  })();
+
+  try { if (sessionStorage.getItem('avatarOculto') === '1') return; } catch (e) { /* sem storage */ }
 
   const raiz = document.createElement('div');
   raiz.className = 'avatar-guia';

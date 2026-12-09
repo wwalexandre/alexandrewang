@@ -1440,3 +1440,20 @@ body.hint-open .avatar-guia { bottom: 96px; }
 
 /* telas muito estreitas: o botão do menu cabia 9 px para fora */
 @media (max-width: 400px) { .nav-tools { gap: 5px; } .lang a { padding-left: 7px; padding-right: 7px; } }
+
+/* Trajetória: cada formato com uma explicação, e o mascote como guia */
+.traj-ctrl { flex: 1 0 100%; justify-items: stretch; max-width: 660px; }
+.traj-ctrl .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; border-radius: 16px; }
+.traj-ctrl .seg button { display: grid; gap: 3px; align-content: start; justify-items: center; text-align: center; border-radius: 12px; padding: 10px 6px; height: auto; white-space: normal; }
+.traj-ctrl .seg b { font-size: 15px; }
+.traj-ctrl .seg small { font: 400 12px/1.3 var(--font); opacity: .82; }
+@media (min-width: 860px) { .traj-ctrl { justify-items: stretch; } .traj-nota { text-align: left; } }
+.traj-guia { position: relative; max-width: none; padding-top: 44px; --x: 15%; }
+.guia-boneco { position: absolute; top: 0; left: clamp(0px, calc(var(--x) - 22px), calc(100% - 44px)); width: 44px; height: 44px; transition: left .35s cubic-bezier(.3, 1.4, .5, 1); }
+.guia-boneco svg { display: block; width: 100%; height: 100%; }
+.guia-boneco.pula svg { animation: guia-pula .45s ease; }
+.guia-balao { display: block; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 14px; border: 1px solid var(--line); }
+@keyframes guia-pula { 40% { transform: translateY(-9px); } }
+@media (prefers-reduced-motion: reduce) { .guia-boneco { transition: none; } .guia-boneco.pula svg { animation: none; } }
+.guia-boneco { z-index: 2; }
+body.guia-ativo .avatar-guia { visibility: hidden; }

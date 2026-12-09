@@ -1413,7 +1413,7 @@ const DEMO_TXT = {
 
   formato(ler('traj-modo'));
   imagens(ler('traj-imagens') !== 'off');
-  mapa(ler('traj-mapa') === 'on');
+  mapa(!!caixaMapa && ler('traj-mapa') === 'on'); // sem o botão do mapa na página, ele fica desligado
 })();
 
 // Trajetória mais fácil de ler: no formato Tópicos cada empresa mostra os 3 primeiros tópicos
