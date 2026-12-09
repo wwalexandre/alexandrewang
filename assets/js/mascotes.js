@@ -1,4 +1,4 @@
-// Turma de mascotes originais do site. O visitante escolhe um e ele aparece no canto,
+// Turma de mascotes originais do site. Cada sessão tem um, em rodízio, que aparece no canto,
 // no guia da Trajetória e passeando pelo mapa. Todo o desenho é fixo deste arquivo.
 (function () {
   if (window.Mascotes) return;
@@ -84,17 +84,16 @@
   </g>
 </svg>` },
   };
-  let atual = 'caixa';
-  try { const g = localStorage.getItem('mascote'); if (lista[g]) atual = g; } catch (e) { /* sem storage */ }
-  window.Mascotes = {
-    lista,
-    get atual() { return atual; },
-    svg: () => lista[atual].svg,
-    escolher(id) {
-      if (!lista[id] || id === atual) return;
-      atual = id;
-      try { localStorage.setItem('mascote', id); } catch (e) { /* sem storage */ }
-      document.dispatchEvent(new CustomEvent('mascote', { detail: id }));
+  // um mascote por sessão, em rodízio: a primeira visita vê a Caixinha, a próxima o seguinte
+  const ids = Object.keys(lista);
+  let atual = ids[0];
+  try {
+    atual = sessionStorage.getItem('mascote');
+    if (!lista[atual]) {
+      atual = ids[(ids.indexOf(localStorage.getItem('mascote-ultimo')) + 1) % ids.length];
+      sessionStorage.setItem('mascote', atual);
+      localStorage.setItem('mascote-ultimo', atual);
     }
-  };
+  } catch (e) { atual = ids[0]; }
+  window.Mascotes = { lista, atual, svg: () => lista[atual].svg };
 })();

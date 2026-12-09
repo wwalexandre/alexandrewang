@@ -172,7 +172,7 @@ Toda página tem versão em português (`nome.html`) e em inglês (`nome-en.html
 | Caminho | Conteúdo |
 |---|---|
 | `assets/js/main.js` | Script do site inteiro. No topo: `SITE_URL`, `UMAMI_ID`, `SB_URL`, `SB_KEY` (chave publicável, pública por design) |
-| `assets/js/mascotes.js` | Turma de quatro mascotes originais e a escolha do visitante (guardada no navegador). Usado pelo avatar, pelo guia da Trajetória e pelo mapa |
+| `assets/js/mascotes.js` | Turma de quatro mascotes originais, um por sessão em rodízio. Usado pelo avatar, pelo guia da Trajetória e pelo mapa |
 | `assets/js/mapa.js` | Mapa isométrico da trajetória (um prédio em SVG por empresa). Parte fixa da página desde 09/12/2026, sem botão de ligar |
 | `assets/js/editar.js` | Modo de edição ao vivo (correções salvas em `textos_site`) |
 | `assets/js/admin.js`, `assets/css/admin.css` | Painel `/admin/`. Ao criar página nova, acrescente o nome dela em `PAGINAS_NOME` |

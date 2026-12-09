@@ -1464,19 +1464,12 @@ body.guia-ativo .avatar-guia { visibility: hidden; }
 .mp-peao { transition: none; }
 .mp-boneco.pula { animation: guia-pula .45s ease; }
 .mp-feitos { margin-top: 14px; display: grid; gap: 10px; }
-.mp-feitos-bts, .mp-turma { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.mp-feitos-bts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .mp-feito { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 600 13px/1 var(--font); cursor: pointer; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), border-color .2s; animation: feito-entra .35s ease backwards; animation-delay: var(--d, 0ms); }
 .mp-feito svg, .proj-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mp-feito:hover { transform: translateY(-3px); border-color: var(--orange); }
 .mp-feito[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: var(--navy); }
 .mp-frase { margin: 0 auto; max-width: 62ch; min-height: 3em; text-align: center; font-size: 14px; color: var(--muted); }
-.mp-turma { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.mp-turma > span { font: 600 13px/1 var(--font); color: var(--muted); width: 100%; text-align: center; }
-.mp-turma button { display: grid; justify-items: center; gap: 2px; width: 72px; padding: 6px 4px; border-radius: 14px; border: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
-.mp-turma svg { width: 48px; height: 48px; }
-.mp-turma small { font: 600 12px/1.2 var(--font); }
-.mp-turma button:hover { transform: translateY(-4px) rotate(-3deg); }
-.mp-turma button[aria-pressed="true"] { border-color: var(--orange); background: var(--surface-2); color: var(--text); }
 .proj-ico { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 9px; background: rgba(240, 138, 36, .16); color: var(--orange); vertical-align: middle; flex: none; }
 .proj-ico-auto { background: rgba(155, 123, 240, .18); color: #9B7BF0; }
 .proj-ico-premio { background: rgba(255, 196, 77, .2); color: #D99A06; }
