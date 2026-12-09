@@ -196,3 +196,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Marca d'água com metade da opacidade (de 6% para 3%)
 - Pasta do site mudou para `D:\Segundo Cérebro\Segundo Cérebro\07-Site\alexandrewang` (worktrees reparados com `git worktree repair`)
 - Conquistas com o que estava só no LinkedIn: prêmios Abbott Excellence Award Enduring (jun 2024) e Pioneering pela automação do táxi (ago 2023), e as certificações SITTech SP 2026 (Moovi Education), Power BI: Formação Básica (LinkedIn Learning), Excel Avançado 2.0, Gerenciamento de processos (Pipefy) e Fundamentos de Administração Financeira (FGV). Seis cartões ganharam a imagem do prêmio ou do certificado (`assets/img/conquistas/`), que abre grande no visualizador da Trajetória
+- Avatar guia na página principal (PT e EN): desenho do Alexandre que segue o cursor, fala uma frase por seção e abre o assistente. Ideia tirada do Reel de portfólio com avatar 3D salvo no vault

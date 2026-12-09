@@ -1387,3 +1387,21 @@ body.tem-balao.hint-open .balao-botao { bottom: 96px; }
 .ach-doc:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
 .ach-doc + .ach-link { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .ach-doc img { transition: none; } }
+
+/* Avatar guia (assets/js/avatar.js): Alexandre em desenho que segue o cursor */
+.avatar-guia { position: fixed; left: 16px; bottom: 16px; z-index: 54; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; transition: bottom .3s; }
+.avatar-btn { pointer-events: auto; width: 104px; height: 109px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 10px 18px rgba(6, 12, 20, .35)); order: 0; }
+.avatar-btn svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.avatar-btn:hover svg { transform: translateY(-3px); transition: transform .25s; }
+.avatar-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; border-radius: 16px; }
+.av-olhos { transform-box: fill-box; transform-origin: center; transition: transform .07s; }
+.av-olhos.pisca { transform: scaleY(.1); }
+.avatar-fala { order: 1; pointer-events: auto; margin: 0 0 70px; max-width: min(240px, calc(100vw - 150px)); padding: 10px 14px; border-radius: 14px 14px 14px 4px; background: #fff; color: var(--navy); font: 600 14px/1.35 var(--font); box-shadow: 0 10px 30px rgba(6, 12, 20, .25); opacity: 0; transform: translateY(6px) scale(.96); transform-origin: left bottom; transition: opacity .25s, transform .3s cubic-bezier(.2, .7, .2, 1); }
+.avatar-guia.falando .avatar-fala { opacity: 1; transform: none; }
+.avatar-x { order: 2; pointer-events: auto; align-self: flex-start; width: 24px; height: 24px; padding: 0; border-radius: 999px; border: 0; background: var(--navy-3); color: #fff; font: 600 15px/1 var(--font); cursor: pointer; opacity: 0; transition: opacity .2s; position: absolute; left: 84px; top: -4px; }
+.avatar-guia:hover .avatar-x, .avatar-x:focus-visible { opacity: 1; }
+body.hint-open .avatar-guia { bottom: 96px; }
+@media (min-width: 720px) { body.hint-open .avatar-guia { bottom: 16px; } }
+@media (max-width: 719px) { .avatar-guia { flex-direction: column-reverse; align-items: flex-start; gap: 6px; } .avatar-btn { width: 68px; height: 72px; } .avatar-fala { margin: 0; max-width: 210px; font-size: 13px; border-radius: 14px 14px 14px 4px; } .avatar-x { left: 54px; top: auto; bottom: 58px; opacity: 1; width: 22px; height: 22px; } }
+@media (prefers-reduced-motion: reduce) { .avatar-fala, .avatar-btn:hover svg { transition: none; } }
+@media print { .avatar-guia { display: none; } }
