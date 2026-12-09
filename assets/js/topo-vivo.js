@@ -4,6 +4,8 @@
 // Canvas puro com perspectiva calculada aqui, sem biblioteca 3D (a regra de segurança do site
 // só aceita scripts do próprio domínio). Para quem pede menos movimento, desenha um quadro só.
 // Pausa fora da tela e com a aba em segundo plano. Depende de main.js (REDUCE).
+// Cada bloco é um atalho: com o mouse em cima mostra o nome, e o clique solta uma onda no chão
+// e leva para a parte do site (Projetos, Trajetória, Sanofi, Hering, Publicações, Conquistas, Contato).
 (function topoVivo() {
   const hero = document.querySelector('.hero');
   const foto = hero && hero.querySelector('.hero-photo');
@@ -28,6 +30,19 @@
     { id: 'l4', x: 1.05, z: 0.55, w: 0.08, h: 0.055 }
   ];
   const no = id => NOS.find(n => n.id === id);
+  const EN = document.documentElement.lang.startsWith('en');
+  const DESTINOS = {
+    f: [EN ? 'Projects' : 'Projetos', EN ? '#projects' : '#projetos'],
+    cd1: [EN ? 'Experience' : 'Trajetória', EN ? '#experience' : '#trajetoria'],
+    cd2: [EN ? 'Publications' : 'Publicações', EN ? '#publications' : '#publicacoes'],
+    l1: ['Sanofi', '[data-item="sanofi"]'],
+    l2: ['Hering', '[data-item="hering"]'],
+    l3: [EN ? 'Achievements' : 'Conquistas', EN ? '#achievements' : '#conquistas'],
+    l4: [EN ? 'Contact' : 'Contato', EN ? '#contact' : '#contato']
+  };
+  NOS.forEach(n => { [n.nome, n.alvo] = DESTINOS[n.id]; n.tela = null; });
+  let sobre = null;          // bloco com o mouse em cima
+  const ONDAS = [];          // ondas no chão: { n, t } com t de 0 a 1
   const ROTAS = [['f', 'cd1'], ['f', 'cd2'], ['cd1', 'l1'], ['cd1', 'l2'], ['cd2', 'l3'], ['cd2', 'l4']]
     .map(([a, b]) => ({ a: no(a), b: no(b) }));
   // caixas: em que rota estão, onde começam e a velocidade (fração da rota por segundo)
@@ -132,6 +147,24 @@
       ctx.setLineDash([5, 6]); ctx.lineDashOffset = -quadro * 0.4; ctx.stroke(); ctx.setLineDash([]);
     });
 
+    // ondas do clique, círculos no chão que crescem e somem
+    for (let i = ONDAS.length - 1; i >= 0; i--) {
+      const o = ONDAS[i];
+      if (dt) o.t += dt / 0.9;
+      if (o.t >= 1) { ONDAS.splice(i, 1); continue; }
+      for (let k = 0; k < 3; k++) {
+        const t = o.t - k * 0.18;
+        if (t <= 0) continue;
+        const raio = 0.06 + t * 0.55;
+        ctx.beginPath();
+        for (let j = 0; j <= 40; j++) {
+          const ang = (j / 40) * Math.PI * 2, p = proj(o.n.x + Math.cos(ang) * raio, 0, o.n.z + Math.sin(ang) * raio);
+          if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
+        }
+        ctx.strokeStyle = `rgba(${LARANJA},${(0.7 * (1 - t)).toFixed(3)})`; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+    }
+
     // blocos e caixas juntos, do mais distante ao mais próximo
     const itens = [];
     NOS.forEach(n => itens.push({ z: proj(n.x, 0, n.z)[2], n }));
@@ -144,16 +177,33 @@
     });
     itens.sort((a, b) => b.z - a.z).forEach(it => {
       if (it.n) {
-        const f = it.n.id === 'f';
-        bloco(it.n.x, it.n.z, it.n.w, it.n.h, '255,255,255',
-          f ? `rgba(${LARANJA},.5)` : 'rgba(255,255,255,.2)',
-          f ? `rgba(${LARANJA},.85)` : 'rgba(255,255,255,.32)');
+        const f = it.n.id === 'f', ativo = it.n === sobre;
+        const c = bloco(it.n.x, it.n.z, it.n.w, it.n.h, '255,255,255',
+          ativo ? `rgba(${LARANJA},.9)` : f ? `rgba(${LARANJA},.5)` : 'rgba(255,255,255,.2)',
+          ativo || f ? `rgba(${LARANJA},.95)` : 'rgba(255,255,255,.32)');
+        // área de clique: o retângulo que envolve o bloco na tela, com folga
+        const xs = c.map(q => q[0]), ys = c.map(q => q[1]);
+        it.n.tela = { x0: Math.min(...xs) - 10, x1: Math.max(...xs) + 10, y0: Math.min(...ys) - 10, y1: Math.max(...ys) + 10, topo: Math.min(...ys), meio: (Math.min(...xs) + Math.max(...xs)) / 2 };
       } else if (it.alfa > 0.02) {
         ctx.globalAlpha = it.alfa;
         bloco(it.cx, it.cz, 0.038, 0.032, LARANJA, `rgba(${LARANJA},1)`, `rgba(${LARANJA},1)`, 0.8);
         ctx.globalAlpha = 1;
       }
     });
+
+    // nome do bloco com o mouse em cima
+    if (sobre && sobre.tela) {
+      const txt = sobre.nome, t = sobre.tela;
+      ctx.font = '600 13px Barlow, system-ui, sans-serif';
+      const lw = ctx.measureText(txt).width + 20, lh = 26;
+      const lx = Math.max(4, Math.min(W - lw - 4, t.meio - lw / 2)), ly = Math.max(4, t.topo - lh - 8);
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(lx, ly, lw, lh, 13); else ctx.rect(lx, ly, lw, lh);
+      ctx.fillStyle = `rgba(${LARANJA},1)`; ctx.fill();
+      ctx.fillStyle = '#0F1C2C'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      ctx.fillText(txt, lx + lw / 2, ly + lh / 2 + 1);
+      ctx.textAlign = 'start';
+    }
   };
 
   // ---------- laço: só roda com o topo na tela, a aba aberta e sem pedido de menos movimento
@@ -188,6 +238,38 @@
     alvoX = (e.clientX - r.left) / r.width * 2 - 1;
     alvoY = (e.clientY - r.top) / r.height * 2 - 1;
   });
-  hero.addEventListener('pointerleave', () => { alvoX = 0; alvoY = 0; });
+  hero.addEventListener('pointerleave', () => { alvoX = 0; alvoY = 0; marcar(null); });
+
+  // ---------- blocos como atalhos
+  const achar = e => {
+    // ignora o que está em cima da rede: textos, botões, links e a foto
+    if (e.target.closest('a, button, .hero-photo, h1, p, .status')) return null;
+    const r = hero.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let melhor = null, dist = Infinity;
+    NOS.forEach(n => {
+      const t = n.tela;
+      if (!t || x < t.x0 || x > t.x1 || y < t.y0 || y > t.y1) return;
+      const d = Math.hypot(x - t.meio, y - (t.y0 + t.y1) / 2);
+      if (d < dist) { dist = d; melhor = n; }
+    });
+    return melhor;
+  };
+  const marcar = n => {
+    if (n === sobre) return;
+    sobre = n;
+    hero.style.cursor = n ? 'pointer' : '';
+    if (!rodando) desenhar(0);
+  };
+  hero.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') marcar(achar(e)); });
+  hero.addEventListener('click', e => {
+    const n = achar(e);
+    if (!n) return;
+    marcar(n);
+    const destino = document.querySelector(n.alvo);
+    if (!destino) return;
+    const calmo = window.REDUCE && REDUCE.matches;
+    if (!calmo) ONDAS.push({ n, t: 0 });
+    setTimeout(() => destino.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth', block: 'start' }), calmo ? 0 : 450);
+  });
   ligar();
 })();
