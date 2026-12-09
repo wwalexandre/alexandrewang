@@ -55,7 +55,6 @@
     const boneco = document.createElement('span');
     boneco.className = 'guia-boneco';
     boneco.innerHTML = Mascotes.svg(); // conteúdo fixo do mascotes.js
-    document.addEventListener('mascote', () => { boneco.innerHTML = Mascotes.svg(); });
     const texto = document.createElement('span');
     texto.className = 'guia-balao';
     texto.textContent = G.inicio;
@@ -128,10 +127,6 @@
     olhos = q('.av-olhos');
   }
   pecas();
-  document.addEventListener('mascote', () => {
-    btn.querySelector('svg').outerHTML = Mascotes.svg();
-    pecas();
-  });
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // alvo (-1 a 1) e posição atual, suavizada

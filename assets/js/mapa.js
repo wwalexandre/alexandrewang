@@ -386,32 +386,7 @@
     });
   }
 
-  // escolha de quem passeia pelo mapa (vale também para o canto da tela e o guia)
-  const turma = document.createElement('div');
-  turma.className = 'mp-turma';
-  turma.setAttribute('role', 'group');
-  turma.setAttribute('aria-label', EN ? 'Choose your guide' : 'Escolha o seu guia');
-  const turmaTxt = document.createElement('span');
-  turmaTxt.textContent = EN ? 'Choose your guide' : 'Escolha o seu guia';
-  turma.appendChild(turmaTxt);
-  Object.entries(Mascotes.lista).forEach(([id, mc]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.mascote = id;
-    b.setAttribute('aria-pressed', String(id === Mascotes.atual));
-    b.innerHTML = mc.svg; // conteúdo fixo do mascotes.js
-    const n = document.createElement('small');
-    n.textContent = EN ? mc.en : mc.pt;
-    b.appendChild(n);
-    b.addEventListener('click', () => { Mascotes.escolher(id); pular(); track('mascote', { mascote: id }); });
-    turma.appendChild(b);
-  });
-  document.addEventListener('mascote', () => {
-    vestir();
-    turma.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mascote === Mascotes.atual)));
-  });
-
-  caixa.append(svg, nav, feitos, turma);
+  caixa.append(svg, nav, feitos);
   tl.parentNode.insertBefore(caixa, tl);
 
   let atual = 0, primeira = true;
