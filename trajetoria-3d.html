@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alexandre Wang">
+<meta name="copyright" content="© 2026 Alexandre Wang. Todos os direitos reservados.">
+<title>Trajetória em 3D | Alexandre Wang</title>
+<meta name="description" content="Percorra em 3D a trajetória de Alexandre Wang em supply chain: da formação em Minas Gerais à Sanofi em São Paulo, com projetos, prêmios e certificados em cada parada.">
+<link rel="canonical" href="https://alexandrewang.vercel.app/trajetoria-3d.html">
+<link rel="alternate" hreflang="pt-BR" href="https://alexandrewang.vercel.app/trajetoria-3d.html">
+<link rel="alternate" hreflang="en" href="https://alexandrewang.vercel.app/trajetoria-3d-en.html">
+<link rel="alternate" hreflang="x-default" href="https://alexandrewang.vercel.app/trajetoria-3d.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Trajetória em 3D: da fábrica aos dados">
+<meta property="og:description" content="Percorra em 3D a trajetória de Alexandre Wang em supply chain: da formação em Minas Gerais à Sanofi em São Paulo, com projetos, prêmios e certificados em cada parada.">
+<meta property="og:image" content="https://alexandrewang.vercel.app/assets/img/previews/trajetoria-3d.jpg">
+<meta property="og:url" content="https://alexandrewang.vercel.app/trajetoria-3d.html">
+<meta property="og:site_name" content="Alexandre Wang">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image:alt" content="Maquete 3D com os prédios de cada empresa da trajetória de Alexandre Wang">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B1622">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/trilha3d.css">
+<script src="assets/js/main.js" defer></script>
+<script src="assets/js/trilha3d.js" defer></script>
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Trajetória em 3D","description":"Percorra em 3D a trajetória de Alexandre Wang em supply chain: da formação em Minas Gerais à Sanofi em São Paulo, com projetos, prêmios e certificados em cada parada.","url":"https://alexandrewang.vercel.app/trajetoria-3d.html","inLanguage":"pt-BR","author":{"@type":"Person","name":"Alexandre Wang","url":"https://alexandrewang.vercel.app/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Alexandre Wang","item":"https://alexandrewang.vercel.app/"},{"@type":"ListItem","position":2,"name":"Trajetória em 3D","item":"https://alexandrewang.vercel.app/trajetoria-3d.html"}]}]}</script>
+</head>
+<body class="t3d-page" data-galerias>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<nav class="nav" aria-label="Principal">
+  <div class="wrap nav-inner">
+    <a href="index.html" class="brand"><span class="brand-mark">AW</span><span>Alexandre Wang</span></a>
+    <div class="nav-links">
+      <a href="index.html#trajetoria">Trajetória</a>
+      <a href="index.html#projetos">Projetos</a>
+      <a href="index.html#publicacoes">Publicações</a>
+      <a href="index.html#contato">Contato</a>
+    </div>
+    <div class="nav-tools">
+      <div class="lang" aria-label="Idioma"><a href="trajetoria-3d.html" class="on" aria-current="true">PT</a><a href="trajetoria-3d-en.html" hreflang="en">EN</a></div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Alternar tema claro ou escuro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+<main id="conteudo" class="t3d" data-base="">
+  <div class="t3d-vista" id="t3d-vista">
+    <canvas tabindex="0" aria-label="Maquete 3D da trajetória. A mesma informação está no cartão ao lado."></canvas>
+    <div class="t3d-rotulos"></div>
+    <div class="t3d-intro">
+      <h1>Minha trajetória em 3D</h1>
+      <p>Do desenvolvimento de produto à produção, e da produção ao planejamento. Use as setas, role sobre o mapa ou clique num prédio. <a href="index.html#trajetoria">Prefere em lista?</a></p>
+    </div>
+    <div class="t3d-aviso"><p>Seu navegador não conseguiu abrir a maquete em 3D. <a href="index.html#trajetoria">Ver a trajetória em lista</a></p></div>
+  </div>
+  <aside class="t3d-painel" aria-label="Minha trajetória em 3D"></aside>
+  <div class="t3d-barra">
+    <button type="button" data-t3d="ant">Anterior</button>
+    <div class="t3d-passos" role="group" aria-label="Paradas da trajetória"></div>
+    <button type="button" data-t3d="prox">Próxima parada</button>
+  </div>
+  <p class="t3d-vivo sr-only" aria-live="polite"></p>
+  <noscript><p class="t3d-aviso" style="display:grid">Esta página precisa de JavaScript. A trajetória completa está em <a href="index.html#trajetoria">Trajetória</a>.</p></noscript>
+</main>
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Alexandre Wang</span>
+    <a href="index.html">Voltar ao portfólio</a>
+    <a href="privacidade.html">Privacidade</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -183,3 +183,11 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - O assistente deixou de explicar como o site foi construído: README do site fora da base, regra de recusa e sugestões de pergunta trocadas
 - Proteção do assistente contra vazamento: regras confidenciais, filtro de saída (trechos das regras, nomes de variáveis, chaves e tokens viram recusa padrão) e gerador que apaga comentários do HTML e para se achar algo com cara de segredo
 - Banco: tabelas de loja fechadas só para o admin e escritas públicas desnecessárias cortadas; teste de ataque com a chave pública barrado em tudo
+
+### 09/12/2026
+
+- Trajetória em 3D (`trajetoria-3d.html` e `-en`): maquete low-poly em Three.js, Minas Gerais e São Paulo divididos por uma divisa laranja, um prédio por empresa, praça com telões dos projetos e portal do próximo passo. Anda com setas, roda do mouse, deslize, clique no prédio ou na barra de paradas; o endereço guarda a parada (`#abbott`)
+- Conquistas: imagens dos certificados (Achieving, Pioneering do A3, certificado A3) e dois prêmios novos da Abbott (Enduring, jun 2024; Pioneering pela automação das senhas de táxi, ago 2023); certificação SITTech SP 2026 (Moovi Education)
+- Visualizador de imagens e botão de currículo do `main.js` passaram a funcionar também em elementos criados depois (delegação no documento)
+- Atalho "Trajetória em 3D" no topo da home e botão "Ver em 3D" na Trajetória; sitemap, middleware (par em inglês) e nomes do painel atualizados
+

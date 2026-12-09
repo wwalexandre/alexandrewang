@@ -1358,3 +1358,16 @@ body.tem-balao.hint-open .balao-botao { bottom: 96px; }
   .pbi-prev::after { background: linear-gradient(180deg, rgba(15, 28, 44, 0) 25%, rgba(15, 28, 44, .88) 100%); }
 }
 @media (prefers-reduced-motion: reduce) { .pbi-prev img { transition: none; } .pbi-prev:hover img { transform: none; } }
+
+/* ---------- Trajetória em 3D: atalho no topo e botão na Trajetória (09/12/2026) ---------- */
+@media (min-width: 720px) { .jump { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1040px) { .jump { grid-template-columns: repeat(4, 1fr); } }
+.jump a:nth-child(4) { animation-delay: .58s; }
+.jump a.jump-3d { border-color: rgba(240, 138, 36, .55); background: linear-gradient(135deg, var(--navy-3), var(--navy-2)); }
+.jump a.jump-3d b::after { content: "→"; opacity: 1; transform: none; }
+.traj-3d { white-space: nowrap; }
+
+/* ---------- Conquistas: imagem do certificado no cartão, abre no visualizador ---------- */
+.ach-media.tl-media { display: block; position: relative; z-index: 1; }
+.ach-media.tl-media img { aspect-ratio: 4 / 3; height: auto; max-height: 190px; object-fit: contain; border: 0; border-radius: 10px; background: #fff; padding: 6px; }
+.ach-media.tl-media a:hover img, .ach-media.tl-media a:focus-visible img { box-shadow: 0 0 0 2px var(--orange); transform: none; }

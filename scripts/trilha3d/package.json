@@ -1,0 +1,12 @@
+{
+  "name": "trilha3d",
+  "private": true,
+  "description": "Gera assets/js/trilha3d.js (trajetória em 3D) a partir de trilha3d.js e dados.js, com o Three.js embutido.",
+  "scripts": {
+    "build": "esbuild trilha3d.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=../../assets/js/trilha3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.187.0"
+  }
+}

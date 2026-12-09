@@ -393,6 +393,8 @@
   const PAGINAS_NOME = {
     '/': 'Início',
     '/en.html': 'Início (inglês)',
+    '/trajetoria-3d.html': 'Trajetória em 3D',
+    '/trajetoria-3d-en.html': 'Trajetória em 3D (inglês)',
     '/privacidade.html': 'Privacidade',
     '/privacy.html': 'Privacidade (inglês)',
     '/404.html': 'Página não encontrada',

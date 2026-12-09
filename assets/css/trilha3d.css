@@ -1,0 +1,153 @@
+/* Trajetória em 3D (trajetoria-3d.html e trajetoria-3d-en.html).
+   A página é sempre escura: a maquete foi desenhada para o fundo azul-marinho. */
+.t3d-page { background: #0B1622; color: #E8EEF3; }
+.t3d-page footer { background: #0B1622; border-top: 1px solid #1B2C42; }
+
+.t3d {
+  --t3d-alto: calc(100svh - 64px);
+  position: relative;
+  height: var(--t3d-alto);
+  min-height: 560px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 60% at 30% 0%, rgba(60, 196, 160, .10), transparent 60%),
+    radial-gradient(ellipse 60% 55% at 85% 10%, rgba(240, 138, 36, .10), transparent 60%),
+    linear-gradient(180deg, #13233A 0%, #0B1622 70%);
+}
+.t3d-vista { position: absolute; inset: 0; overflow: hidden; }
+.t3d-vista canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; outline: none; }
+.t3d-rotulos { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+/* título e instrução, no canto de cima */
+.t3d-intro { position: absolute; left: 24px; top: 20px; max-width: 420px; pointer-events: none; }
+.t3d-intro h1 { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 3.2vw, 40px); line-height: 1; letter-spacing: -.01em; margin: 0 0 6px; color: #fff; }
+.t3d-intro p { margin: 0; color: #9DABBA; font-size: 14px; line-height: 1.45; }
+.t3d-intro a { pointer-events: auto; color: #5FD3AE; }
+
+/* rótulo sobre cada prédio */
+.t3d-rotulo {
+  position: absolute; left: 0; top: 0;
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 5px 10px; border-radius: 999px;
+  background: rgba(15, 28, 44, .82); border: 1px solid rgba(255, 255, 255, .14);
+  color: #E8EEF3; font: 600 13px/1 var(--font); white-space: nowrap;
+  pointer-events: auto; cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background .2s, border-color .2s, color .2s;
+}
+.t3d-rotulo span { color: #9DABBA; font-weight: 500; font-size: 12px; }
+.t3d-rotulo:hover, .t3d-rotulo.on { background: #F08A24; border-color: #F08A24; color: #0F1C2C; }
+.t3d-rotulo:hover span, .t3d-rotulo.on span { color: #3D2300; }
+.t3d-rotulo:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* painel da parada: à direita no computador */
+.t3d-painel {
+  position: absolute; right: 20px; top: 20px; bottom: 96px;
+  width: min(420px, 38vw);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 22px 22px 18px;
+  border-radius: 16px;
+  background: rgba(15, 28, 44, .90);
+  border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(10px);
+}
+.t3d-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.t3d-logo { flex: none; width: 64px; height: 44px; border-radius: 8px; background: #fff; display: grid; place-items: center; overflow: hidden; }
+.t3d-logo img { max-width: 86%; max-height: 80%; object-fit: contain; }
+.t3d-org { font-weight: 600; font-size: 15px; color: #fff; }
+.t3d-per { font-size: 13px; color: #9DABBA; }
+.t3d-cargo { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.05; margin: 0 0 8px; color: #fff; }
+.t3d-resumo { margin: 0 0 14px; color: #C9D3DD; font-size: 15px; line-height: 1.5; }
+.t3d-sub { font-size: 13px; font-weight: 600; color: #F5A04A; margin: 16px 0 8px; }
+.t3d-lista { margin: 0; padding-left: 18px; color: #C9D3DD; font-size: 14px; line-height: 1.5; }
+.t3d-lista li + li { margin-top: 6px; }
+.t3d-lista-certs { margin-top: 10px; }
+
+.t3d-projs { display: grid; gap: 8px; }
+.t3d-proj {
+  display: flex; gap: 10px; align-items: center;
+  padding: 10px 12px; border-radius: 10px;
+  background: #16283D; border: 1px solid #243A55; color: #E8EEF3; text-decoration: none;
+  transition: border-color .2s, background .2s;
+}
+.t3d-proj:hover { border-color: #3CC4A0; background: #1A3048; }
+.t3d-proj img { width: 72px; height: 45px; object-fit: cover; border-radius: 6px; flex: none; }
+.t3d-proj span, .t3d-demo span { display: grid; gap: 2px; }
+.t3d-proj b, .t3d-demo b { font-weight: 600; font-size: 14px; line-height: 1.3; }
+.t3d-proj small, .t3d-demo small { color: #9DABBA; font-size: 12px; }
+
+.t3d-demos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.t3d-demo {
+  display: grid; gap: 6px; padding: 8px; border-radius: 10px;
+  background: #16283D; border: 1px solid #243A55; color: #E8EEF3; text-decoration: none;
+  transition: border-color .2s, transform .2s;
+}
+.t3d-demo:hover { border-color: #3CC4A0; }
+.t3d-demo img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; }
+
+/* certificados com imagem: abrem no visualizador do main.js (.tl-media) */
+.t3d-certs.tl-media { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.t3d-certs a { display: grid; gap: 4px; padding: 8px; border-radius: 10px; background: #fff; color: #142030; text-decoration: none; }
+.t3d-certs a:hover { outline: 2px solid #F08A24; }
+.t3d-certs img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 4px; background: #fff; }
+.t3d-certs b { font-size: 12.5px; line-height: 1.25; }
+.t3d-certs span { font-size: 11.5px; color: #536171; line-height: 1.3; }
+
+.t3d-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.t3d-mais { display: inline-block; margin-top: 16px; color: #5FD3AE; font-size: 14px; }
+
+/* barra de baixo: anterior, paradas e próxima */
+.t3d-barra {
+  position: absolute; left: 20px; right: calc(min(420px, 38vw) + 40px); bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px; border-radius: 14px;
+  background: rgba(15, 28, 44, .86); border: 1px solid rgba(255, 255, 255, .10);
+  backdrop-filter: blur(8px);
+}
+.t3d-barra > button {
+  flex: none; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2);
+  background: transparent; color: #fff; font: 600 14px var(--font); cursor: pointer;
+}
+.t3d-barra > button[data-t3d="prox"] { background: #F08A24; border-color: #F08A24; color: #0F1C2C; }
+.t3d-barra > button:disabled { opacity: .35; cursor: default; }
+.t3d-barra > button:focus-visible, .t3d-passo:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.t3d-passos { flex: 1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.t3d-passos::-webkit-scrollbar { display: none; }
+.t3d-passo {
+  flex: 1 0 auto; display: grid; gap: 1px; justify-items: center;
+  padding: 6px 8px; border-radius: 8px; border: 0; background: transparent;
+  color: #9DABBA; font: 500 11px/1.1 var(--font); cursor: pointer; position: relative;
+}
+.t3d-passo b { font-size: 13px; font-weight: 600; color: #C9D3DD; }
+.t3d-passo::after { content: ''; position: absolute; left: 20%; right: 20%; bottom: 1px; height: 2px; border-radius: 2px; background: transparent; }
+.t3d-passo:hover { background: rgba(255, 255, 255, .06); }
+.t3d-passo.on b { color: #fff; }
+.t3d-passo.on::after { background: #F08A24; }
+
+/* sem WebGL: some a maquete, fica o aviso */
+.t3d-aviso { display: none; position: absolute; inset: 0; place-items: center; text-align: center; padding: 24px; }
+.t3d-sem-webgl .t3d-aviso { display: grid; }
+.t3d-sem-webgl .t3d-painel, .t3d-sem-webgl .t3d-barra, .t3d-sem-webgl .t3d-intro { display: none; }
+
+/* celular: maquete em cima, cartão embaixo, barra fixa */
+@media (max-width: 900px) {
+  .t3d { height: auto; min-height: 0; overflow: visible; display: flex; flex-direction: column; }
+  .t3d-vista { order: 1; }
+  .t3d-barra { order: 2; }
+  .t3d-painel { order: 3; }
+  .t3d-vista { position: relative; height: 54svh; min-height: 320px; }
+  .t3d-intro { left: 16px; top: 12px; right: 16px; }
+  .t3d-intro p { font-size: 13px; }
+  .t3d-painel {
+    position: relative; inset: auto; width: auto; margin: 12px 12px 24px;
+    max-height: none; overflow: visible; padding: 18px 16px 16px;
+  }
+  .t3d-barra { position: relative; left: auto; right: auto; bottom: auto; margin: 0 12px; border-radius: 0 0 14px 14px; z-index: 2; }
+  .t3d-barra > button { padding: 10px 12px; }
+  .t3d-cargo { font-size: 23px; }
+}
+@media (max-width: 520px) {
+  .t3d-passo span { display: none; }
+  .t3d-demos, .t3d-certs.tl-media { grid-template-columns: 1fr 1fr; }
+}

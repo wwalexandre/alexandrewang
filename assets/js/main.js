@@ -302,9 +302,9 @@ const Reveal = (function reveal() {
 })();
 
 // Fotos dos produtos na Trajetória: abrem numa janela com setas, deslize no celular e Esc para fechar
+// Delegado no documento: vale também para galerias criadas depois (cartões da trajetória em 3D).
 (function mediaViewer() {
-  const groups = [...document.querySelectorAll('.tl-media')];
-  if (!groups.length) return;
+  if (!document.querySelector('.tl-media, [data-galerias]')) return;
   const T = LANG === 'en'
     ? { title: 'Image viewer', prev: 'Previous image', next: 'Next image', close: 'Close', of: 'of' }
     : { title: 'Visualizador de imagens', prev: 'Imagem anterior', next: 'Próxima imagem', close: 'Fechar', of: 'de' };
@@ -341,16 +341,15 @@ const Reveal = (function reveal() {
         { duration: 280, easing: 'cubic-bezier(.2, .7, .2, 1)' });
     }
   };
-  groups.forEach(g => {
-    const links = [...g.querySelectorAll('a[href]')];
-    links.forEach((a, i) => a.addEventListener('click', e => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-      e.preventDefault();
-      origin = a; items = links;
-      show(i);
-      dlg.showModal();
-      dlg.querySelector('.mv-close').focus();
-    }));
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('.tl-media a[href]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    const links = [...a.closest('.tl-media').querySelectorAll('a[href]')];
+    origin = a; items = links;
+    show(links.indexOf(a));
+    dlg.showModal();
+    dlg.querySelector('.mv-close').focus();
   });
   prev.addEventListener('click', () => show(k - 1, -1));
   next.addEventListener('click', () => show(k + 1, 1));
@@ -701,10 +700,12 @@ const CV_TXT = {
   dlg.querySelector('#cvClose').addEventListener('click', close);
   dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
 
-  document.querySelectorAll('[data-cv]').forEach(btn => btn.addEventListener('click', e => {
+  // Delegado: vale também para botões criados depois (cartão final da trajetória em 3D)
+  document.addEventListener('click', e => {
+    if (!e.target.closest || !e.target.closest('[data-cv]')) return;
     e.preventDefault();
     open();
-  }));
+  });
 })();
 
 // Arquivos para baixar (modelos): mesma janela do currículo. O aviso nunca segura o download

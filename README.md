@@ -25,7 +25,7 @@ Este README serve para duas coisas: explicar o site e permitir que **qualquer pe
 
 ## Estado atual (leia primeiro)
 
-Atualizado em 26/11/2026.
+Atualizado em 09/12/2026.
 
 | Item | Situação |
 |---|---|
@@ -33,6 +33,8 @@ Atualizado em 26/11/2026.
 | Acesso | Português só no estado de São Paulo; de fora, o `middleware.js` leva para a mesma página em inglês (chave no painel, em Visitantes, "Acesso e bloqueios"). Redes bloqueadas veem acesso indisponível. Painel, robôs de busca e de prévia de link sempre liberados |
 | Assistente (balão e aba Pergunte) | Balão flutuante em todas as páginas (`assets/js/balao.js`, carregado pelo `main.js`; o link Pergunte/Ask do menu abre o balão). Versão em tela cheia em `assistente.html` e `assistente-en.html`. Função `api/chat.js` com Google Gemini no plano gratuito (`GEMINI_API_KEY` na Vercel). Responde só com o texto público das páginas e o README do repositório `conferencia-caixa`, mais um índice com datas. Não explica como o site foi construído (o README do site fica fora da base, a pedido do Alexandre). Filtro de saída troca por recusa qualquer resposta que repita as regras ou tenha cara de chave, token ou variável secreta; o gerador para se a base tiver algo assim (`api/_conhecimento.js`, gerado por `scripts/gerar_conhecimento.py`). Limite de 20 perguntas por rede e 200 no total por dia (`registrar_pergunta`) |
 | Segurança | Revisão de 24/11/2026 contra os 10 ataques mais comuns e teste de ataque de 26/11/2026 com a chave pública, tudo barrado (`docs/SUPABASE.md`). Tabelas de loja (`produtos`, `vendas`, `itens_venda`, vazias e sem uso) só para o admin. Cadastro de contas novas desligado no Supabase. `.env`, `.git` e arquivos de configuração dão 404 no site. Painel com verificação em duas etapas pronta, **ainda não ativada** |
+| Trajetória em 3D | Página `trajetoria-3d.html` (e `-en`), **em prévia na branch `trajetoria-3d`, ainda não na `main`**: maquete em Three.js com 8 paradas (formação, FUNED, Abbott, Hypera, Hering, Sanofi, praça dos projetos e próximo passo), cartão com cargo, projetos e certificados com imagem. Atalho no topo da home e botão "Ver em 3D" na Trajetória |
+| Certificados | Imagens dos prêmios e do certificado A3 da Abbott (tiradas do LinkedIn) em `assets/img/certificados/`, nos cartões de Conquistas e no cartão da Abbott em 3D. Painéis internos e foto com colegas ficaram de fora (dados internos e privacidade) |
 | Proteção do conteúdo | Texto não selecionável, cópia bloqueada, marca d'água e impressão desativada (`style.css` e `main.js`). Desencoraja, não impede |
 | Banco em produção | Supabase (projeto `antgravity`), usado por contato, leads, visitas, avisos, textos editados e visibilidade dos cards |
 | Migração para Cloudflare | **Decidida, feita na branch `cloudflare-d1`, ainda não publicada.** A branch está atrás da `main` e não tem as mudanças feitas a partir de 07/11/2026 (mapa da trajetória, edição ao vivo, novas publicações e painéis, revisão de segurança). Ver [Pendências](#pendências) |
@@ -144,6 +146,7 @@ Toda página tem versão em português (`nome.html`) e em inglês (`nome-en.html
 
 | Caminho | Conteúdo |
 |---|---|
+| `trajetoria-3d.html`, `trajetoria-3d-en.html` | Trajetória em 3D: o boneco anda por uma estrada de Minas Gerais a São Paulo; cada prédio abre o cartão da empresa (`assets/js/trilha3d.js`, `assets/css/trilha3d.css`) |
 | `index.html`, `en.html` | Página principal: intro, Trajetória (tópicos, STAR, palavras-chave, imagens e mapa), Projetos, Publicações, Conquistas, Contato |
 | `projetos/boletim-ruptura.html` | Dashboard de ruptura de lojas (réplica web de um Power BI), com lista de reposição e explicação de cada indicador |
 | `projetos/validador-documentos.html` | Validador de documentos de importação no navegador (`assets/js/validador.js`): 12 checagens, relatório, e-mail para o fornecedor |
@@ -168,6 +171,7 @@ Toda página tem versão em português (`nome.html`) e em inglês (`nome-en.html
 |---|---|
 | `assets/js/main.js` | Script do site inteiro. No topo: `SITE_URL`, `UMAMI_ID`, `SB_URL`, `SB_KEY` (chave publicável, pública por design) |
 | `assets/js/mapa.js` | Mapa isométrico da trajetória (um prédio em SVG por empresa) |
+| `scripts/trilha3d/` | Fonte da trajetória em 3D (`trilha3d.js` é a cena, `dados.js` os textos em PT e EN). Gera `assets/js/trilha3d.js` com o Three.js embutido: `cd scripts/trilha3d && npm install && npm run build`. Ao mudar texto da Trajetória no `index.html`, mude também o `dados.js` |
 | `assets/js/editar.js` | Modo de edição ao vivo (correções salvas em `textos_site`) |
 | `assets/js/admin.js`, `assets/css/admin.css` | Painel `/admin/`. Ao criar página nova, acrescente o nome dela em `PAGINAS_NOME` |
 | `assets/js/simulador.js`, `ruptura.js` | Simulador de Incoterms e boletim de ruptura |
@@ -264,6 +268,8 @@ Valem para pessoas e IAs.
 | 16/11/2026 | Fontes e Chart.js hospedados no site | CSP sem terceiros |
 | 25/11/2026 | Assistente com Gemini no plano gratuito, base só com conteúdo público e sem gravar perguntas | Custo zero; o plano gratuito pode usar as perguntas para treino, então o aviso pede para não digitar dados pessoais |
 | 26/11/2026 | Assistente não explica como o site foi construído; README do site fora da base | Como o site foi feito é assunto reservado do Alexandre |
+| 09/12/2026 | Trajetória em 3D numa página própria, com o mapa SVG mantido | Dá um link para mandar no LinkedIn e um motivo para clicar; a página carrega o Three.js só para quem abre, e a home continua leve. Carrega informação (cada parada é uma experiência), não é enfeite |
+| 09/12/2026 | Certificados com imagem; painéis internos do LinkedIn fora | Recrutador gosta de ver o certificado; os painéis da Hypera e da Abbott mostram dados internos |
 | 26/11/2026 | Tabelas de loja só para o admin e público sem escrita desnecessária | Regras antigas deixavam conta logada criar produto e venda com qualquer preço |
 | 24/11/2026 | Duas etapas exigidas pelo banco (`is_admin()` com `aal2`), não só pela tela | Senha vazada sozinha não abre os dados, nem chamando a API direto |
 
@@ -291,6 +297,7 @@ Resumo por fase. O registro dia a dia, com hashes, está em [`docs/HISTORICO.md`
 
 Em ordem de prioridade.
 
+1. **Conferir a prévia da branch `trajetoria-3d` e fazer o merge na `main`** (trajetória em 3D e certificados com imagem). Depois do merge, mandar o link `trajetoria-3d.html` nas experiências do LinkedIn.
 1. **Decidir o destino da migração para Cloudflare.** A branch `cloudflare-d1` precisa receber tudo o que entrou na `main` depois de 07/11/2026, incluindo as tabelas novas (`textos_site`, `itens_site`, `clones`, `avisos`) e o endurecimento de funções, antes de publicar. Os passos manuais estão em `docs/CLOUDFLARE.md` daquela branch (login no wrangler, aplicar o D1, criar o aplicativo no Cloudflare Access, preencher `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD`, deploy). Depois de publicar, atualizar este README, `SITE_URL`, canonical e sitemap se o domínio mudar.
 2. Enviar uma mensagem real pelo formulário e conferir no `/admin/`.
 3. Decidir sobre ligar o Umami.
