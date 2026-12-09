@@ -1415,6 +1415,37 @@ const DEMO_TXT = {
   mapa(ler('traj-mapa') === 'on');
 })();
 
+// Trajetória mais fácil de ler: no formato Tópicos cada empresa mostra os 3 primeiros tópicos
+// e um botão abre o resto. Para trocar quais aparecem, basta mudar a ordem dos <li> no HTML.
+(function topicosResumidos() {
+  const VISIVEIS = 3;
+  const txt = LANG === 'en'
+    ? { mais: n => 'Show ' + n + ' more', menos: 'Show less' }
+    : { mais: n => 'Ver mais ' + n + (n === 1 ? ' tópico' : ' tópicos'), menos: 'Ver menos' };
+  document.querySelectorAll('.timeline .tl-topicos').forEach((ul, i) => {
+    const extras = ul.children.length - VISIVEIS;
+    if (extras < 1) return;
+    if (!ul.id) ul.id = 'tl-topicos-' + (i + 1);
+    ul.classList.add('recolhido');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tl-mais';
+    b.setAttribute('aria-controls', ul.id);
+    b.setAttribute('aria-expanded', 'false');
+    b.textContent = txt.mais(extras);
+    b.addEventListener('click', () => {
+      const abrir = ul.classList.contains('recolhido');
+      ul.classList.toggle('recolhido', !abrir);
+      b.setAttribute('aria-expanded', String(abrir));
+      b.textContent = abrir ? txt.menos : txt.mais(extras);
+      // ao fechar, volta o foco para perto do começo do cartão, sem pulo de tela
+      if (!abrir) ul.closest('.tl').scrollIntoView({ block: 'nearest', behavior: REDUCE.matches ? 'auto' : 'smooth' });
+      track('trajetoria_topicos', { acao: abrir ? 'abrir' : 'fechar' });
+    });
+    ul.after(b);
+  });
+})();
+
 // Visibilidade dos cards. O painel /admin marca um item como oculto no Supabase e
 // a página esconde esse card. O que já veio antes fica guardado no navegador, para
 // o card não piscar na tela antes da resposta chegar.

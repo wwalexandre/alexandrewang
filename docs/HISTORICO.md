@@ -187,3 +187,11 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 ### 08/12/2026
 
 - Publicação Ozempic ou Mounjaro (Lilly x Novo Nordisk), a primeira pílula de mercado: vídeo com legendas em PT e EN, comparativo em PDF com as fontes nas duas línguas, cartões na home e no `en.html`, sitemap e nomes no painel
+
+### 09/12/2026
+
+- Foto do hero com fundo marinho (`assets/img/alexandre-wang-marinho.jpg`, nome novo por causa do cache de 7 dias das imagens)
+- Topo vivo: rede 3D de fábrica, CDs e lojas atrás da foto, com caixas andando pelas rotas (`assets/js/topo-vivo.js`)
+- Trajetória resumida: 3 tópicos por empresa e botão Ver mais / Show more
+- Marca d'água com metade da opacidade (de 6% para 3%)
+- Pasta do site mudou para `D:\Segundo Cérebro\Segundo Cérebro\07-Site\alexandrewang` (worktrees reparados com `git worktree repair`)
