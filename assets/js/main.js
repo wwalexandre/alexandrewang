@@ -303,7 +303,7 @@ const Reveal = (function reveal() {
 
 // Fotos dos produtos na Trajetória: abrem numa janela com setas, deslize no celular e Esc para fechar
 (function mediaViewer() {
-  const groups = [...document.querySelectorAll('.tl-media')];
+  const groups = [...document.querySelectorAll('.tl-media, .ach-doc')];
   if (!groups.length) return;
   const T = LANG === 'en'
     ? { title: 'Image viewer', prev: 'Previous image', next: 'Next image', close: 'Close', of: 'of' }
@@ -342,7 +342,8 @@ const Reveal = (function reveal() {
     }
   };
   groups.forEach(g => {
-    const links = [...g.querySelectorAll('a[href]')];
+    // um cartão de Conquistas é o próprio link (a.ach-doc); na Trajetória o grupo tem vários links
+    const links = g.matches('a[href]') ? [g] : [...g.querySelectorAll('a[href]')];
     links.forEach((a, i) => a.addEventListener('click', e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       e.preventDefault();
