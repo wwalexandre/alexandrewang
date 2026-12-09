@@ -1,5 +1,5 @@
-// Avatar guia: um Alexandre em desenho fofo, no canto da tela, que é o botão do assistente.
-// Vira o rosto para o cursor (no celular, para o último toque), pisca, acena e comenta cada
+// Avatar guia: mascote original (caixinha de óculos) no canto da tela, que é o botão do assistente.
+// Vira o rosto para o cursor (no celular, para o último toque), pisca e comenta cada
 // seção. O efeito de profundidade vem de camadas que se deslocam em velocidades diferentes.
 // Carregado pelo balao.js: enquanto o avatar está na tela, o botão "Pergunte" fica escondido.
 // Todo o texto é fixo deste arquivo; nada vem do visitante.
@@ -13,85 +13,71 @@
     abrir: 'Ask the AI assistant about Alexandre',
     esconder: 'Hide the avatar',
     selo: 'Ask me',
-    ola: 'Hi! I am Alexandre. Click me and ask anything.',
+    ola: 'Hi! I am Alexandre’s helper. Click me and ask.',
     secoes: {
-      experience: 'My path: Sanofi, Hering, Hypera, Abbott and FUNED.',
+      experience: 'His path: Sanofi, Hering, Hypera, Abbott and FUNED.',
       achievements: 'Awards and certificates. Click one to see it.',
       projects: 'Dashboards and automations. The demos work.',
       publications: 'Videos and articles about supply chain.',
-      contact: 'Liked it? Talk to me here.'
+      contact: 'Liked it? Talk to Alexandre here.'
     }
   } : {
     abrir: 'Perguntar ao assistente com IA sobre o Alexandre',
     esconder: 'Esconder o avatar',
     selo: 'Pergunte',
-    ola: 'Oi! Eu sou o Alexandre. Clique em mim e pergunte o que quiser.',
+    ola: 'Oi! Sou o ajudante do Alexandre. Clique em mim e pergunte.',
     secoes: {
-      trajetoria: 'Minha trajetória: Sanofi, Hering, Hypera, Abbott e FUNED.',
+      trajetoria: 'A trajetória do Alexandre: Sanofi, Hering, Hypera, Abbott e FUNED.',
       conquistas: 'Prêmios e certificados. Clique para ver cada um.',
       projetos: 'Dashboards e automações. As demos funcionam.',
       publicacoes: 'Vídeos e artigos sobre supply chain.',
-      contato: 'Gostou? Me chama aqui.'
+      contato: 'Gostou? Fale com o Alexandre aqui.'
     }
   };
 
+  // mascote original: uma caixinha (supply chain) com os óculos do Alexandre,
+  // uma cápsula na cabeça (farmácia) e um gráfico de barras na barriga (dados)
   const SVG = `
 <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
-  <defs>
-    <radialGradient id="av-fundo" cx="35%" cy="28%" r="85%">
-      <stop offset="0" stop-color="#FFD9A0"/><stop offset=".55" stop-color="#FFA845"/><stop offset="1" stop-color="#EE7F1B"/>
-    </radialGradient>
-    <radialGradient id="av-pele" cx="42%" cy="36%" r="72%">
-      <stop offset="0" stop-color="#FFE6CF"/><stop offset=".7" stop-color="#F8CFAA"/><stop offset="1" stop-color="#EBB48A"/>
-    </radialGradient>
-    <radialGradient id="av-cabelo" cx="38%" cy="22%" r="85%">
-      <stop offset="0" stop-color="#4A4F60"/><stop offset=".45" stop-color="#232633"/><stop offset="1" stop-color="#12141C"/>
-    </radialGradient>
-    <clipPath id="av-circulo"><circle cx="100" cy="100" r="96"/></clipPath>
-  </defs>
-  <circle cx="100" cy="100" r="96" fill="url(#av-fundo)"/>
-  <g clip-path="url(#av-circulo)">
-    <g class="av-corpo">
-      <path d="M48 204 C50 164 70 150 100 150 C130 150 150 164 152 204 Z" fill="#1B2A41"/>
-      <path d="M82 153 L100 168 L90 176 Z M118 153 L100 168 L110 176 Z" fill="#fff"/>
+  <ellipse cx="100" cy="186" rx="56" ry="8" fill="#06101C" opacity=".35"/>
+  <g class="av-corpo">
+    <rect x="66" y="160" width="22" height="26" rx="10" fill="#B4590D"/>
+    <rect x="112" y="160" width="22" height="26" rx="10" fill="#B4590D"/>
+  </g>
+  <g class="av-cabeca">
+    <g class="av-orelhas">
+      <rect x="18" y="110" width="30" height="19" rx="9.5" fill="#D96F14" transform="rotate(24 33 120)"/>
+      <rect x="152" y="110" width="30" height="19" rx="9.5" fill="#D96F14" transform="rotate(-24 167 120)"/>
     </g>
-    <g class="av-cabeca">
-      <g class="av-tras"><path d="M34 98 C28 44 66 18 104 20 C148 22 176 52 168 104 C166 128 156 138 150 142 L50 140 C40 132 35 118 34 98 Z" fill="url(#av-cabelo)"/></g>
-      <g class="av-orelhas">
-        <circle cx="43" cy="108" r="12" fill="#F3C29B"/><circle cx="157" cy="108" r="12" fill="#F3C29B"/>
-        <circle cx="44" cy="109" r="5" fill="#E3A57C"/><circle cx="156" cy="109" r="5" fill="#E3A57C"/>
-      </g>
-      <g class="av-rosto">
-        <path d="M44 94 C44 55 70 42 100 42 C130 42 156 55 156 94 C156 136 132 158 100 158 C68 158 44 136 44 94 Z" fill="url(#av-pele)"/>
-      </g>
-      <g class="av-feicoes">
-        <ellipse cx="62" cy="128" rx="12" ry="7.5" fill="#FF7D7D" opacity=".42"/><ellipse cx="138" cy="128" rx="12" ry="7.5" fill="#FF7D7D" opacity=".42"/>
-        <g class="av-olhos">
-          <ellipse cx="74" cy="106" rx="11" ry="13.5" fill="#1B1D27"/><ellipse cx="126" cy="106" rx="11" ry="13.5" fill="#1B1D27"/>
-          <g class="av-pupilas">
-            <circle cx="78" cy="100" r="4.6" fill="#fff"/><circle cx="130" cy="100" r="4.6" fill="#fff"/>
-            <circle cx="70.5" cy="112" r="2.2" fill="#fff"/><circle cx="122.5" cy="112" r="2.2" fill="#fff"/>
-          </g>
-        </g>
-        <g fill="rgba(255,255,255,.12)" stroke="#2B2F3D" stroke-width="4">
-          <circle cx="74" cy="106" r="21"/><circle cx="126" cy="106" r="21"/>
-        </g>
-        <path d="M95 103 Q100 99 105 103 M53 103 L45 101 M147 103 L155 101" stroke="#2B2F3D" stroke-width="3.6" fill="none" stroke-linecap="round"/>
-        <path d="M86 134 Q100 154 114 134 Z" fill="#7A2E33" stroke="#7A2E33" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M92 144 Q100 139 108 144 Q100 150 92 144 Z" fill="#FF8B8B"/>
-      </g>
-      <g class="av-franja">
-        <path d="M40 96 C34 52 68 26 104 28 C142 28 170 50 160 98 C154 82 148 74 140 70 C132 80 116 74 108 62 C98 76 76 82 62 74 C50 78 44 86 40 96 Z" fill="url(#av-cabelo)"/>
-        <path d="M98 30 C96 14 112 8 124 14 C112 16 108 22 110 30 Z" fill="#232633"/>
-        <path d="M68 46 C84 36 108 34 126 42" stroke="#6A7186" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>
-      </g>
+    <g class="av-tras"></g>
+    <g class="av-rosto">
+      <rect x="36" y="48" width="128" height="124" rx="30" fill="#F59A38"/>
+      <path d="M36 80 V78 C36 61 49 48 66 48 H134 C151 48 164 61 164 78 V80 Z" fill="#FFB866"/>
+      <rect x="88" y="48" width="24" height="32" fill="#FFD9A8"/>
     </g>
-    <g class="av-mao">
-      <path d="M150 204 C150 180 156 170 166 164 L180 172 C176 186 174 196 174 204 Z" fill="#1B2A41"/>
-      <path d="M160 168 C152 156 154 140 162 138 C164 130 172 130 174 136 C180 132 186 138 184 144 C190 146 188 154 184 156 C184 166 178 174 170 174 Z" fill="#F8CFAA" stroke="#E3A57C" stroke-width="2"/>
+    <g class="av-feicoes">
+      <g class="av-olhos">
+        <g class="av-pupilas">
+          <ellipse cx="74" cy="104" rx="7.5" ry="10" fill="#0F1C2C"/><ellipse cx="126" cy="104" rx="7.5" ry="10" fill="#0F1C2C"/>
+          <circle cx="76.5" cy="100" r="3" fill="#fff"/><circle cx="128.5" cy="100" r="3" fill="#fff"/>
+        </g>
+      </g>
+      <g fill="none" stroke="#0F1C2C" stroke-width="5" stroke-linejoin="round">
+        <rect x="55" y="88" width="38" height="32" rx="9"/><rect x="107" y="88" width="38" height="32" rx="9"/>
+        <path d="M93 99 Q100 94 107 99 M55 98 L40 94 M145 98 L160 94" stroke-linecap="round"/>
+      </g>
+      <path d="M88 129 Q100 140 112 129" stroke="#0F1C2C" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="58" cy="132" rx="9" ry="5.5" fill="#E8556B" opacity=".45"/><ellipse cx="142" cy="132" rx="9" ry="5.5" fill="#E8556B" opacity=".45"/>
+      <rect x="86" y="154" width="7" height="9" rx="2" fill="#fff"/><rect x="96.5" y="149" width="7" height="14" rx="2" fill="#fff"/><rect x="107" y="144" width="7" height="19" rx="2" fill="#fff"/>
+    </g>
+    <g class="av-franja">
+      <g class="av-capsula" transform="rotate(32 100 34)">
+        <rect x="87" y="12" width="26" height="48" rx="13" fill="#fff"/>
+        <path d="M87 36 V25 C87 18 93 12 100 12 C107 12 113 18 113 25 V36 Z" fill="#2FD3B5"/>
+        <path d="M94 22 V30" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".7"/>
+      </g>
     </g>
   </g>
-  <circle cx="100" cy="100" r="96" fill="none" stroke="#fff" stroke-width="7"/>
 </svg>`;
 
   const raiz = document.createElement('div');
@@ -124,8 +110,8 @@
     [q('.av-tras'), -4, -3],
     [q('.av-orelhas'), -2, 0],
     [q('.av-rosto'), 3, 3],
-    [q('.av-feicoes'), 11, 9],
-    [q('.av-pupilas'), 2.6, 2],
+    [q('.av-feicoes'), 8, 6],
+    [q('.av-pupilas'), 4, 3],
     [q('.av-franja'), 7, 5]
   ];
   const cabeca = q('.av-cabeca');
@@ -136,7 +122,7 @@
   let ax = 0, ay = 0, x = 0, y = 0, loop = 0, parado = 0;
   function desenhar() {
     camadas.forEach(([el, fx, fy]) => { el.setAttribute('transform', `translate(${(x * fx).toFixed(2)} ${(y * fy).toFixed(2)})`); });
-    cabeca.setAttribute('transform', `rotate(${(x * 7).toFixed(2)} 100 150)`);
+    cabeca.setAttribute('transform', `rotate(${(x * 6).toFixed(2)} 100 160)`);
   }
   function passo() {
     x += (ax - x) * 0.14; y += (ay - y) * 0.14;

@@ -1420,7 +1420,6 @@ body.balao-aberto .avatar-guia { visibility: hidden; }
 .avatar-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
 .av-olhos { transform-box: fill-box; transform-origin: center; transition: transform .07s; }
 .av-olhos.pisca { transform: scaleY(.1); }
-.av-mao { transform-origin: 172px 190px; animation: avatar-acena 5s ease-in-out infinite; }
 .avatar-selo { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: var(--navy); color: #fff; border: 2px solid #fff; font: 700 13px/1 var(--font); white-space: nowrap; }
 .avatar-fala { pointer-events: none; margin: 0 0 56px; max-width: min(240px, calc(100vw - 170px)); padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: #fff; color: var(--navy); font: 600 14px/1.35 var(--font); box-shadow: 0 10px 30px rgba(6, 12, 20, .25); opacity: 0; transform: translateY(6px) scale(.96); transform-origin: right bottom; transition: opacity .25s, transform .3s cubic-bezier(.2, .7, .2, 1); }
 .avatar-guia.falando .avatar-fala { opacity: 1; transform: none; }
@@ -1428,7 +1427,6 @@ body.balao-aberto .avatar-guia { visibility: hidden; }
 .avatar-guia:hover .avatar-x, .avatar-x:focus-visible { opacity: 1; }
 body.hint-open .avatar-guia { bottom: 96px; }
 @keyframes avatar-boia { 50% { transform: translateY(-7px); } }
-@keyframes avatar-acena { 0%, 62%, 100% { transform: rotate(0); } 68%, 80% { transform: rotate(-18deg); } 74%, 86% { transform: rotate(8deg); } }
 @media (min-width: 720px) { body.hint-open .avatar-guia { bottom: 20px; } }
 @media (max-width: 719px) {
   .avatar-btn { width: 76px; height: 76px; }
@@ -1437,7 +1435,7 @@ body.hint-open .avatar-guia { bottom: 96px; }
   .avatar-x { opacity: 1; width: 22px; height: 22px; }
   body.tem-avatar .to-top { bottom: 116px; }
 }
-@media (prefers-reduced-motion: reduce) { .avatar-btn, .av-mao { animation: none; } .avatar-fala, .avatar-btn svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .avatar-btn { animation: none; } .avatar-fala, .avatar-btn svg { transition: none; } }
 @media print { .avatar-guia { display: none; } }
 
 /* telas muito estreitas: o botão do menu cabia 9 px para fora */
