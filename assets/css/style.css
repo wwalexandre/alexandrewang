@@ -1457,3 +1457,4 @@ body.hint-open .avatar-guia { bottom: 96px; }
 @media (prefers-reduced-motion: reduce) { .guia-boneco { transition: none; } .guia-boneco.pula svg { animation: none; } }
 .guia-boneco { z-index: 2; }
 body.guia-ativo .avatar-guia { visibility: hidden; }
+@media print { .timeline[data-mapa="on"] .tl { display: block; } }

@@ -1363,7 +1363,6 @@ const DEMO_TXT = {
   if (!tl || !ctrl) return;
   const botoes = ctrl.querySelectorAll('[data-modo]');
   const caixa = ctrl.querySelector('#trajImagens');
-  const caixaMapa = ctrl.querySelector('#trajMapa');
   const ler = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
@@ -1399,21 +1398,11 @@ const DEMO_TXT = {
     track('trajetoria_imagens', { imagens: caixa.checked ? 'on' : 'off' });
   });
 
-  // Mapa: liga e desliga como as imagens, e vale para qualquer formato
-  function mapa(on) {
-    tl.dataset.mapa = on ? 'on' : 'off';
-    if (caixaMapa) caixaMapa.checked = on;
-    guarda('traj-mapa', on ? 'on' : 'off');
-    document.dispatchEvent(new CustomEvent('traj-mapa', { detail: on }));
-  }
-  if (caixaMapa) caixaMapa.addEventListener('change', () => {
-    mapa(caixaMapa.checked);
-    track('trajetoria_mapa', { mapa: caixaMapa.checked ? 'on' : 'off' });
-  });
+  // O mapa é parte fixa da página. É ligado aqui, e não no HTML, para os cartões não sumirem sem JavaScript.
+  tl.dataset.mapa = 'on';
 
   formato(ler('traj-modo'));
   imagens(ler('traj-imagens') !== 'off');
-  mapa(!!caixaMapa && ler('traj-mapa') === 'on'); // sem o botão do mapa na página, ele fica desligado
 })();
 
 // Trajetória mais fácil de ler: no formato Tópicos cada empresa mostra os 3 primeiros tópicos
