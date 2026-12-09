@@ -94,6 +94,13 @@
   document.body.appendChild(painel);
   document.body.appendChild(botao);
   document.body.classList.add('tem-balao');
+  // o avatar (avatar.js) vira o botão do assistente; o botão acima fica só de reserva
+  (window.Mascotes ? ['avatar.js'] : ['mascotes.js', 'avatar.js']).forEach(arquivo => {
+    const av = document.createElement('script');
+    av.src = base + arquivo;
+    av.async = false;
+    document.head.appendChild(av);
+  });
 
   let carregado = false;
   function abrir() {
@@ -112,7 +119,7 @@
     painel.hidden = true;
     botao.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('balao-aberto');
-    botao.focus();
+    (document.querySelector('.tem-avatar .avatar-btn') || botao).focus();
   }
 
   botao.addEventListener('click', () => (painel.hidden ? abrir() : fecharPainel()));

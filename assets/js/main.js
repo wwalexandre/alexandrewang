@@ -1363,7 +1363,6 @@ const DEMO_TXT = {
   if (!tl || !ctrl) return;
   const botoes = ctrl.querySelectorAll('[data-modo]');
   const caixa = ctrl.querySelector('#trajImagens');
-  const caixaMapa = ctrl.querySelector('#trajMapa');
   const ler = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
@@ -1399,21 +1398,11 @@ const DEMO_TXT = {
     track('trajetoria_imagens', { imagens: caixa.checked ? 'on' : 'off' });
   });
 
-  // Mapa: liga e desliga como as imagens, e vale para qualquer formato
-  function mapa(on) {
-    tl.dataset.mapa = on ? 'on' : 'off';
-    if (caixaMapa) caixaMapa.checked = on;
-    guarda('traj-mapa', on ? 'on' : 'off');
-    document.dispatchEvent(new CustomEvent('traj-mapa', { detail: on }));
-  }
-  if (caixaMapa) caixaMapa.addEventListener('change', () => {
-    mapa(caixaMapa.checked);
-    track('trajetoria_mapa', { mapa: caixaMapa.checked ? 'on' : 'off' });
-  });
+  // O mapa é parte fixa da página. É ligado aqui, e não no HTML, para os cartões não sumirem sem JavaScript.
+  tl.dataset.mapa = 'on';
 
   formato(ler('traj-modo'));
   imagens(ler('traj-imagens') !== 'off');
-  mapa(ler('traj-mapa') === 'on');
 })();
 
 // Trajetória mais fácil de ler: no formato Tópicos cada empresa mostra os 3 primeiros tópicos
@@ -1612,4 +1601,54 @@ const Textos = (function textos() {
   const s = document.createElement('script');
   s.src = eu.src.replace(/main\.js.*$/, 'balao.js');
   document.head.appendChild(s);
+})();
+
+// Ícones nos projetos e nos filtros, para a lista ficar mais viva
+(function iconesProjetos() {
+  const D = {
+    dash: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+    auto: 'M13 2L4 14h7l-1 8 9-12h-7z',
+    premio: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8',
+    outro: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5l-5.4 3 1.2-6-4.5-4.2 6.1-.7z'
+  };
+  const icone = k => {
+    const s = document.createElement('span');
+    s.className = 'proj-ico proj-ico-' + k;
+    s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + D[k] + '"/></svg>'; // desenho fixo
+    return s;
+  };
+  const tipo = cats => ['premio', 'auto', 'dash'].find(k => cats.indexOf(k) !== -1) || 'outro';
+  document.querySelectorAll('.proj').forEach(p => {
+    const topo = p.querySelector('.proj-top');
+    if (topo) topo.prepend(icone(tipo((p.dataset.cat || '').split(' '))));
+  });
+  document.querySelectorAll('.feat .proj-top').forEach(t => t.prepend(icone('dash')));
+  document.querySelectorAll('.filter[data-filter]').forEach(b => {
+    if (D[b.dataset.filter]) b.prepend(icone(b.dataset.filter));
+  });
+})();
+
+// Ícone de cada seção: no menu, nos cartões do topo e no título
+(function iconesSecoes() {
+  const D = {
+    trajetoria: 'M4 8h16v12H4zM9 8V5h6v3M4 13h16',
+    conquistas: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8',
+    projetos: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+    publicacoes: 'M4 5h16v14H4zM10 9l5 3-5 3z',
+    contato: 'M4 6h16v12H4zM4 7l8 6 8-6'
+  };
+  const EN = { experience: 'trajetoria', achievements: 'conquistas', projects: 'projetos', publications: 'publicacoes', contact: 'contato' };
+  const icone = id => {
+    const k = EN[id] || id;
+    if (!D[k]) return null;
+    const s = document.createElement('span');
+    s.className = 'sec-ico';
+    s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + D[k] + '"/></svg>'; // desenho fixo
+    return s;
+  };
+  const poe = (el, id) => { const i = el && icone(id); if (i) el.prepend(i); };
+  document.querySelectorAll('.jump a[href^="#"], header nav a[href^="#"], .nav a[href^="#"]').forEach(a => {
+    if (!a.querySelector('.sec-ico')) poe(a, a.getAttribute('href').slice(1));
+  });
+  document.querySelectorAll('main section[id] h2').forEach(h => poe(h, h.closest('section').id));
 })();

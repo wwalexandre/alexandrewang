@@ -36,8 +36,8 @@ Atualizado em 09/12/2026.
 | Proteção do conteúdo | Texto não selecionável, cópia bloqueada, marca d'água (opacidade 3% desde 09/12/2026) e impressão desativada (`style.css` e `main.js`). Desencoraja, não impede |
 | Topo e Trajetória | Rede de supply chain em 3D atrás da foto do hero (`assets/js/topo-vivo.js`, canvas sem biblioteca, para quando sai da tela e fica parada com menos movimento). Na Trajetória, formato Tópicos, cada empresa mostra 3 tópicos e um botão abre o resto (`topicosResumidos` em `main.js`); a ordem dos `<li>` decide quais aparecem |
 | Conquistas | 13 cartões (6 prêmios e reconhecimentos, 7 certificações), no carrossel de `index.html` e `en.html`. Imagens dos prêmios e certificados em `assets/img/conquistas/`, abertas pelo visualizador de imagens (`mediaViewer` em `main.js`, que pega `.tl-media` e `.ach-doc`). Os números do topo da seção são escritos à mão: ao somar um cartão, atualizar o `ach-nums` |
-| Avatar guia | `assets/js/avatar.js` (só em `index.html` e `en.html`): Alexandre em desenho SVG no canto inferior esquerdo que vira o rosto para o cursor (camadas com deslocamentos diferentes dão o efeito 3D), pisca, fala uma frase por seção e abre o assistente ao clicar. O visitante pode esconder (vale até fechar a aba). Estilos no fim de `style.css` |
-| Rede clicável do topo | Em `assets/js/topo-vivo.js`: mapa 3D atrás da foto com sete ícones em pé, cada um com o nome em cima e o destino (Projetos, Trajetória, Publicações, Sanofi, Hering, Conquistas, Contato). Pontos de luz andam pelas rotas. Mouse em cima destaca e quase para o giro; o clique solta ondas no chão e rola até a seção. Destinos e ícones na lista `NOS`, com os ids de PT e EN |
+| Avatar guia | `assets/js/avatar.js`, carregado pelo `balao.js` em todas as páginas com assistente: mascote original (caixinha laranja com óculos, cápsula na cabeça e gráfico na barriga) no canto inferior direito, que é o botão do assistente (o botão "Pergunte" fica escondido enquanto ele está na tela e volta se o visitante o esconder). Segue o cursor, pisca e fala uma frase por seção. Na Trajetória, sai do canto e vai até o seletor de formato para explicar Tópicos, STAR e Palavras-chave |
+| Atalhos do topo | `assets/js/topo-vivo.js` e `.orbita` em `style.css`: foto redonda com sete links em órbita (Projetos, Publicações, Contato, Conquistas, Hering, Sanofi, Trajetória). O giro para com mouse ou foco; aparece em qualquer largura. Substituiu o mapa em canvas |
 | Banco em produção | Supabase (projeto `antgravity`), usado por contato, leads, visitas, avisos, textos editados e visibilidade dos cards |
 | Migração para Cloudflare | **Decidida, feita na branch `cloudflare-d1`, ainda não publicada.** A branch está atrás da `main` e não tem as mudanças feitas a partir de 07/11/2026 (mapa da trajetória, edição ao vivo, novas publicações e painéis, revisão de segurança). Ver [Pendências](#pendências) |
 | Estatísticas Umami | Código pronto, desligado (`UMAMI_ID` vazio em `assets/js/main.js`) |
@@ -172,7 +172,8 @@ Toda página tem versão em português (`nome.html`) e em inglês (`nome-en.html
 | Caminho | Conteúdo |
 |---|---|
 | `assets/js/main.js` | Script do site inteiro. No topo: `SITE_URL`, `UMAMI_ID`, `SB_URL`, `SB_KEY` (chave publicável, pública por design) |
-| `assets/js/mapa.js` | Mapa isométrico da trajetória (um prédio em SVG por empresa) |
+| `assets/js/mascotes.js` | Turma de quatro mascotes originais e a escolha do visitante (guardada no navegador). Usado pelo avatar, pelo guia da Trajetória e pelo mapa |
+| `assets/js/mapa.js` | Mapa isométrico da trajetória (um prédio em SVG por empresa). Parte fixa da página desde 09/12/2026, sem botão de ligar |
 | `assets/js/editar.js` | Modo de edição ao vivo (correções salvas em `textos_site`) |
 | `assets/js/admin.js`, `assets/css/admin.css` | Painel `/admin/`. Ao criar página nova, acrescente o nome dela em `PAGINAS_NOME` |
 | `assets/js/simulador.js`, `ruptura.js` | Simulador de Incoterms e boletim de ruptura |

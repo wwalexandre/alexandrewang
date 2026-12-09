@@ -294,8 +294,14 @@
   // peão: a sombra fica no chão e o corpo salta de uma casa para a outra
   const sombra = svgEl('ellipse', { cx: 0, cy: 0, rx: 11, ry: 5.5, class: 'mp-peao-base' });
   const corpo = svgEl('g', { class: 'mp-peao', 'aria-hidden': 'true' });
-  corpo.appendChild(svgEl('path', { d: 'M-7 -1 L0 -26 L7 -1 Z', class: 'mp-peao-corpo' }));
-  corpo.appendChild(svgEl('circle', { cx: 0, cy: -29, r: 6.5, class: 'mp-peao-corpo' }));
+  const pulo = svgEl('g', { class: 'mp-boneco' });
+  corpo.appendChild(pulo);
+  function vestir() {
+    pulo.innerHTML = Mascotes.svg(); // conteúdo fixo do mascotes.js
+    const s = pulo.querySelector('svg');
+    Object.entries({ x: -27, y: -48, width: 54, height: 54 }).forEach(([k, v]) => s.setAttribute(k, v));
+  }
+  vestir();
   svg.append(sombra, corpo);
   const posPeao = i => [pts[i][0] + ox - 44, pts[i][1] + oy + 12];
   const poe = (x, y, arco) => {
@@ -303,16 +309,25 @@
     corpo.setAttribute('transform', 'translate(' + x + ' ' + (y - arco) + ')');
   };
   let anim = 0;
+  let onde = null;
   function moverPeao(de, para) {
-    const [x0, y0] = posPeao(de), [x1, y1] = posPeao(para);
-    if (de === para || REDUCE.matches || caixa.hidden) { poe(x1, y1, 0); return; }
-    const t0 = performance.now(), dur = 560, id = ++anim;
+    const destino = posPeao(para);
+    if (REDUCE.matches || caixa.hidden) { onde = destino; poe(destino[0], destino[1], 0); return; }
+    // sai de onde está agora e passa por cada casa no caminho
+    const rota = [onde || posPeao(de)];
+    const dir = para > de ? 1 : -1;
+    for (let k = de + dir; k !== para + dir && de !== para; k += dir) rota.push(posPeao(k));
+    if (rota.length < 2) rota.push(destino);
+    const t0 = performance.now(), cada = 420, id = ++anim, trechos = rota.length - 1;
     (function passo(t) {
       if (id !== anim) return;
-      const k = Math.min(1, (t - t0) / dur);
-      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      poe(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, Math.sin(Math.PI * e) * 30);
-      if (k < 1) requestAnimationFrame(passo);
+      const total = Math.max(0, Math.min(trechos, (t - t0) / cada));
+      const n = Math.min(trechos - 1, Math.floor(total)), k = total - n;
+      const [x0, y0] = rota[n], [x1, y1] = rota[n + 1];
+      const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, arco = Math.sin(Math.PI * k) * 26;
+      onde = [x, y];
+      poe(x, y, arco);
+      if (total < trechos) requestAnimationFrame(passo);
     })(t0);
   }
 
@@ -326,7 +341,77 @@
   voltar.textContent = EN ? 'Previous' : 'Anterior';
   avancar.textContent = EN ? 'Next' : 'Próxima';
   nav.append(voltar, passoTxt, avancar);
-  caixa.append(svg, nav);
+  // o que foi feito em cada empresa: um botão por tema, com a frase que já está no cartão
+  const feitos = document.createElement('div');
+  feitos.className = 'mp-feitos';
+  const feitosBts = document.createElement('div');
+  feitosBts.className = 'mp-feitos-bts';
+  const frase = document.createElement('p');
+  frase.className = 'mp-frase';
+  frase.setAttribute('aria-live', 'polite');
+  feitos.append(feitosBts, frase);
+  const ICONES = [
+    [/forecast|demand|previs|mape|bias|fva/i, 'M3 17l6-6 4 4 8-8M15 7h6v6'],
+    [/ibp|s&op|mps|plan|pcp|produ/i, 'M5 5h14v16H5zM9 3v4M15 3v4M5 10h14'],
+    [/estoque|stock|invent|slob|abaste|supply|replen|ruptura|cover|cobert/i, 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8'],
+    [/automa|power|python|sql|dado|data|dash|indicador|kpi/i, 'M13 2L4 14h7l-1 8 9-12h-7z'],
+    [/melhoria|improve|lean|a3|garga|bottleneck/i, 'M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4'],
+    [/./, 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.600 19.500l1.2-6L3.3 9.300l6.100-.7z']
+  ];
+  function pular() {
+    if (REDUCE.matches) return;
+    pulo.classList.remove('pula'); void pulo.getBoundingClientRect(); pulo.classList.add('pula');
+  }
+  function mostrarFeitos(c) {
+    const frases = [...c.querySelectorAll('.tl-topicos li, .tl-star li')].map(li => li.textContent.trim());
+    const achar = t => frases.find(f => f.toLowerCase().includes(t.toLowerCase()));
+    const temas = [...c.querySelectorAll('.tl-chaves .tag')].map(t => t.textContent.trim()).filter(achar).slice(0, 6);
+    feitosBts.textContent = '';
+    frase.textContent = temas.length ? (EN ? 'Tap a topic to see what was done.' : 'Toque num tema para ver o que foi feito.') : '';
+    temas.forEach((t, n) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mp-feito';
+      b.style.setProperty('--d', (n * 60) + 'ms');
+      b.setAttribute('aria-pressed', 'false');
+      const ic = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+      ic.appendChild(svgEl('path', { d: ICONES.find(r => r[0].test(t))[1] }));
+      b.append(ic, document.createTextNode(t));
+      b.addEventListener('click', () => {
+        feitosBts.querySelectorAll('.mp-feito').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+        frase.textContent = achar(t);
+        pular();
+      });
+      feitosBts.appendChild(b);
+    });
+  }
+
+  // escolha de quem passeia pelo mapa (vale também para o canto da tela e o guia)
+  const turma = document.createElement('div');
+  turma.className = 'mp-turma';
+  turma.setAttribute('role', 'group');
+  turma.setAttribute('aria-label', EN ? 'Choose your guide' : 'Escolha o seu guia');
+  const turmaTxt = document.createElement('span');
+  turmaTxt.textContent = EN ? 'Choose your guide' : 'Escolha o seu guia';
+  turma.appendChild(turmaTxt);
+  Object.entries(Mascotes.lista).forEach(([id, mc]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.mascote = id;
+    b.setAttribute('aria-pressed', String(id === Mascotes.atual));
+    b.innerHTML = mc.svg; // conteúdo fixo do mascotes.js
+    const n = document.createElement('small');
+    n.textContent = EN ? mc.en : mc.pt;
+    b.appendChild(n);
+    b.addEventListener('click', () => { Mascotes.escolher(id); pular(); track('mascote', { mascote: id }); });
+    turma.appendChild(b);
+  });
+  document.addEventListener('mascote', () => {
+    vestir();
+    turma.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mascote === Mascotes.atual)));
+  });
+
+  caixa.append(svg, nav, feitos, turma);
   tl.parentNode.insertBefore(caixa, tl);
 
   let atual = 0, primeira = true;
@@ -339,6 +424,7 @@
       g.setAttribute('aria-pressed', String(k === atual));
     });
     cartoes.forEach((c, k) => c.classList.toggle('mapa-sel', k === atual));
+    mostrarFeitos(cartoes[atual]);
     if (primeira) { poe(posPeao(atual)[0], posPeao(atual)[1], 0); primeira = false; } else moverPeao(antes, atual);
     voltar.disabled = atual === 0;
     avancar.disabled = atual === cartoes.length - 1;
