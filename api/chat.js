@@ -101,10 +101,26 @@ async function podePerguntar(ip) {
 }
 
 // Monta a entrada com as últimas falas, para o modelo entender perguntas de continuação.
-function montarEntrada(historico, pergunta) {
+// Onde o visitante está: projeto, publicação ou seção da página inicial. Só o caminho e o título,
+// limpos; serve para entender "este projeto", "aqui", "esse artigo".
+function montarPagina(p) {
+  if (!p || typeof p !== 'object') return '';
+  const caminho = texto(p.caminho, 120);
+  const titulo = texto(p.titulo, 140).replace(/[()\n]/g, ' ');
+  if (!/^\/[A-Za-z0-9._\/-]*$/.test(caminho)) return '';
+  const url = 'https://alexandrewang.vercel.app' + caminho;
+  if (p.tipo === 'projeto' || p.tipo === 'publicacao') {
+    return '(O visitante está lendo ' + (p.tipo === 'projeto' ? 'o projeto' : 'a publicação') + ' "' + titulo + '" (' + url
+      + '). "Este", "esse", "aqui" e perguntas sem assunto se referem a essa página. Priorize o conteúdo dela.)\n';
+  }
+  if (/^[a-z]{3,15}$/.test(titulo)) return '(O visitante está na seção "' + titulo + '" da página inicial. Use isso para entender perguntas vagas.)\n';
+  return '';
+}
+
+function montarEntrada(historico, pergunta, pagina) {
   const linhas = historico.map(f => (f.de === 'ia' ? 'Assistente: ' : 'Visitante: ') + f.texto);
   const aviso = '(Answer in the same language as the visitor\'s question below: question in English, '
-    + 'answer in English; pergunta em português, resposta em português.)\n\n';
+    + 'answer in English; pergunta em português, resposta em português.)\n' + montarPagina(pagina) + '\n';
   if (!linhas.length) return aviso + pergunta;
   return aviso + 'Conversa até agora:\n' + linhas.join('\n') + '\n\nNova pergunta do visitante: ' + pergunta;
 }
@@ -228,7 +244,7 @@ module.exports = async function handler(req, res) {
 
   const parar = new AbortController();
   const relogio = setTimeout(() => parar.abort(), 25000 + (chaveOR ? OR_LIMITE_MS : 0));
-  const entrada = montarEntrada(historico, pergunta);
+  const entrada = montarEntrada(historico, pergunta, corpo.pagina);
   const chamar = (modelo, pensamento) => fetch(GEMINI_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },

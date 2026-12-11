@@ -173,13 +173,23 @@
     clearTimeout(some);
     some = setTimeout(() => raiz.classList.remove('falando'), 5200);
   }
-  setTimeout(() => dizer(T.ola), 1200);
+  const C = window.ContextoSite;
+  setTimeout(() => dizer((C && C.fala()) || T.ola), 1200);
+  // em projeto ou publicação: um convite quando o visitante passa da metade da página
+  if (C && C.meio()) {
+    let avisou = false;
+    addEventListener('scroll', () => {
+      if (avisou || scrollY + innerHeight < document.documentElement.scrollHeight * 0.55) return;
+      avisou = true;
+      dizer(C.meio());
+    }, { passive: true });
+  }
   const ditas = new Set();
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (!e.isIntersecting || ditas.has(e.target.id)) return;
       ditas.add(e.target.id);
-      dizer(T.secoes[e.target.id]);
+      dizer(C && C.secoes[e.target.id] ? C.secoes[e.target.id].fala : T.secoes[e.target.id]);
     }), { rootMargin: '-45% 0px -45% 0px' }); // a seção cruza o meio da tela
     Object.keys(T.secoes).forEach(id => { const s = document.getElementById(id); if (s) io.observe(s); });
   }

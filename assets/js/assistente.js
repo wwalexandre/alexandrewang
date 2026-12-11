@@ -94,7 +94,8 @@
       const resp = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pergunta: pergunta, historico: historico.slice(-6), idioma: en ? 'en' : 'pt' })
+        body: JSON.stringify({ pergunta: pergunta, historico: historico.slice(-6), idioma: en ? 'en' : 'pt',
+          pagina: window.ContextoSite ? window.ContextoSite.pagina() : null })
       });
       const dados = await resp.json().catch(() => ({}));
       espera.remove();
