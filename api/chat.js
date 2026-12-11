@@ -204,8 +204,9 @@ const DADOS_PESSOAIS = [
 ];
 const temDadoPessoal = t => DADOS_PESSOAIS.some(r => r.test(t));
 
-// Barreira contra cópia em massa: se a resposta repete 30 palavras seguidas do material,
-// é alguém tentando extrair o conteúdo do site pelo chat.
+// Barreira contra cópia em massa: listas curtas (ferramentas, cargos) repetem o site e são
+// normais. Bloqueia quando a resposta copia 80 palavras seguidas do material, ou 160 palavras
+// no total em trechos copiados: aí é alguém tentando extrair o conteúdo do site pelo chat.
 const SEQ = 10;
 const SEQUENCIAS = (() => {
   const p = palavras(CONHECIMENTO);
@@ -215,12 +216,16 @@ const SEQUENCIAS = (() => {
 })();
 function copiaMaterial(t) {
   const p = palavras(t);
-  let seguidas = 0;
+  const copiada = new Array(p.length).fill(false);
+  let seguidas = 0, maior = 0;
   for (let i = 0; i + SEQ <= p.length; i++) {
-    seguidas = SEQUENCIAS.has(p.slice(i, i + SEQ).join(' ')) ? seguidas + 1 : 0;
-    if (seguidas + SEQ - 1 >= 30) return true;
+    if (SEQUENCIAS.has(p.slice(i, i + SEQ).join(' '))) {
+      seguidas++;
+      for (let j = i; j < i + SEQ; j++) copiada[j] = true;
+    } else seguidas = 0;
+    maior = Math.max(maior, seguidas + SEQ - 1);
   }
-  return false;
+  return maior >= 80 || copiada.filter(Boolean).length >= 160;
 }
 
 function vaza(texto) {
