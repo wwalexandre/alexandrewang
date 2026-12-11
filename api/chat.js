@@ -3,12 +3,16 @@
 // O navegador manda a pergunta e as últimas falas da conversa. Esta função:
 // 1. só aceita chamada vinda do próprio site;
 // 2. pede licença ao banco (registrar_pergunta): no máximo 20 perguntas por rede e 200 no
-//    total a cada 24 horas, para ninguém gastar sozinho a cota gratuita do Gemini;
-// 3. manda ao Gemini a base de conhecimento (api/_conhecimento.js, só conteúdo público)
-//    com as regras abaixo, e devolve a resposta como texto.
+//    total a cada 24 horas, para ninguém gastar sozinho as cotas gratuitas;
+// 3. manda a base de conhecimento (api/_conhecimento.js, só conteúdo público) com as regras
+//    abaixo para a IA e devolve a resposta como texto.
 //
-// A chave do Gemini fica na variável de ambiente GEMINI_API_KEY da Vercel, nunca no código.
-// O modelo pode ser trocado sem mexer aqui, pela variável GEMINI_MODEL.
+// IA principal: OpenRouter, com modelos gratuitos da NVIDIA (Nemotron). Se o OpenRouter falhar,
+// passar do limite ou demorar, a pergunta vai para o Gemini, que fica de reserva.
+// As chaves ficam nas variáveis de ambiente da Vercel, nunca no código: OPENROUTER_API_KEY e
+// GEMINI_API_KEY. Sem OPENROUTER_API_KEY, o site usa só o Gemini, como antes.
+// Os modelos podem ser trocados sem mexer aqui: OPENROUTER_MODEL (principal) e
+// OPENROUTER_MODEL_RESERVA, GEMINI_MODEL e GEMINI_MODEL_RESERVA.
 // O IP vai só para o banco calcular o código da rede; nem ele nem a pergunta são gravados.
 
 const CONHECIMENTO = require('./_conhecimento.js');
@@ -18,6 +22,10 @@ const SB_KEY = 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const MODELO_PADRAO = 'gemini-3.5-flash-lite';
 const MODELO_RESERVA = 'gemini-3.6-flash';
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const OR_PADRAO = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const OR_RESERVA = 'nvidia/nemotron-3.5-super-vl:free';
+const OR_LIMITE_MS = 14000;
 
 const MAX_PERGUNTA = 600;
 const MAX_FALA = 1500;
@@ -129,7 +137,8 @@ function repeteRegras(texto) {
 }
 const SEGREDOS = [
   /\bMATERIAL:/, /\bRegras:/, /system[_ ]?instruction/i, /prompt do sistema|system prompt/i,
-  /GEMINI_API_KEY|GEMINI_MODEL|VISITAS_TOKEN|SUPABASE|service_role|x-goog-api-key/i,
+  /GEMINI_API_KEY|GEMINI_MODEL|OPENROUTER|VISITAS_TOKEN|SUPABASE|service_role|x-goog-api-key/i,
+  /\bsk-or-(v1-)?[0-9A-Za-z_-]{20,}/,
   /\bAIza[0-9A-Za-z_-]{20,}/, /\bAQ\.[0-9A-Za-z_-]{20,}/, /\bsb_(secret|publishable)_[0-9A-Za-z_-]{10,}/,
   /\beyJ[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}/, /\b(sk|pk)[-_](live|test|proj)[-_][0-9A-Za-z]{10,}/,
   /-----BEGIN [A-Z ]*KEY-----/
@@ -181,6 +190,8 @@ function textoDaResposta(j) {
     });
   });
   if (partes.length) return partes.join('\n').trim();
+  const msg = Array.isArray(j.choices) && j.choices[0] && j.choices[0].message;
+  if (msg && typeof msg.content === 'string') return msg.content.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
   const cand = j.candidates && j.candidates[0] && j.candidates[0].content;
   if (cand && Array.isArray(cand.parts)) {
     return cand.parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('\n').trim();
@@ -198,7 +209,8 @@ module.exports = async function handler(req, res) {
   if (!origemPermitida(String(h['origin'] || ''))) { res.status(403).json({ erro: 'origem' }); return; }
 
   const chave = process.env.GEMINI_API_KEY;
-  if (!chave) { res.status(503).json({ erro: 'indisponivel' }); return; }
+  const chaveOR = process.env.OPENROUTER_API_KEY;
+  if (!chave && !chaveOR) { res.status(503).json({ erro: 'indisponivel' }); return; }
 
   let corpo = req.body;
   if (typeof corpo === 'string') { try { corpo = JSON.parse(corpo); } catch (e) { corpo = null; } }
@@ -215,7 +227,7 @@ module.exports = async function handler(req, res) {
   if (!(await podePerguntar(ip))) { res.status(429).json({ erro: 'limite' }); return; }
 
   const parar = new AbortController();
-  const relogio = setTimeout(() => parar.abort(), 25000);
+  const relogio = setTimeout(() => parar.abort(), 25000 + (chaveOR ? OR_LIMITE_MS : 0));
   const entrada = montarEntrada(historico, pergunta);
   const chamar = (modelo, pensamento) => fetch(GEMINI_URL, {
     method: 'POST',
@@ -229,7 +241,53 @@ module.exports = async function handler(req, res) {
     }),
     signal: parar.signal
   });
+  // Principal: OpenRouter. Devolve o texto, ou '' para cair no Gemini (erro, limite, demora).
+  const viaOpenRouter = async () => {
+    if (!chaveOR) return '';
+    const pararOR = new AbortController();
+    const relogioOR = setTimeout(() => pararOR.abort(), OR_LIMITE_MS);
+    try {
+      const r = await fetch(OPENROUTER_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + chaveOR,
+          'HTTP-Referer': 'https://alexandrewang.vercel.app',
+          'X-Title': 'Alexandre Wang'
+        },
+        body: JSON.stringify({
+          models: [process.env.OPENROUTER_MODEL || OR_PADRAO, process.env.OPENROUTER_MODEL_RESERVA || OR_RESERVA],
+          messages: [{ role: 'system', content: REGRAS }, { role: 'user', content: entrada }],
+          max_tokens: 1500,
+          temperature: 0.3,
+          reasoning: { effort: 'low', exclude: true }
+        }),
+        signal: pararOR.signal
+      });
+      if (!r.ok) { console.error('openrouter', r.status, (await r.text()).slice(0, 300)); return ''; }
+      const j = await r.json();
+      if (j && j.error) { console.error('openrouter erro', JSON.stringify(j.error).slice(0, 300)); return ''; }
+      return textoDaResposta(j);
+    } catch (e) {
+      console.error('openrouter', e && e.name);
+      return '';
+    } finally {
+      clearTimeout(relogioOR);
+    }
+  };
+  const entregar = (bruta) => {
+    const resposta = corrigirEnderecos(bruta.replace(/\u2014/g, ','));
+    if (vaza(resposta)) {
+      console.error('resposta bloqueada pelo filtro de vazamento');
+      res.status(200).json({ resposta: corpo.idioma === 'en' ? RECUSA_EN : RECUSA_PT });
+      return;
+    }
+    res.status(200).json({ resposta: resposta.slice(0, 6000) });
+  };
   try {
+    const doOR = await viaOpenRouter();
+    if (doOR) { entregar(doOR); return; }
+    if (!chave) { res.status(502).json({ erro: 'ia' }); return; }
     let resp = await chamar(process.env.GEMINI_MODEL || MODELO_PADRAO, 'minimal');
     // Modelo sobrecarregado (503/500) ou sem cota (429): tenta uma vez o modelo reserva,
     // que tem fila e cota próprias no plano gratuito.
@@ -247,14 +305,9 @@ module.exports = async function handler(req, res) {
       res.status(502).json({ erro: 'ia' });
       return;
     }
-    const resposta = corrigirEnderecos(textoDaResposta(await resp.json()).replace(/\u2014/g, ','));
-    if (!resposta) { res.status(502).json({ erro: 'vazia' }); return; }
-    if (vaza(resposta)) {
-      console.error('resposta bloqueada pelo filtro de vazamento');
-      res.status(200).json({ resposta: corpo.idioma === 'en' ? RECUSA_EN : RECUSA_PT });
-      return;
-    }
-    res.status(200).json({ resposta: resposta.slice(0, 6000) });
+    const bruta = textoDaResposta(await resp.json());
+    if (!bruta) { res.status(502).json({ erro: 'vazia' }); return; }
+    entregar(bruta);
   } catch (e) {
     console.error('gemini', e && e.name);
     res.status(504).json({ erro: 'tempo' });
