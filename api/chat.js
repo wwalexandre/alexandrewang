@@ -23,8 +23,8 @@ const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interaction
 const MODELO_PADRAO = 'gemini-3.5-flash-lite';
 const MODELO_RESERVA = 'gemini-3.6-flash';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const OR_PADRAO = 'nvidia/nemotron-3.5-super-vl:free';
-const OR_RESERVA = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const OR_PADRAO = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const OR_RESERVA = 'nvidia/nemotron-3.5-super-vl:free';
 const OR_LIMITE_MS = 14000;
 
 const MAX_PERGUNTA = 600;
