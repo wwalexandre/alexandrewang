@@ -275,8 +275,16 @@ module.exports = async function handler(req, res) {
       clearTimeout(relogioOR);
     }
   };
-  const entregar = (bruta) => {
-    const resposta = corrigirEnderecos(bruta.replace(/\u2014/g, ','));
+  // Limpa o que alguns modelos insistem em mandar: markdown e travessões.
+  const limpar = (t) => t
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/__([^_\n]+)__/g, '$1')
+    .replace(/`([^`\n]+)`/g, '$1').replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[*•]\s+/gm, '- ')
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1: $2')
+    .replace(/\s+[\u2013\u2014]\s+/g, ': ').replace(/[\u2013\u2014]/g, ', ');
+  const entregar = (bruta, ia) => {
+    console.log('ia: ' + ia);
+    const resposta = corrigirEnderecos(limpar(bruta));
     if (vaza(resposta)) {
       console.error('resposta bloqueada pelo filtro de vazamento');
       res.status(200).json({ resposta: corpo.idioma === 'en' ? RECUSA_EN : RECUSA_PT });
@@ -286,7 +294,7 @@ module.exports = async function handler(req, res) {
   };
   try {
     const doOR = await viaOpenRouter();
-    if (doOR) { entregar(doOR); return; }
+    if (doOR) { entregar(doOR, 'openrouter'); return; }
     if (!chave) { res.status(502).json({ erro: 'ia' }); return; }
     let resp = await chamar(process.env.GEMINI_MODEL || MODELO_PADRAO, 'minimal');
     // Modelo sobrecarregado (503/500) ou sem cota (429): tenta uma vez o modelo reserva,
@@ -307,7 +315,7 @@ module.exports = async function handler(req, res) {
     }
     const bruta = textoDaResposta(await resp.json());
     if (!bruta) { res.status(502).json({ erro: 'vazia' }); return; }
-    entregar(bruta);
+    entregar(bruta, 'gemini');
   } catch (e) {
     console.error('gemini', e && e.name);
     res.status(504).json({ erro: 'tempo' });
