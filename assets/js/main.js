@@ -1652,3 +1652,14 @@ const Textos = (function textos() {
   });
   document.querySelectorAll('main section[id] h2').forEach(h => poe(h, h.closest('section').id));
 })();
+
+// Foto do topo vira QR code: com mouse basta passar por cima (CSS); no toque e no teclado, o clique alterna.
+(function fotoQr() {
+  const b = document.querySelector('.foto-qr');
+  if (!b) return;
+  const temHover = matchMedia('(hover: hover)').matches;
+  b.addEventListener('click', (e) => {
+    if (temHover && e.detail > 0) return;
+    b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+  });
+})();

@@ -1491,3 +1491,16 @@ h2 .sec-ico svg { width: 26px; height: 26px; }
 @media (max-width: 1240px) { .nav-links .sec-ico { display: none; } }
 @media (max-width: 600px) { .avatar-fala { display: none; } }
 @media (prefers-reduced-motion: reduce) { .jump a:hover .sec-ico { animation: none; } }
+
+/* foto do topo: vira e mostra o QR code do site (mouse em cima, foco do teclado ou toque) */
+.foto-qr { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; perspective: 900px; }
+.foto-qr:focus-visible { outline: 3px solid var(--orange); outline-offset: 6px; }
+.foto-qr-giro { display: block; position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.foto-qr:hover .foto-qr-giro, .foto-qr:focus-visible .foto-qr-giro, .foto-qr[aria-pressed="true"] .foto-qr-giro { transform: rotateY(180deg); }
+.hero-photo .foto-frente { backface-visibility: hidden; }
+.foto-verso { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; border-radius: 50%; background: #fff; border: 5px solid rgba(255, 255, 255, .9); box-shadow: 0 24px 60px rgba(0, 0, 0, .35); transform: rotateY(180deg); backface-visibility: hidden; }
+.hero-photo .foto-verso img { width: calc(var(--foto) * .56); height: auto; border: 0; border-radius: 0; box-shadow: none; }
+.foto-verso small { color: #0F1C2C; font-size: clamp(9px, calc(var(--foto) * .05), 13px); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .foto-qr-giro { transition: none; } }
+.orbita::before { pointer-events: none; }
+.hero-photo:hover .orbita-giro, .hero-photo:hover .orbita-item { animation-play-state: paused; }

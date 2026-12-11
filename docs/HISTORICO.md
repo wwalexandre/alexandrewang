@@ -204,3 +204,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Mais interação a pedido do Alexandre: turma de quatro mascotes originais (Caixinha, Cápsula, Dado, Faísca) em rodízio a cada sessão, mascote andando no mapa no lugar do pino, botões de tema por empresa com a frase do próprio cartão e ícones nos projetos e filtros
 - Órbita aparece em qualquer largura de tela; ícones no menu, nos cartões do topo (com Conquistas) e nos títulos das seções; balão de fala do mascote escondido no celular para não cobrir o conteúdo
 - Duas certificações de nov/2026 nas Conquistas: SENAI (IA generativa com Google Antigravity, imagem com o documento de identidade tarjado) e Ka Solution (SAP para Iniciantes)
+- 11/12/2026: a foto do topo vira e mostra o QR code do site (mouse em cima; toque ou teclado alternam). As mudanças de influência, frase do topo e publicação sobre estoque no cliente ficaram só na branch influencia-e-comercial: o Alexandre não aprovou
