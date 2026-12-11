@@ -95,15 +95,26 @@
   document.body.appendChild(botao);
   document.body.classList.add('tem-balao');
   // o avatar (avatar.js) vira o botão do assistente; o botão acima fica só de reserva
-  (window.Mascotes ? ['avatar.js'] : ['mascotes.js', 'avatar.js']).forEach(arquivo => {
+  ['contexto.js'].concat(window.Mascotes ? ['avatar.js'] : ['mascotes.js', 'avatar.js']).forEach(arquivo => {
     const av = document.createElement('script');
     av.src = base + arquivo;
     av.async = false;
     document.head.appendChild(av);
   });
 
+  // saudação e sugestões conforme a página ou a seção (contexto.js); trocadas a cada abertura
+  // enquanto a conversa não começou
+  const primeira = log.querySelector('.chat-msg.ia p');
+  function contextualizar() {
+    const C = window.ContextoSite;
+    if (!C || sugestoes.hidden || log.querySelectorAll('.chat-msg').length > 1) return;
+    primeira.textContent = C.ola() || T.ola;
+    sugestoes.replaceChildren(...C.chips().map(c => el('button', { type: 'button', class: 'chat-chip', texto: c })));
+  }
+
   let carregado = false;
   function abrir() {
+    contextualizar();
     painel.hidden = false;
     botao.setAttribute('aria-expanded', 'true');
     document.body.classList.add('balao-aberto');
