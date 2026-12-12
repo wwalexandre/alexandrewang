@@ -5,6 +5,7 @@ const SB_URL = 'https://apezjjrpvlglaawvhqoo.supabase.co';
 const SB_KEY = 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J';
 
 module.exports = async (req, res) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.status(405).end(); return; }
   try {
     const r = await fetch(SB_URL + '/rest/v1/itens_site?select=slug&limit=1', {
       headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }

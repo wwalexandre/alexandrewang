@@ -2,6 +2,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /api/
 
 # Robôs que varrem o site inteiro para vender dados de SEO. Não trazem visita,
 # só consomem banda e copiam conteúdo.
@@ -56,18 +57,12 @@ Disallow: /
 # modelo, eles respondem a uma pergunta de alguém e citam a fonte. Para quem procura
 # vaga, aparecer nessas respostas é ganho, não perda.
 User-agent: OAI-SearchBot
-Allow: /
-
 User-agent: ChatGPT-User
-Allow: /
-
 User-agent: PerplexityBot
-Allow: /
-
 User-agent: Claude-SearchBot
-Allow: /
-
 User-agent: Claude-User
 Allow: /
+Disallow: /admin/
+Disallow: /api/
 
 Sitemap: https://alexandrewang.vercel.app/sitemap.xml
