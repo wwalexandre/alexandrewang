@@ -1,0 +1,35 @@
+# Alexandre Wang
+
+> Portfólio de Alexandre Wang, profissional de supply chain em São Paulo: planejamento de demanda, S&OP/IBP, PCP e analytics, com foco em dados e automação (Power BI, Python, SQL, Power Automate). Farmacêutico pela UFMG.
+
+Este arquivo é um guia curto para assistentes de busca com IA. O conteúdo do site é autoral, com todos os direitos reservados; pode ser citado em respostas, com link para a página de origem. O uso para treinar modelos não é permitido (ver robots.txt).
+
+## Principal
+
+- [Página inicial](https://alexandrewang.vercel.app/): trajetória, conquistas, projetos, publicações e contato
+- [English version](https://alexandrewang.vercel.app/en.html)
+- [Pergunte ao assistente](https://alexandrewang.vercel.app/assistente.html): respostas com base no conteúdo do site
+
+## Projetos
+
+- [Automações com Power Automate](https://alexandrewang.vercel.app/projetos/automacoes.html)
+- [Boletim de Ruptura](https://alexandrewang.vercel.app/projetos/boletim-ruptura.html)
+- [Caçador de Vencimentos](https://alexandrewang.vercel.app/projetos/cacador-vencimentos.html)
+- [Capacidade e cobertura de uma fábrica de confeitos](https://alexandrewang.vercel.app/projetos/painel-fabrica.html)
+- [Painel de invoices de importação](https://alexandrewang.vercel.app/projetos/painel-invoices.html)
+- [S&OP mensal slide a slide](https://alexandrewang.vercel.app/projetos/sop-mensal.html)
+- [Validador de Documentos](https://alexandrewang.vercel.app/projetos/validador-documentos.html)
+
+## Publicações
+
+- [Seu forecast erra? Meça antes de culpar o comercial](https://alexandrewang.vercel.app/publicacoes/forecast-erro.html)
+- [Cobertura de estoque que engana](https://alexandrewang.vercel.app/publicacoes/cobertura-que-engana.html)
+- [O MPS que cabe na linha](https://alexandrewang.vercel.app/publicacoes/mps-que-cabe-na-linha.html)
+- [Quanto pedir, quando pedir e quanto guardar de reserva](https://alexandrewang.vercel.app/publicacoes/ponto-de-pedido.html)
+- [Importação, o jogo dos prazos](https://alexandrewang.vercel.app/publicacoes/importacao-jogo.html)
+- [Incoterms na Prática](https://alexandrewang.vercel.app/publicacoes/incoterms.html)
+- [Ozempic ou Mounjaro: quem manda nesse mercado?](https://alexandrewang.vercel.app/publicacoes/lilly-x-novo.html)
+
+## Contato
+
+Pela seção Contato da página inicial.

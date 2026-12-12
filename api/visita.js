@@ -219,6 +219,17 @@ async function registrarCopia(token, dominio, caminho) {
   }
 }
 
+const MAX_CORPO_VISITA = 16 * 1024;
+const recentesVisita = new Map();
+function rajadaVisita(chave) {
+  const agora = Date.now();
+  const lista = (recentesVisita.get(chave) || []).filter(t => agora - t < 10000);
+  lista.push(agora);
+  recentesVisita.set(chave, lista);
+  if (recentesVisita.size > 5000) recentesVisita.clear();
+  return lista.length > 40;
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // A resposta é sempre vazia e sempre 204: o site nunca quebra nem espera por isto.
@@ -254,6 +265,11 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') { res.status(405).end(); return; }
 
   const h = req.headers || {};
+
+  // Pedido grande demais não é visita, e rajada de uma rede em 10 s é robô: descarta.
+  const anunciado = Number(h['content-length'] || 0);
+  if (Number.isFinite(anunciado) && anunciado > MAX_CORPO_VISITA) { fim(); return; }
+  if (rajadaVisita(String(h['x-forwarded-for'] || h['x-real-ip'] || '').split(',')[0].trim() || 'sem-ip')) { fim(); return; }
 
   const meuHost = String(h['host'] || '').replace(/^www\./, '').toLowerCase();
 
