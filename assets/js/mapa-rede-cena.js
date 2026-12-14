@@ -373,7 +373,8 @@ export function criarRede({ dados, lg }) {
       R.tex.offset.x -= dt * (R.modal === 'aviao' ? 0.9 : 0.55);
       R.carros.forEach(c => {
         if (!c.visible) return;
-        c.userData.u = (c.userData.u + dt * R.vel / R.comp) % 1;
+        const u0 = (c.userData.u + dt * R.vel / R.comp) % 1;
+        c.userData.u = Number.isFinite(u0) ? (u0 + 1) % 1 : 0;
         const u = c.userData.u;
         R.curva.getPointAt(u, c.position);
         R.curva.getPointAt(Math.min(1, u + 0.004), vA);

@@ -1346,7 +1346,8 @@ async function iniciar() {
   }
   function quadro(agora) {
     if (!rodando) return;
-    const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+    // o carimbo do quadro pode vir antes do performance.now() guardado ao religar: dt nunca fica negativo
+    const dt = Math.max(0, Math.min(0.05, (agora - ultimo) / 1000)); ultimo = agora;
     if (!REDUZ) { relogio += dt; if (nivel === 'planta') cena.anim(dt, relogio); else rede.anim(dt, relogio); }
     // cartão aberto: o centro da imagem anda para o lado livre
     const kOff = 1 - Math.exp(-dt * 9);
