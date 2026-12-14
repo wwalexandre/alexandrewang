@@ -1,4 +1,5 @@
-// Maquete 3D de uma fábrica fictícia de confeitos, usada pelo mapa do PCP (mapa-pcp.js).
+// Maquete 3D da fábrica farmacêutica fictícia de Anápolis (compressão, blister e embalagem), o nível "planta" do
+// mapa do S&OP e IBP (mapa-pcp.js). Os níveis mundo e Brasil ficam em mapa-rede-cena.js, que reaproveita as peças daqui.
 // Cada área é uma "zona" clicável. As peças estáticas de uma zona são fundidas por material
 // (poucas chamadas de desenho, leve no celular) e cada zona tem materiais próprios, para
 // acender só ela quando o visitante passa o mouse. Nada aqui é caixa crua: tudo chanfrado.
@@ -178,7 +179,7 @@ const TELAS = {
   },
   executiva: (g, w, h) => {
     fundoTela(g, w, h, 'DECISÕES DO MÊS');
-    [['SÁBADO NA L3', TEAL], ['ANTECIPAR CACAU', TEAL], ['SAI O PIRULITO', LAR], ['ORÇAMENTO -3,2%', VERM]].forEach(([t, c], i) => {
+    [['SÁBADO NO BLISTER', TEAL], ['IFA DE AVIÃO', TEAL], ['SAI A PASTILHA CEREJA', LAR], ['ORÇAMENTO -3,2%', VERM]].forEach(([t, c], i) => {
       const y = 62 + i * 46;
       g.fillStyle = c; g.beginPath(); g.arc(44, y + 12, 11, 0, Math.PI * 2); g.fill();
       g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '600 26px ' + FONTE; g.fillText(t, 66, y + 21);
@@ -362,6 +363,8 @@ export async function criarCena(o) {
   const { mobile, dados } = o;
   try { await Promise.all([document.fonts.load('600 26px "Barlow Condensed"'), document.fonts.load('700 46px "Barlow Condensed"')]); } catch (e) { /* segue com a fonte do sistema */ }
   const scene = new THREE.Scene();
+  // tudo da fábrica fica num grupo só, para o mapa trocar de nível escondendo ou mostrando a planta inteira
+  const raiz = new THREE.Group(); raiz.name = 'planta'; scene.add(raiz);
   const BASE = materiaisBase();
   BASE.correia = new THREE.MeshStandardMaterial({ color: '#59616B', roughness: 0.6, map: texListra('#7B838D', '#4E565F', 18) });
   const zonas = new Map();
@@ -370,7 +373,7 @@ export async function criarCena(o) {
 
   // materiais próprios de cada zona (para acender só ela)
   function novaZona(id, opc) {
-    const grupo = new THREE.Group(); grupo.name = id; scene.add(grupo);
+    const grupo = new THREE.Group(); grupo.name = id; raiz.add(grupo);
     const cache = {};
     const mats = new Proxy(cache, { get: (c, k) => { if (!(k in c)) { if (!BASE[k]) return undefined; c[k] = BASE[k].clone(); } return c[k]; } });
     const z = Object.assign({ id, grupo, mats, malhas: [], pad: null, ancora: new THREE.Vector3(), alvo: new THREE.Vector3(), dir: new THREE.Vector3(0.55, 0.55, 1).normalize(), dist: 30 }, opc || {});
@@ -392,7 +395,7 @@ export async function criarCena(o) {
     return m;
   }
   // mancha de sombra macia sob um volume
-  const sombras = new THREE.Group(); scene.add(sombras);
+  const sombras = new THREE.Group(); raiz.add(sombras);
   function sombra(x, z, w, d, op) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texSombra(), transparent: true, opacity: op || 0.28, depthWrite: false, color: '#1B2733' }));
     m.rotation.x = -Math.PI / 2; m.scale.set(w * 1.35, d * 1.35, 1); m.position.set(x, 0.055, z); m.renderOrder = 1;
@@ -421,14 +424,14 @@ export async function criarCena(o) {
   for (let i = 0; i <= 6; i++) { terreno.cx(0.1, 0.02, 3.6, 'faixa', -31 + i * 2.2, 0.06, 9.2, 0.01); terreno.cx(0.1, 0.02, 3.6, 'faixa', -31 + i * 2.2, 0.06, 14.8, 0.01); }
   // faixa amarela do rebocador entre o almoxarifado e o galpão
   for (let x = -9; x < 13; x += 1.2) terreno.cx(0.7, 0.02, 0.12, 'amarelo', x, 0.05, -6.4, 0.01);
-  terreno.fechar(scene, TER, { sombra: false }).forEach(m => { m.receiveShadow = true; });
+  terreno.fechar(raiz, TER, { sombra: false }).forEach(m => { m.receiveShadow = true; });
 
   // carros, árvores e postes (instanciados)
   const viz = new Montador();
   const coresCarro = ['branco', 'cinza', 'azulEsc', 'vermelho', 'grafite', 'teal', 'branco'];
   coresCarro.forEach((c, i) => carro(viz, -29.9 + (i % 6) * 2.2 + (i > 5 ? 1.1 : 0), i > 5 ? 14.8 : 9.2, i > 5 ? Math.PI : 0, c));
   for (let x = -34; x <= 30; x += 8) { viz.cil(0.08, 0.1, 4.2, 'acoEsc', x, 0, 19.6, 10); viz.cx(1.0, 0.12, 0.3, 'acoEsc', x, 4.1, 19.25, 0.04); viz.cx(0.6, 0.1, 0.36, 'branco', x, 4.0, 18.9, 0.04); }
-  // utilidades na frente do galpão: silos de açúcar e xarope, caldeira com chaminé e a ponte de tubos
+  // utilidades na frente do galpão: tanques de água purificada e de solvente, caldeira com chaminé e a ponte de tubos
   [-9.5, -6.5, -3.5].forEach((x, i) => {
     const z = 15;
     [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].forEach(([a, c]) => viz.cx(0.2, 2.2, 0.2, 'acoEsc', x + a, 0, z + c, 0.05));
@@ -450,7 +453,7 @@ export async function criarCena(o) {
   viz.cil(0.45, 0.58, 10, 'branco', -15.3, 0, 13.4, 20);
   [3.2, 5.6, 8.0].forEach(y => viz.cil(0.49, 0.52, 0.65, 'vermelho', -15.3, y, 13.4, 20));
   viz.cil(0.47, 0.47, 0.3, 'grafite', -15.3, 10, 13.4, 20);
-  viz.fechar(scene, BASE).forEach(m => { m.castShadow = true; });
+  viz.fechar(raiz, BASE).forEach(m => { m.castShadow = true; });
   const arvores = [];
   for (let z = -26; z <= 26; z += 2.6) arvores.push([-36.4, z]);
   for (let x = -33; x <= 36; x += 2.8) { arvores.push([x, 26.6]); arvores.push([x, -26.6]); }
@@ -467,7 +470,7 @@ export async function criarCena(o) {
     dm.position.set(x, 1.65 * s, z); dm.rotation.set(0, i, 0); dm.scale.set(1.05 * s, 1.25 * s, 1.05 * s); dm.updateMatrix(); copa.setMatrixAt(i, dm.matrix);
     copa.setColorAt(i, cv.set(tons[i % tons.length]));
   });
-  [tronco, copa].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+  [tronco, copa].forEach(m => { m.castShadow = true; m.receiveShadow = true; raiz.add(m); });
 
   // ------------------------------------------------ torre de planejamento (3 andares = 3 horizontes)
   const T = { x0: -31, x1: -16, z0: -13.5, z1: -4.5, y: [0.4, 3.8, 7.2, 10.6] };
@@ -602,7 +605,7 @@ export async function criarCena(o) {
     rackLinha(b, -5, -11.6, 8, 1.3, 2, true);
     const conteudo = [
       ['saco', 'saco', 'leite', 'kraft', 'tambor', 'saco', 'kraft', 'leite'],
-      ['cacau', 'saco', 'kraft', 'leite', 'kraft', 'saco', 'tambor', 'kraft']
+      ['tambor', 'saco', 'kraft', 'leite', 'kraft', 'saco', 'tambor', 'kraft']
     ];
     [-15.8, -11.6].forEach((z, r) => {
       for (let n = 0; n < 3; n++) for (let i = 0; i < 3; i++) {
@@ -615,11 +618,11 @@ export async function criarCena(o) {
         else { for (let k = 0; k < 3; k++) b.cx(1.0, 0.3, 0.9, tipo, x, y + 0.15 + k * 0.3, z, 0.13); }
       }
     });
-    // quarentena: o lote de cacau que chegou atrasado
+    // quarentena: os tambores de IFA que chegaram atrasados no navio da Ásia
     const qx = 2.6, qz = -15.2;
     b.cx(3.9, 0.02, 0.14, 'amarelo', qx, 0.15, qz - 1.75, 0.01); b.cx(3.9, 0.02, 0.14, 'amarelo', qx, 0.15, qz + 1.75, 0.01);
     b.cx(0.14, 0.02, 3.5, 'amarelo', qx - 1.9, 0.15, qz, 0.01); b.cx(0.14, 0.02, 3.5, 'amarelo', qx + 1.9, 0.15, qz, 0.01);
-    [[qx - 0.8, qz - 0.7], [qx + 0.8, qz - 0.7], [qx - 0.8, qz + 0.75]].forEach(([x, z]) => { b.cx(1.15, 0.14, 1.05, 'madeira', x, 0.15, z, 0.03); for (let k = 0; k < 3; k++) b.cx(1.0, 0.3, 0.9, 'cacau', x, 0.3 + k * 0.3, z, 0.13); });
+    [[qx - 0.8, qz - 0.7], [qx + 0.8, qz - 0.7], [qx - 0.8, qz + 0.75]].forEach(([x, z]) => { b.cx(1.15, 0.14, 1.05, 'madeira', x, 0.15, z, 0.03); [-0.28, 0.28].forEach(dx => [-0.25, 0.25].forEach(dz => b.cil(0.24, 0.24, 0.8, 'tambor', x + dx, 0.3, z + dz, 16))); });
     b.cx(0.08, 1.5, 0.08, 'acoEsc', qx + 1.6, 0.15, qz + 1.5, 0.03); b.cx(0.9, 0.5, 0.06, 'amarelo', qx + 1.6, 1.4, qz + 1.5, 0.03);
     pessoa(b, 1.1, -10.4, 2.6, { capacete: 'amarelo', roupa: 'laranja', pele: 'pele3' });
     pessoa(b, 4.0, -12.2, -1.2, { capacete: 'branco', roupa: 'roupaAzul', pele: 'pele1' });
@@ -675,9 +678,10 @@ export async function criarCena(o) {
       // produto andando na esteira (quantidade e velocidade acompanham a ocupação da linha)
       const ocup = dados.linhas[l.id].ocupacao;
       const nItens = Math.round(ocup / 6);
-      const geo = i === 0 ? new THREE.SphereGeometry(0.13, 12, 8) : i === 1 ? rbox(0.24, 0.16, 0.24, 0.07) : rbox(0.42, 0.1, 0.24, 0.04);
+      // comprimidos na compressão, cartelas de blister e cartuchos na embalagem
+      const geo = i === 0 ? new THREE.CylinderGeometry(0.12, 0.12, 0.07, 16) : i === 1 ? rbox(0.34, 0.04, 0.22, 0.015) : rbox(0.38, 0.2, 0.26, 0.03);
       const itens = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.45 }), nItens);
-      const coresProd = [['#FF6F91', '#FFD166', '#7FD8BE', '#9EC1FF'], ['#FF9F5A', '#C3E66B', '#FF6F91', '#FFD166'], ['#6B4226', '#8A5A3B', '#5A3A22']][i];
+      const coresProd = [['#FFFFFF', '#F3F6F9', '#FCEFE3'], ['#C9D2DA', '#B4BEC8', '#D9E0E6'], ['#FFFFFF', '#DCE8F6', '#E3F3EC']][i];
       for (let k = 0; k < nItens; k++) itens.setColorAt(k, cv.set(coresProd[k % coresProd.length]));
       itens.castShadow = true; FAB.grupo.add(itens);
       const velocidade = 0.35 + ocup / 100;
@@ -685,7 +689,7 @@ export async function criarCena(o) {
         const ini = -5.0, comp = 13.0;
         for (let k = 0; k < nItens; k++) {
           const x = ini + ((t * velocidade + k * comp / nItens) % comp);
-          dm.position.set(x, i === 0 ? 1.03 : 0.98, l.z + ((k % 3) - 1) * 0.22); dm.rotation.set(0, k, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); itens.setMatrixAt(k, dm.matrix);
+          dm.position.set(x, i === 0 ? 0.94 : i === 1 ? 0.92 : 1.0, l.z + ((k % 3) - 1) * 0.22); dm.rotation.set(0, k, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); itens.setMatrixAt(k, dm.matrix);
         }
         itens.instanceMatrix.needsUpdate = true;
       });
@@ -780,7 +784,7 @@ export async function criarCena(o) {
     pad(DOC, 21.5, 15.2, 14.5, 8.4, 0.01);
     b.em(18.2, 0, 11.05, 0, () => caminhao(b, 'laranja'));
     b.em(24.8, 0, 11.05, 0, () => caminhao(b, 'azulEsc'));
-    [[20.9, 12.4], [22.1, 12.4], [21.5, 13.7]].forEach(([x, z], i) => pilhaCaixas(b, x, z, i === 2 ? 'cacau' : 'kraft'));
+    [[20.9, 12.4], [22.1, 12.4], [21.5, 13.7]].forEach(([x, z], i) => pilhaCaixas(b, x, z, i === 2 ? 'branco' : 'kraft'));
     pessoa(b, 22.9, 13.2, -0.9, { capacete: 'amarelo', roupa: 'laranja', pele: 'pele1' });
     fecharZona(DOC, b);
     sombra(18.2, 16, 2.6, 10, 0.3); sombra(24.8, 16, 2.6, 10, 0.3);
@@ -788,7 +792,7 @@ export async function criarCena(o) {
   }
 
   // ------------------------------------------------ veículos em movimento
-  function veiculo(fn, mats) { const g = new THREE.Group(); const b = new Montador(); fn(b); b.fechar(g, mats || BASE); scene.add(g); return g; }
+  function veiculo(fn, mats) { const g = new THREE.Group(); const b = new Montador(); fn(b); b.fechar(g, mats || BASE); raiz.add(g); return g; }
   const empi = veiculo(empilhadeira);
   const palEmpi = veiculo(b => { b.cx(1.1, 0.14, 1.0, 'madeira', 0, 0, 0, 0.03); b.cx(1.0, 0.9, 0.95, 'kraft', 0, 0.14, 0, 0.05); });
   empi.add(palEmpi); palEmpi.position.set(0, 0.28, 1.2);
@@ -817,7 +821,7 @@ export async function criarCena(o) {
   });
 
   // ------------------------------------------------ fluxos: plano descendo (laranja) e realizado subindo (azul)
-  const fluxos = new THREE.Group(); scene.add(fluxos);
+  const fluxos = new THREE.Group(); raiz.add(fluxos);
   const fluxosAnim = [];
   function arco(a, b, cor, altura, vel) {
     const meio = a.clone().lerp(b, 0.5); meio.y = Math.max(a.y, b.y) + altura;
@@ -847,7 +851,7 @@ export async function criarCena(o) {
     const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.4, 24), mPin); ponta.rotation.x = Math.PI; ponta.position.y = 0.75;
     const miolo = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#FFFFFF', emissiveIntensity: 0.4 }));
     miolo.position.set(0, 1.6, 0.45);
-    pin.add(cabeca, ponta, miolo); pin.visible = false; scene.add(pin);
+    pin.add(cabeca, ponta, miolo); pin.visible = false; raiz.add(pin);
   }
   let pinZona = null;
   animadores.push((dt, t) => {
@@ -901,9 +905,12 @@ export async function criarCena(o) {
   // etiqueta de cada andar fica do lado de fora da torre, na altura do meio do andar
   const ancorasAndar = { ibp: V(T.x0 - 0.3, T.y[2] + 1.7, T.z1), tatico: V(T.x0 - 0.3, T.y[1] + 1.7, T.z1), operacional: V(T.x0 - 0.3, T.y[0] + 1.7, T.z1) };
   return {
-    scene, zonas, linhas, fluxos, ancorasLinha, centrosSku, ancorasAndar,
+    scene, raiz, zonas, linhas, fluxos, ancorasLinha, centrosSku, ancorasAndar,
     anim(dt, t) { animadores.forEach(f => f(dt, t)); },
     pintarZona, pintarLinha, luzLinha, pintarPaletes, destacar, marcar,
     limites: new THREE.Box3(new THREE.Vector3(-37, 0, -27), new THREE.Vector3(37, 12, 27))
   };
 }
+
+// peças e materiais que o mundo e o Brasil (mapa-rede-cena.js) também usam
+export { Montador, materiaisBase, std, rbox, cilG, esfG, capG, coneG, placaG, retArred, tex, texSombra, texTraco, pessoa, FONTE };

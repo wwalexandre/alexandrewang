@@ -642,6 +642,8 @@ const LINKS = {
   expedicao: [L.ruptura, L.comercial], indicadores: [L.trajPaineis, L.automacoes, L.sopMensal]
 };
 ETAPAS.forEach((e, i) => { e.ordem = i + 1; e.nuvem = NUVEM[e.id]; e.links = LINKS[e.id]; });
+// os mesmos links servem aos cartões dos locais e das rotas (pcp-rede-mapa.js)
+export const LINKS_SITE = L;
 
 // Histórico de janeiro a dezembro dos KPIs do topo (dezembro é o valor atual).
 export const HIST = {

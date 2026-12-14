@@ -2,11 +2,15 @@
 // cenários "E se?", alertas, o tour do ciclo de IBP e o tutorial guiado pelo mascote, por cima da maquete de
 // mapa-pcp-cena.js. Todo texto vindo dos dados entra como textContent.
 import * as THREE from './vendor/three-pcp.min.js';
-import { ETAPAS, LINHAS, SKUS, TOUR, KPIS_TOPO, UI, CORES, statusKpi, statusEtapa, statusLinha, classeCobertura, acharKpi, HIST, MESES, DEF_KPI, simular, CENARIO_BASE, alertas, IBP } from './pcp-dados.js';
+import { ETAPAS, LINHAS, SKUS, TOUR, KPIS_TOPO, UI, CORES, statusKpi, statusEtapa, statusLinha, classeCobertura, acharKpi, HIST, MESES, DEF_KPI, LINHA_GARGALO } from './pcp-dados.js';
+import { LOCAIS, ROTAS, BUS, KPI_DEF, CONSIGNADO, ROTULOS, CENARIOS_REDE, simularRede, REGIOES } from './pcp-rede.js';
+import * as R from './pcp-rede-mapa.js';
 import { criarCena } from './mapa-pcp-cena.js';
+import { criarRede } from './mapa-rede-cena.js';
 
 const LANG = (document.documentElement.lang || 'pt').toLowerCase().startsWith('en') ? 'en' : 'pt';
 const T = UI[LANG];
+const U = R.UI_REDE[LANG];
 const LOC = LANG === 'en' ? 'en-US' : 'pt-BR';
 const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r) => (r || document).querySelector(s);
@@ -75,6 +79,10 @@ async function iniciar() {
   const painel = { titulo: T.painel, itens: [0, 3, 4, 5].map(i => ({ nome: T.topo[i], valor: valorTxt(kTopo[i].kpi), cor: corDe(kTopo[i].kpi) })) };
   const cena = await criarCena({ mobile, dados: { linhas: LINHAS, skus: SKUS, cores: CORES, painel } });
   const scene = cena.scene;
+  const consignadoValor = {};
+  CONSIGNADO.forEach(x => { consignadoValor[x.local] = (consignadoValor[x.local] || 0) + x.valor; });
+  const rede = criarRede({ dados: { LOCAIS, ROTAS, CORES, consignadoValor }, lg: LANG });
+  scene.add(rede.mundo.grupo, rede.brasil.grupo);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.5;
@@ -91,7 +99,19 @@ async function iniciar() {
   const controls = new THREE.OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 10, maxDistance: 280, maxPolarAngle: 1.3, minPolarAngle: 0, screenSpacePanning: false, autoRotateSpeed: 0.45, zoomToCursor: true, enabled: false });
   controls.autoRotate = !REDUZ;
-  const LIM_A = new THREE.Vector3(-36, 0, -26), LIM_B = new THREE.Vector3(36, 16, 26);
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const caixaPts = (x0, x1, y0, y1, z0, z1) => { const p = []; [x0, x1].forEach(x => [y0, y1].forEach(y => [z0, z1].forEach(z => p.push(V3(x, y, z))))); return p; };
+  // cada nível tem o próprio enquadramento, os limites da câmera e o tamanho da sombra
+  const NIV = {
+    mundo: { lim: [V3(-62, 0, -24), V3(62, 12, 24)], cantos: caixaPts(-30, 44, 0, 2, -17, 18), sombra: [74, 44, 190], minD: 14, maxD: 330, perto: 60,
+      vistas: { geral: { dir: V3(0.0001, 0.95, 0.55), alvo: V3(7, 0, 0.5), fov: 30 }, iso: { dir: V3(0.8, 0.7, 1), alvo: V3(7, 0, 0.5), fov: 18 }, cima: { dir: V3(0.0001, 1, 0.02), alvo: V3(7, 0, 0.5), fov: 30 } } },
+    brasil: { lim: [V3(-40, 0, -36), V3(38, 12, 38)], cantos: [[-11, -31], [-31.5, -11], [27.5, -10], [19, 11], [-1, 30], [-21, 4]].flatMap(([x, z]) => [V3(x, 0, z), V3(x, 1.5, z)]), sombra: [60, 60, 170], minD: 10, maxD: 290, perto: 62,
+      vistas: { geral: { dir: V3(0.0001, 1, 0.6), alvo: V3(-1.5, 0.9, 0.5), fov: 30 }, iso: { dir: V3(0.9, 0.8, 1), alvo: V3(-1.5, 0.9, 0.5), fov: 18 }, cima: { dir: V3(0.0001, 1, 0.02), alvo: V3(-1.5, 0, 0), fov: 30 } } },
+    planta: { lim: [V3(-36, 0, -26), V3(36, 16, 26)], cantos: caixaPts(-35, 35, 0, 9, -25, 25), sombra: [50, 46, 140], minD: 10, maxD: 280,
+      vistas: { geral: { dir: V3(0.5, 0.52, 1), alvo: V3(-1.5, 1, 0.5), fov: 30 }, iso: { dir: V3(1, 0.8, 1), alvo: V3(-1.5, 2, 0.5), fov: 18 }, cima: { dir: V3(0.0001, 1, 0.045), alvo: V3(-0.5, 0, 0), fov: 30 } } }
+  };
+  let nivel = 'mundo', bu = 'todas', modoRede = 'status', trocando = false, selRede = null, hoverRede = null, cenRede = null;
+  const LIM_A = NIV.mundo.lim[0].clone(), LIM_B = NIV.mundo.lim[1].clone();
 
   const tam = { w: 1, h: 1 };
   const off = { x: 0, y: 0, ax: 0, ay: 0 };
@@ -104,23 +124,16 @@ async function iniciar() {
   const retrato = () => tam.h > tam.w * 1.05;
 
   // ------------------------------------------------ vistas prontas
-  const VISTAS = {
-    geral: { dir: new THREE.Vector3(0.5, 0.52, 1), alvo: new THREE.Vector3(-1.5, 1, 0.5), fov: 30 },
-    iso: { dir: new THREE.Vector3(1, 0.8, 1), alvo: new THREE.Vector3(-1.5, 2, 0.5), fov: 18 },
-    planta: { dir: new THREE.Vector3(0.0001, 1, 0.045), alvo: new THREE.Vector3(-0.5, 0, 0), fov: 30 }
-  };
-  const cantos = [];
-  [-35, 35].forEach(x => [0, 9].forEach(y => [-25, 25].forEach(z => cantos.push(new THREE.Vector3(x, y, z)))));
   const camTeste = new THREE.PerspectiveCamera();
   const vt = new THREE.Vector3();
   function margens() {
     const topo = $('.mp-topo', palco).offsetHeight, base = $('.mp-base', palco).offsetHeight;
-    return { cima: 1 - 2 * (topo * 0.55 + 6) / tam.h, baixo: -1 + 2 * (base * 0.5 + 6) / tam.h, lado: 0.99 };
+    return { cima: 1 - 2 * (topo * 0.72 + 6) / tam.h, baixo: -1 + 2 * (base * 0.5 + 6) / tam.h, lado: 0.99 };
   }
   // menor distância em que todos os pontos cabem na parte livre da tela (sem os painéis e o cartão)
   function distAjuste(dir, alvo, fov, pts, oX, oY) {
     const m = margens();
-    pts = pts || cantos; oX = oX || 0; oY = oY || 0;
+    pts = pts || NIV[nivel].cantos; oX = oX || 0; oY = oY || 0;
     camTeste.fov = fov; camTeste.near = 1; camTeste.far = 900;
     if (oX || oY) { camTeste.aspect = (tam.w + oX) / (tam.h + oY); camTeste.setViewOffset(tam.w + oX, tam.h + oY, oX, oY, tam.w, tam.h); }
     else { camTeste.clearViewOffset(); camTeste.aspect = tam.w / tam.h; }
@@ -137,10 +150,10 @@ async function iniciar() {
     return hi;
   }
   function poseVista(nome) {
-    const v = VISTAS[nome];
+    const v = NIV[nivel].vistas[nome] || NIV[nivel].vistas.geral;
     const fov = v.fov + (retrato() ? 14 : 0);
     // no celular em pé, o lado comprido da fábrica fica de frente
-    const dir = retrato() && nome !== 'planta' ? new THREE.Vector3(v.dir.x * 0.6, v.dir.y * 1.25, v.dir.z) : v.dir.clone();
+    const dir = retrato() && nome !== 'cima' && nivel === 'planta' ? new THREE.Vector3(v.dir.x * 0.6, v.dir.y * 1.25, v.dir.z) : v.dir.clone();
     const d = distAjuste(dir, v.alvo, fov, null, off.ax, off.ay) * (retrato() ? 0.78 : 1);
     return { pos: dir.normalize().multiplyScalar(d).add(v.alvo), alvo: v.alvo.clone(), fov };
   }
@@ -175,12 +188,14 @@ async function iniciar() {
   // ------------------------------------------------ etiquetas sobre a maquete
   const camada = $('#mpRotulos', palco);
   const rotulos = [];
-  function novoRotulo(tipo, id, ancora, montar) {
-    const b = el(tipo === 'etapa' ? 'button' : 'div', 'mp-rot mp-rot-' + tipo);
-    if (tipo === 'etapa') { b.type = 'button'; b.tabIndex = -1; b.dataset.etapa = id; }
+  function novoRotulo(tipo, id, ancora, montar, nivelR) {
+    const botao = tipo === 'etapa' || tipo === 'local' || tipo === 'rota';
+    const b = el(botao ? 'button' : 'div', 'mp-rot mp-rot-' + tipo);
+    if (botao) { b.type = 'button'; b.tabIndex = -1; }
+    if (tipo === 'etapa') b.dataset.etapa = id; else if (botao) b.dataset.id = id;
     montar(b);
     camada.append(b);
-    const r = { tipo, id, el: b, ancora, w: 0, h: 0, ativo: true, mostrar: false };
+    const r = { tipo, id, el: b, ancora, w: 0, h: 0, ativo: true, mostrar: false, nivel: nivelR || 'planta' };
     rotulos.push(r);
     return r;
   }
@@ -204,11 +219,41 @@ async function iniciar() {
     b.dataset.andar = a;
     b.append(el('b', null, T.andares[a]), el('span', null, T.horizontesAndar[a]));
   }));
+  // etiquetas da rede: cada local e cada rota, no nível deles
+  const rotRede = new Map();
+  rede.locais.forEach((L, id) => {
+    const r = novoRotulo('local', id, L.ancora, b => { b.dataset.tipo = id === 'hub-brasil' ? 'hub' : L.tipo; b.append(el('i'), el('b'), el('span')); }, L.nivel);
+    r.menor = ['hospital', 'distribuidor', 'rede'].includes(L.tipo);
+    rotRede.set('local:' + id, r);
+  });
+  rede.rotas.forEach((Rt, id) => {
+    const r = novoRotulo('rota', id, Rt.ancora, b => { b.append(el('i'), el('b'), el('span')); }, Rt.nivel);
+    r.menor = Rt.nivel === 'brasil' && Rt.modal !== 'cabotagem';
+    rotRede.set('rota:' + id, r);
+  });
+  function textosRede() {
+    rede.locais.forEach((L, id) => {
+      const r = rotRede.get('local:' + id), b = r.el;
+      const t = id === 'hub-brasil' ? { titulo: U.hubBrasil, linha: U.hubLinha } : R.rotuloDoLocal(id, bu, modoRede, LANG);
+      b.dataset.status = id === 'hub-brasil' ? 'neutro' : L.status;
+      b.children[1].textContent = t.titulo; b.children[2].textContent = t.linha;
+      b.classList.toggle('fora', L.apagado);
+      b.setAttribute('aria-label', (id === 'hub-brasil' ? U.entrarBrasil : R.LOC[id].nome[LANG]) + ', ' + t.linha);
+    });
+    rede.rotas.forEach((Rt, id) => {
+      const r = rotRede.get('rota:' + id), t = R.rotuloDaRota(id, LANG), o = R.LOC[R.ROTA[id].de];
+      r.el.dataset.status = Rt.status;
+      r.el.children[1].textContent = (Rt.nivel === 'mundo' ? o.cidade + ' · ' : '') + t.titulo; r.el.children[2].textContent = t.linha;
+      r.el.setAttribute('aria-label', o.cidade + ' → ' + R.LOC[R.ROTA[id].para].cidade + ', ' + t.titulo + ', ' + t.linha);
+      r.visivel = Rt.grupo.visible; r.el.classList.toggle('fora', Rt.apagado);
+    });
+    requestAnimationFrame(medirRotulos);
+  }
   function medirRotulos() { rotulos.forEach(r => { r.w = r.el.offsetWidth; r.h = r.el.offsetHeight; }); }
   let obstaculos = [];
   function medirObstaculos() {
     const base = palco.getBoundingClientRect();
-    obstaculos = ['.mp-kpis', '.mp-vistas', '.mp-acoes', '.mp-legenda', '.mp-fluxo', '.mp-tour-btn', '#mpCartao', '.mp-coach-bolha']
+    obstaculos = ['.mp-kpis', '.mp-vistas', '.mp-acoes', '.mp-niveis', '.mp-bus', '.mp-legenda', '.mp-fluxo', '.mp-tour-btn', '#mpCartao', '.mp-coach-bolha']
       .map(s => $(s, palco)).filter(n => n && !n.hidden && n.offsetParent)
       .map(n => { const r = n.getBoundingClientRect(); return { x0: r.left - base.left, x1: r.right - base.left, y0: r.top - base.top, y1: r.bottom - base.top }; });
   }
@@ -216,12 +261,19 @@ async function iniciar() {
   let hoverEtapa = null;
   function atualizarRotulos() {
     const lista = [];
+    // no Brasil, clientes, hospitais e caminhões só ganham etiqueta de perto (ou quando escolhidos)
+    const perto = nivel !== 'planta' && camera.position.distanceTo(controls.target) < NIV[nivel].perto;
     rotulos.forEach(r => {
-      if (!r.ativo) { r.mostrar = false; return; }
+      const daRede = r.nivel !== 'planta';
+      r.eSel = daRede ? !!selRede && selRede.tipo === r.tipo && selRede.id === r.id : r.id === sel;
+      r.eHover = daRede ? !!hoverRede && hoverRede.tipo === r.tipo && hoverRede.id === r.id : r.id === hoverEtapa;
+      const ativo = r.nivel === nivel && (daRede ? r.visivel !== false && (!r.menor || perto || r.eSel || r.eHover) : r.ativo);
+      if (!ativo) { r.mostrar = false; return; }
       vp.copy(r.ancora).project(camera);
       r.x = (vp.x + 1) / 2 * tam.w; r.y = (1 - vp.y) / 2 * tam.h; r.z = vp.z;
       // problema aparece primeiro: crítico, depois atenção, depois o que está na meta
-      r.prio = r.id === sel ? 0 : r.id === hoverEtapa ? 1 : r.tipo === 'etapa' ? ({ critico: 2, atencao: 3 }[r.el.dataset.status] || 4) : r.tipo === 'andar' ? 2.5 : 5;
+      const st = { critico: 2, atencao: 3 }[r.el.dataset.status] || 4;
+      r.prio = r.eSel ? 0 : r.eHover ? 1 : r.id === 'hub-brasil' || r.id === 'fabrica-anapolis' ? 1.5 : r.tipo === 'etapa' || r.tipo === 'local' ? st + (r.menor ? 0.5 : 0) : r.tipo === 'andar' ? 2.5 : 5;
       lista.push(r);
     });
     lista.sort((a, b) => a.prio - b.prio || a.z - b.z);
@@ -239,25 +291,42 @@ async function iniciar() {
     });
     rotulos.forEach(r => {
       if (r.el.classList.contains('on') !== r.mostrar) r.el.classList.toggle('on', r.mostrar);
-      r.el.classList.toggle('sel', r.id === sel);
-      r.el.classList.toggle('hover', r.id === hoverEtapa && r.id !== sel);
+      r.el.classList.toggle('sel', !!r.eSel);
+      r.el.classList.toggle('hover', !!r.eHover && !r.eSel);
     });
   }
 
   // ------------------------------------------------ faixa de KPIs, vistas, legenda e fluxo
   const kpisEl = $('#mpKpis', palco);
-  KPIS_TOPO.forEach((ref, i) => {
-    const { etapa, kpi } = kTopo[i];
-    const b = el('button', 'mp-kpi');
-    b.type = 'button'; b.dataset.etapa = etapa.id; b.dataset.status = statusKpi(kpi);
-    b.append(el('span', null, T.topo[i]), el('b', null, valorTxt(kpi)), el('small', null, metaTxt(kpi)));
-    b.dataset.ref = ref;
-    b.addEventListener('click', () => abrirKpi(i));
-    kpisEl.append(b);
-  });
+  let kRede = [];
+  function montarKpis() {
+    kpisEl.replaceChildren();
+    if (nivel === 'planta' && bu === 'todas') {
+      KPIS_TOPO.forEach((ref, i) => {
+        const { etapa, kpi } = kTopo[i];
+        const b = el('button', 'mp-kpi');
+        b.type = 'button'; b.dataset.etapa = etapa.id; b.dataset.status = statusKpi(kpi);
+        b.append(el('span', null, T.topo[i]), el('b', null, valorTxt(kpi)), el('small', null, metaTxt(kpi)));
+        b.dataset.ref = ref;
+        b.addEventListener('click', () => abrirKpi(i));
+        kpisEl.append(b);
+      });
+      return;
+    }
+    // mundo e Brasil (e a planta com uma BU escolhida): os números vêm da rede
+    kRede = R.kpisDoNivel(nivel, bu);
+    kRede.forEach((k, i) => {
+      const nome = nivel === 'planta' ? T.topo[i] : U.kpiCurto[k.kpi];
+      const b = el('button', 'mp-kpi');
+      b.type = 'button'; b.dataset.status = k.na ? 'neutro' : k.status; b.dataset.ref = k.ref || k.kpi;
+      b.append(el('span', null, nome), el('b', null, R.valorTexto(k, LANG)), el('small', null, k.na ? U.naoSeAplica : R.alvoTexto(k, LANG)));
+      b.addEventListener('click', () => (k.planta && !k.na ? abrirKpi(i) : abrirKpiRede(k, nome)));
+      kpisEl.append(b);
+    });
+  }
 
   const vistasEl = $('.mp-vistas', palco);
-  const ALERTAS = alertas(LANG);
+  const ALERTAS = R.alertasMapa(LANG);
   const acoesEl = el('div', 'mp-acoes mp-vidro');
   const acao = (id, txt, extra) => {
     const b = el('button', 'mp-acao'); b.type = 'button'; b.dataset.acao = id;
@@ -270,6 +339,26 @@ async function iniciar() {
   acao('cenarios', T.cenarios).addEventListener('click', abrirCenarios);
   acao('tutorial', T.tutorial).addEventListener('click', () => comecarTutorial(0));
   vistasEl.parentNode.insertBefore(acoesEl, vistasEl);
+
+  // ------------------------------------------------ níveis (mundo, Brasil, planta) e filtro de BU
+  const niveisEl = el('div', 'mp-niveis'); niveisEl.setAttribute('role', 'group'); niveisEl.setAttribute('aria-label', U.nivelAria);
+  R.NIVEIS_MAPA.forEach(n => {
+    const b = el('button', 'mp-nivel-b'); b.type = 'button'; b.dataset.nivel = n; b.setAttribute('aria-pressed', String(n === nivel));
+    b.append(el('i', 'mp-nivel-ic mp-ic-' + n), el('span', null, U.niveis[n]));
+    niveisEl.append(b);
+  });
+  niveisEl.addEventListener('click', ev => { const b = ev.target.closest('[data-nivel]'); if (b) irNivel(b.dataset.nivel); });
+  const busEl = el('div', 'mp-bus'); busEl.setAttribute('role', 'group'); busEl.setAttribute('aria-label', U.buAria);
+  [{ id: 'todas', nome: { pt: U.todas, en: U.todas } }, ...BUS].forEach(x => {
+    const b = el('button', 'mp-bu'); b.type = 'button'; b.dataset.bu = x.id; b.setAttribute('aria-pressed', String(x.id === bu));
+    const i = el('i', x.cor ? null : 'mp-bu-todas'); if (x.cor) i.style.background = x.cor;
+    b.append(i, el('span', null, x.nome[LANG])); busEl.append(b);
+  });
+  busEl.addEventListener('click', ev => { const b = ev.target.closest('[data-bu]'); if (b) mudarBu(b.dataset.bu); });
+  $('.mp-topo', palco).prepend(niveisEl, busEl);
+  const anuncio = el('p', 'mp-anuncio'); anuncio.setAttribute('aria-live', 'polite'); palco.append(anuncio);
+  const fusao = el('div', 'mp-fusao'); fusao.setAttribute('aria-hidden', 'true'); camada.after(fusao);
+  const corBu = id => (BUS.find(b => b.id === id) || {}).cor || '#AEB9C4';
   function marcarVista() {
     vistasEl.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === vistaAtual)));
     const g = $('#mpGirar', palco);
@@ -294,6 +383,12 @@ async function iniciar() {
     return li;
   }
   function aplicarModo(m) {
+    if (nivel !== 'planta') {
+      modoRede = m;
+      modosEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
+      pintarRede();
+      return;
+    }
     modo = m;
     modosEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
     ETAPAS.forEach(e => cena.pintarZona(e.zona, m === 'status' ? CORES[statusEtapa(e)] : null));
@@ -301,7 +396,7 @@ async function iniciar() {
     cena.pintarPaletes(m === 'cobertura' ? (s => CORES[classeCobertura(s)]) : (s => s.cor));
     const vis = { status: ['etapa', 'andar'], ocupacao: ['linha'], cobertura: ['sku'] }[m];
     const extra = { ocupacao: ['capacidade', 'producao', 'programacao'], cobertura: ['estoque', 'expedicao'] }[m] || [];
-    rotulos.forEach(r => { r.ativo = vis.includes(r.tipo) || (r.tipo === 'etapa' && (extra.includes(r.id) || r.id === sel)); });
+    rotulos.forEach(r => { if (r.nivel === 'planta') r.ativo = vis.includes(r.tipo) || (r.tipo === 'etapa' && (extra.includes(r.id) || r.id === sel)); });
     itensEl.replaceChildren();
     if (m === 'status') {
       itensEl.append(item(CORES.ok, T.ok), item(CORES.atencao, T.atencao), item(CORES.critico, T.critico), item(CORES.plano, T.plano, true), item(CORES.real, T.real, true));
@@ -313,6 +408,20 @@ async function iniciar() {
     requestAnimationFrame(() => { medirRotulos(); medirObstaculos(); });
   }
   modosEl.addEventListener('click', ev => { const b = ev.target.closest('button[data-modo]'); if (b) aplicarModo(b.dataset.modo); });
+  const nomeModos = $('.mp-modos-nome', palco);
+  const MODOS_PLANTA = [...modosEl.querySelectorAll('button')].map(b => [b.dataset.modo, b.textContent]);
+  function montarLegenda() {
+    const lista = nivel === 'planta' ? MODOS_PLANTA : nivel === 'brasil' ? Object.entries(U.modos) : [];
+    const atual = nivel === 'planta' ? modo : modoRede;
+    modosEl.replaceChildren(...lista.map(([m, txt]) => { const b = el('button', null, txt); b.type = 'button'; b.dataset.modo = m; b.setAttribute('aria-pressed', String(m === atual)); return b; }));
+    modosEl.hidden = !lista.length; nomeModos.hidden = !lista.length;
+    if (nivel === 'planta') { aplicarModo(modo); return; }
+    itensEl.replaceChildren(item(CORES.ok, T.ok), item(CORES.atencao, T.atencao), item(CORES.critico, T.critico));
+    if (nivel === 'mundo') itensEl.append(item('#7C8A99', U.legenda.navio, true), item('#7C8A99', U.legenda.aviao, true));
+    else itensEl.append(item('#7C8A99', U.legenda.caminhao, true), item('#7C8A99', U.legenda.cabotagem, true));
+    if (bu !== 'todas') itensEl.append(item(CORES.neutro, U.legenda.foraBu));
+    requestAnimationFrame(() => { medirRotulos(); medirObstaculos(); });
+  }
 
   const fluxoEl = $('#mpFluxo', palco);
   const tourBtn = el('button', 'mp-tour-btn');
@@ -336,13 +445,54 @@ async function iniciar() {
     grupos.append(g);
   });
   fluxoEl.append(grupos);
-  fluxoEl.addEventListener('click', ev => { const b = ev.target.closest('.mp-passo'); if (b) selecionar(b.dataset.etapa); });
-  camada.addEventListener('click', ev => { const b = ev.target.closest('.mp-rot-etapa'); if (b) selecionar(b.dataset.etapa); });
-  camada.addEventListener('pointerover', ev => { const b = ev.target.closest('.mp-rot-etapa'); setHover(b ? b.dataset.etapa : null); });
-  camada.addEventListener('pointerout', ev => { if (ev.target.closest('.mp-rot-etapa')) setHover(null); });
+  function grupoRede(nome, itens) {
+    const g = el('div', 'mp-grupo'); g.dataset.nivel = 'rede';
+    g.append(el('span', 'mp-grupo-nome', nome));
+    const passos = el('div', 'mp-passos');
+    itens.forEach(([tipo, id, txt, st]) => {
+      const b = el('button', 'mp-passo'); b.type = 'button'; b.dataset.tipo = tipo; b.dataset.id = id; b.dataset.status = st || 'neutro';
+      b.append(el('i'), el('span', null, txt)); b.setAttribute('aria-label', txt + (T[st] ? ', ' + T[st] : ''));
+      passos.append(b);
+    });
+    g.append(passos);
+    return g;
+  }
+  function montarFluxo() {
+    if (nivel === 'planta') { fluxoEl.replaceChildren(grupos); return; }
+    const g = el('div', 'mp-grupos'), stL = id => rede.locais.get(id).status, curto = id => R.LOC[id].nome[LANG].split(' · ')[0];
+    if (nivel === 'mundo') {
+      g.append(grupoRede(U.grupos.fabricasGrupo, R.FABRICAS_GRUPO.map(id => ['local', id, R.LOC[id].cidade, stL(id)])),
+        grupoRede(U.grupos.rotas, ROTAS.filter(r => r.ativa && R.nivelDaRota(r.id) === 'mundo').map(r => ['rota', r.id, R.LOC[r.de].cidade + ' · ' + ROTULOS[LANG][r.modal], rede.rotas.get(r.id).status])),
+        grupoRede(U.grupos.chegada, [['local', 'hub-brasil', U.entrarBrasil + ' →', 'neutro']]));
+    } else {
+      const ent = LOCAIS.filter(l => (l.tipo === 'porto' || l.tipo === 'aeroporto') && R.chegadas(l.id).length).map(l => l.id);
+      g.append(grupoRede(U.grupos.entrada, ent.map(id => ['local', id, curto(id).replace(/^(Porto de |Aeroporto de |Port of )/, ''), stL(id)])),
+        grupoRede(U.grupos.fabrica, [['local', 'fabrica-anapolis', U.entrarFabrica + ' →', stL('fabrica-anapolis')]]),
+        grupoRede(U.grupos.cds, R.CDS.map(id => ['local', id, curto(id), stL(id)])),
+        grupoRede(U.grupos.hospitais, R.HOSPITAIS.map(id => ['local', id, R.LOC[id].cidade, stL(id)])));
+    }
+    fluxoEl.replaceChildren(g);
+    marcarFluxo();
+  }
+  fluxoEl.addEventListener('click', ev => {
+    const b = ev.target.closest('.mp-passo'); if (!b) return;
+    if (b.dataset.etapa) selecionar(b.dataset.etapa); else clicarRede(b.dataset.tipo, b.dataset.id);
+  });
+  const rotDaRede = t => t && t.closest('.mp-rot-local, .mp-rot-rota');
+  camada.addEventListener('click', ev => {
+    const b = ev.target.closest('.mp-rot-etapa'); if (b) { selecionar(b.dataset.etapa); return; }
+    const c = rotDaRede(ev.target); if (c) clicarRede(c.classList.contains('mp-rot-rota') ? 'rota' : 'local', c.dataset.id);
+  });
+  camada.addEventListener('pointerover', ev => {
+    const c = rotDaRede(ev.target);
+    if (c) { setHoverRede({ tipo: c.classList.contains('mp-rot-rota') ? 'rota' : 'local', id: c.dataset.id }); return; }
+    const b = ev.target.closest('.mp-rot-etapa'); setHover(b ? b.dataset.etapa : null);
+  });
+  camada.addEventListener('pointerout', ev => { if (ev.target.closest('.mp-rot-etapa')) setHover(null); if (rotDaRede(ev.target)) setHoverRede(null); });
   function marcarFluxo() {
     fluxoEl.querySelectorAll('.mp-passo').forEach(b => {
-      if (b.dataset.etapa === sel) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      const atual = b.dataset.etapa ? b.dataset.etapa === sel : !!selRede && selRede.id === b.dataset.id;
+      if (atual) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
       const iT = TOUR.findIndex(p => p.etapa === b.dataset.etapa);
       b.classList.toggle('feito', tourI >= 0 && iT >= 0 && iT < tourI);
     });
@@ -376,6 +526,8 @@ async function iniciar() {
     return { pos: z.dir.clone().normalize().multiplyScalar(d).add(z.alvo), alvo: z.alvo.clone(), fov };
   }
   function selecionar(id, deTour) {
+    if (nivel !== 'planta') { irNivel('planta', { depois: () => selecionar(id, deTour) }); return; }
+    if (selRede) { selRede = null; rede.marcar(null); }
     if (!deTour && tourI >= 0) sairTour();
     if (cenAtivo) limparCenario();
     kpisEl.querySelectorAll('.mp-kpi[aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', 'false'));
@@ -398,13 +550,14 @@ async function iniciar() {
     requestAnimationFrame(() => { cartao.classList.add('aberto'); medirObstaculos(); });
   }
   function fechar(voltar) {
-    if (!sel && cartao.hidden) return;
+    if (!sel && !selRede && cartao.hidden) return;
     if (cenAtivo) limparCenario();
     sel = null; cena.marcar(null);
+    selRede = null; rede.marcar(null);
     cartao.classList.remove('aberto');
     cartao.hidden = true;
     off.ax = 0; off.ay = 0;
-    aplicarModo(modo);
+    if (nivel === 'planta') aplicarModo(modo); else pintarRede();
     marcarFluxo();
     if (voltar !== false && !voo) { vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); }
   }
@@ -420,8 +573,8 @@ async function iniciar() {
     stEl.append(el('i'), el('span', null, T[st] + ' · ' + t.kpi[e.kpis[0].id] + ' ' + valorTxt(e.kpis[0])));
     return [topo, h, stEl];
   }
-  function barra(k) {
-    const st = statusKpi(k);
+  function barra(k, stForcado) {
+    const st = stForcado || statusKpi(k);
     const S = k.un === '%' ? 100 : Math.max(k.valor, k.sentido === 'faixa' ? k.max : k.meta) * 1.35 || 1;
     const b = el('div', 'mp-barra');
     if (k.sentido === 'faixa') { const f = el('s'); f.style.left = (k.min / S * 100) + '%'; f.style.width = ((k.max - k.min) / S * 100) + '%'; b.append(f); }
@@ -527,7 +680,262 @@ async function iniciar() {
     det.addEventListener('click', () => { cartaoEtapa(e); abrirCartao(); });
     cartao.replaceChildren(topo, kicker, prog, h, st, texto, nav, det);
   }
-  function iniciarTour() { if (modo !== 'status') aplicarModo('status'); irTour(0); }
+  function iniciarTour() {
+    if (nivel !== 'planta') { irNivel('planta', { depois: iniciarTour }); return; }
+    if (modo !== 'status') aplicarModo('status'); irTour(0);
+  }
+
+  // ------------------------------------------------ troca de nível, filtro de BU e cores da rede
+  function aplicarNivel(n) {
+    nivel = n;
+    const cfg = NIV[n];
+    cena.raiz.visible = n === 'planta'; rede.mundo.grupo.visible = n === 'mundo'; rede.brasil.grupo.visible = n === 'brasil';
+    LIM_A.copy(cfg.lim[0]); LIM_B.copy(cfg.lim[1]);
+    controls.minDistance = cfg.minD; controls.maxDistance = cfg.maxD;
+    const sc = sol.shadow.camera;
+    sc.left = -cfg.sombra[0]; sc.right = cfg.sombra[0]; sc.top = cfg.sombra[1]; sc.bottom = -cfg.sombra[1]; sc.far = cfg.sombra[2]; sc.updateProjectionMatrix();
+    palco.dataset.nivel = n;
+    niveisEl.querySelectorAll('[data-nivel]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.nivel === n)));
+    tourBtn.hidden = n !== 'planta';
+    pintarRede(); montarKpis(); montarLegenda(); montarFluxo();
+    anuncio.textContent = U.anuncio + ': ' + U.nivelTitulo[n];
+    requestAnimationFrame(() => { medirRotulos(); medirObstaculos(); });
+  }
+  // voo até o ponto clicado, a tela funde e o nível novo chega de longe (descendo) ou de perto (subindo)
+  function irNivel(n, opc) {
+    opc = opc || {};
+    if (trocando) return;
+    if (n === nivel) { if (opc.depois) opc.depois(); return; }
+    trocando = true;
+    if (tutI >= 0 && !opc.tut) fimTutorial();
+    sairTour(); fechar(false);
+    const desce = R.NIVEIS_MAPA.indexOf(n) > R.NIVEIS_MAPA.indexOf(nivel);
+    const trocar = () => {
+      aplicarNivel(n);
+      const fim = opc.pose ? opc.pose() : poseVista('geral');
+      const ini = { pos: fim.pos.clone().sub(fim.alvo).multiplyScalar(desce ? 1.7 : 0.55).add(fim.alvo), alvo: fim.alvo.clone(), fov: fim.fov };
+      vistaAtual = opc.pose ? null : 'geral';
+      voar(ini, 0); voar(fim, 1.1); marcarVista();
+      fusao.classList.remove('on');
+      trocando = false;
+      if (opc.depois) opc.depois();
+    };
+    if (REDUZ) { trocar(); return; }
+    const d = camera.position.distanceTo(controls.target), dir = camera.position.clone().sub(controls.target).normalize();
+    if (opc.de) voar({ pos: opc.de.clone().add(dir.multiplyScalar(d * 0.32)), alvo: opc.de.clone(), fov: camera.fov }, 0.6);
+    else voar({ pos: controls.target.clone().add(dir.multiplyScalar(d * (desce ? 0.45 : 1.6))), alvo: controls.target.clone(), fov: camera.fov }, 0.6);
+    fusao.classList.add('on');
+    setTimeout(trocar, 420);
+  }
+  function mudarBu(b) {
+    bu = b;
+    busEl.querySelectorAll('[data-bu]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.bu === b)));
+    palco.dataset.bu = b;
+    pintarRede(); montarKpis(); montarLegenda(); montarFluxo();
+    if (selRede) (selRede.tipo === 'local' ? cartaoLocal : cartaoRota)(selRede.id);
+  }
+  function pintarRede() {
+    const cl = (cenRede && cenRede.locais) || {}, cr = (cenRede && cenRede.rotas) || {};
+    rede.locais.forEach((L, id) => {
+      if (id === 'hub-brasil') return;
+      rede.pintarLocal(id, cl[id] || R.statusDoLocal(id, bu, L.nivel === 'brasil' ? modoRede : 'status'));
+      rede.apagarLocal(id, !R.atendeBu(R.busDoLocal(id), bu));
+    });
+    rede.rotas.forEach((Rt, id) => {
+      rede.pintarRota(id, cr[id] || R.statusDaRota(id), cr[id] ? true : undefined);
+      rede.apagarRota(id, !R.atendeBu(R.busDaRota(id), bu));
+    });
+    textosRede();
+  }
+
+  // ------------------------------------------------ cartões dos locais e das rotas
+  function clicarRede(tipo, id) {
+    if (tipo === 'local' && id === 'hub-brasil') { irNivel('brasil', { de: rede.locais.get(id).pos }); return; }
+    if (tipo === 'local' && id === 'fabrica-anapolis' && nivel === 'brasil') { irNivel('planta', { de: rede.locais.get(id).pos }); return; }
+    selecionarRede(tipo, id);
+  }
+  function selecionarRede(tipo, id) {
+    const alvoN = tipo === 'local' ? R.nivelDoLocal(id) : R.nivelDaRota(id);
+    if (alvoN !== nivel) { irNivel(alvoN, { depois: () => selecionarRede(tipo, id) }); return; }
+    sairTour();
+    if (cenAtivo) limparCenario();
+    if (sel) { sel = null; cena.marcar(null); }
+    kpisEl.querySelectorAll('.mp-kpi[aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    selRede = { tipo, id };
+    rede.marcar(tipo, id);
+    if (tipo === 'local') cartaoLocal(id); else cartaoRota(id);
+    abrirCartao();
+    vistaAtual = null; marcarVista();
+    voar(tipo === 'local' ? poseLocal(id) : poseRota(id));
+    marcarFluxo();
+  }
+  function poseEm(alvo, pts) {
+    const v = NIV[nivel].vistas.geral, fov = retrato() ? 40 : 30;
+    const d = Math.max(NIV[nivel].minD, distAjuste(v.dir, alvo, fov, pts, off.ax, off.ay));
+    return { pos: v.dir.clone().normalize().multiplyScalar(d).add(alvo), alvo: alvo.clone(), fov };
+  }
+  function poseLocal(id) {
+    const L = rede.locais.get(id), s = nivel === 'mundo' ? 10 : 5;
+    return poseEm(L.centro, caixaPts(L.pos.x - s, L.pos.x + s, L.pos.y, L.pos.y + 2, L.pos.z - s, L.pos.z + s));
+  }
+  function poseRota(id) {
+    const Rt = rede.rotas.get(id), pts = Rt.pts.filter((p, i) => i % 4 === 0).concat([Rt.pts[Rt.pts.length - 1]]);
+    return poseEm(new THREE.Box3().setFromPoints(pts).getCenter(V3()), pts);
+  }
+  function topoRede(kicker) {
+    const topo = el('div', 'mp-c-topo');
+    const nv = el('span', 'mp-nivel', kicker); nv.dataset.nivel = 'rede';
+    const fx = el('button', 'mp-fechar'); fx.type = 'button'; fx.setAttribute('aria-label', T.fechar); fx.append(el('span', null, '×'));
+    fx.addEventListener('click', () => fechar());
+    topo.append(nv, el('span', 'mp-c-num', U.nivelKicker[nivel]), fx);
+    return topo;
+  }
+  function titulo(txt) { const h = el('h3', null, txt); h.id = 'mpCartaoTitulo'; h.tabIndex = -1; return h; }
+  function linhaStatus(st, txt) { const p = el('p', 'mp-c-status'); p.dataset.status = st; p.append(el('i'), el('span', null, txt)); return p; }
+  function tagsBu(bus) {
+    const d = el('div', 'mp-c-bus'); d.setAttribute('aria-label', U.bus);
+    bus.forEach(id => { const x = BUS.find(y => y.id === id), s = el('span', 'mp-tag-bu'), i = el('i'); i.style.background = x.cor; s.append(i, el('span', null, x.nome[LANG])); d.append(s); });
+    return d;
+  }
+  const temAlvo = k => k.sentido && (k.sentido === 'faixa' ? k.min != null && k.max != null : k.meta != null);
+  function kpiLinha(k, nome) {
+    const st = k.na ? 'neutro' : k.status, d = el('div', 'mp-c-kpi'); d.dataset.status = st;
+    const l = el('div', 'mp-c-kpi-l'); l.append(el('span', null, nome), el('b', null, R.valorTexto(k, LANG)));
+    d.append(l);
+    if (!k.na && temAlvo(k)) d.append(barra(k, st));
+    const alvo = R.alvoTexto(k, LANG);
+    d.append(el('small', null, [alvo, T[st]].filter(Boolean).join(' · ')));
+    return d;
+  }
+  function sapBlocos(sap) {
+    const out = [];
+    if (sap.ibp && sap.ibp.length) {
+      const nuv = el('ul', 'mp-nuvem');
+      sap.ibp.forEach(x => { const li = el('li'), tag = el('span', 'mp-prod', x.produto); tag.dataset.prod = x.produto.split(' ')[0]; li.append(tag, el('b', null, x.app), el('span', null, x[LANG])); nuv.append(li); });
+      out.push(el('h4', 'mp-c-h', U.ibp), nuv);
+    }
+    if (sap.erp && sap.erp.length) {
+      const ul = el('ul', 'mp-sap');
+      sap.erp.forEach(x => { const li = el('li'); li.append(el('code', null, x.cod), el('span', null, x[LANG])); ul.append(li); });
+      out.push(el('h4', 'mp-c-h', U.erp), ul);
+    }
+    return out;
+  }
+  function linksBloco(lista) {
+    const lks = el('ul', 'mp-links');
+    lista.forEach(l => {
+      const li = el('li'), a = el('a'); a.href = hrefLink(l.u); a.dataset.tipo = l.tipo;
+      a.append(el('small', null, T['tipo' + l.tipo[0].toUpperCase() + l.tipo.slice(1)]), el('span', null, l[LANG]));
+      li.append(a); lks.append(li);
+    });
+    return [el('h4', 'mp-c-h', T.portfolio), lks];
+  }
+  function listaC(itens) {
+    const ul = el('ul', 'mp-c-lista');
+    itens.forEach(([cor, nome, valor, nota]) => { const li = el('li'), i = el('i'); i.style.background = cor; li.append(i, el('span', null, nome), el('b', null, valor)); if (nota) li.append(el('small', null, nota)); ul.append(li); });
+    return ul;
+  }
+  function botoesRotas(ids) {
+    const d = el('div', 'mp-c-rotas');
+    ids.forEach(id => {
+      const r = R.ROTA[id], b = el('button', 'mp-btn'); b.type = 'button'; b.dataset.status = rede.rotas.get(id).status;
+      b.append(el('i'), el('span', null, R.LOC[r.de].cidade + ' → ' + R.LOC[r.para].cidade + ' · ' + ROTULOS[LANG][r.modal]));
+      b.addEventListener('click', () => selecionarRede('rota', id));
+      d.append(b);
+    });
+    return d;
+  }
+  const textoSt = (st, apagado) => (st === 'neutro' ? (apagado ? U.legenda.foraBu : U.contingencia) : T[st]);
+  function cartaoLocal(id) {
+    const l = R.LOC[id], L = rede.locais.get(id), tx = R.TEXTO_LOCAL[l.tipo][LANG], st = L.status;
+    cartao.className = 'mp-cartao mp-cartao-rede'; cartao.dataset.status = st;
+    const ks = R.kpisDoLocal(id, bu), k0 = ks[0];
+    const partes = [topoRede(U.localKicker + ' · ' + ROTULOS[LANG][l.tipo]), titulo(l.nome[LANG]),
+      linhaStatus(st, textoSt(st, L.apagado) + (k0 && !k0.na ? ' · ' + U.kpiCurto[k0.kpi] + ' ' + R.valorTexto(k0, LANG) : '')),
+      el('p', 'mp-c-oque', tx.oque), tagsBu(R.busDoLocal(id))];
+    if (ks.length) { partes.push(el('h4', 'mp-c-h', T.kpis)); ks.forEach(k => partes.push(kpiLinha(k, U.kpiCurto[k.kpi] || k.kpi))); }
+    if (l.tipo === 'cd-nacional' || l.tipo === 'cd-regional') {
+      const itens = R.itensAbaixo(id, bu, LANG);
+      partes.push(el('h4', 'mp-c-h', U.abaixoMin + ' · ' + itens.length));
+      if (!itens.length) partes.push(el('p', 'mp-c-oque', U.nenhumAbaixo));
+      else partes.push(listaC(itens.slice(0, 6).map(x => [corBu(x.bu), x.nome, fmt(x.cobertura) + ' ' + T.dias, U.faixa + ' ' + fmt(x.min) + ' ' + U.a + ' ' + fmt(x.max) + ' ' + T.dias])));
+    }
+    if (l.tipo === 'hospital') {
+      partes.push(el('h4', 'mp-c-h', U.consignado));
+      partes.push(listaC(R.consignadoDoHospital(id, LANG).map(x => [CORES[x.status], x.nome, fmt(x.quantidade) + ' ' + U.qtd, fmt(x.cobertura) + ' ' + U.usoDias + (x.vence90d ? ' · ' + x.vence90d + ' ' + U.vence : '') + ' · ' + R.reaisCurto(x.valor, LANG)])));
+    }
+    if (l.tipo === 'distribuidor' || l.tipo === 'rede') {
+      const c = R.canalDoCliente(id);
+      if (c) partes.push(el('h4', 'mp-c-h', U.canal), listaC([['#7C8A99', 'Sell-in', R.reaisCurto(c.sellIn, LANG)], [CORES.real, 'Sell-out', R.reaisCurto(c.sellOut, LANG)]]));
+    }
+    const passam = ROTAS.filter(r => (r.de === id || r.para === id) && (r.ativa || (cenRede && cenRede.rotas && cenRede.rotas[r.id]))).map(r => r.id);
+    if (passam.length) partes.push(el('h4', 'mp-c-h', U.rotas), botoesRotas(passam));
+    partes.push(el('h4', 'mp-c-h', U.oQueMuda), el('p', 'mp-c-oque', tx.sop), ...sapBlocos(R.SAP_LOCAL[l.tipo]), ...linksBloco(R.LINKS_LOCAL[l.tipo]));
+    if (id === 'fabrica-anapolis') {
+      const pb = el('button', 'mp-prox'); pb.type = 'button';
+      pb.append(el('small', null, U.niveis.planta), el('span', null, U.entrarFabrica + ' →'));
+      pb.addEventListener('click', () => irNivel('planta', { de: L.pos }));
+      partes.push(pb);
+    }
+    cartao.replaceChildren(...partes);
+  }
+  function cartaoRota(id) {
+    const r = R.ROTA[id], tipo = R.tipoDaRota(id), tx = R.TEXTO_ROTA[tipo][LANG], Rt = rede.rotas.get(id), st = Rt.status, rot = R.rotuloDaRota(id, LANG);
+    cartao.className = 'mp-cartao mp-cartao-rede'; cartao.dataset.status = st;
+    const para = R.LOC[r.para].nome[LANG].split(' · ')[0];
+    const partes = [topoRede(U.rotaKicker + ' · ' + ROTULOS[LANG][r.modal]), titulo(R.LOC[r.de].cidade + ' → ' + para),
+      linhaStatus(st, textoSt(st, Rt.apagado) + ' · ' + rot.linha), el('p', 'mp-c-oque', tx.oque), tagsBu(R.busDaRota(id))];
+    const dl = el('dl', 'mp-c-ritmo');
+    const dia = v => v + ' ' + (v === 1 ? T.dia : T.dias);
+    [[U.transito, dia(r.transito)], [U.leadTime, dia(r.lead)], [U.atraso, r.atraso ? '+' + dia(r.atraso) : U.semAtraso], [U.freteMes, R.reaisCurto(r.freteMes, LANG)],
+      [U.distancia, R.numero(r.distKm, LANG, 0) + ' km'], [U.emTransito, R.reaisCurto(R.transitoDaRota(id), LANG)]].forEach(([a, b]) => dl.append(el('dt', null, a), el('dd', null, b)));
+    partes.push(dl);
+    const cargas = R.cargasDaRota(id, LANG);
+    if (cargas.length) partes.push(el('h4', 'mp-c-h', U.cargas), listaC(cargas.map(c => [corBu(c.bu), c.nome, R.reaisCurto(c.valor, LANG) + U.porMes])));
+    partes.push(el('h4', 'mp-c-h', U.oQueMuda), el('p', 'mp-c-oque', tx.sop), ...sapBlocos(R.SAP_ROTA[tipo]), ...linksBloco(R.LINKS_ROTA[tipo]));
+    const nav = el('div', 'mp-tour-nav');
+    [r.de, r.para].forEach((lid, i) => {
+      const b = el('button', i ? 'mp-btn mp-btn-forte' : 'mp-btn', (i ? '' : '← ') + R.LOC[lid].nome[LANG].split(' · ')[0] + (i ? ' →' : '')); b.type = 'button';
+      b.addEventListener('click', () => selecionarRede('local', lid));
+      nav.append(b);
+    });
+    partes.push(nav);
+    cartao.replaceChildren(...partes);
+  }
+  function abrirKpiRede(k, nome) {
+    const def = KPI_DEF[k.kpi], d = def ? def[LANG] : null, st = k.na ? 'neutro' : k.status;
+    const partes = painelBase('mp-cartao-kpi', T.kpiTitulo, nome);
+    cartao.dataset.status = st;
+    const grande = el('div', 'mp-kpi-grande'); grande.dataset.status = st;
+    grande.append(el('b', null, R.valorTexto(k, LANG)), el('span', null, [k.na ? U.naoSeAplica : R.alvoTexto(k, LANG), T[st]].filter(Boolean).join(' · ')));
+    partes.push(grande);
+    if (k.na) partes.push(el('p', 'mp-c-oque', nivel === 'mundo' ? U.semImportacao : U.semFabrica));
+    else if (k.serie) partes.push(el('h4', 'mp-c-h', T.kpiTendencia), tendencia(k.serie, k));
+    if (d) {
+      partes.push(el('p', 'mp-c-oque', d.oque));
+      const dl = el('dl', 'mp-c-ritmo');
+      dl.append(el('dt', null, T.kpiFormula), el('dd', 'mp-formula', d.formula), el('dt', null, T.kpiSap), el('dd', null, def.sap));
+      if (d.dono) dl.append(el('dt', null, U.dono), el('dd', null, d.dono));
+      if (d.decisao) dl.append(el('dt', null, U.decisao), el('dd', null, d.decisao));
+      partes.push(dl);
+    }
+    // atalho para o local mais fora da meta neste KPI
+    if (nivel !== 'planta' && !k.na) {
+      const cands = nivel === 'mundo' ? R.fabricasDaBu(bu) : /^consignado/.test(k.kpi) ? R.HOSPITAIS : R.CDS;
+      const notas = cands.map(id => ({ id, st: R.lerKpi(k.kpi, { bu, locais: [id] }).status })).filter(x => x.st === 'critico' || x.st === 'atencao');
+      const pior = notas.find(x => x.st === 'critico') || notas[0];
+      if (pior) {
+        const nav = el('div', 'mp-tour-nav'), b = el('button', 'mp-btn mp-btn-forte', U.verNoMapa + ': ' + R.LOC[pior.id].nome[LANG].split(' · ')[0] + ' →'); b.type = 'button';
+        b.addEventListener('click', () => selecionarRede('local', pior.id));
+        nav.append(b); partes.push(nav);
+      }
+    }
+    cartao.replaceChildren(...partes);
+    sel = null; cena.marcar(null); selRede = null; rede.marcar(null);
+    abrirCartao();
+    vistaAtual = null; marcarVista(); marcarFluxo();
+    kpisEl.querySelectorAll('.mp-kpi').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ref === (k.ref || k.kpi))));
+  }
 
   // ------------------------------------------------ painéis que usam o mesmo cartão (KPI, cenários, alertas)
   function painelBase(classe, nivelTxt, titulo, onFechar) {
@@ -551,18 +959,19 @@ async function iniciar() {
     voar(poseZona(e));
   }
   // linha do tempo de 12 meses com a meta (ou a faixa) e o ponto de dezembro na cor do status
-  function tendencia(ref, k) {
-    const h = HIST[ref], W = 340, H = 118, pE = 8, pD = 34, pT = 12, pB = 22;
-    const refs = h.concat(k.sentido === 'faixa' ? [k.min, k.max] : [k.meta]);
+  function tendencia(h, k) {
+    const W = 340, H = 118, pE = 8, pD = 34, pT = 12, pB = 22, alvo = temAlvo(k);
+    const refs = h.concat(!alvo ? [] : k.sentido === 'faixa' ? [k.min, k.max] : [k.meta]);
     let lo = Math.min(...refs), hi = Math.max(...refs); const m = (hi - lo) * 0.18 || 1; lo -= m; hi += m;
     const X = i => pE + i * (W - pE - pD) / 11, Y = v => pT + (hi - v) / (hi - lo) * (H - pT - pB);
     const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'mp-tend', role: 'img', 'aria-label': T.kpiTendencia });
-    if (k.sentido === 'faixa') svg.append(sv('rect', { x: pE, y: Y(k.max), width: W - pE - pD, height: Y(k.min) - Y(k.max), class: 'mp-tend-faixa' }));
+    if (!alvo) { /* indicador sem meta: só a linha */ }
+    else if (k.sentido === 'faixa') svg.append(sv('rect', { x: pE, y: Y(k.max), width: W - pE - pD, height: Y(k.min) - Y(k.max), class: 'mp-tend-faixa' }));
     else { svg.append(sv('line', { x1: pE, x2: W - pD, y1: Y(k.meta), y2: Y(k.meta), class: 'mp-tend-meta' })); const t = sv('text', { x: W - pD + 4, y: Y(k.meta) + 4, class: 'mp-tend-rot' }); t.textContent = fmt(k.meta); svg.append(t); }
     const pts = h.map((v, i) => X(i) + ',' + Y(v)).join(' ');
     svg.append(sv('polygon', { points: X(0) + ',' + (H - pB) + ' ' + pts + ' ' + X(11) + ',' + (H - pB), class: 'mp-tend-area' }));
     svg.append(sv('polyline', { points: pts, class: 'mp-tend-linha' }));
-    h.forEach((v, i) => { const st = statusKpi({ ...k, valor: v }); svg.append(sv('circle', { cx: X(i), cy: Y(v), r: i === 11 ? 5 : 2.6, fill: CORES[st], class: i === 11 ? 'mp-tend-ult' : '' })); });
+    h.forEach((v, i) => { const cor = alvo ? CORES[statusKpi({ ...k, valor: v })] : '#7C8A99'; svg.append(sv('circle', { cx: X(i), cy: Y(v), r: i === 11 ? 5 : 2.6, fill: cor, class: i === 11 ? 'mp-tend-ult' : '' })); });
     [0, 5, 11].forEach(i => { const t = sv('text', { x: X(i), y: H - 5, class: 'mp-tend-mes', 'text-anchor': i === 0 ? 'start' : i === 11 ? 'end' : 'middle' }); t.textContent = MESES[LANG][i]; svg.append(t); });
     return svg;
   }
@@ -572,7 +981,7 @@ async function iniciar() {
     cartao.dataset.status = st;
     const grande = el('div', 'mp-kpi-grande'); grande.dataset.status = st;
     grande.append(el('b', null, valorTxt(kpi)), el('span', null, metaTxt(kpi) + ' · ' + T[st]));
-    partes.push(grande, el('h4', 'mp-c-h', T.kpiTendencia), tendencia(ref, kpi), el('p', 'mp-c-oque', d.oque));
+    partes.push(grande, el('h4', 'mp-c-h', T.kpiTendencia), tendencia(HIST[ref], kpi), el('p', 'mp-c-oque', d.oque));
     const dl = el('dl', 'mp-c-ritmo');
     dl.append(el('dt', null, T.kpiFormula), el('dd', 'mp-formula', d.formula), el('dt', null, T.kpiSap), el('dd', null, def.chave));
     partes.push(dl);
@@ -588,94 +997,129 @@ async function iniciar() {
   function abrirAlertas() {
     const partes = painelBase('mp-cartao-alertas', 'Control Tower', T.tituloAlertas);
     partes.push(el('p', 'mp-c-oque', ETAPA.indicadores.nuvem[0][LANG] + '.'));
-    if (!ALERTAS.length) partes.push(el('p', null, T.semAlerta));
+    // com uma BU escolhida, saem os alertas de locais e rotas que não são dela
+    const lista = ALERTAS.filter(a => a.tipo === 'etapa' || R.atendeBu(a.tipo === 'rota' ? R.busDaRota(a.id) : R.busDoLocal(a.id), bu));
+    if (!lista.length) partes.push(el('p', null, T.semAlerta));
+    const onde = a => (a.tipo === 'etapa' ? ETAPA[a.id].txt[LANG].curto : a.tipo === 'rota' ? R.LOC[R.ROTA[a.id].de].cidade + ' → ' + R.LOC[R.ROTA[a.id].para].cidade : R.LOC[a.id].nome[LANG].split(' · ')[0]);
     ['critico', 'atencao'].forEach(st => {
-      const grupo = ALERTAS.filter(a => a.status === st);
+      const grupo = lista.filter(a => a.status === st);
       if (!grupo.length) return;
       const h = el('h4', 'mp-c-h mp-al-h', T[st] + ' · ' + grupo.length); h.dataset.status = st;
       const ul = el('ul', 'mp-alertas');
       grupo.forEach(a => {
         const li = el('li'), b = el('button', 'mp-alerta'); b.type = 'button'; b.dataset.status = a.status;
-        b.append(el('i'), el('small', null, ETAPA[a.etapa].txt[LANG].curto), el('span', null, a.texto));
-        b.addEventListener('click', () => selecionar(a.etapa));
+        b.append(el('i'), el('small', null, U.alertasNivel[a.nivel] + ' · ' + onde(a)), el('span', null, a.texto));
+        b.addEventListener('click', () => (a.tipo === 'etapa' ? selecionar(a.id) : selecionarRede(a.tipo, a.id)));
         li.append(b); ul.append(li);
       });
       partes.push(h, ul);
     });
     cartao.replaceChildren(...partes);
-    sel = null; cena.marcar(null);
+    sel = null; cena.marcar(null); selRede = null; rede.marcar(null);
     abrirCartao();
     vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); marcarFluxo();
   }
 
-  // ------------------------------------------------ cenários "E se?"
-  let cenAtivo = false, cen = { ...CENARIO_BASE };
-  const BASE_SIM = simular(CENARIO_BASE);
+  // ------------------------------------------------ cenários "E se?" da rede: cada um repinta o nível onde acontece
+  let cenAtivo = false, cenId = 'navio', cenP = {};
+  const statusGargalo = v => statusKpi({ valor: v, meta: 85, sentido: 'menor', tol: 5 });
+  function rotGargalo(v, st) {
+    const rL = rotulos.find(x => x.tipo === 'linha' && x.id === LINHA_GARGALO);
+    if (rL) { rL.el.dataset.status = st; rL.el.querySelector('span').textContent = fmt(v) + '% ' + T.ocupacao; }
+    return rL;
+  }
   function limparCenario() {
-    cenAtivo = false; cen = { ...CENARIO_BASE };
-    kpisEl.querySelectorAll('.mp-kpi').forEach(b => { b.classList.remove('cen'); const i = KPIS_TOPO.indexOf(b.dataset.ref); b.dataset.status = statusKpi(kTopo[i].kpi); b.querySelector('b').textContent = valorTxt(kTopo[i].kpi); });
-    const rL3 = rotulos.find(r => r.tipo === 'linha' && r.id === 'L3');
-    if (rL3) { rL3.el.dataset.status = statusLinha('L3'); rL3.el.querySelector('span').textContent = fmt(LINHAS.L3.ocupacao) + '% ' + T.ocupacao; }
-    aplicarModo(modo);
+    cenAtivo = false; cenRede = null; cenP = {};
+    rotGargalo(LINHAS[LINHA_GARGALO].ocupacao, statusLinha(LINHA_GARGALO));
+    montarKpis();
+    if (nivel === 'planta') aplicarModo(modo); else pintarRede();
   }
   function pintarCenario(r) {
-    const s = r.status;
-    cena.pintarLinha('L3', CORES[s.ocupacaoL3]); cena.luzLinha('L3', s.ocupacaoL3);
-    ['torre-capacidade', 'torre-suprimentos'].forEach(z => cena.pintarZona(z, CORES[s.ocupacaoL3]));
-    cena.pintarZona('docas', CORES[s.otif]);
-    cena.pintarPaletes(sku => (sku.id === 'CHO-01' ? CORES[s.coberturaCho === 'ok' ? 'faixa' : 'risco'] : sku.cor));
-    const rL3 = rotulos.find(x => x.tipo === 'linha' && x.id === 'L3');
-    if (rL3) { rL3.ativo = true; rL3.el.dataset.status = s.ocupacaoL3; rL3.el.querySelector('span').textContent = fmt(r.ocupacaoL3) + '% ' + T.ocupacao; }
-    const mexe = { 'capacidade.gargalo': [r.ocupacaoL3, s.ocupacaoL3, '%'], 'expedicao.otif': [r.otif, s.otif, '%'] };
+    cenRede = r;
+    pintarRede();
+    if (nivel === 'planta') {
+      aplicarModo(modo === 'status' ? 'status' : modo);
+      if (cenId === 'capacidade') {
+        const st = statusGargalo(r.ocupacaoGargalo);
+        cena.pintarLinha(LINHA_GARGALO, CORES[st]); cena.luzLinha(LINHA_GARGALO, st);
+        ['torre-capacidade', 'torre-mps'].forEach(z => cena.pintarZona(z, CORES[st]));
+        const rL = rotGargalo(r.ocupacaoGargalo, st); if (rL) rL.ativo = true;
+      } else if (r.locais['fabrica-anapolis']) ['almox', 'torre-suprimentos', 'torre-mrp'].forEach(z => cena.pintarZona(z, CORES[r.locais['fabrica-anapolis']]));
+      cena.pintarZona('docas', CORES[r.status.otif]);
+    }
+    // os KPIs do topo que o cenário mexe ficam tracejados
     kpisEl.querySelectorAll('.mp-kpi').forEach(b => {
-      const m = mexe[b.dataset.ref]; if (!m) return;
-      b.classList.add('cen'); b.dataset.status = m[1]; b.querySelector('b').textContent = fmt(m[0]) + m[2];
+      const ref = b.dataset.ref;
+      if (ref === 'otif-cd' || ref === 'expedicao.otif') { b.classList.add('cen'); b.dataset.status = r.status.otif; b.querySelector('b').textContent = fmt(r.otif) + '%'; }
+      if (ref === 'capacidade.gargalo' && cenId === 'capacidade') { b.classList.add('cen'); b.dataset.status = statusGargalo(r.ocupacaoGargalo); b.querySelector('b').textContent = fmt(r.ocupacaoGargalo) + '%'; }
     });
   }
-  function abrirCenarios() {
-    const partes = painelBase('mp-cartao-cen', T.cenarios, T.tituloCenarios, () => limparCenario());
+  function nomeOpcao(o) { return R.LOC[o] ? R.LOC[o].nome[LANG].split(' · ')[0] + ' · ' + R.LOC[o].cidade : REGIOES[o] ? REGIOES[o][LANG] : o; }
+  function abrirCenarios(id) {
+    if (typeof id === 'string') cenId = id;
+    const c = CENARIOS_REDE.find(x => x.id === cenId), alvoN = R.NIVEL_CENARIO[cenId];
+    if (alvoN !== nivel) { irNivel(alvoN, { depois: () => abrirCenarios(cenId) }); return; }
+    const partes = painelBase('mp-cartao-cen', T.cenarios, U.tituloCenarios, () => limparCenario());
     cenAtivo = true;
+    if (cenP._id !== cenId) cenP = { _id: cenId, ...Object.fromEntries(c.params.map(x => [x.id, x.base])), mitigar: false };
+    const chips = el('div', 'mp-cen-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', T.cenarios);
+    CENARIOS_REDE.forEach(x => {
+      const b = el('button', 'mp-cen-chip', x.nome[LANG]); b.type = 'button'; b.setAttribute('aria-pressed', String(x.id === cenId));
+      b.addEventListener('click', () => { if (x.id !== cenId) { cenP = {}; abrirCenarios(x.id); } });
+      chips.append(b);
+    });
     const form = el('div', 'mp-cen-form');
-    const faixa = (rot, id, min, max, passo, fmtV) => {
-      const w = el('label', 'mp-cen-campo'), top = el('span', 'mp-cen-rot'), out = el('output', null, fmtV(cen[id]));
-      top.append(el('span', null, rot), out);
-      const inp = el('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = passo; inp.value = cen[id];
-      inp.addEventListener('input', () => { cen[id] = +inp.value; out.textContent = fmtV(cen[id]); calcular(); });
-      w.append(top, inp); return w;
-    };
-    const pct = v => (v > 0 ? '+' : '') + v + '%', dias = v => v + ' ' + (v === 1 ? T.dia : T.dias);
-    const sab = el('label', 'mp-cen-campo mp-cen-sab');
-    const chk = el('input'); chk.type = 'checkbox'; chk.checked = cen.sabadoL3;
-    chk.addEventListener('change', () => { cen.sabadoL3 = chk.checked; calcular(); });
-    sab.append(chk, el('span', null, T.cenSabado));
-    form.append(faixa(T.cenDemanda, 'demanda', -10, 30, 5, pct), faixa(T.cenAtraso, 'atrasoCacau', 0, 6, 1, dias), sab);
+    c.params.forEach(pr => {
+      const w = el('label', 'mp-cen-campo'), top = el('span', 'mp-cen-rot');
+      if (pr.tipo === 'faixa') {
+        const out = el('output', null, String(cenP[pr.id]));
+        top.append(el('span', null, pr.nome[LANG]), out);
+        const inp = el('input'); inp.type = 'range'; inp.min = pr.min; inp.max = pr.max; inp.step = pr.passo; inp.value = cenP[pr.id];
+        inp.addEventListener('input', () => { cenP[pr.id] = +inp.value; out.textContent = inp.value; calcular(); });
+        w.append(top, inp);
+      } else {
+        top.append(el('span', null, pr.nome[LANG]));
+        const sl = el('select', 'mp-cen-sel');
+        pr.opcoes.forEach(o => { const op = el('option', null, nomeOpcao(o)); op.value = o; sl.append(op); });
+        sl.value = cenP[pr.id];
+        sl.addEventListener('change', () => { cenP[pr.id] = sl.value; calcular(); });
+        w.append(top, sl);
+      }
+      form.append(w);
+    });
+    const mit = el('label', 'mp-cen-campo mp-cen-sab'), chk = el('input'); chk.type = 'checkbox'; chk.checked = !!cenP.mitigar;
+    chk.addEventListener('change', () => { cenP.mitigar = chk.checked; calcular(); });
+    mit.append(chk, el('span', null, U.cenAcao + ': ' + c.mitigacao[LANG]));
+    form.append(mit);
     const res = el('div', 'mp-cen-res');
-    const nota = el('p', 'mp-cen-nota', T.cenNota);
-    const reset = el('button', 'mp-link', T.cenReset); reset.type = 'button';
-    reset.addEventListener('click', () => { cen = { ...CENARIO_BASE }; abrirCenarios(); });
+    const reset = el('button', 'mp-link', U.cenReset); reset.type = 'button';
+    reset.addEventListener('click', () => { cenP = {}; abrirCenarios(cenId); });
+    const base = simularRede(cenId, {});
     function tile(rot, atual, novo, st) {
       const t = el('div', 'mp-cen-tile'); if (st) t.dataset.status = st;
-      t.append(el('small', null, rot), el('b', null, novo), el('span', null, T.cenAtual + ': ' + atual));
+      t.append(el('small', null, rot), el('b', null, novo), el('span', null, U.cenAtual + ': ' + atual));
       return t;
     }
     function calcular() {
-      const r = simular(cen);
-      res.replaceChildren(
-        tile(T.cenOcupacao, fmt(BASE_SIM.ocupacaoL3) + '%', fmt(r.ocupacaoL3) + '%', r.status.ocupacaoL3),
-        tile(T.cenCobertura, fmt(BASE_SIM.coberturaCho) + ' ' + T.dias, fmt(r.coberturaCho) + ' ' + T.dias, r.status.coberturaCho),
-        tile(T.cenOtif, fmt(BASE_SIM.otif) + '%', fmt(r.otif) + '%', r.status.otif),
-        tile(T.cenCusto, reais(0), reais(r.custoExtra), r.custoExtra ? 'atencao' : 'ok'),
-        tile(T.cenRisco, reais(0), reais(r.receitaRisco), r.receitaRisco ? 'critico' : 'ok'));
+      const { _id, ...prm } = cenP, r = simularRede(cenId, prm);
+      const tiles = [tile(U.cenOtif, fmt(base.otif) + '%', fmt(r.otif) + '%', r.status.otif),
+        tile(U.cenCob[r.coberturaItem] || U.cenCob.sku, fmt(base.cobertura) + ' ' + T.dias, fmt(r.cobertura) + ' ' + T.dias, r.status.cobertura)];
+      if (cenId === 'capacidade') tiles.push(tile(T.cenOcupacao, fmt(base.ocupacaoGargalo) + '%', fmt(r.ocupacaoGargalo) + '%', statusGargalo(r.ocupacaoGargalo)));
+      tiles.push(tile(U.cenCusto, reais(base.custoExtra), reais(r.custoExtra), r.custoExtra ? 'atencao' : 'ok'),
+        tile(U.cenRisco, reais(base.receitaRisco), reais(r.receitaRisco), r.receitaRisco ? 'critico' : 'ok'));
+      res.dataset.n = tiles.length;
+      res.replaceChildren(...tiles);
       pintarCenario(r);
     }
-    partes.push(form, res, nota, reset);
+    partes.push(chips, el('p', 'mp-c-oque mp-cen-perg', c.pergunta[LANG]), form, res, el('p', 'mp-cen-nota', c.nota[LANG]), el('p', 'mp-cen-nota', U.cenNivel + ' ' + U.niveis[alvoN] + '.'), reset);
     cartao.replaceChildren(...partes);
-    if (modo !== 'status') aplicarModo('status');
+    if (nivel === 'planta' && modo !== 'status') aplicarModo('status');
+    sel = null; cena.marcar(null); selRede = null; rede.marcar(null);
     calcular();
-    sel = null; cena.marcar(cena.zonas.has('fabrica') ? 'fabrica' : null);
     abrirCartao();
     vistaAtual = null; marcarVista(); marcarFluxo();
-    voar(poseCaixa(new THREE.Box3(new THREE.Vector3(-14, 0, -6), new THREE.Vector3(29, 5, 22)), new THREE.Vector3(0.35, 0.95, 1), new THREE.Vector3(7, 0.5, 6)));
+    if (nivel === 'planta') voar(poseCaixa(new THREE.Box3(new THREE.Vector3(-14, 0, -6), new THREE.Vector3(29, 5, 22)), new THREE.Vector3(0.35, 0.95, 1), new THREE.Vector3(7, 0.5, 6)));
+    else voar(poseVista('geral'));
     falarBot(T.botCenario);
   }
   function poseCaixa(caixa, dir, alvo) {
@@ -771,7 +1215,7 @@ async function iniciar() {
 
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && tutI >= 0) { fimTutorial(); return; }
-    if (ev.key === 'Escape' && sel) { sairTour(); fechar(); }
+    if (ev.key === 'Escape' && (sel || selRede || !cartao.hidden)) { sairTour(); fechar(); }
     const alvo = ev.target instanceof Element ? ev.target : document.body;
     if (tourI >= 0 && !alvo.closest('input,select,textarea,[contenteditable]')) {
       if (ev.key === 'ArrowRight' && tourI < TOUR.length - 1) irTour(tourI + 1);
@@ -793,16 +1237,55 @@ async function iniciar() {
     });
     return melhor;
   }
+  const vS = new THREE.Vector3(), vS2 = new THREE.Vector3();
+  const tela = (p, o) => { vS.copy(p).project(camera); o.x = (vS.x + 1) / 2 * tam.w; o.y = (1 - vS.y) / 2 * tam.h; o.z = vS.z; return o; };
+  const toque = matchMedia('(pointer: coarse)').matches;
+  // na rede o alvo é procurado na tela: o local mais perto do dedo, senão a rota que passa ali
+  function redeEm(cx, cy) {
+    const rc = canvas.getBoundingClientRect(), x = cx - rc.left, y = cy - rc.top, a = {}, b = {};
+    let melhor = null, dMin = Infinity;
+    rede.locais.forEach(L => {
+      if (L.nivel !== nivel) return;
+      tela(L.centro, a); tela(vS2.copy(L.centro).setX(L.centro.x + L.raio), b);
+      const raio = Math.max(toque ? 22 : 15, Math.hypot(b.x - a.x, b.y - a.y) * 1.2), d = Math.hypot(x - a.x, y - a.y);
+      if (a.z < 1 && d < raio && d < dMin) { dMin = d; melhor = { tipo: 'local', id: L.id }; }
+    });
+    if (melhor) return melhor;
+    dMin = toque ? 16 : 10;
+    rede.rotas.forEach(Rt => {
+      if (Rt.nivel !== nivel || !Rt.grupo.visible) return;
+      let ant = null;
+      Rt.pts.forEach(p => {
+        const q = tela(p, {});
+        if (ant && q.z < 1) {
+          const vx = q.x - ant.x, vy = q.y - ant.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - ant.x) * vx + (y - ant.y) * vy) / l2));
+          const d = Math.hypot(x - ant.x - t * vx, y - ant.y - t * vy);
+          if (d < dMin) { dMin = d; melhor = { tipo: 'rota', id: Rt.id }; }
+        }
+        ant = q;
+      });
+    });
+    return melhor;
+  }
+  function setHoverRede(h) {
+    const igual = hoverRede && h ? hoverRede.tipo === h.tipo && hoverRede.id === h.id : hoverRede === h;
+    if (igual) return;
+    if (hoverRede) rede.destacar(hoverRede.tipo, hoverRede.id, false);
+    hoverRede = h;
+    if (h) rede.destacar(h.tipo, h.id, true);
+    canvas.style.cursor = h ? 'pointer' : '';
+  }
   let apertou = null, ponteiro = null, arrastando = false;
   canvas.addEventListener('pointerdown', ev => { apertou = { x: ev.clientX, y: ev.clientY }; arrastando = true; });
   canvas.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') ponteiro = { x: ev.clientX, y: ev.clientY }; });
-  canvas.addEventListener('pointerleave', () => { ponteiro = null; setHover(null); });
+  canvas.addEventListener('pointerleave', () => { ponteiro = null; setHover(null); setHoverRede(null); });
   canvas.addEventListener('pointerup', ev => {
     arrastando = false;
     if (!apertou || !controls.enabled) return;
     const mov = Math.hypot(ev.clientX - apertou.x, ev.clientY - apertou.y);
     apertou = null;
     if (mov > 6) return;
+    if (nivel !== 'planta') { const h = redeEm(ev.clientX, ev.clientY); if (h) clicarRede(h.tipo, h.id); return; }
     const id = zonaEm(ev.clientX, ev.clientY);
     if (id) selecionar(id);
   });
@@ -836,12 +1319,12 @@ async function iniciar() {
     renderer.setSize(tam.w, tam.h, false);
     aplicarOffset();
     medirRotulos(); medirObstaculos();
-    if (vistaAtual && !sel) voar(poseVista(vistaAtual), 0);
+    if (vistaAtual && !sel && !selRede && !trocando) voar(poseVista(vistaAtual), 0);
     if (tutI >= 0) requestAnimationFrame(() => posicionarCoach(TUT[tutI]));
   }
   new ResizeObserver(redimensionar).observe(palco);
+  aplicarNivel(nivel);
   redimensionar();
-  aplicarModo('status');
   marcarFluxo();
   marcarVista();
   voar(poseVista('geral'), 0);
@@ -858,7 +1341,7 @@ async function iniciar() {
   function quadro(agora) {
     if (!rodando) return;
     const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
-    if (!REDUZ) { relogio += dt; cena.anim(dt, relogio); }
+    if (!REDUZ) { relogio += dt; if (nivel === 'planta') cena.anim(dt, relogio); else rede.anim(dt, relogio); }
     // cartão aberto: o centro da imagem anda para o lado livre
     const kOff = 1 - Math.exp(-dt * 9);
     if (Math.abs(off.x - off.ax) > 0.5 || Math.abs(off.y - off.ay) > 0.5) {
@@ -870,16 +1353,16 @@ async function iniciar() {
     controls.target.clamp(LIM_A, LIM_B);
     if (ponteiro && !arrastando && controls.enabled && !voo) {
       const p = ponteiro; ponteiro = null;
-      setHover(zonaEm(p.x, p.y));
+      if (nivel === 'planta') setHover(zonaEm(p.x, p.y)); else setHoverRede(redeEm(p.x, p.y));
     }
     renderer.render(scene, camera);
     atualizarRotulos();
     requestAnimationFrame(quadro);
   }
-  cena.anim(0.016, 6);
-  renderer.compile(scene, camera);
+  cena.anim(0.016, 6); rede.anim(0.016, 6);
+  [cena.raiz, rede.mundo.grupo, rede.brasil.grupo].forEach(g => { const v = g.visible; g.visible = true; renderer.compile(scene, camera); g.visible = v; });
   ligar();
   palco.classList.add('pronto');
   // só no servidor local, para testar o enquadramento
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__mp = { camera, controls, cena, poseZona, poseVista, ETAPA, off, tam, selecionar };
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__mp = { camera, controls, cena, rede, poseZona, poseVista, ETAPA, off, tam, selecionar, selecionarRede, irNivel, mudarBu, nivel: () => nivel, redeEm, rotulos };
 }

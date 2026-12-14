@@ -452,11 +452,15 @@ export const CENARIOS_REDE = [
       const sabados = mitigar ? Math.min(4, Math.ceil(Math.max(0, carga - horas) / 24)) : 0;
       const disp = horas + 24 * sabados, atendimento = Math.min(1, disp / carga);
       const receita = (1 - atendimento) * 4 * BLISTER.caixasSemana * (1 + d) * SKU[SKU_FOCO].preco;
-      return resultado({
-        otif: otifDe(receita), cobertura: 13 + 6 * atendimento - 13 * d, item: SKU_FOCO, faixa: [18, 35], custo: sabados * 24 * BLISTER.custoHora, receita,
-        locais: { 'fabrica-anapolis': statusKpi({ valor: carga / disp * 100, meta: 85, sentido: 'menor', tol: 5 }) },
-        rotas: { 'd-anapolis-cajamar': receita > 0 ? 'atencao' : 'ok' }
-      });
+      const ocupacaoGargalo = r1(carga / disp * 100);
+      return {
+        ...resultado({
+          otif: otifDe(receita), cobertura: 13 + 6 * atendimento - 13 * d, item: SKU_FOCO, faixa: [18, 35], custo: sabados * 24 * BLISTER.custoHora, receita,
+          locais: { 'fabrica-anapolis': statusKpi({ valor: ocupacaoGargalo, meta: 85, sentido: 'menor', tol: 5 }) },
+          rotas: { 'd-anapolis-cajamar': receita > 0 ? 'atencao' : 'ok' }
+        }),
+        ocupacaoGargalo, sabados // a planta mostra a ocupação do blister e os sábados usados
+      };
     }
   },
   {
