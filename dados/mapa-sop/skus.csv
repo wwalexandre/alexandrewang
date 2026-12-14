@@ -1,0 +1,16 @@
+﻿sku_id;bu_id;nome_pt;nome_en;origem_id;unidade;custo_reais;preco_reais;demanda_mes;cobertura_min_dias;cobertura_max_dias;consignado;cadeia_fria
+FAR-01;farma;Analgésico 500 mg;Painkiller 500 mg;fabrica-anapolis;caixa;170;420;7200;18;35;0;0
+FAR-02;farma;Anti-hipertensivo 50 mg;Blood pressure tablet 50 mg;fabrica-anapolis;caixa;300;780;3600;15;30;0;0
+FAR-03;farma;Antidiabético 850 mg;Diabetes tablet 850 mg;fabrica-anapolis;caixa;250;610;3000;15;30;0;0
+FAR-04;farma;Oncológico oral;Oral oncology drug;fab-europa;caixa;1450;2900;420;30;75;0;0
+FAR-05;farma;Biológico refrigerado (2 a 8 °C);Refrigerated biologic (2 to 8 °C);fab-europa;caixa;760;1850;650;20;50;0;1
+FAR-06;farma;Antibiótico injetável;Injectable antibiotic;fab-asia;caixa;320;690;1400;25;70;0;0
+MED-01;medtech;Kit de prótese de quadril;Hip implant kit;fab-america;kit;5200;14500;210;30;90;1;0
+MED-02;medtech;Kit de prótese de joelho;Knee implant kit;fab-america;kit;4900;13800;260;30;90;1;0
+MED-03;medtech;Stent coronário;Coronary stent;fab-europa;unidade;1300;3900;900;20;60;1;0
+MED-04;medtech;Instrumental cirúrgico (jogo);Surgical instrument set;fab-europa;jogo;9800;22000;45;30;120;0;0
+MED-05;medtech;Descartáveis cirúrgicos;Surgical disposables;fab-asia;caixa;110;230;3400;25;70;0;0
+CON-01;consumo;Vitamina C efervescente;Effervescent vitamin C;fabrica-anapolis;caixa;280;520;2100;15;30;0;0
+CON-02;consumo;Pastilha para garganta;Throat lozenge;fabrica-anapolis;caixa;200;360;900;12;28;0;0
+CON-03;consumo;Antiácido mastigável;Chewable antacid;fabrica-anapolis;caixa;185;340;1300;15;30;0;0
+CON-04;consumo;Cálcio com vitamina D;Calcium with vitamin D;fabrica-anapolis;caixa;300;560;1100;15;35;0;0

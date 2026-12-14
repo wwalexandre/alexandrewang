@@ -1,0 +1,39 @@
+﻿local_id;tipo;nome_pt;nome_en;cidade;pais;regiao;lat;lon;cd_id
+fab-europa;fabrica-exterior;Fábrica do grupo na Europa;Group plant in Europe;Antuérpia;BE;;51,2194;4,4025;
+fab-asia;fabrica-exterior;Fábrica do grupo na Ásia;Group plant in Asia;Suzhou;CN;;31,2989;120,5853;
+fab-america;fabrica-exterior;Fábrica do grupo na América do Norte;Group plant in North America;Raleigh;US;;35,7796;-78,6382;
+porto-santos;porto;Porto de Santos;Port of Santos;Santos;BR;SE;-23,9832;-46,2999;
+porto-itajai;porto;Porto de Itajaí;Port of Itajaí;Itajaí;BR;S;-26,9011;-48,6585;
+porto-suape;porto;Porto de Suape;Port of Suape;Ipojuca;BR;NE;-8,3936;-34,9606;
+porto-manaus;porto;Porto de Manaus;Port of Manaus;Manaus;BR;N;-3,1418;-60,0271;
+aero-guarulhos;aeroporto;Aeroporto de Guarulhos;Guarulhos Airport;Guarulhos;BR;SE;-23,4356;-46,4731;
+aero-viracopos;aeroporto;Aeroporto de Viracopos;Viracopos Airport;Campinas;BR;SE;-23,0074;-47,1345;
+aero-manaus;aeroporto;Aeroporto de Manaus;Manaus Airport;Manaus;BR;N;-3,0386;-60,0497;
+fabrica-anapolis;fabrica;Fábrica local: compressão, blister e embalagem;Local plant: tableting, blistering and packaging;Anápolis;BR;CO;-16,3281;-48,953;
+cd-nacional;cd-nacional;CD nacional;National DC;Cajamar;BR;SE;-23,3556;-46,8769;
+cd-sul;cd-regional;CD Sul;South DC;Curitiba;BR;S;-25,4284;-49,2733;
+cd-nordeste;cd-regional;CD Nordeste;Northeast DC;Recife;BR;NE;-8,0476;-34,877;
+cd-centrooeste;cd-regional;CD Centro-Oeste;Center-West DC;Brasília;BR;CO;-15,7939;-47,8828;
+cd-norte;cd-regional;CD Norte;North DC;Manaus;BR;N;-3,119;-60,0217;
+dist-saopaulo;distribuidor;Distribuidor D1 · São Paulo;Distributor D1 · São Paulo;São Paulo;BR;SE;-23,5505;-46,6333;cd-nacional
+dist-portoalegre;distribuidor;Distribuidor D2 · Porto Alegre;Distributor D2 · Porto Alegre;Porto Alegre;BR;S;-30,0346;-51,2177;cd-sul
+dist-recife;distribuidor;Distribuidor D3 · Recife;Distributor D3 · Recife;Recife;BR;NE;-8,12;-34,91;cd-nordeste
+dist-goiania;distribuidor;Distribuidor D4 · Goiânia;Distributor D4 · Goiânia;Goiânia;BR;CO;-16,6869;-49,2648;cd-centrooeste
+dist-belem;distribuidor;Distribuidor D5 · Belém;Distributor D5 · Belém;Belém;BR;N;-1,4558;-48,4902;cd-norte
+rede-rio;rede;Rede de farmácias R1 · Rio de Janeiro;Pharmacy chain R1 · Rio de Janeiro;Rio de Janeiro;BR;SE;-22,9068;-43,1729;cd-nacional
+rede-belohorizonte;rede;Rede de farmácias R2 · Belo Horizonte;Pharmacy chain R2 · Belo Horizonte;Belo Horizonte;BR;SE;-19,9167;-43,9345;cd-nacional
+rede-curitiba;rede;Rede de farmácias R3 · Curitiba;Pharmacy chain R3 · Curitiba;Curitiba;BR;S;-25,46;-49,29;cd-sul
+rede-salvador;rede;Rede de farmácias R4 · Salvador;Pharmacy chain R4 · Salvador;Salvador;BR;NE;-12,9714;-38,5014;cd-nordeste
+rede-fortaleza;rede;Rede de farmácias R5 · Fortaleza;Pharmacy chain R5 · Fortaleza;Fortaleza;BR;NE;-3,7319;-38,5267;cd-nordeste
+hosp-sp1;hospital;Hospital H01 · São Paulo;Hospital H01 · São Paulo;São Paulo;BR;SE;-23,5614;-46,6559;cd-nacional
+hosp-sp2;hospital;Hospital H02 · São Paulo;Hospital H02 · São Paulo;São Paulo;BR;SE;-23,6;-46,64;cd-nacional
+hosp-campinas;hospital;Hospital H03 · Campinas;Hospital H03 · Campinas;Campinas;BR;SE;-22,9056;-47,0608;cd-nacional
+hosp-rio;hospital;Hospital H04 · Rio de Janeiro;Hospital H04 · Rio de Janeiro;Rio de Janeiro;BR;SE;-22,9519;-43,2105;cd-nacional
+hosp-bh;hospital;Hospital H05 · Belo Horizonte;Hospital H05 · Belo Horizonte;Belo Horizonte;BR;SE;-19,9245;-43,9352;cd-nacional
+hosp-curitiba;hospital;Hospital H06 · Curitiba;Hospital H06 · Curitiba;Curitiba;BR;S;-25,4372;-49,27;cd-sul
+hosp-portoalegre;hospital;Hospital H07 · Porto Alegre;Hospital H07 · Porto Alegre;Porto Alegre;BR;S;-30,0277;-51,2287;cd-sul
+hosp-recife;hospital;Hospital H08 · Recife;Hospital H08 · Recife;Recife;BR;NE;-8,06;-34,89;cd-nordeste
+hosp-salvador;hospital;Hospital H09 · Salvador;Hospital H09 · Salvador;Salvador;BR;NE;-12,99;-38,51;cd-nordeste
+hosp-fortaleza;hospital;Hospital H10 · Fortaleza;Hospital H10 · Fortaleza;Fortaleza;BR;NE;-3,75;-38,54;cd-nordeste
+hosp-brasilia;hospital;Hospital H11 · Brasília;Hospital H11 · Brasília;Brasília;BR;CO;-15,7801;-47,9292;cd-centrooeste
+hosp-manaus;hospital;Hospital H12 · Manaus;Hospital H12 · Manaus;Manaus;BR;N;-3,1;-60,025;cd-norte

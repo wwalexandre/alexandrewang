@@ -210,3 +210,11 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - 11/12/2026: chat blindado (api/chat.js): pedidos de instruções, dados pessoais, senhas e texto completo são recusados antes de chamar a IA; respostas com telefone, e-mail, CPF, CEP, endereço, salário ou mais de 30 palavras copiadas do material são trocadas pela recusa; falas forjadas no histórico são descartadas; resposta limitada a 2500 caracteres
 - 12/12/2026: segurança no padrão do IFOMME: cabeçalhos próprios da API (CSP fechada, noindex), limite de tamanho do pedido no chat (32 KB, 413) e na contagem de visitas (16 KB), freio de rajada na memória (chat: 5 perguntas em 10 s por rede; visitas: 40 em 10 s), aviso à IA de que o texto do visitante é só pergunta, /api/ fora de todos os robôs, ping só aceita GET, llms.txt para buscas com IA (sem o projeto de planejamento comercial)
 - 12/12/2026: freio de rajada do assistente passou para o banco (migração 20261212120000): 5 perguntas por rede a cada 10 s, com trava por rede para pedidos simultâneos. Testado no ar: 6 perguntas ao mesmo tempo, 1 barrada (429)
+
+### 14/12/2026
+
+- Mapa 3D do S&OP e IBP, fase 1 (só dados), na branch `mapa-3d-pcp`: a fábrica de confeitos saiu e entrou a multinacional fictícia de saúde Meridara (nome a confirmar), com as BUs Farma, MedTech e Consumo
+- `assets/js/pcp-rede.js` (novo): 3 fábricas do grupo no exterior, rotas, portos e aeroportos, fábrica local, CD nacional e regionais, clientes, estoques, consignação nos hospitais, métricas, indicadores e KPIs com 12 meses e 5 cenários de rede
+- CSVs para o Power BI em `dados/mapa-sop/` (`scripts/gerar_csv_mapa.mjs`), com guia das tabelas no `LEIAME.md` da pasta
+- Testes: de 2.128 para 11.246 verificações
+- Para a fase 2: o cenário da fábrica agora usa `atrasoIfa` (era `atrasoCacau`) e devolve `ocupacaoGargalo` e `coberturaFoco` (eram `ocupacaoL3` e `coberturaCho`); o gargalo é a `L2` (`LINHA_GARGALO`) e o item em foco é `FAR-01` (`SKU_FOCO`). Por isso o painel "Cenários" não abre até `assets/js/mapa-pcp.js` ser ajustado

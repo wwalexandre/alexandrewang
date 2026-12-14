@@ -1,0 +1,20 @@
+﻿rota_id;de_id;para_id;modal;transito_dias;lead_time_dias;atraso_dias;frete_mes_reais;distancia_km;ativa;cargas
+r-eu-ar;fab-europa;aero-guarulhos;aviao;2;14;0;410000;9600;1;FAR-04, FAR-05, MED-03
+r-eu-mar;fab-europa;porto-santos;navio;21;45;3;65000;10400;1;MED-04
+r-as-mar;fab-asia;porto-santos;navio;35;75;2;190000;20500;1;IFA, FAR-06, MED-05
+r-as-ar;fab-asia;aero-guarulhos;aviao;4;18;0;0;18800;0;IFA
+r-na-ar;fab-america;aero-viracopos;aviao;1;12;0;380000;7300;1;MED-01, MED-02
+d-santos-cajamar;porto-santos;cd-nacional;rodoviario;1;1;0;95000;125;1;
+d-santos-anapolis;porto-santos;fabrica-anapolis;rodoviario;2;3;0;60000;1050;1;
+d-guarulhos-cajamar;aero-guarulhos;cd-nacional;rodoviario;1;1;0;30000;45;1;
+d-viracopos-cajamar;aero-viracopos;cd-nacional;rodoviario;1;1;0;35000;85;1;
+d-anapolis-cajamar;fabrica-anapolis;cd-nacional;rodoviario;2;2;0;180000;920;1;
+d-cajamar-sul;cd-nacional;cd-sul;rodoviario;1;1;0;90000;420;1;
+d-cajamar-nordeste;cd-nacional;cd-nordeste;rodoviario;5;6;0;260000;2650;1;
+d-cajamar-centrooeste;cd-nacional;cd-centrooeste;rodoviario;2;2;0;80000;1000;1;
+d-santos-manaus;porto-santos;porto-manaus;cabotagem;16;18;0;150000;6100;1;
+d-manaus-cd;porto-manaus;cd-norte;rodoviario;1;1;0;12000;10;1;
+d-cajamar-manaus-ar;cd-nacional;aero-manaus;aviao;1;2;0;0;2700;0;
+d-itajai-cajamar;porto-itajai;cd-nacional;rodoviario;1;2;0;0;540;0;
+d-santos-suape;porto-santos;porto-suape;cabotagem;6;8;0;0;2600;0;
+d-suape-nordeste;porto-suape;cd-nordeste;rodoviario;1;1;0;0;45;0;

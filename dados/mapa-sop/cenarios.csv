@@ -1,0 +1,107 @@
+﻿chave;cenario_id;nome_pt;nome_en;parametro;valor;regiao_ou_local;com_acao;acao_pt;acao_en;otif;cobertura_dias;custo_extra_reais;receita_risco_reais;status_otif;status_cobertura
+navio||atraso|2|0;navio;Navio atrasado;Late vessel;atraso;2;;0;Trazer o IFA de avião;Bring the API by air;93,5;12;0;0;atencao;ok
+navio||atraso|2|1;navio;Navio atrasado;Late vessel;atraso;2;;1;Trazer o IFA de avião;Bring the API by air;93,5;12;0;0;atencao;ok
+navio||atraso|7|0;navio;Navio atrasado;Late vessel;atraso;7;;0;Trazer o IFA de avião;Bring the API by air;93,5;7;0;0;atencao;ok
+navio||atraso|7|1;navio;Navio atrasado;Late vessel;atraso;7;;1;Trazer o IFA de avião;Bring the API by air;93,5;10;180000;0;atencao;ok
+navio||atraso|14|0;navio;Navio atrasado;Late vessel;atraso;14;;0;Trazer o IFA de avião;Bring the API by air;93,5;0;0;0;atencao;critico
+navio||atraso|14|1;navio;Navio atrasado;Late vessel;atraso;14;;1;Trazer o IFA de avião;Bring the API by air;93,5;10;180000;0;atencao;ok
+navio||atraso|21|0;navio;Navio atrasado;Late vessel;atraso;21;;0;Trazer o IFA de avião;Bring the API by air;90,7;0;0;705600;atencao;critico
+navio||atraso|21|1;navio;Navio atrasado;Late vessel;atraso;21;;1;Trazer o IFA de avião;Bring the API by air;93,5;10;180000;0;atencao;ok
+navio||atraso|30|0;navio;Navio atrasado;Late vessel;atraso;30;;0;Trazer o IFA de avião;Bring the API by air;87;0;0;1654659;critico;critico
+navio||atraso|30|1;navio;Navio atrasado;Late vessel;atraso;30;;1;Trazer o IFA de avião;Bring the API by air;93,3;10;180000;41859;atencao;ok
+greve||dias|0|0;greve;Greve no porto;Port strike;dias;0;;0;Desviar as cargas por Itajaí;Divert the loads through Itajaí;93,5;22,3;0;0;atencao;ok
+greve||dias|0|1;greve;Greve no porto;Port strike;dias;0;;1;Desviar as cargas por Itajaí;Divert the loads through Itajaí;93,5;22,3;0;0;atencao;ok
+greve||dias|5|0;greve;Greve no porto;Port strike;dias;5;;0;Desviar as cargas por Itajaí;Divert the loads through Itajaí;93,5;17,3;0;0;atencao;atencao
+greve||dias|5|1;greve;Greve no porto;Port strike;dias;5;;1;Desviar as cargas por Itajaí;Divert the loads through Itajaí;93,5;18,3;320000;0;atencao;atencao
+greve||dias|10|0;greve;Greve no porto;Port strike;dias;10;;0;Desviar as cargas por Itajaí;Divert the loads through Itajaí;93,4;12,3;0;36853;atencao;critico
+greve||dias|10|1;greve;Greve no porto;Port strike;dias;10;;1;Desviar as cargas por Itajaí;Divert the loads through Itajaí;93,5;18,3;320000;0;atencao;atencao
+greve||dias|15|0;greve;Greve no porto;Port strike;dias;15;;0;Desviar as cargas por Itajaí;Divert the loads through Itajaí;91,9;7,3;0;403954;atencao;critico
+greve||dias|15|1;greve;Greve no porto;Port strike;dias;15;;1;Desviar as cargas por Itajaí;Divert the loads through Itajaí;93,5;18,3;320000;0;atencao;atencao
+greve||dias|20|0;greve;Greve no porto;Port strike;dias;20;;0;Desviar as cargas por Itajaí;Divert the loads through Itajaí;89,4;2,3;0;1035045;critico;critico
+greve||dias|20|1;greve;Greve no porto;Port strike;dias;20;;1;Desviar as cargas por Itajaí;Divert the loads through Itajaí;93,5;18,3;320000;0;atencao;atencao
+pico|SE|aumento|0|0;pico;Pico de demanda;Demand peak;aumento;0;SE;0;Transferir do CD nacional;Transfer from the national DC;93,5;15;0;0;atencao;atencao
+pico|SE|aumento|0|1;pico;Pico de demanda;Demand peak;aumento;0;SE;1;Transferir do CD nacional;Transfer from the national DC;93,5;15;0;0;atencao;atencao
+pico|SE|aumento|20|0;pico;Pico de demanda;Demand peak;aumento;20;SE;0;Transferir do CD nacional;Transfer from the national DC;93,5;12,5;0;0;atencao;critico
+pico|SE|aumento|20|1;pico;Pico de demanda;Demand peak;aumento;20;SE;1;Transferir do CD nacional;Transfer from the national DC;93,5;12,5;0;0;atencao;critico
+pico|SE|aumento|40|0;pico;Pico de demanda;Demand peak;aumento;40;SE;0;Transferir do CD nacional;Transfer from the national DC;93,4;10,7;0;18547;atencao;critico
+pico|SE|aumento|40|1;pico;Pico de demanda;Demand peak;aumento;40;SE;1;Transferir do CD nacional;Transfer from the national DC;93,4;10,7;0;18547;atencao;critico
+pico|SE|aumento|60|0;pico;Pico de demanda;Demand peak;aumento;60;SE;0;Transferir do CD nacional;Transfer from the national DC;92,7;9,4;0;213293;atencao;critico
+pico|SE|aumento|60|1;pico;Pico de demanda;Demand peak;aumento;60;SE;1;Transferir do CD nacional;Transfer from the national DC;92,7;9,4;0;213293;atencao;critico
+pico|SE|aumento|80|0;pico;Pico de demanda;Demand peak;aumento;80;SE;0;Transferir do CD nacional;Transfer from the national DC;91,9;8,3;0;408038;atencao;critico
+pico|SE|aumento|80|1;pico;Pico de demanda;Demand peak;aumento;80;SE;1;Transferir do CD nacional;Transfer from the national DC;91,9;8,3;0;408038;atencao;critico
+pico|S|aumento|0|0;pico;Pico de demanda;Demand peak;aumento;0;S;0;Transferir do CD nacional;Transfer from the national DC;93,5;19;0;0;atencao;ok
+pico|S|aumento|0|1;pico;Pico de demanda;Demand peak;aumento;0;S;1;Transferir do CD nacional;Transfer from the national DC;93,5;19;0;0;atencao;ok
+pico|S|aumento|20|0;pico;Pico de demanda;Demand peak;aumento;20;S;0;Transferir do CD nacional;Transfer from the national DC;93,5;15,8;0;0;atencao;atencao
+pico|S|aumento|20|1;pico;Pico de demanda;Demand peak;aumento;20;S;1;Transferir do CD nacional;Transfer from the national DC;93,5;15,8;5390;0;atencao;atencao
+pico|S|aumento|40|0;pico;Pico de demanda;Demand peak;aumento;40;S;0;Transferir do CD nacional;Transfer from the national DC;93,5;13,6;0;0;atencao;atencao
+pico|S|aumento|40|1;pico;Pico de demanda;Demand peak;aumento;40;S;1;Transferir do CD nacional;Transfer from the national DC;93,5;13,6;10780;0;atencao;atencao
+pico|S|aumento|60|0;pico;Pico de demanda;Demand peak;aumento;60;S;0;Transferir do CD nacional;Transfer from the national DC;93,5;11,9;0;0;atencao;critico
+pico|S|aumento|60|1;pico;Pico de demanda;Demand peak;aumento;60;S;1;Transferir do CD nacional;Transfer from the national DC;93,5;11,9;16148;0;atencao;critico
+pico|S|aumento|80|0;pico;Pico de demanda;Demand peak;aumento;80;S;0;Transferir do CD nacional;Transfer from the national DC;93,5;10,6;0;0;atencao;critico
+pico|S|aumento|80|1;pico;Pico de demanda;Demand peak;aumento;80;S;1;Transferir do CD nacional;Transfer from the national DC;93,5;10,6;21538;0;atencao;critico
+pico|NE|aumento|0|0;pico;Pico de demanda;Demand peak;aumento;0;NE;0;Transferir do CD nacional;Transfer from the national DC;93,5;7;0;0;atencao;critico
+pico|NE|aumento|0|1;pico;Pico de demanda;Demand peak;aumento;0;NE;1;Transferir do CD nacional;Transfer from the national DC;93,5;7;0;0;atencao;critico
+pico|NE|aumento|20|0;pico;Pico de demanda;Demand peak;aumento;20;NE;0;Transferir do CD nacional;Transfer from the national DC;93,3;5,8;0;60480;atencao;critico
+pico|NE|aumento|20|1;pico;Pico de demanda;Demand peak;aumento;20;NE;1;Transferir do CD nacional;Transfer from the national DC;93,5;5,8;6336;0;atencao;critico
+pico|NE|aumento|40|0;pico;Pico de demanda;Demand peak;aumento;40;NE;0;Transferir do CD nacional;Transfer from the national DC;92,9;5;0;141120;atencao;critico
+pico|NE|aumento|40|1;pico;Pico de demanda;Demand peak;aumento;40;NE;1;Transferir do CD nacional;Transfer from the national DC;93,5;5;12672;4032;atencao;critico
+pico|NE|aumento|60|0;pico;Pico de demanda;Demand peak;aumento;60;NE;0;Transferir do CD nacional;Transfer from the national DC;92,6;4,4;0;221760;atencao;critico
+pico|NE|aumento|60|1;pico;Pico de demanda;Demand peak;aumento;60;NE;1;Transferir do CD nacional;Transfer from the national DC;93,4;4,4;19008;16128;atencao;critico
+pico|NE|aumento|80|0;pico;Pico de demanda;Demand peak;aumento;80;NE;0;Transferir do CD nacional;Transfer from the national DC;92,3;3,9;0;302400;atencao;critico
+pico|NE|aumento|80|1;pico;Pico de demanda;Demand peak;aumento;80;NE;1;Transferir do CD nacional;Transfer from the national DC;93,4;3,9;25344;28224;atencao;critico
+pico|CO|aumento|0|0;pico;Pico de demanda;Demand peak;aumento;0;CO;0;Transferir do CD nacional;Transfer from the national DC;93,5;14;0;0;atencao;atencao
+pico|CO|aumento|0|1;pico;Pico de demanda;Demand peak;aumento;0;CO;1;Transferir do CD nacional;Transfer from the national DC;93,5;14;0;0;atencao;atencao
+pico|CO|aumento|20|0;pico;Pico de demanda;Demand peak;aumento;20;CO;0;Transferir do CD nacional;Transfer from the national DC;93,5;11,7;0;0;atencao;critico
+pico|CO|aumento|20|1;pico;Pico de demanda;Demand peak;aumento;20;CO;1;Transferir do CD nacional;Transfer from the national DC;93,5;11,7;2860;0;atencao;critico
+pico|CO|aumento|40|0;pico;Pico de demanda;Demand peak;aumento;40;CO;0;Transferir do CD nacional;Transfer from the national DC;93,5;10;0;0;atencao;critico
+pico|CO|aumento|40|1;pico;Pico de demanda;Demand peak;aumento;40;CO;1;Transferir do CD nacional;Transfer from the national DC;93,5;10;5698;0;atencao;critico
+pico|CO|aumento|60|0;pico;Pico de demanda;Demand peak;aumento;60;CO;0;Transferir do CD nacional;Transfer from the national DC;93,5;8,7;0;0;atencao;critico
+pico|CO|aumento|60|1;pico;Pico de demanda;Demand peak;aumento;60;CO;1;Transferir do CD nacional;Transfer from the national DC;93,5;8,7;8558;0;atencao;critico
+pico|CO|aumento|80|0;pico;Pico de demanda;Demand peak;aumento;80;CO;0;Transferir do CD nacional;Transfer from the national DC;93,5;7,8;0;7426;atencao;critico
+pico|CO|aumento|80|1;pico;Pico de demanda;Demand peak;aumento;80;CO;1;Transferir do CD nacional;Transfer from the national DC;93,5;7,8;11396;0;atencao;critico
+pico|N|aumento|0|0;pico;Pico de demanda;Demand peak;aumento;0;N;0;Transferir do CD nacional;Transfer from the national DC;93,5;6;0;0;atencao;critico
+pico|N|aumento|0|1;pico;Pico de demanda;Demand peak;aumento;0;N;1;Transferir do CD nacional;Transfer from the national DC;93,5;6;0;0;atencao;critico
+pico|N|aumento|20|0;pico;Pico de demanda;Demand peak;aumento;20;N;0;Transferir do CD nacional;Transfer from the national DC;93,3;5;0;51610;atencao;critico
+pico|N|aumento|20|1;pico;Pico de demanda;Demand peak;aumento;20;N;1;Transferir do CD nacional;Transfer from the national DC;93,5;5;6900;4838;atencao;critico
+pico|N|aumento|40|0;pico;Pico de demanda;Demand peak;aumento;40;N;0;Transferir do CD nacional;Transfer from the national DC;93,1;4,3;0;103219;atencao;critico
+pico|N|aumento|40|1;pico;Pico de demanda;Demand peak;aumento;40;N;1;Transferir do CD nacional;Transfer from the national DC;93,5;4,3;13800;9677;atencao;critico
+pico|N|aumento|60|0;pico;Pico de demanda;Demand peak;aumento;60;N;0;Transferir do CD nacional;Transfer from the national DC;92,9;3,7;0;154829;atencao;critico
+pico|N|aumento|60|1;pico;Pico de demanda;Demand peak;aumento;60;N;1;Transferir do CD nacional;Transfer from the national DC;93,4;3,7;20760;14515;atencao;critico
+pico|N|aumento|80|0;pico;Pico de demanda;Demand peak;aumento;80;N;0;Transferir do CD nacional;Transfer from the national DC;92,7;3,3;0;206438;atencao;critico
+pico|N|aumento|80|1;pico;Pico de demanda;Demand peak;aumento;80;N;1;Transferir do CD nacional;Transfer from the national DC;93,4;3,3;27660;19354;atencao;critico
+capacidade||parada|0|0;capacidade;Falta de capacidade local;Local capacity shortage;parada;0;;0;Sábados extras no blister;Extra Saturdays on blistering;93,5;19;0;0;atencao;ok
+capacidade||parada|0|1;capacidade;Falta de capacidade local;Local capacity shortage;parada;0;;1;Sábados extras no blister;Extra Saturdays on blistering;93,5;19;0;0;atencao;ok
+capacidade||parada|1|0;capacidade;Falta de capacidade local;Local capacity shortage;parada;1;;0;Sábados extras no blister;Extra Saturdays on blistering;93;18,9;0;122500;atencao;ok
+capacidade||parada|1|1;capacidade;Falta de capacidade local;Local capacity shortage;parada;1;;1;Sábados extras no blister;Extra Saturdays on blistering;93,5;19;27600;0;atencao;ok
+capacidade||parada|2|0;capacidade;Falta de capacidade local;Local capacity shortage;parada;2;;0;Sábados extras no blister;Extra Saturdays on blistering;91,3;18,6;0;560000;atencao;ok
+capacidade||parada|2|1;capacidade;Falta de capacidade local;Local capacity shortage;parada;2;;1;Sábados extras no blister;Extra Saturdays on blistering;93,5;19;55200;0;atencao;ok
+capacidade||parada|3|0;capacidade;Falta de capacidade local;Local capacity shortage;parada;3;;0;Sábados extras no blister;Extra Saturdays on blistering;89,6;18,2;0;997500;critico;ok
+capacidade||parada|3|1;capacidade;Falta de capacidade local;Local capacity shortage;parada;3;;1;Sábados extras no blister;Extra Saturdays on blistering;93,5;19;82800;0;atencao;ok
+capacidade||demanda|10|0;capacidade;Falta de capacidade local;Local capacity shortage;demanda;10;;0;Sábados extras no blister;Extra Saturdays on blistering;91,8;17,4;0;441000;atencao;atencao
+capacidade||demanda|10|1;capacidade;Falta de capacidade local;Local capacity shortage;demanda;10;;1;Sábados extras no blister;Extra Saturdays on blistering;93,5;17,7;55200;0;atencao;atencao
+capacidade||demanda|20|0;capacidade;Falta de capacidade local;Local capacity shortage;demanda;20;;0;Sábados extras no blister;Extra Saturdays on blistering;88,8;15,6;0;1197000;critico;atencao
+capacidade||demanda|20|1;capacidade;Falta de capacidade local;Local capacity shortage;demanda;20;;1;Sábados extras no blister;Extra Saturdays on blistering;93,5;16,4;82800;0;atencao;atencao
+consignacao|hosp-recife|urgentes|0|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;0;hosp-recife;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;5;0;0;atencao;critico
+consignacao|hosp-recife|urgentes|0|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;0;hosp-recife;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;5;0;0;atencao;critico
+consignacao|hosp-recife|urgentes|2|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;2;hosp-recife;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;0;450;0;atencao;critico
+consignacao|hosp-recife|urgentes|2|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;2;hosp-recife;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;0;450;0;atencao;critico
+consignacao|hosp-recife|urgentes|4|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;4;hosp-recife;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,4;0;900;13800;atencao;critico
+consignacao|hosp-recife|urgentes|4|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;4;hosp-recife;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;0;11150;0;atencao;critico
+consignacao|hosp-recife|urgentes|6|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;6;hosp-recife;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,3;0;900;41400;atencao;critico
+consignacao|hosp-recife|urgentes|6|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;6;hosp-recife;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;0;12050;0;atencao;critico
+consignacao|hosp-sp1|urgentes|0|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;0;hosp-sp1;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;84,2;0;0;atencao;ok
+consignacao|hosp-sp1|urgentes|0|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;0;hosp-sp1;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;84,2;0;0;atencao;ok
+consignacao|hosp-sp1|urgentes|2|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;2;hosp-sp1;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;81,9;0;0;atencao;ok
+consignacao|hosp-sp1|urgentes|2|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;2;hosp-sp1;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;81,9;0;0;atencao;ok
+consignacao|hosp-sp1|urgentes|4|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;4;hosp-sp1;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;79,6;0;0;atencao;ok
+consignacao|hosp-sp1|urgentes|4|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;4;hosp-sp1;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;79,6;0;0;atencao;ok
+consignacao|hosp-sp1|urgentes|6|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;6;hosp-sp1;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;77,3;0;0;atencao;ok
+consignacao|hosp-sp1|urgentes|6|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;6;hosp-sp1;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;77,3;0;0;atencao;ok
+consignacao|hosp-manaus|urgentes|0|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;0;hosp-manaus;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;96;0;0;atencao;ok
+consignacao|hosp-manaus|urgentes|0|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;0;hosp-manaus;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;96;0;0;atencao;ok
+consignacao|hosp-manaus|urgentes|2|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;2;hosp-manaus;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;84;0;0;atencao;ok
+consignacao|hosp-manaus|urgentes|2|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;2;hosp-manaus;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;84;0;0;atencao;ok
+consignacao|hosp-manaus|urgentes|4|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;4;hosp-manaus;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;72;0;0;atencao;ok
+consignacao|hosp-manaus|urgentes|4|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;4;hosp-manaus;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;72;0;0;atencao;ok
+consignacao|hosp-manaus|urgentes|6|0;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;6;hosp-manaus;0;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;60;0;0;atencao;ok
+consignacao|hosp-manaus|urgentes|6|1;consignacao;Reposição urgente da consignação;Urgent consignment replenishment;urgentes;6;hosp-manaus;1;Voo dedicado do CD nacional;Dedicated flight from the national DC;93,5;60;0;0;atencao;ok
