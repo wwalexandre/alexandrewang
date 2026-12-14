@@ -21,7 +21,7 @@
     campo: 'Your question',
     placeholder: 'Type your question',
     enviar: 'Ask',
-    nota1: 'AI answers (NVIDIA Nemotron, with Google Gemini as backup) can be wrong. Do not type personal data: the question goes to these services. ',
+    nota1: 'AI answers (NVIDIA Nemotron and GLM via OpenRouter, with Google Gemini as backup) can be wrong. Do not type personal data: the question goes to these services. ',
     nota2: 'Privacy',
     privacidade: 'privacy.html#assistant'
   } : {
@@ -35,7 +35,7 @@
     campo: 'Sua pergunta',
     placeholder: 'Escreva sua pergunta',
     enviar: 'Perguntar',
-    nota1: 'Respostas geradas por IA (NVIDIA Nemotron, com Google Gemini de reserva) podem conter erros. Não digite dados pessoais: a pergunta vai para esses serviços. ',
+    nota1: 'Respostas geradas por IA (NVIDIA Nemotron e GLM pelo OpenRouter, com Google Gemini de reserva) podem conter erros. Não digite dados pessoais: a pergunta vai para esses serviços. ',
     nota2: 'Privacidade',
     privacidade: 'privacidade.html#assistente'
   };
