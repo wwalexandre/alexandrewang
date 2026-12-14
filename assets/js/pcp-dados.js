@@ -37,51 +37,127 @@ const s = (cod, pt, en) => ({ cod, pt, en });
 
 export const ETAPAS = [
   {
-    id: 'demanda', ordem: 1, nivel: 'estrategico', zona: 'torre-demanda',
-    sap: [s('IBP', 'SAP IBP for Demand: modelos estatísticos e previsão de consenso', 'SAP IBP for Demand: statistical models and consensus forecast'),
-      s('MD61', 'Grava a previsão no ERP como necessidade independente', 'Stores the forecast in the ERP as planned independent requirements')],
+    id: 'portfolio', ordem: 1, nivel: 'ibp', zona: 'torre-portfolio',
+    sap: [s('IBP', 'SAP IBP: ciclo de vida do produto, entrada e saída de itens', 'SAP IBP: product lifecycle, phase-in and phase-out'),
+      s('MM02', 'Muda o status do material para bloquear a compra ou a venda', 'Changes the material status to block purchasing or sales')],
     kpis: [
-      { id: 'acuracia', valor: 78, meta: 80, sentido: 'maior', tol: 5, un: '%' },
-      { id: 'vies', valor: 4, min: -5, max: 5, sentido: 'faixa', tol: 3, un: '%' }
+      { id: 'cauda', valor: 12, meta: 10, sentido: 'menor', tol: 5, un: '%' },
+      { id: 'lancamentos', valor: 2, meta: 3, sentido: 'maior', tol: 1, un: '' }
     ],
     txt: {
       pt: {
-        nome: 'Planejamento da demanda', curto: 'Demanda', horizonte: '18 meses, mês a mês', frequencia: 'Revisão mensal, com ajuste semanal dos itens críticos',
-        oque: 'Estima quanto o mercado vai comprar de cada produto. Junta o histórico de vendas com o que vendas e marketing sabem (promoções, lançamentos, clientes novos) e chega a uma previsão de consenso, ainda sem olhar se a fábrica consegue produzir.',
-        entradas: ['Histórico de vendas limpo, sem rupturas e eventos pontuais', 'Promoções, lançamentos e clientes novos, vindos de vendas e marketing', 'Sazonalidade: em confeitos, Páscoa e Natal pesam muito', 'Erro da previsão nos meses anteriores'],
-        saidas: ['Previsão de consenso por família e por item, em caixas', 'Premissas e riscos para levar ao S&OP'],
-        kpi: { acuracia: 'Acurácia da previsão (1 - WMAPE)', vies: 'Viés da previsão' }
+        nome: 'Revisão de portfólio', curto: 'Portfólio', semana: 'Semana 1 do ciclo', horizonte: '18 a 24 meses, por família', frequencia: 'Mensal, abre o ciclo de IBP',
+        oque: 'Abre o ciclo. Marketing e planejamento decidem o que entra e o que sai da linha: o ovo de Páscoa que estreia em março e o pirulito de cauda longa, que vende pouco e ocupa armazém. Tudo o que muda aqui altera a previsão da semana seguinte.',
+        entradas: ['Calendário de lançamentos e descontinuações', 'Venda e margem por item (curva ABC)', 'Estoque parado e itens perto de vencer'],
+        saidas: ['Lista de itens que entram e saem, com data', 'Premissas de lançamento para a revisão da demanda'],
+        kpi: { cauda: 'Itens de cauda longa (menos de 1% da venda)', lancamentos: 'Lançamentos no prazo (de 3 no ano)' }
       },
       en: {
-        nome: 'Demand planning', curto: 'Demand', horizonte: '18 months, month by month', frequencia: 'Monthly review, with a weekly check on critical items',
-        oque: 'Estimates how much the market will buy of each product. It combines sales history with what sales and marketing know (promotions, launches, new customers) and reaches a consensus forecast, before asking whether the plant can make it.',
-        entradas: ['Clean sales history, without stockouts and one-off events', 'Promotions, launches and new customers from sales and marketing', 'Seasonality: in confectionery, Easter and Christmas weigh a lot', 'Forecast error in previous months'],
-        saidas: ['Consensus forecast by family and by item, in cases', 'Assumptions and risks to take to S&OP'],
-        kpi: { acuracia: 'Forecast accuracy (1 - WMAPE)', vies: 'Forecast bias' }
+        nome: 'Portfolio review', curto: 'Portfolio', semana: 'Week 1 of the cycle', horizonte: '18 to 24 months, by family', frequencia: 'Monthly, opens the IBP cycle',
+        oque: 'Opens the cycle. Marketing and planning decide what comes in and what goes out: the Easter egg launching in March and the long-tail lollipop, which sells little and takes up warehouse space. Every change here moves next week\u2019s forecast.',
+        entradas: ['Launch and discontinuation calendar', 'Sales and margin by item (ABC curve)', 'Slow-moving stock and items close to expiry'],
+        saidas: ['Items coming in and going out, with dates', 'Launch assumptions for the demand review'],
+        kpi: { cauda: 'Long-tail items (under 1% of sales)', lancamentos: 'Launches on time (out of 3 a year)' }
       }
     }
   },
   {
-    id: 'sop', ordem: 2, nivel: 'estrategico', zona: 'torre-sop',
-    sap: [s('IBP', 'SAP IBP for S&OP: planos, cenários e reunião de consenso', 'SAP IBP for S&OP: plans, scenarios and the consensus meeting'),
-      s('MC88', 'Planejamento flexível, o S&OP clássico do ECC', 'Flexible planning, the classic S&OP in ECC')],
+    id: 'demanda', ordem: 2, nivel: 'ibp', zona: 'torre-demanda',
+    sap: [s('IBP', 'SAP IBP for Demand: modelos estatísticos e previsão de consenso', 'SAP IBP for Demand: statistical models and consensus forecast'),
+      s('MD61', 'Grava a previsão no ERP como necessidade independente', 'Stores the forecast in the ERP as planned independent requirements')],
+    kpis: [
+      { id: 'wmape', valor: 22, meta: 20, sentido: 'menor', tol: 5, un: '%' },
+      { id: 'vies', valor: 4, min: -5, max: 5, sentido: 'faixa', tol: 3, un: '%' },
+      { id: 'fva', valor: -2, meta: 0, sentido: 'maior', tol: 3, un: ' pp' }
+    ],
+    txt: {
+      pt: {
+        nome: 'Revisão da demanda', curto: 'Demanda', semana: 'Semana 2 do ciclo', horizonte: '18 meses, mês a mês', frequencia: 'Mensal, com ajuste semanal dos itens críticos',
+        oque: 'Junta o forecast estatístico com o que vendas e marketing sabem (promoções, lançamentos, clientes novos) e chega à previsão de consenso. Mede o erro antes de discutir: WMAPE por família, Bias e FVA, que mostra se o ajuste manual ajudou ou piorou.',
+        entradas: ['Histórico de vendas limpo, sem rupturas e eventos pontuais', 'Forecast estatístico e ajustes do comercial', 'Premissas da revisão de portfólio', 'Erro da previsão nos meses anteriores'],
+        saidas: ['Previsão de consenso por família e por item, em caixas', 'Riscos e oportunidades para a revisão de suprimentos'],
+        kpi: { wmape: 'Erro da previsão (WMAPE, lag 1)', vies: 'Viés da previsão (Bias)', fva: 'FVA do ajuste comercial' }
+      },
+      en: {
+        nome: 'Demand review', curto: 'Demand', semana: 'Week 2 of the cycle', horizonte: '18 months, month by month', frequencia: 'Monthly, with a weekly check on critical items',
+        oque: 'Combines the statistical forecast with what sales and marketing know (promotions, launches, new customers) and reaches the consensus forecast. It measures the error before the debate: WMAPE by family, Bias and FVA, which shows whether the manual adjustment helped or hurt.',
+        entradas: ['Clean sales history, without stockouts and one-off events', 'Statistical forecast and sales adjustments', 'Assumptions from the portfolio review', 'Forecast error in previous months'],
+        saidas: ['Consensus forecast by family and by item, in cases', 'Risks and opportunities for the supply review'],
+        kpi: { wmape: 'Forecast error (WMAPE, lag 1)', vies: 'Forecast bias', fva: 'FVA of the sales adjustment' }
+      }
+    }
+  },
+  {
+    id: 'suprimentos', ordem: 3, nivel: 'ibp', zona: 'torre-suprimentos',
+    sap: [s('IBP', 'SAP IBP for Supply: plano com restrição de capacidade e de material', 'SAP IBP for Supply: plan constrained by capacity and materials'),
+      s('CM38', 'Avaliação de capacidade a longo prazo no ERP', 'Long-term capacity evaluation in the ERP')],
+    kpis: [
+      { id: 'gargalo', valor: 96, meta: 85, sentido: 'menor', tol: 5, un: '%' },
+      { id: 'semCapacidade', valor: 1.8, meta: 0, sentido: 'menor', tol: 2, un: '' }
+    ],
+    txt: {
+      pt: {
+        nome: 'Revisão de suprimentos', curto: 'Suprimentos', semana: 'Semana 3 do ciclo', horizonte: '18 meses, por linha e por mês', frequencia: 'Mensal, depois da revisão da demanda',
+        oque: 'Confere se a fábrica e os fornecedores dão conta da previsão de consenso. Aqui aparecem os dois problemas do mês: a linha 3 (chocolates) passa do teto de 85% em dezembro e o cacau chega atrasado. Sai com opções e o custo de cada uma.',
+        entradas: ['Previsão de consenso', 'Capacidade das linhas e turnos', 'Lead time e desempenho dos fornecedores', 'Estoque atual e metas de cobertura'],
+        saidas: ['Plano de suprimento com restrição', 'Gaps de capacidade e de material, com opções e custos', 'Cenários para a reconciliação'],
+        kpi: { gargalo: 'Ocupação da linha gargalo no plano (L3)', semCapacidade: 'Volume sem capacidade (mil caixas no mês)' }
+      },
+      en: {
+        nome: 'Supply review', curto: 'Supply', semana: 'Week 3 of the cycle', horizonte: '18 months, by line and month', frequencia: 'Monthly, after the demand review',
+        oque: 'Checks whether the plant and the suppliers can deliver the consensus forecast. The month\u2019s two problems show up here: line 3 (chocolates) goes over the 85% ceiling in December and the cocoa arrives late. It ends with options and the cost of each one.',
+        entradas: ['Consensus forecast', 'Line capacity and shifts', 'Supplier lead times and performance', 'Current stock and cover targets'],
+        saidas: ['Constrained supply plan', 'Capacity and material gaps, with options and costs', 'Scenarios for the reconciliation'],
+        kpi: { gargalo: 'Bottleneck line load in the plan (L3)', semCapacidade: 'Volume without capacity (thousand cases a month)' }
+      }
+    }
+  },
+  {
+    id: 'reconciliacao', ordem: 4, nivel: 'ibp', zona: 'torre-reconciliacao',
+    sap: [s('IBP', 'SAP IBP for S&OP: versões e cenários do plano em volume e em valor', 'SAP IBP for S&OP: plan versions and scenarios in volume and value'),
+      s('KE30', 'Relatório de resultado por produto e cliente (CO-PA)', 'Profitability report by product and customer (CO-PA)')],
+    kpis: [
+      { id: 'gapOrc', valor: -3.2, min: -2, max: 2, sentido: 'faixa', tol: 3, un: '%' },
+      { id: 'margem', valor: 41, meta: 40, sentido: 'maior', tol: 3, un: '%' }
+    ],
+    txt: {
+      pt: {
+        nome: 'Reconciliação integrada (pré-S&OP)', curto: 'Reconciliação', semana: 'Semana 4 do ciclo', horizonte: '18 meses, em volume e em reais', frequencia: 'Mensal, prepara a reunião executiva',
+        oque: 'Transforma o plano em dinheiro e compara com o orçamento. Coloca lado a lado os cenários da revisão de suprimentos (sábado extra na L3, antecipar a produção de novembro, aceitar vender menos) com receita, margem e custo, e leva só as decisões que precisam da diretoria.',
+        entradas: ['Plano de demanda e de suprimento', 'Preço, custo e orçamento do ano', 'Cenários com o custo de cada opção'],
+        saidas: ['Plano em volume e em valor, contra o orçamento', 'Recomendação e decisões pendentes para a reunião executiva'],
+        kpi: { gapOrc: 'Gap da receita contra o orçamento', margem: 'Margem bruta do plano' }
+      },
+      en: {
+        nome: 'Integrated reconciliation (pre-S&OP)', curto: 'Reconciliation', semana: 'Week 4 of the cycle', horizonte: '18 months, in volume and value', frequencia: 'Monthly, prepares the executive meeting',
+        oque: 'Turns the plan into money and compares it with the budget. It puts the supply review scenarios side by side (an extra Saturday on L3, building November ahead, accepting lower sales) with revenue, margin and cost, and only takes to leadership the decisions that need it.',
+        entradas: ['Demand and supply plans', 'Price, cost and annual budget', 'Scenarios with the cost of each option'],
+        saidas: ['Plan in volume and value, against budget', 'Recommendation and open decisions for the executive meeting'],
+        kpi: { gapOrc: 'Revenue gap against budget', margem: 'Gross margin of the plan' }
+      }
+    }
+  },
+  {
+    id: 'executiva', ordem: 5, nivel: 'ibp', zona: 'torre-executiva',
+    sap: [s('IBP', 'SAP IBP: gestão do processo de S&OP, com etapas, prazos e responsáveis', 'SAP IBP: S&OP process management, with steps, deadlines and owners'),
+      s('SAC', 'SAP Analytics Cloud: painel executivo com plano, real e orçamento', 'SAP Analytics Cloud: executive dashboard with plan, actuals and budget')],
     kpis: [
       { id: 'aderencia', valor: 96, meta: 95, sentido: 'maior', tol: 5, un: '%' },
       { id: 'gaps', valor: 1, meta: 0, sentido: 'menor', tol: 2, un: '' }
     ],
     txt: {
       pt: {
-        nome: 'S&OP (vendas e operações)', curto: 'S&OP', horizonte: '18 meses, por família', frequencia: 'Ciclo mensal em 5 etapas',
-        oque: 'É o encontro mensal em que vendas, operações e finanças olham o mesmo número. Compara a demanda com a capacidade e o estoque, mostra os gaps e decide: produzir antes, fazer hora extra, terceirizar ou aceitar vender menos.',
-        entradas: ['Previsão de consenso', 'Capacidade agregada das linhas', 'Estoque atual e metas de estoque', 'Orçamento e metas financeiras'],
-        saidas: ['Plano de vendas e de produção aprovado, por família', 'Decisões registradas, com dono e prazo', 'Cenários e riscos para a diretoria'],
+        nome: 'Reunião executiva de S&OP', curto: 'Executiva', semana: 'Fim do mês, fecha o ciclo', horizonte: '18 meses, por família', frequencia: 'Mensal, 1 hora com a diretoria',
+        oque: 'A diretoria aprova um único plano para vendas, operações e finanças. Neste mês a decisão foi rodar a L3 também aos sábados em dezembro e antecipar a compra de cacau. O plano aprovado desce para o MPS e cada decisão sai com dono e prazo.',
+        entradas: ['Plano reconciliado em volume e em valor', 'Cenários e recomendação da reconciliação', 'Indicadores do mês anterior'],
+        saidas: ['Plano de vendas e de produção aprovado', 'Decisões registradas, com dono e prazo', 'Premissas para o próximo ciclo'],
         kpi: { aderencia: 'Aderência ao plano de vendas', gaps: 'Gaps sem decisão no ciclo' }
       },
       en: {
-        nome: 'S&OP (sales and operations)', curto: 'S&OP', horizonte: '18 months, by family', frequencia: 'Monthly cycle in 5 steps',
-        oque: 'The monthly meeting where sales, operations and finance look at the same number. It compares demand with capacity and inventory, shows the gaps and decides: build ahead, add overtime, outsource or accept selling less.',
-        entradas: ['Consensus forecast', 'Aggregate line capacity', 'Current inventory and inventory targets', 'Budget and financial targets'],
-        saidas: ['Approved sales and production plan, by family', 'Recorded decisions, with owner and deadline', 'Scenarios and risks for leadership'],
+        nome: 'Executive S&OP meeting', curto: 'Executive', semana: 'Month end, closes the cycle', horizonte: '18 months, by family', frequencia: 'Monthly, 1 hour with leadership',
+        oque: 'Leadership approves one single plan for sales, operations and finance. This month the decision was to run L3 on Saturdays in December too and to buy cocoa earlier. The approved plan goes down to the MPS and every decision leaves with an owner and a deadline.',
+        entradas: ['Reconciled plan in volume and value', 'Scenarios and recommendation from the reconciliation', 'Last month\u2019s KPIs'],
+        saidas: ['Approved sales and production plan', 'Recorded decisions, with owner and deadline', 'Assumptions for the next cycle'],
         kpi: { aderencia: 'Sales plan adherence', gaps: 'Gaps without a decision' }
       }
     }
@@ -360,7 +436,7 @@ export const SKUS = [
 export const classeCobertura = sku => (sku.cobertura < sku.min ? 'risco' : sku.cobertura > sku.max ? 'excesso' : 'faixa');
 
 // KPIs da faixa do topo, no formato 'etapa.kpi'.
-export const KPIS_TOPO = ['demanda.acuracia', 'mps.aderencia', 'capacidade.gargalo', 'estoque.cobertura', 'expedicao.otif'];
+export const KPIS_TOPO = ['demanda.wmape', 'demanda.vies', 'demanda.fva', 'mps.aderencia', 'capacidade.gargalo', 'expedicao.otif'];
 export function acharKpi(ref) {
   const [eid, kid] = ref.split('.');
   const etapa = ETAPAS.find(e => e.id === eid);
@@ -368,44 +444,44 @@ export function acharKpi(ref) {
   return kpi ? { etapa, kpi } : null;
 }
 
-// Tour "Siga um pedido": 1.200 caixas de chocolate ao leite para uma rede de supermercados, na semana 51.
+// Tour "Ciclo de IBP do mês": as 5 reuniões e o caminho do plano aprovado até o caminhão.
 export const TOUR = [
+  { etapa: 'portfolio', txt: {
+    pt: 'O ciclo de dezembro abre com o portfólio: entra o ovo de Páscoa em março e sai o pirulito de cauda longa, que tem 34 dias de cobertura para uma faixa de 12 a 28.',
+    en: 'The December cycle opens with the portfolio: the Easter egg comes in for March and the long-tail lollipop goes out, with 34 days of cover against a 12 to 28 range.' } },
   { etapa: 'demanda', txt: {
-    pt: 'O pedido nasce na previsão. A demanda de chocolate ao leite em dezembro é de 18 mil caixas, puxada pelo Natal. A acurácia do mês está em 78%, perto da meta de 80%.',
-    en: 'The order starts in the forecast. December demand for milk chocolate is 18 thousand cases, driven by Christmas. Accuracy this month is 78%, close to the 80% target.' } },
-  { etapa: 'sop', txt: {
-    pt: 'No S&OP de novembro, vendas, operações e finanças aprovaram o plano de dezembro com um alerta: a linha 3 passa do teto de 85%. A decisão foi rodar a L3 também aos sábados.',
-    en: 'In the November S&OP, sales, operations and finance approved the December plan with a warning: line 3 goes over the 85% ceiling. The decision was to run L3 on Saturdays too.' } },
+    pt: 'Na revisão da demanda, o Natal puxa o chocolate ao leite para 18 mil caixas. O WMAPE está em 22%, perto do teto de 20%, e o FVA de -2 pontos mostra que o ajuste comercial piorou a previsão.',
+    en: 'In the demand review, Christmas pushes milk chocolate to 18 thousand cases. WMAPE is 22%, close to the 20% ceiling, and FVA of -2 points shows the sales adjustment made the forecast worse.' } },
+  { etapa: 'suprimentos', txt: {
+    pt: 'A revisão de suprimentos mostra o gargalo: com essa demanda e o cacau 2 dias atrasado, a linha 3 chega a 96%, acima do teto de 85%. Abra os Cenários para testar as opções.',
+    en: 'The supply review shows the bottleneck: with this demand and cocoa 2 days late, line 3 reaches 96%, above the 85% ceiling. Open Scenarios to test the options.' } },
+  { etapa: 'reconciliacao', txt: {
+    pt: 'Na reconciliação, cada opção vira dinheiro: o sábado extra custa R$ 27,6 mil por semana e devolve o OTIF à meta. A receita está 3,2% abaixo do orçamento.',
+    en: 'In the reconciliation, each option becomes money: the extra Saturday costs R$ 27.6 thousand a week and brings OTIF back to target. Revenue is 3.2% below budget.' } },
+  { etapa: 'executiva', txt: {
+    pt: 'A reunião executiva aprova o plano: L3 também aos sábados em dezembro e compra de cacau antecipada. Cada decisão sai com dono e prazo.',
+    en: 'The executive meeting approves the plan: L3 on Saturdays in December too and cocoa bought earlier. Every decision leaves with an owner and a deadline.' } },
   { etapa: 'mps', txt: {
-    pt: 'O MPS quebra o plano em semanas. As 1.200 caixas entram na semana 51, dentro da zona congelada de 2 semanas: a partir daqui, mudar custa caro.',
-    en: 'The MPS breaks the plan into weeks. The 1,200 cases go into week 51, inside the 2-week frozen zone: from here on, changes are expensive.' } },
+    pt: 'O plano aprovado desce para o MPS, que o quebra em semanas: 1.200 caixas de chocolate ao leite na semana 51, dentro da zona congelada de 2 semanas.',
+    en: 'The approved plan goes down to the MPS, which breaks it into weeks: 1,200 cases of milk chocolate in week 51, inside the 2-week frozen zone.' } },
   { etapa: 'mrp', txt: {
-    pt: 'O MRP explode a lista de materiais: 1.200 caixas pedem 960 kg de cacau em pó, e o estoque cobre 640 kg. Sai uma requisição de compra de 320 kg e um alerta de falta.',
-    en: 'MRP explodes the bill of materials: 1,200 cases need 960 kg of cocoa powder, and stock covers 640 kg. A purchase requisition for 320 kg goes out with a shortage alert.' } },
-  { etapa: 'recebimento', txt: {
-    pt: 'O fornecedor de cacau entrega 2 dias atrasado. O OTIF dos fornecedores está em 88%, abaixo da meta de 95%. O lote entra em quarentena até a análise.',
-    en: 'The cocoa supplier delivers 2 days late. Supplier OTIF is 88%, below the 95% target. The lot goes into quarantine until it is tested.' } },
-  { etapa: 'capacidade', txt: {
-    pt: 'Com o cacau atrasado, a L3 tem menos dias para produzir. A carga da semana chega a 96% da capacidade: a linha 3 é o gargalo.',
-    en: 'With the cocoa late, L3 has fewer days to produce. The week load reaches 96% of capacity: line 3 is the bottleneck.' } },
+    pt: 'O MRP explode a lista de materiais: as 1.200 caixas pedem 960 kg de cacau e o estoque cobre 640 kg. Sai uma requisição de 320 kg, já com a data antecipada.',
+    en: 'MRP explodes the bill of materials: the 1,200 cases need 960 kg of cocoa and stock covers 640 kg. A 320 kg requisition goes out, already with the earlier date.' } },
   { etapa: 'programacao', txt: {
-    pt: 'A programação reordena a semana: chocolate ao leite primeiro, depois as drágeas, juntando sabores parecidos para cortar setups. A ordem é liberada para a fábrica.',
-    en: 'Scheduling resequences the week: milk chocolate first, then dragees, grouping similar flavours to cut setups. The order is released to the floor.' } },
+    pt: 'A programação usa o sábado aprovado: chocolate ao leite primeiro, depois as drágeas, juntando sabores parecidos para cortar setups.',
+    en: 'Scheduling uses the approved Saturday: milk chocolate first, then dragees, grouping similar flavours to cut setups.' } },
   { etapa: 'producao', txt: {
-    pt: 'Na linha 3, o chocolate é temperado, moldado, passa pelo túnel de resfriamento e é embalado. Cada turno aponta quantidade, perdas e paradas.',
-    en: 'On line 3, the chocolate is tempered, moulded, goes through the cooling tunnel and is packed. Each shift reports quantity, losses and stops.' } },
-  { etapa: 'qualidade', txt: {
-    pt: 'O CQ analisa o lote e libera em 30 horas, acima da meta de 24. O lote é aprovado de primeira.',
-    en: 'QC tests the lot and releases it in 30 hours, above the 24-hour target. The lot is accepted first time.' } },
+    pt: 'Na linha 3, o chocolate é temperado, moldado, resfriado e embalado. Cada turno aponta quantidade, perdas e paradas, e o OEE fecha em 76%.',
+    en: 'On line 3, the chocolate is tempered, moulded, cooled and packed. Each shift reports quantity, losses and stops, and OEE ends at 76%.' } },
   { etapa: 'estoque', txt: {
-    pt: 'As caixas vão para o armazém. A cobertura do chocolate ao leite sobe de 13 para 19 dias e volta para a faixa de 18 a 35.',
-    en: 'The cases go to the warehouse. Milk chocolate cover rises from 13 to 19 days and is back in the 18 to 35 range.' } },
+    pt: 'As caixas vão para o armazém e a cobertura do chocolate ao leite sobe de 13 para 19 dias, de volta à faixa de 18 a 35.',
+    en: 'The cases go to the warehouse and milk chocolate cover rises from 13 to 19 days, back in the 18 to 35 range.' } },
   { etapa: 'expedicao', txt: {
-    pt: 'A carga sai pela doca 2 no dia combinado. O pedido entra no OTIF do mês, hoje em 93,5%.',
-    en: 'The load leaves from dock 2 on the agreed day. The order counts in this month OTIF, now at 93.5%.' } },
+    pt: 'A carga sai pela doca 2 no dia combinado e entra no OTIF do mês, hoje em 93,5%.',
+    en: 'The load leaves from dock 2 on the agreed day and counts in this month\u2019s OTIF, now at 93.5%.' } },
   { etapa: 'indicadores', txt: {
-    pt: 'No fim do mês, os indicadores fecham o ciclo: acurácia, aderência ao MPS e OTIF voltam para o próximo S&OP, que decide o que mudar.',
-    en: 'At month end, the KPIs close the loop: accuracy, MPS adherence and OTIF go back to the next S&OP, which decides what to change.' } }
+    pt: 'No fim do mês, os indicadores e os alertas voltam para a revisão de portfólio e de demanda de janeiro. O ciclo recomeça.',
+    en: 'At month end, the KPIs and alerts go back to the January portfolio and demand reviews. The cycle starts again.' } }
 ];
 
 // Textos da interface.
@@ -413,41 +489,229 @@ export const UI = {
   pt: {
     explorar: 'Explorar o mapa', dica: 'Arraste para girar, use a roda ou dois dedos para aproximar e clique numa etapa.',
     visaoGeral: 'Visão geral', isometrica: 'Isométrica', planta: 'Planta', girar: 'Girar', parar: 'Parar',
-    tour: 'Siga um pedido', anterior: 'Anterior', proximo: 'Próximo', sairTour: 'Sair do tour', passo: 'Passo',
+    tour: 'Ciclo de IBP do mês', anterior: 'Anterior', proximo: 'Próximo', sairTour: 'Sair do tour', passo: 'Passo',
     modo: 'Cor do mapa', modoStatus: 'Status', modoOcupacao: 'Ocupação', modoCobertura: 'Cobertura',
     ok: 'No prazo', atencao: 'Atenção', critico: 'Crítico', risco: 'Risco de ruptura', faixa: 'Na faixa', excesso: 'Excesso',
     plano: 'Plano descendo', real: 'Realizado subindo',
     oque: 'O que é', entradas: 'Entradas', saidas: 'Saídas', kpis: 'Indicadores', sap: 'No SAP', horizonte: 'Horizonte', frequencia: 'Frequência',
-    meta: 'meta', teto: 'teto', faixaMeta: 'faixa', proximaEtapa: 'Próxima etapa', fechar: 'Fechar', etapas: 'Etapas do PCP',
-    estrategico: 'Estratégico', tatico: 'Tático', operacional: 'Operacional', execucao: 'Execução', indicadores: 'Indicadores',
+    meta: 'meta', teto: 'teto', faixaMeta: 'faixa', proximaEtapa: 'Próxima etapa', fechar: 'Fechar', etapas: 'Do ciclo de IBP ao caminhão',
+    ibp: 'Ciclo de IBP', tatico: 'Tático', operacional: 'Operacional', execucao: 'Execução', indicadores: 'Indicadores',
     linha: 'Linha', ocupacao: 'ocupação', turnos: 'turnos', cobertura: 'cobertura', dias: 'dias', dia: 'dia',
     semWebgl: 'Este navegador não conseguiu abrir o 3D. O texto abaixo explica cada etapa do PCP.',
     carregando: 'Montando a fábrica', etapaDe: 'Etapa', vezes: 'x no ano',
     // Rótulos da faixa de KPIs do topo, na ordem de KPIS_TOPO
-    topo: ['Acurácia da previsão', 'Aderência ao MPS', 'Ocupação da L3', 'Cobertura do PA', 'OTIF ao cliente'],
+    topo: ['WMAPE da previsão', 'Bias', 'FVA do ajuste', 'Aderência ao MPS', 'Ocupação da L3', 'OTIF ao cliente'],
     painel: 'INDICADORES · DEZEMBRO', voltarVisao: 'Voltar à visão geral', detalhes: 'Ver detalhes da etapa', concluir: 'Concluir',
     entradasDe: 'Recebe', saidasPara: 'Entrega', status: 'Situação', faixaAte: 'a', linhas: 'Linhas da fábrica', itensPa: 'Cobertura por item',
     voltarTour: 'Voltar ao tour', ciclo: 'O ciclo recomeça', fluxoNota: 'Do plano ao caminhão',
+    nuvem: 'SAP na nuvem', erp: 'No ERP (transação)', portfolio: 'No meu portfólio', tipoProjeto: 'Projeto', tipoPublicacao: 'Publicação', tipoTrajetoria: 'Trajetória',
+    cenarios: 'Cenários', alertas: 'Alertas', tituloCenarios: 'E se? Cenários da linha 3 em dezembro', tituloAlertas: 'Alertas: o que está fora da meta',
+    cenDemanda: 'Variação da demanda', cenAtraso: 'Atraso do cacau', cenSabado: 'Sábado extra na L3', cenReset: 'Voltar ao plano atual',
+    cenOcupacao: 'Ocupação da L3', cenCobertura: 'Cobertura do chocolate ao leite', cenOtif: 'OTIF projetado', cenCusto: 'Custo extra por semana', cenRisco: 'Receita em risco por semana',
+    cenNota: 'Modelo simples: horas disponíveis = 24 × (5 dias - 0,25 × dias de atraso) + 24 no sábado. Carga = 103,7 h × (1 + variação da demanda).',
+    cenAtual: 'Plano atual', cenNovo: 'Cenário', kpiTendencia: 'Últimos 12 meses', kpiFormula: 'Fórmula', kpiSap: 'No SAP', kpiReuniao: 'Discutido em', irEtapa: 'Ir para a etapa', semAlerta: 'Nada fora da meta.',
+    tutorial: 'Tutorial', pular: 'Pular', comecarCiclo: 'Começar o ciclo de IBP', explorarSozinho: 'Explorar sozinho', tutPasso: 'Tutorial',
+    chipTutorial: 'Me guie pelo mapa (tutorial)', botEntrar: 'Primeira vez? Eu te guio pelo mapa em 1 minuto.', botCenario: 'Mexa nos controles e veja a linha 3 mudar de cor.',
+    andares: { ibp: 'Ciclo de IBP', tatico: 'Tático', operacional: 'Operacional' }, horizontesAndar: { ibp: 'mês a mês', tatico: 'semana a semana', operacional: 'dia a dia' },
+    kpiTitulo: 'KPI do S&OP', cenarioAtivo: 'cenário',
+    tut: [
+      'Oi! Eu sou o guia do mapa. Esta é uma fábrica de confeitos inventada, com um plano de S&OP funcionando de verdade: do ciclo de IBP ao caminhão.',
+      'Arraste para girar, use a roda do mouse ou dois dedos para aproximar. Estes botões trocam a vista e fazem a maquete girar sozinha.',
+      'O prédio de vidro é o planejamento. Cada andar é um horizonte: em cima, as 5 reuniões do ciclo mensal de IBP; no meio, as semanas (MPS, MRP e capacidade); embaixo, os dias (programação).',
+      'Cada etiqueta mostra o KPI principal da etapa. Verde está na meta, amarelo pede atenção e vermelho é crítico. As linhas laranjas são o plano descendo; as verdes, o realizado subindo.',
+      'Estes são os KPIs do S&OP. Clique em um para ver a tendência de 12 meses, a fórmula e onde ele mora no SAP IBP.',
+      'Os alertas juntam tudo o que saiu da meta, como numa torre de controle. Clique num alerta e eu levo você até o problema.',
+      'Nos cenários você testa o que a reunião executiva decidiu: sábado extra na linha 3, pico de demanda ou cacau atrasado. A fábrica muda de cor na hora.',
+      'Aqui estão todas as etapas, do ciclo de IBP até a expedição. Clique em qualquer uma para abrir o cartão com entradas, saídas, KPIs, SAP e links para os meus projetos.',
+      'Pronto! Quer ver o ciclo de IBP do mês, reunião por reunião, até o caminhão sair?'
+    ],
     // Rótulo curto do KPI principal, mostrado na etiqueta flutuante de cada etapa
-    kc: { demanda: 'acurácia', sop: 'aderência', mps: 'aderência', mrp: 'com falta', capacidade: 'na L3', programacao: 'aderência', recebimento: 'OTIF forn.', producao: 'OEE', qualidade: 'aprovados', estoque: 'de cobertura', expedicao: 'OTIF', indicadores: 'OTIF' }
+    kc: { portfolio: 'cauda longa', demanda: 'WMAPE', suprimentos: 'L3 no plano', reconciliacao: 'contra orçamento', executiva: 'aderência', mps: 'aderência', mrp: 'com falta', capacidade: 'na L3', programacao: 'aderência', recebimento: 'OTIF forn.', producao: 'OEE', qualidade: 'aprovados', estoque: 'de cobertura', expedicao: 'OTIF', indicadores: 'OTIF' }
   },
   en: {
     explorar: 'Explore the map', dica: 'Drag to rotate, scroll or pinch to zoom and click a step.',
     visaoGeral: 'Overview', isometrica: 'Isometric', planta: 'Top view', girar: 'Rotate', parar: 'Stop',
-    tour: 'Follow an order', anterior: 'Back', proximo: 'Next', sairTour: 'Leave tour', passo: 'Step',
+    tour: 'Monthly IBP cycle', anterior: 'Back', proximo: 'Next', sairTour: 'Leave tour', passo: 'Step',
     modo: 'Map colour', modoStatus: 'Status', modoOcupacao: 'Load', modoCobertura: 'Cover',
     ok: 'On track', atencao: 'Attention', critico: 'Critical', risco: 'Stockout risk', faixa: 'In range', excesso: 'Excess',
     plano: 'Plan going down', real: 'Actuals going up',
     oque: 'What it is', entradas: 'Inputs', saidas: 'Outputs', kpis: 'KPIs', sap: 'In SAP', horizonte: 'Horizon', frequencia: 'Frequency',
-    meta: 'target', teto: 'ceiling', faixaMeta: 'range', proximaEtapa: 'Next step', fechar: 'Close', etapas: 'Planning steps',
-    estrategico: 'Strategic', tatico: 'Tactical', operacional: 'Operational', execucao: 'Execution', indicadores: 'KPIs',
+    meta: 'target', teto: 'ceiling', faixaMeta: 'range', proximaEtapa: 'Next step', fechar: 'Close', etapas: 'From the IBP cycle to the truck',
+    ibp: 'IBP cycle', tatico: 'Tactical', operacional: 'Operational', execucao: 'Execution', indicadores: 'KPIs',
     linha: 'Line', ocupacao: 'load', turnos: 'shifts', cobertura: 'cover', dias: 'days', dia: 'day',
     semWebgl: 'This browser could not open the 3D view. The text below explains each planning step.',
     carregando: 'Building the plant', etapaDe: 'Step', vezes: 'x a year',
-    topo: ['Forecast accuracy', 'MPS adherence', 'L3 load', 'FG cover', 'Customer OTIF'],
+    topo: ['Forecast WMAPE', 'Bias', 'Adjustment FVA', 'MPS adherence', 'L3 load', 'Customer OTIF'],
     painel: 'KPIs · DECEMBER', voltarVisao: 'Back to overview', detalhes: 'See step details', concluir: 'Finish',
     entradasDe: 'Receives', saidasPara: 'Delivers', status: 'Status', faixaAte: 'to', linhas: 'Plant lines', itensPa: 'Cover by item',
     voltarTour: 'Back to the tour', ciclo: 'The cycle starts again', fluxoNota: 'From plan to truck',
-    kc: { demanda: 'accuracy', sop: 'adherence', mps: 'adherence', mrp: 'short', capacidade: 'on L3', programacao: 'adherence', recebimento: 'supplier OTIF', producao: 'OEE', qualidade: 'accepted', estoque: 'of cover', expedicao: 'OTIF', indicadores: 'OTIF' }
+    nuvem: 'SAP in the cloud', erp: 'In the ERP (transaction)', portfolio: 'In my portfolio', tipoProjeto: 'Project', tipoPublicacao: 'Article', tipoTrajetoria: 'Career',
+    cenarios: 'Scenarios', alertas: 'Alerts', tituloCenarios: 'What if? Line 3 scenarios in December', tituloAlertas: 'Alerts: what is off target',
+    cenDemanda: 'Demand change', cenAtraso: 'Cocoa delay', cenSabado: 'Extra Saturday on L3', cenReset: 'Back to the current plan',
+    cenOcupacao: 'L3 load', cenCobertura: 'Milk chocolate cover', cenOtif: 'Projected OTIF', cenCusto: 'Extra cost per week', cenRisco: 'Revenue at risk per week',
+    cenNota: 'Simple model: available hours = 24 × (5 days - 0.25 × days of delay) + 24 on Saturday. Load = 103.7 h × (1 + demand change).',
+    cenAtual: 'Current plan', cenNovo: 'Scenario', kpiTendencia: 'Last 12 months', kpiFormula: 'Formula', kpiSap: 'In SAP', kpiReuniao: 'Discussed in', irEtapa: 'Go to the step', semAlerta: 'Nothing off target.',
+    tutorial: 'Tutorial', pular: 'Skip', comecarCiclo: 'Start the IBP cycle', explorarSozinho: 'Explore on my own', tutPasso: 'Tutorial',
+    chipTutorial: 'Guide me through the map (tutorial)', botEntrar: 'First time here? I will guide you through the map in 1 minute.', botCenario: 'Move the controls and watch line 3 change colour.',
+    andares: { ibp: 'IBP cycle', tatico: 'Tactical', operacional: 'Operational' }, horizontesAndar: { ibp: 'month by month', tatico: 'week by week', operacional: 'day by day' },
+    kpiTitulo: 'S&OP KPI', cenarioAtivo: 'scenario',
+    tut: [
+      'Hi! I am the map guide. This is a made-up confectionery plant with an S&OP plan that really works: from the IBP cycle to the truck.',
+      'Drag to rotate, scroll or pinch to zoom. These buttons change the view and make the model spin on its own.',
+      'The glass building is planning. Each floor is a horizon: at the top, the 5 meetings of the monthly IBP cycle; in the middle, weeks (MPS, MRP and capacity); at the bottom, days (scheduling).',
+      'Each label shows the main KPI of the step. Green is on target, yellow needs attention and red is critical. Orange lines are the plan going down; green ones, actuals going up.',
+      'These are the S&OP KPIs. Click one to see the 12-month trend, the formula and where it lives in SAP IBP.',
+      'Alerts gather everything that is off target, like a control tower. Click an alert and I will take you to the problem.',
+      'In scenarios you test what the executive meeting decided: an extra Saturday on line 3, a demand peak or late cocoa. The plant changes colour right away.',
+      'Here are all the steps, from the IBP cycle to shipping. Click any of them to open the card with inputs, outputs, KPIs, SAP and links to my projects.',
+      'Done! Want to see this month\u2019s IBP cycle, meeting by meeting, until the truck leaves?'
+    ],
+    kc: { portfolio: 'long tail', demanda: 'WMAPE', suprimentos: 'L3 in plan', reconciliacao: 'vs budget', executiva: 'adherence', mps: 'adherence', mrp: 'short', capacidade: 'on L3', programacao: 'adherence', recebimento: 'supplier OTIF', producao: 'OEE', qualidade: 'accepted', estoque: 'of cover', expedicao: 'OTIF', indicadores: 'OTIF' }
   }
 };
+
+// Ciclo mensal de IBP: as 5 reuniões, na ordem em que acontecem (andar de cima do prédio).
+export const IBP = ['portfolio', 'demanda', 'suprimentos', 'reconciliacao', 'executiva'];
+
+// SAP na nuvem: o app do SAP IBP, do S/4HANA Cloud ou do SAP Analytics Cloud que cada etapa usa.
+const n = (produto, app, pt, en) => ({ produto, app, pt, en });
+const NUVEM = {
+  portfolio: [n('IBP', 'Manage Product Lifecycle', 'Lançamento, descontinuação e item que herda o histórico de outro', 'Launches, phase-outs and items that inherit another item\u2019s history'),
+    n('S/4HANA Cloud', 'Manage Product Master Data', 'Cadastro e status do produto que vai ser lançado ou retirado', 'Master data and status of the product being launched or retired')],
+  demanda: [n('IBP', 'Manage Forecast Models', 'Modelos estatísticos, limpeza de outliers e escolha do melhor modelo', 'Statistical models, outlier cleansing and best-fit selection'),
+    n('IBP', 'Manage Forecast Error Calculations', 'WMAPE, Bias e FVA por família e por lag', 'WMAPE, Bias and FVA by family and lag'),
+    n('IBP', 'Excel add-in', 'A planilha de planejamento ligada ao IBP, onde o consenso é digitado', 'The planning sheet connected to IBP, where the consensus is entered')],
+  suprimentos: [n('IBP', 'Supply planning (heurística e otimizador)', 'Plano com restrição de capacidade e de material, rodado em job', 'Plan constrained by capacity and materials, run as a job'),
+    n('IBP', 'Planner Workspaces', 'Telas de planejamento no navegador, por linha e por mês', 'Planning views in the browser, by line and month')],
+  reconciliacao: [n('IBP', 'Versions e Scenarios', 'Cenários paralelos (sábado extra, antecipar produção) comparados no Excel add-in', 'Parallel scenarios (extra Saturday, build ahead) compared in the Excel add-in'),
+    n('SAC', 'SAP Analytics Cloud', 'Plano em reais contra o orçamento, por família', 'Plan in value against budget, by family')],
+  executiva: [n('IBP', 'Process Management', 'Etapas do ciclo, prazos e responsáveis de cada reunião', 'Cycle steps, deadlines and owners of each meeting'),
+    n('SAC', 'SAP Analytics Cloud', 'Painel executivo com plano, real e orçamento', 'Executive dashboard with plan, actuals and budget')],
+  mps: [n('S/4HANA Cloud', 'Manage PIRs', 'Recebe o plano aprovado do IBP como necessidade independente', 'Receives the approved IBP plan as planned independent requirements'),
+    n('IBP', 'Response and Supply', 'Replaneja a curto prazo quando um pedido grande entra', 'Short-term replanning when a large order comes in')],
+  mrp: [n('S/4HANA Cloud', 'Schedule MRP Runs', 'Roda o MRP Live em lote, à noite', 'Runs MRP Live as a batch job overnight'),
+    n('S/4HANA Cloud', 'Monitor Material Coverage', 'Lista os materiais que vão faltar e sugere a ação', 'Lists the materials that will run short and suggests the action')],
+  capacidade: [n('S/4HANA Cloud', 'Manage Work Center Capacity', 'Turnos e horas disponíveis de cada linha', 'Shifts and available hours of each line'),
+    n('IBP', 'Capacity Usage', 'Key figure do IBP que compara carga e capacidade no horizonte', 'IBP key figure that compares load and capacity across the horizon')],
+  programacao: [n('S/4HANA Cloud', 'Capacity Scheduling Board', 'Arrasta as ordens no Gantt de cada linha', 'Drag-and-drop production orders on each line\u2019s Gantt'),
+    n('S/4HANA Cloud', 'Manage Production Orders', 'Libera as ordens para a fábrica', 'Releases the orders to the floor')],
+  recebimento: [n('S/4HANA Cloud', 'Manage Purchase Orders', 'Acompanha os pedidos de compra e as datas prometidas', 'Tracks purchase orders and promised dates'),
+    n('S/4HANA Cloud', 'Post Goods Receipt for Purchasing Document', 'Dá entrada do material, que vai para a quarentena', 'Posts the receipt, which goes into quarantine')],
+  producao: [n('S/4HANA Cloud', 'Manage Production Operations', 'Apontamento de quantidade, perdas e paradas por operação', 'Confirms quantity, scrap and downtime by operation')],
+  qualidade: [n('S/4HANA Cloud', 'Manage Inspection Lots', 'Resultado das análises e decisão de uso do lote', 'Test results and usage decision for the lot')],
+  estoque: [n('S/4HANA Cloud', 'Stock - Multiple Materials', 'Estoque por item, depósito e lote', 'Stock by item, storage location and batch'),
+    n('IBP', 'Inventory optimization', 'Estoque de segurança calculado pela variabilidade da demanda e do lead time', 'Safety stock calculated from demand and lead time variability')],
+  expedicao: [n('S/4HANA Cloud', 'Manage Outbound Deliveries', 'Separação, carregamento e saída das entregas', 'Picking, loading and goods issue of deliveries')],
+  indicadores: [n('IBP', 'Monitor Custom Alerts', 'Alertas quando um KPI sai da meta, no estilo de uma torre de controle', 'Alerts when a KPI leaves its target, control-tower style'),
+    n('SAC', 'SAP Analytics Cloud', 'Painel mensal de indicadores, ligado ao IBP e ao S/4HANA', 'Monthly KPI dashboard, connected to IBP and S/4HANA')]
+};
+
+// Links para o que o Alexandre já publicou no site (projetos, publicações e a trajetória).
+const lk = (tipo, u, pt, en) => ({ tipo, u, pt, en });
+const TRAJ = '../index.html#trajetoria';
+const L = {
+  sopMensal: lk('projeto', 'projetos/sop-mensal.html', 'S&OP mensal slide a slide', 'Monthly S&OP slide by slide'),
+  forecast: lk('publicacao', 'publicacoes/forecast-erro.html', 'Seu forecast erra? Meça antes de culpar o comercial', 'Is your forecast wrong? Measure before blaming sales'),
+  mercado: lk('publicacao', 'publicacoes/lilly-x-novo.html', 'Ozempic ou Mounjaro: quem manda nesse mercado?', 'Ozempic or Mounjaro: who rules this market?'),
+  mps: lk('publicacao', 'publicacoes/mps-que-cabe-na-linha.html', 'O MPS que cabe na linha', 'The MPS that fits the line'),
+  fabrica: lk('projeto', 'projetos/painel-fabrica.html', 'Capacidade e cobertura de uma fábrica de confeitos', 'Capacity and cover of a confectionery plant'),
+  comercial: lk('projeto', 'projetos/planejamento-comercial.html', 'Planejamento comercial em Power BI', 'Commercial planning in Power BI'),
+  pedido: lk('publicacao', 'publicacoes/ponto-de-pedido.html', 'Quanto pedir, quando pedir e quanto guardar', 'How much to order, when, and how much to keep'),
+  importacao: lk('publicacao', 'publicacoes/importacao-jogo.html', 'Importação, o jogo dos prazos', 'Importing, the lead time game'),
+  incoterms: lk('publicacao', 'publicacoes/incoterms.html', 'Incoterms na prática', 'Incoterms in practice'),
+  invoices: lk('projeto', 'projetos/painel-invoices.html', 'Painel de invoices de importação', 'Import invoice dashboard'),
+  validador: lk('projeto', 'projetos/validador-documentos.html', 'Validador de documentos', 'Document validator'),
+  cobertura: lk('publicacao', 'publicacoes/cobertura-que-engana.html', 'Cobertura de estoque que engana', 'Inventory cover that misleads'),
+  vencimentos: lk('projeto', 'projetos/cacador-vencimentos.html', 'Caçador de vencimentos (FEFO)', 'Expiry hunter (FEFO)'),
+  ruptura: lk('projeto', 'projetos/boletim-ruptura.html', 'Boletim de ruptura', 'Stockout report'),
+  automacoes: lk('projeto', 'projetos/automacoes.html', 'Automações com Power Automate', 'Power Automate flows'),
+  trajForecast: lk('trajetoria', TRAJ, 'Trajetória: forecast, MAPE, Bias e FVA no ciclo mensal de IBP', 'Career: forecast, MAPE, Bias and FVA in the monthly IBP cycle'),
+  trajPaineis: lk('trajetoria', TRAJ, 'Trajetória: painéis em Power BI usados nos fóruns de IBP', 'Career: Power BI dashboards used in the IBP forums')
+};
+const LINKS = {
+  portfolio: [L.sopMensal, L.mercado], demanda: [L.forecast, L.trajForecast, L.sopMensal], suprimentos: [L.mps, L.fabrica],
+  reconciliacao: [L.comercial, L.sopMensal], executiva: [L.sopMensal, L.trajPaineis], mps: [L.mps], mrp: [L.pedido],
+  capacidade: [L.fabrica, L.mps], programacao: [L.fabrica], recebimento: [L.importacao, L.incoterms, L.invoices],
+  producao: [L.fabrica, L.automacoes], qualidade: [L.validador], estoque: [L.cobertura, L.vencimentos],
+  expedicao: [L.ruptura, L.comercial], indicadores: [L.trajPaineis, L.automacoes, L.sopMensal]
+};
+ETAPAS.forEach((e, i) => { e.ordem = i + 1; e.nuvem = NUVEM[e.id]; e.links = LINKS[e.id]; });
+
+// Histórico de janeiro a dezembro dos KPIs do topo (dezembro é o valor atual).
+export const HIST = {
+  'demanda.wmape': [27, 26, 25, 26, 24, 23, 24, 23, 22, 21, 21, 22],
+  'demanda.vies': [7, 6, 6, 5, 5, 4, 3, 4, 3, 2, 3, 4],
+  'demanda.fva': [-5, -4, -4, -3, -3, -2, -3, -2, -1, -1, -2, -2],
+  'mps.aderencia': [88, 89, 90, 89, 91, 92, 93, 92, 93, 94, 92, 91],
+  'capacidade.gargalo': [78, 76, 80, 82, 79, 81, 84, 86, 88, 90, 93, 96],
+  'expedicao.otif': [92.1, 93, 94.2, 93.8, 95.1, 95.6, 96, 95.4, 95, 94.6, 94.1, 93.5]
+};
+export const MESES = { pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
+
+// O que cada KPI do topo mede, a fórmula, onde ele vive no SAP e em qual reunião do IBP é discutido.
+export const DEF_KPI = {
+  'demanda.wmape': { reuniao: 'demanda', chave: 'Manage Forecast Error Calculations (IBP): Consensus Demand contra Actuals',
+    pt: { oque: 'Quanto a previsão errou, pesando cada item pelo volume. Erro de 22% quer dizer que, a cada 100 caixas previstas, 22 ficaram para mais ou para menos.', formula: 'WMAPE = soma de |real - previsão| ÷ soma do real, no lag 1' },
+    en: { oque: 'How far the forecast missed, weighting each item by volume. A 22% error means that for every 100 cases forecast, 22 were over or under.', formula: 'WMAPE = sum of |actual - forecast| ÷ sum of actuals, at lag 1' } },
+  'demanda.vies': { reuniao: 'demanda', chave: 'Manage Forecast Error Calculations (IBP): Bias',
+    pt: { oque: 'Se a previsão erra sempre para o mesmo lado. Bias positivo é previsão acima do real, que vira estoque parado.', formula: 'Bias = soma de (previsão - real) ÷ soma do real' },
+    en: { oque: 'Whether the forecast always misses on the same side. Positive bias means forecasting above actuals, which turns into idle stock.', formula: 'Bias = sum of (forecast - actual) ÷ sum of actuals' } },
+  'demanda.fva': { reuniao: 'demanda', chave: 'Comparação do Statistical Forecast com o Consensus Demand (IBP)',
+    pt: { oque: 'Se o ajuste manual melhorou ou piorou o forecast estatístico. FVA negativo quer dizer que o ajuste piorou a previsão.', formula: 'FVA = erro do estatístico - erro do consenso, em pontos' },
+    en: { oque: 'Whether the manual adjustment improved or worsened the statistical forecast. Negative FVA means the adjustment made it worse.', formula: 'FVA = statistical error - consensus error, in points' } },
+  'mps.aderencia': { reuniao: 'suprimentos', chave: 'Ordens de produção do S/4HANA contra o MPS da semana',
+    pt: { oque: 'Quanto a fábrica produziu do que o MPS pediu, item a item e semana a semana.', formula: 'Aderência = itens produzidos dentro de ±5% do plano ÷ itens planejados' },
+    en: { oque: 'How much of the MPS the plant actually produced, item by item and week by week.', formula: 'Adherence = items produced within ±5% of plan ÷ planned items' } },
+  'capacidade.gargalo': { reuniao: 'suprimentos', chave: 'Capacity Usage ÷ Capacity Supply (key figures do IBP)',
+    pt: { oque: 'Quanto da capacidade da linha 3 o plano usa. Acima do teto de 85% não sobra folga para quebra, setup e pedido urgente.', formula: 'Ocupação = horas de carga ÷ horas disponíveis da linha' },
+    en: { oque: 'How much of line 3 capacity the plan uses. Above the 85% ceiling there is no slack for breakdowns, setups and rush orders.', formula: 'Load = load hours ÷ available line hours' } },
+  'expedicao.otif': { reuniao: 'executiva', chave: 'Entregas do S/4HANA, levadas ao SAP Analytics Cloud',
+    pt: { oque: 'Pedidos entregues no dia combinado e completos. É o número que o cliente sente.', formula: 'OTIF = pedidos no prazo e completos ÷ pedidos entregues' },
+    en: { oque: 'Orders delivered on the agreed day and in full. It is the number the customer feels.', formula: 'OTIF = on-time, in-full orders ÷ orders delivered' } }
+};
+
+// Cenários "E se?" da linha 3 (chocolates) em dezembro. Modelo simples e transparente:
+// horas disponíveis = 24 × (5 dias - 0,25 × dias de atraso do cacau) + 24 se tiver sábado;
+// carga = 103,7 h × (1 + variação da demanda); ocupação = carga ÷ horas disponíveis.
+export const CENARIO_BASE = { demanda: 0, atrasoCacau: 2, sabadoL3: false };
+const CUSTO_HORA_EXTRA = 1150, CAIXAS_SEMANA = 4500, PRECO_CAIXA = 96;
+export function simular(c) {
+  const d = (c.demanda || 0) / 100;
+  const disp = 24 * (5 - 0.25 * (c.atrasoCacau || 0)) + (c.sabadoL3 ? 24 : 0);
+  const carga = 103.68 * (1 + d);
+  const ocupacaoL3 = Math.round(carga / disp * 1000) / 10;
+  const atendimento = Math.min(1, disp / carga);
+  const coberturaCho = Math.round((13 + 6 * atendimento - 13 * d) * 10) / 10;
+  const otif = Math.round((97 - 0.32 * Math.max(0, ocupacaoL3 - 85) - 15 * (1 - atendimento)) * 10) / 10;
+  const naoAtendido = Math.round((1 - atendimento) * CAIXAS_SEMANA * (1 + d));
+  return {
+    ocupacaoL3, atendimento, coberturaCho, otif, naoAtendido,
+    custoExtra: c.sabadoL3 ? 24 * CUSTO_HORA_EXTRA : 0,
+    receitaRisco: naoAtendido * PRECO_CAIXA,
+    status: {
+      ocupacaoL3: statusKpi({ valor: ocupacaoL3, meta: 85, sentido: 'menor', tol: 5 }),
+      coberturaCho: statusKpi({ valor: coberturaCho, min: 18, max: 35, sentido: 'faixa', tol: 5 }),
+      otif: statusKpi({ valor: otif, meta: 95, sentido: 'maior', tol: 5 })
+    }
+  };
+}
+
+// Alertas no estilo da torre de controle: tudo o que está fora da meta, crítico primeiro.
+export function alertas(lg) {
+  const num = v => (lg === 'en' ? String(v) : String(v).replace('.', ','));
+  const u = x => (x === 'dias' ? (lg === 'en' ? ' days' : ' dias') : x === 'h' || x === 'min' ? ' ' + x : x || '');
+  const lista = [];
+  ETAPAS.forEach(e => e.kpis.forEach(k => {
+    const st = statusKpi(k);
+    if (st === 'ok') return;
+    const alvo = k.sentido === 'faixa' ? (lg === 'en' ? 'range ' : 'faixa ') + num(k.min) + (lg === 'en' ? ' to ' : ' a ') + num(k.max) + u(k.un)
+      : (lg === 'en' ? (k.sentido === 'menor' ? 'ceiling ' : 'target ') : (k.sentido === 'menor' ? 'teto ' : 'meta ')) + num(k.meta) + u(k.un);
+    lista.push({ etapa: e.id, status: st, texto: e.txt[lg].kpi[k.id] + ': ' + num(k.valor) + u(k.un) + ' (' + alvo + ')' });
+  }));
+  SKUS.forEach(sku => {
+    const st = statusKpi({ valor: sku.cobertura, min: sku.min, max: sku.max, sentido: 'faixa', tol: 5 });
+    if (st === 'ok') return;
+    lista.push({ etapa: 'estoque', status: st, texto: sku[lg] + ': ' + sku.cobertura + (lg === 'en' ? ' days of cover (range ' : ' dias de cobertura (faixa ') + sku.min + (lg === 'en' ? ' to ' : ' a ') + sku.max + ')' });
+  });
+  return lista.sort((a, b) => (a.status === b.status ? 0 : a.status === 'critico' ? -1 : 1));
+}

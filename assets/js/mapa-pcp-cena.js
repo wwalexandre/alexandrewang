@@ -161,6 +161,29 @@ const TELAS = {
     g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '600 22px ' + FONTE;
     ['L1', 'L2', 'L3'].forEach((t, r) => g.fillText(t, 22, 86 + r * 60));
   },
+  portfolio: (g, w, h) => {
+    fundoTela(g, w, h, 'PORTFÓLIO · ABC');
+    const itens = [[0.9, 0.82, TEAL, 30], [0.7, 0.62, TEAL, 24], [0.55, 0.3, LAR, 18], [0.3, 0.7, AZ, 22], [0.18, 0.22, VERM, 14], [0.12, 0.12, VERM, 11], [0.42, 0.48, TEAL, 16]];
+    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, 50); g.lineTo(w / 2, h - 16); g.moveTo(24, (h + 40) / 2); g.lineTo(w - 24, (h + 40) / 2); g.stroke();
+    itens.forEach(([x, y, c, r]) => { g.fillStyle = c; g.globalAlpha = 0.85; g.beginPath(); g.arc(30 + x * (w - 60), h - 20 - y * (h - 80), r, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; });
+  },
+  financeiro: (g, w, h) => {
+    fundoTela(g, w, h, 'PLANO x ORÇAMENTO (R$)');
+    const orc = [0.62, 0.66, 0.7, 0.8, 0.92], pl = [0.6, 0.65, 0.66, 0.74, 0.86];
+    pl.forEach((v, i) => {
+      const x = 40 + i * 92, base = h - 22;
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x, base - orc[i] * 170, 34, orc[i] * 170);
+      g.fillStyle = v < orc[i] - 0.03 ? LAR : TEAL; g.fillRect(x + 38, base - v * 170, 34, v * 170);
+    });
+  },
+  executiva: (g, w, h) => {
+    fundoTela(g, w, h, 'DECISÕES DO MÊS');
+    [['SÁBADO NA L3', TEAL], ['ANTECIPAR CACAU', TEAL], ['SAI O PIRULITO', LAR], ['ORÇAMENTO -3,2%', VERM]].forEach(([t, c], i) => {
+      const y = 62 + i * 46;
+      g.fillStyle = c; g.beginPath(); g.arc(44, y + 12, 11, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '600 26px ' + FONTE; g.fillText(t, 66, y + 21);
+    });
+  },
   monitor: (g, w, h) => {
     fundoTela(g, w, h);
     for (let i = 0; i < 9; i++) { const v = 0.3 + ((i * 37) % 60) / 100; g.fillStyle = i % 3 ? TEAL : AZ; g.fillRect(24 + i * 26, h - 14 - v * (h - 40), 16, v * (h - 40)); }
@@ -466,9 +489,9 @@ export async function criarCena(o) {
     casca.cx(14.6, 1.0, 0.06, 'vidro', tcx, y, T.z1 - 0.15, 0.02);
     casca.cx(14.6, 0.08, 0.1, 'cinza', tcx, y + 1.0, T.z1 - 0.15, 0.03);
   }
-  [[T.x0 + 0.2, T.z1 - 0.2], [T.x1 - 0.2, T.z1 - 0.2], [T.x0 + 0.2, T.z0 + 0.2], [T.x1 - 0.2, T.z0 + 0.2], [-23.5, T.z1 - 0.2], [-26, T.z1 - 0.2], [-21, T.z1 - 0.2]].forEach(([x, z]) => casca.cx(0.34, T.y[3] - 0.4, 0.34, 'branco', x, 0.4, z, 0.06));
+  [[T.x0 + 0.2, T.z1 - 0.2], [T.x1 - 0.2, T.z1 - 0.2], [T.x0 + 0.2, T.z0 + 0.2], [T.x1 - 0.2, T.z0 + 0.2], [-26, T.z1 - 0.2], [-21, T.z1 - 0.2]].forEach(([x, z]) => casca.cx(0.34, T.y[3] - 0.4, 0.34, 'branco', x, 0.4, z, 0.06));
   // divisórias de vidro entre as salas
-  [[-23.5, 2], [-26, 1], [-21, 1], [-19.5, 0]].forEach(([x, andar]) => { const y = T.y[andar]; casca.cx(0.08, 3.1, 8.6, 'vidro', x, y, tcz, 0.02); casca.cx(0.1, 0.1, 8.6, 'cinza', x, y + 3.0, tcz, 0.02); });
+  [[-28, 2], [-25, 2], [-22, 2], [-19, 2], [-26, 1], [-21, 1], [-19.5, 0]].forEach(([x, andar]) => { const y = T.y[andar]; casca.cx(0.08, 3.1, 8.6, 'vidro', x, y, tcz, 0.02); casca.cx(0.1, 0.1, 8.6, 'cinza', x, y + 3.0, tcz, 0.02); });
   // telhado: platibanda, máquinas de ar e a escada
   const yt = T.y[3] + 0.15;
   casca.cx(15.6, 0.5, 0.2, 'branco', tcx, yt, T.z0 + 0.1, 0.05); casca.cx(15.6, 0.5, 0.2, 'branco', tcx, yt, T.z1 - 0.1, 0.05);
@@ -481,8 +504,11 @@ export async function criarCena(o) {
 
   // salas (cada uma é uma etapa)
   const salas = [
-    { id: 'torre-demanda', andar: 2, x0: -31, x1: -23.5, tela: 'previsao' },
-    { id: 'torre-sop', andar: 2, x0: -23.5, x1: -16, tela: 'sop' },
+    { id: 'torre-portfolio', andar: 2, x0: -31, x1: -28, tela: 'portfolio', reuniao: true },
+    { id: 'torre-demanda', andar: 2, x0: -28, x1: -25, tela: 'previsao', reuniao: true },
+    { id: 'torre-suprimentos', andar: 2, x0: -25, x1: -22, tela: 'sop', reuniao: true },
+    { id: 'torre-reconciliacao', andar: 2, x0: -22, x1: -19, tela: 'financeiro', reuniao: true },
+    { id: 'torre-executiva', andar: 2, x0: -19, x1: -16, tela: 'executiva', reuniao: true },
     { id: 'torre-mps', andar: 1, x0: -31, x1: -26, tela: 'mps' },
     { id: 'torre-mrp', andar: 1, x0: -26, x1: -21, tela: 'mrp' },
     { id: 'torre-capacidade', andar: 1, x0: -21, x1: -16, tela: 'capacidade' },
@@ -501,14 +527,17 @@ export async function criarCena(o) {
       // telão na parede do fundo
       b.cx(Math.min(w - 1.2, 4.2), 2.0, 0.12, 'preto', cx, 0.95, T.z0 + 0.4, 0.04);
       telas.push({ x: cx, z: T.z0 + 0.47, y, lx: 0, ly: 1.95, lz: 0, w: Math.min(w - 1.2, 4.2) - 0.16, h: 1.84, tipo: s.tela, ry: 0 });
-      if (s.id === 'torre-sop') {
-        b.cx(4.4, 0.1, 2.0, 'branco', cx, 0.72, tcz + 0.6, 0.45);
-        b.cx(0.5, 0.72, 0.5, 'acoEsc', cx, 0, tcz + 0.6, 0.1);
-        [-1.6, -0.55, 0.55, 1.6].forEach((dx, i) => {
-          cadeira(b, cx + dx, tcz - 0.75, 0); cadeira(b, cx + dx, tcz + 1.95, Math.PI);
-          pessoa(b, cx + dx, tcz - 0.7, 0, { sentado: true, pele: peles[i % 3], roupa: roupas[i % 4] });
-          if (i % 2) pessoa(b, cx + dx, tcz + 1.9, Math.PI, { sentado: true, pele: peles[(i + 1) % 3], roupa: roupas[(i + 2) % 4] });
+      if (s.reuniao) {
+        // sala de reunião do ciclo de IBP: mesa comprida, gente dos dois lados e alguém apresentando no telão
+        b.cx(1.05, 0.08, 3.4, 'branco', cx, 0.72, tcz + 0.9, 0.04);
+        b.cx(0.36, 0.72, 0.36, 'acoEsc', cx, 0, tcz + 0.1, 0.06); b.cx(0.36, 0.72, 0.36, 'acoEsc', cx, 0, tcz + 1.7, 0.06);
+        b.cx(0.34, 0.02, 0.22, 'grafite', cx - 0.2, 0.8, tcz + 0.4, 0.01); b.cx(0.34, 0.02, 0.22, 'grafite', cx + 0.2, 0.8, tcz + 1.5, 0.01);
+        [-0.35, 0.9, 2.15].forEach((dz, i) => {
+          cadeira(b, cx - 0.82, tcz + dz, Math.PI / 2); cadeira(b, cx + 0.82, tcz + dz, -Math.PI / 2);
+          if ((i + si) % 3 !== 2) pessoa(b, cx - 0.78, tcz + dz, Math.PI / 2, { sentado: true, pele: peles[(i + si) % 3], roupa: roupas[(i + si) % 4] });
+          if ((i + si) % 2 === 0) pessoa(b, cx + 0.78, tcz + dz, -Math.PI / 2, { sentado: true, pele: peles[(i + si + 1) % 3], roupa: roupas[(i + si + 2) % 4] });
         });
+        pessoa(b, cx + 0.95, T.z0 + 1.6, -0.4, { pele: peles[si % 3], roupa: si % 2 ? 'roupaBranca' : 'azulEsc' });
       } else {
         const nM = Math.max(1, Math.floor((w - 0.8) / 2.3));
         for (let i = 0; i < nM; i++) {
@@ -520,14 +549,14 @@ export async function criarCena(o) {
           });
         }
       }
-      planta(b, s.x1 - 0.6, T.z1 - 0.8);
+      if (!s.reuniao) planta(b, s.x1 - 0.6, T.z1 - 0.8);
     });
     // as telas dos monitores ficam na altura do andar
     telas.forEach(t => { if (t.tipo === 'monitor') t.y = y; });
     fecharZona(z, b, telas);
     z.ancora.set(cx, y + 3.0, T.z1 + 0.2);
     z.alvo.set(cx, y + 1.3, tcz);
-    z.dir.set(0.36, 0.5, 1).normalize(); z.folga = 0.7; z.distMin = 20;
+    z.dir.set(0.36, 0.5, 1).normalize(); z.folga = s.reuniao ? 1.1 : 0.7; z.distMin = 20;
   });
   // recepção no térreo
   {
@@ -806,6 +835,8 @@ export async function criarCena(o) {
   arco(V(-23.5, 4.9, -4.6), V(-2, 4.6, -12.5), dados.cores.plano, 7, 0.55); // MRP pede material: compra e recebimento
   arco(V(2, 3.2, 1), V(-21, 2.2, -4.6), dados.cores.real, 9, 0.45);        // apontamentos voltam para o planejamento
   arco(V(21.5, 3.8, 12), V(-21.5, 14.5, -7.5), dados.cores.real, 10, 0.45); // entregas alimentam os indicadores
+  [-29.5, -26.5, -23.5, -20.5].forEach(x => arco(V(x + 0.4, T.y[2] + 2.75, T.z1 + 0.35), V(x + 2.6, T.y[2] + 2.75, T.z1 + 0.35), dados.cores.plano, 0.7, 0.7));
+  arco(V(-17.5, T.y[2] + 0.3, T.z1 + 0.35), V(-28.5, T.y[1] + 2.4, T.z1 + 0.35), dados.cores.plano, 0.4, 0.6); // plano aprovado desce para o MPS
   animadores.push(dt => fluxosAnim.forEach(f => f(dt)));
 
   // ------------------------------------------------ marcador da etapa selecionada
@@ -867,8 +898,10 @@ export async function criarCena(o) {
   });
   centrosSku.forEach((c, id) => centrosSku.set(id, c.soma.divideScalar(c.n).setY(7.2)));
 
+  // etiqueta de cada andar fica do lado de fora da torre, na altura do meio do andar
+  const ancorasAndar = { ibp: V(T.x0 - 0.3, T.y[2] + 1.7, T.z1), tatico: V(T.x0 - 0.3, T.y[1] + 1.7, T.z1), operacional: V(T.x0 - 0.3, T.y[0] + 1.7, T.z1) };
   return {
-    scene, zonas, linhas, fluxos, ancorasLinha, centrosSku,
+    scene, zonas, linhas, fluxos, ancorasLinha, centrosSku, ancorasAndar,
     anim(dt, t) { animadores.forEach(f => f(dt, t)); },
     pintarZona, pintarLinha, luzLinha, pintarPaletes, destacar, marcar,
     limites: new THREE.Box3(new THREE.Vector3(-37, 0, -27), new THREE.Vector3(37, 12, 27))

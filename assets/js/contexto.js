@@ -53,6 +53,19 @@
     inicio: { chips: ['O que ele faz em supply chain?', 'Qual é o projeto mais recente dele?', 'Resuma a carreira dele em 3 linhas.'] }
   };
 
+  // a página pode trazer a própria fala, saudação e sugestões num <script type="application/json" id="contextoPagina">
+  const proprio = document.getElementById('contextoPagina');
+  if (proprio && tipo !== 'inicio') {
+    try {
+      const j = JSON.parse(proprio.textContent);
+      const alvo = T[tipo];
+      if (typeof j.fala === 'string') alvo.fala = j.fala;
+      if (typeof j.meio === 'string') alvo.meio = j.meio;
+      if (typeof j.ola === 'string') alvo.ola = () => j.ola;
+      if (Array.isArray(j.chips)) alvo.chips = j.chips.filter(c => typeof c === 'string').slice(0, 6);
+    } catch (e) { /* JSON inválido: fica o texto padrão */ }
+  }
+
   // seção da página inicial que está no meio da tela
   let secao = '';
   const ids = Object.keys(T.secoes);

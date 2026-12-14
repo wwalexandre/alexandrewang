@@ -1,7 +1,8 @@
-// Mapa 3D do PCP (projetos/mapa-pcp.html): câmera, etiquetas, cartão de cada etapa, modos de cor e o tour
-// "Siga um pedido", por cima da maquete de mapa-pcp-cena.js. Todo texto vindo dos dados entra como textContent.
+// Mapa 3D do S&OP e do PCP (projetos/mapa-pcp.html): câmera, etiquetas, cartão de cada etapa, KPIs com tendência,
+// cenários "E se?", alertas, o tour do ciclo de IBP e o tutorial guiado pelo mascote, por cima da maquete de
+// mapa-pcp-cena.js. Todo texto vindo dos dados entra como textContent.
 import * as THREE from './vendor/three-pcp.min.js';
-import { ETAPAS, LINHAS, SKUS, TOUR, KPIS_TOPO, UI, CORES, statusKpi, statusEtapa, statusLinha, classeCobertura, acharKpi } from './pcp-dados.js';
+import { ETAPAS, LINHAS, SKUS, TOUR, KPIS_TOPO, UI, CORES, statusKpi, statusEtapa, statusLinha, classeCobertura, acharKpi, HIST, MESES, DEF_KPI, simular, CENARIO_BASE, alertas, IBP } from './pcp-dados.js';
 import { criarCena } from './mapa-pcp-cena.js';
 
 const LANG = (document.documentElement.lang || 'pt').toLowerCase().startsWith('en') ? 'en' : 'pt';
@@ -22,7 +23,12 @@ function metaTxt(k) {
 const ETAPA = Object.fromEntries(ETAPAS.map(e => [e.id, e]));
 const DA_ZONA = Object.fromEntries(ETAPAS.map(e => [e.zona, e]));
 const ORDEM = ETAPAS.slice().sort((a, b) => a.ordem - b.ordem);
-const NIVEIS = ['estrategico', 'tatico', 'operacional', 'execucao', 'indicadores'];
+const NIVEIS = ['ibp', 'tatico', 'operacional', 'execucao'];
+const SVG = 'http://www.w3.org/2000/svg';
+function sv(tag, at) { const n = document.createElementNS(SVG, tag); Object.entries(at || {}).forEach(([k, v]) => n.setAttribute(k, v)); return n; }
+// link de uma etapa para o portfólio, na língua da página
+const hrefLink = u => (u.startsWith('../') ? (LANG === 'en' ? '../en.html#experience' : u) : '../' + (LANG === 'en' ? u.replace('.html', '-en.html') : u));
+const reais = v => (LANG === 'en' ? 'R$ ' : 'R$ ') + Math.round(v).toLocaleString(LOC);
 const temEmail = () => { try { return !!(localStorage.getItem('lead_email') || localStorage.getItem('cv_email')); } catch (e) { return false; } };
 
 const palco = document.getElementById('mpMapa');
@@ -66,7 +72,7 @@ async function iniciar() {
   // ------------------------------------------------ cena, luz e câmera
   const corDe = k => CORES[statusKpi(k)];
   const kTopo = KPIS_TOPO.map(ref => acharKpi(ref));
-  const painel = { titulo: T.painel, itens: [0, 1, 2, 4].map(i => ({ nome: T.topo[i], valor: valorTxt(kTopo[i].kpi), cor: corDe(kTopo[i].kpi) })) };
+  const painel = { titulo: T.painel, itens: [0, 3, 4, 5].map(i => ({ nome: T.topo[i], valor: valorTxt(kTopo[i].kpi), cor: corDe(kTopo[i].kpi) })) };
   const cena = await criarCena({ mobile, dados: { linhas: LINHAS, skus: SKUS, cores: CORES, painel } });
   const scene = cena.scene;
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -135,7 +141,7 @@ async function iniciar() {
     const fov = v.fov + (retrato() ? 14 : 0);
     // no celular em pé, o lado comprido da fábrica fica de frente
     const dir = retrato() && nome !== 'planta' ? new THREE.Vector3(v.dir.x * 0.6, v.dir.y * 1.25, v.dir.z) : v.dir.clone();
-    const d = distAjuste(dir, v.alvo, fov) * (retrato() ? 0.78 : 1);
+    const d = distAjuste(dir, v.alvo, fov, null, off.ax, off.ay) * (retrato() ? 0.78 : 1);
     return { pos: dir.normalize().multiplyScalar(d).add(v.alvo), alvo: v.alvo.clone(), fov };
   }
 
@@ -194,11 +200,15 @@ async function iniciar() {
     b.dataset.classe = classeCobertura(s);
     b.append(el('i'), el('b', null, s[LANG]), el('span', null, fmt(s.cobertura) + ' ' + T.dias));
   }));
+  Object.keys(cena.ancorasAndar).forEach(a => novoRotulo('andar', a, cena.ancorasAndar[a], b => {
+    b.dataset.andar = a;
+    b.append(el('b', null, T.andares[a]), el('span', null, T.horizontesAndar[a]));
+  }));
   function medirRotulos() { rotulos.forEach(r => { r.w = r.el.offsetWidth; r.h = r.el.offsetHeight; }); }
   let obstaculos = [];
   function medirObstaculos() {
     const base = palco.getBoundingClientRect();
-    obstaculos = ['.mp-kpis', '.mp-vistas', '.mp-legenda', '.mp-fluxo', '#mpCartao']
+    obstaculos = ['.mp-kpis', '.mp-vistas', '.mp-acoes', '.mp-legenda', '.mp-fluxo', '.mp-tour-btn', '#mpCartao', '.mp-coach-bolha']
       .map(s => $(s, palco)).filter(n => n && !n.hidden && n.offsetParent)
       .map(n => { const r = n.getBoundingClientRect(); return { x0: r.left - base.left, x1: r.right - base.left, y0: r.top - base.top, y1: r.bottom - base.top }; });
   }
@@ -211,14 +221,18 @@ async function iniciar() {
       vp.copy(r.ancora).project(camera);
       r.x = (vp.x + 1) / 2 * tam.w; r.y = (1 - vp.y) / 2 * tam.h; r.z = vp.z;
       // problema aparece primeiro: crítico, depois atenção, depois o que está na meta
-      r.prio = r.id === sel ? 0 : r.id === hoverEtapa ? 1 : r.tipo === 'etapa' ? ({ critico: 2, atencao: 3 }[r.el.dataset.status] || 4) : 5;
+      r.prio = r.id === sel ? 0 : r.id === hoverEtapa ? 1 : r.tipo === 'etapa' ? ({ critico: 2, atencao: 3 }[r.el.dataset.status] || 4) : r.tipo === 'andar' ? 2.5 : 5;
       lista.push(r);
     });
     lista.sort((a, b) => a.prio - b.prio || a.z - b.z);
     const postos = obstaculos.slice();
     lista.forEach(r => {
-      const x0 = r.x - r.w / 2, y0 = r.y - r.h - 9, caixa = { x0: x0 - 3, x1: x0 + r.w + 3, y0: y0 - 3, y1: r.y - 6 };
-      const dentro = r.z < 1 && r.x > 4 && r.x < tam.w - 4 && r.y > 8 && r.y < tam.h - 4;
+      // a etiqueta do andar fica à esquerda da torre; as outras, centradas em cima do ponto
+      const esq = r.tipo === 'andar';
+      // perto da borda, a etiqueta encosta no canto em vez de ser cortada
+      const x0 = Math.max(4, Math.min(tam.w - r.w - 4, esq ? r.x - r.w - 10 : r.x - r.w / 2)), y0 = esq ? r.y - r.h / 2 : r.y - r.h - 9;
+      const caixa = { x0: x0 - 3, x1: x0 + r.w + 3, y0: y0 - 3, y1: esq ? y0 + r.h + 3 : r.y - 6 };
+      const dentro = r.z < 1 && r.x > -20 && r.x < tam.w + 20 && r.y > 8 && r.y < tam.h - 4;
       const bate = postos.some(p => caixa.x0 < p.x1 && caixa.x1 > p.x0 && caixa.y0 < p.y1 && caixa.y1 > p.y0);
       r.mostrar = dentro && (!bate || r.prio === 0);
       if (r.mostrar) { postos.push(caixa); r.el.style.transform = 'translate3d(' + Math.round(x0) + 'px,' + Math.round(y0) + 'px,0)'; }
@@ -237,11 +251,25 @@ async function iniciar() {
     const b = el('button', 'mp-kpi');
     b.type = 'button'; b.dataset.etapa = etapa.id; b.dataset.status = statusKpi(kpi);
     b.append(el('span', null, T.topo[i]), el('b', null, valorTxt(kpi)), el('small', null, metaTxt(kpi)));
-    b.addEventListener('click', () => selecionar(etapa.id));
+    b.dataset.ref = ref;
+    b.addEventListener('click', () => abrirKpi(i));
     kpisEl.append(b);
   });
 
   const vistasEl = $('.mp-vistas', palco);
+  const ALERTAS = alertas(LANG);
+  const acoesEl = el('div', 'mp-acoes mp-vidro');
+  const acao = (id, txt, extra) => {
+    const b = el('button', 'mp-acao'); b.type = 'button'; b.dataset.acao = id;
+    b.append(el('i', 'mp-acao-ic mp-ic-' + id), el('span', null, txt)); if (extra) b.append(extra);
+    acoesEl.append(b); return b;
+  };
+  const nCrit = ALERTAS.filter(a => a.status === 'critico').length;
+  const nAl = el('b', 'mp-badge', String(nCrit || ALERTAS.length));
+  acao('alertas', T.alertas, nAl).addEventListener('click', abrirAlertas);
+  acao('cenarios', T.cenarios).addEventListener('click', abrirCenarios);
+  acao('tutorial', T.tutorial).addEventListener('click', () => comecarTutorial(0));
+  vistasEl.parentNode.insertBefore(acoesEl, vistasEl);
   function marcarVista() {
     vistasEl.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === vistaAtual)));
     const g = $('#mpGirar', palco);
@@ -271,7 +299,7 @@ async function iniciar() {
     ETAPAS.forEach(e => cena.pintarZona(e.zona, m === 'status' ? CORES[statusEtapa(e)] : null));
     Object.keys(LINHAS).forEach(l => { cena.pintarLinha(l, m === 'ocupacao' ? CORES[statusLinha(l)] : null); cena.luzLinha(l, statusLinha(l)); });
     cena.pintarPaletes(m === 'cobertura' ? (s => CORES[classeCobertura(s)]) : (s => s.cor));
-    const vis = { status: ['etapa'], ocupacao: ['linha'], cobertura: ['sku'] }[m];
+    const vis = { status: ['etapa', 'andar'], ocupacao: ['linha'], cobertura: ['sku'] }[m];
     const extra = { ocupacao: ['capacidade', 'producao', 'programacao'], cobertura: ['estoque', 'expedicao'] }[m] || [];
     rotulos.forEach(r => { r.ativo = vis.includes(r.tipo) || (r.tipo === 'etapa' && (extra.includes(r.id) || r.id === sel)); });
     itensEl.replaceChildren();
@@ -349,6 +377,8 @@ async function iniciar() {
   }
   function selecionar(id, deTour) {
     if (!deTour && tourI >= 0) sairTour();
+    if (cenAtivo) limparCenario();
+    kpisEl.querySelectorAll('.mp-kpi[aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     const e = ETAPA[id];
     sel = id;
     cena.marcar(e.zona);
@@ -369,6 +399,7 @@ async function iniciar() {
   }
   function fechar(voltar) {
     if (!sel && cartao.hidden) return;
+    if (cenAtivo) limparCenario();
     sel = null; cena.marcar(null);
     cartao.classList.remove('aberto');
     cartao.hidden = true;
@@ -447,10 +478,28 @@ async function iniciar() {
       });
       partes.push(ul);
     }
-    partes.push(el('h4', 'mp-c-h', T.sap));
-    const sap = el('ul', 'mp-sap');
-    e.sap.forEach(x => { const li = el('li'); li.append(el('code', null, x.cod), el('span', null, x[LANG])); sap.append(li); });
-    partes.push(sap);
+    partes.push(el('h4', 'mp-c-h', T.nuvem));
+    const nuv = el('ul', 'mp-nuvem');
+    e.nuvem.forEach(x => {
+      const li = el('li'), tag = el('span', 'mp-prod', x.produto); tag.dataset.prod = x.produto.split(' ')[0];
+      li.append(tag, el('b', null, x.app), el('span', null, x[LANG])); nuv.append(li);
+    });
+    partes.push(nuv);
+    // no ERP entram só as transações; IBP e SAC já aparecem na parte da nuvem
+    const erp = e.sap.filter(x => !/^(IBP|SAC)$/.test(x.cod));
+    if (erp.length) {
+      const sap = el('ul', 'mp-sap');
+      erp.forEach(x => { const li = el('li'); li.append(el('code', null, x.cod), el('span', null, x[LANG])); sap.append(li); });
+      partes.push(el('h4', 'mp-c-h', T.erp), sap);
+    }
+    partes.push(el('h4', 'mp-c-h', T.portfolio));
+    const lks = el('ul', 'mp-links');
+    e.links.forEach(l => {
+      const li = el('li'), a = el('a'); a.href = hrefLink(l.u); a.dataset.tipo = l.tipo;
+      a.append(el('small', null, T['tipo' + l.tipo[0].toUpperCase() + l.tipo.slice(1)]), el('span', null, l[LANG]));
+      li.append(a); lks.append(li);
+    });
+    partes.push(lks);
     const iProx = ORDEM.indexOf(e) + 1, prox = ORDEM[iProx % ORDEM.length];
     const pb = el('button', 'mp-prox'); pb.type = 'button';
     pb.append(el('small', null, iProx >= ORDEM.length ? T.ciclo : T.proximaEtapa), el('span', null, prox.txt[LANG].nome + ' →'));
@@ -465,7 +514,8 @@ async function iniciar() {
     const kicker = el('p', 'mp-tour-kicker', T.tour + ' · ' + T.passo + ' ' + (tourI + 1) + ' / ' + TOUR.length);
     const prog = el('div', 'mp-tour-prog'); const pi = el('i'); pi.style.width = ((tourI + 1) / TOUR.length * 100) + '%'; prog.append(pi);
     const [topo, h, st] = cabecalho(e, T.etapaDe + ' ' + e.ordem + ' / ' + ETAPAS.length);
-    const texto = el('p', 'mp-tour-txt', p.txt[LANG]);
+    const texto = el('div', 'mp-tour-fala');
+    texto.append(rostoBot(), el('p', 'mp-tour-txt', p.txt[LANG]));
     const nav = el('div', 'mp-tour-nav');
     const ant = el('button', 'mp-btn', '← ' + T.anterior); ant.type = 'button'; ant.disabled = tourI === 0;
     const ult = tourI === TOUR.length - 1;
@@ -478,10 +528,249 @@ async function iniciar() {
     cartao.replaceChildren(topo, kicker, prog, h, st, texto, nav, det);
   }
   function iniciarTour() { if (modo !== 'status') aplicarModo('status'); irTour(0); }
+
+  // ------------------------------------------------ painéis que usam o mesmo cartão (KPI, cenários, alertas)
+  function painelBase(classe, nivelTxt, titulo, onFechar) {
+    sairTour();
+    if (cenAtivo && classe !== 'mp-cartao-cen') limparCenario();
+    cartao.className = 'mp-cartao ' + classe;
+    cartao.dataset.status = '';
+    const topo = el('div', 'mp-c-topo');
+    const nivel = el('span', 'mp-nivel', nivelTxt); nivel.dataset.nivel = 'painel';
+    const fecharB = el('button', 'mp-fechar'); fecharB.type = 'button'; fecharB.setAttribute('aria-label', T.fechar); fecharB.append(el('span', null, '×'));
+    fecharB.addEventListener('click', () => { if (onFechar) onFechar(); fechar(); });
+    topo.append(nivel, el('span', 'mp-c-num', ''), fecharB);
+    const h = el('h3', null, titulo); h.id = 'mpCartaoTitulo'; h.tabIndex = -1;
+    return [topo, h];
+  }
+  function focar(etapaId) {
+    const e = ETAPA[etapaId];
+    sel = etapaId; cena.marcar(e.zona);
+    rotulos.forEach(r => { if (r.tipo === 'etapa' && r.id === etapaId) r.ativo = true; });
+    vistaAtual = null; marcarVista(); marcarFluxo();
+    voar(poseZona(e));
+  }
+  // linha do tempo de 12 meses com a meta (ou a faixa) e o ponto de dezembro na cor do status
+  function tendencia(ref, k) {
+    const h = HIST[ref], W = 340, H = 118, pE = 8, pD = 34, pT = 12, pB = 22;
+    const refs = h.concat(k.sentido === 'faixa' ? [k.min, k.max] : [k.meta]);
+    let lo = Math.min(...refs), hi = Math.max(...refs); const m = (hi - lo) * 0.18 || 1; lo -= m; hi += m;
+    const X = i => pE + i * (W - pE - pD) / 11, Y = v => pT + (hi - v) / (hi - lo) * (H - pT - pB);
+    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'mp-tend', role: 'img', 'aria-label': T.kpiTendencia });
+    if (k.sentido === 'faixa') svg.append(sv('rect', { x: pE, y: Y(k.max), width: W - pE - pD, height: Y(k.min) - Y(k.max), class: 'mp-tend-faixa' }));
+    else { svg.append(sv('line', { x1: pE, x2: W - pD, y1: Y(k.meta), y2: Y(k.meta), class: 'mp-tend-meta' })); const t = sv('text', { x: W - pD + 4, y: Y(k.meta) + 4, class: 'mp-tend-rot' }); t.textContent = fmt(k.meta); svg.append(t); }
+    const pts = h.map((v, i) => X(i) + ',' + Y(v)).join(' ');
+    svg.append(sv('polygon', { points: X(0) + ',' + (H - pB) + ' ' + pts + ' ' + X(11) + ',' + (H - pB), class: 'mp-tend-area' }));
+    svg.append(sv('polyline', { points: pts, class: 'mp-tend-linha' }));
+    h.forEach((v, i) => { const st = statusKpi({ ...k, valor: v }); svg.append(sv('circle', { cx: X(i), cy: Y(v), r: i === 11 ? 5 : 2.6, fill: CORES[st], class: i === 11 ? 'mp-tend-ult' : '' })); });
+    [0, 5, 11].forEach(i => { const t = sv('text', { x: X(i), y: H - 5, class: 'mp-tend-mes', 'text-anchor': i === 0 ? 'start' : i === 11 ? 'end' : 'middle' }); t.textContent = MESES[LANG][i]; svg.append(t); });
+    return svg;
+  }
+  function abrirKpi(i) {
+    const ref = KPIS_TOPO[i], { etapa, kpi } = kTopo[i], def = DEF_KPI[ref], d = def[LANG], st = statusKpi(kpi);
+    const partes = painelBase('mp-cartao-kpi', T.kpiTitulo, T.topo[i]);
+    cartao.dataset.status = st;
+    const grande = el('div', 'mp-kpi-grande'); grande.dataset.status = st;
+    grande.append(el('b', null, valorTxt(kpi)), el('span', null, metaTxt(kpi) + ' · ' + T[st]));
+    partes.push(grande, el('h4', 'mp-c-h', T.kpiTendencia), tendencia(ref, kpi), el('p', 'mp-c-oque', d.oque));
+    const dl = el('dl', 'mp-c-ritmo');
+    dl.append(el('dt', null, T.kpiFormula), el('dd', 'mp-formula', d.formula), el('dt', null, T.kpiSap), el('dd', null, def.chave));
+    partes.push(dl);
+    const reun = ETAPA[def.reuniao];
+    const nav = el('div', 'mp-tour-nav');
+    const r1 = el('button', 'mp-btn', T.kpiReuniao + ': ' + reun.txt[LANG].curto); r1.type = 'button'; r1.addEventListener('click', () => selecionar(reun.id));
+    const r2 = el('button', 'mp-btn mp-btn-forte', T.irEtapa + ' →'); r2.type = 'button'; r2.addEventListener('click', () => selecionar(etapa.id));
+    nav.append(r1, r2); partes.push(nav);
+    cartao.replaceChildren(...partes);
+    abrirCartao(); focar(etapa.id);
+    kpisEl.querySelectorAll('.mp-kpi').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ref === ref)));
+  }
+  function abrirAlertas() {
+    const partes = painelBase('mp-cartao-alertas', 'Control Tower', T.tituloAlertas);
+    partes.push(el('p', 'mp-c-oque', ETAPA.indicadores.nuvem[0][LANG] + '.'));
+    if (!ALERTAS.length) partes.push(el('p', null, T.semAlerta));
+    ['critico', 'atencao'].forEach(st => {
+      const grupo = ALERTAS.filter(a => a.status === st);
+      if (!grupo.length) return;
+      const h = el('h4', 'mp-c-h mp-al-h', T[st] + ' · ' + grupo.length); h.dataset.status = st;
+      const ul = el('ul', 'mp-alertas');
+      grupo.forEach(a => {
+        const li = el('li'), b = el('button', 'mp-alerta'); b.type = 'button'; b.dataset.status = a.status;
+        b.append(el('i'), el('small', null, ETAPA[a.etapa].txt[LANG].curto), el('span', null, a.texto));
+        b.addEventListener('click', () => selecionar(a.etapa));
+        li.append(b); ul.append(li);
+      });
+      partes.push(h, ul);
+    });
+    cartao.replaceChildren(...partes);
+    sel = null; cena.marcar(null);
+    abrirCartao();
+    vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); marcarFluxo();
+  }
+
+  // ------------------------------------------------ cenários "E se?"
+  let cenAtivo = false, cen = { ...CENARIO_BASE };
+  const BASE_SIM = simular(CENARIO_BASE);
+  function limparCenario() {
+    cenAtivo = false; cen = { ...CENARIO_BASE };
+    kpisEl.querySelectorAll('.mp-kpi').forEach(b => { b.classList.remove('cen'); const i = KPIS_TOPO.indexOf(b.dataset.ref); b.dataset.status = statusKpi(kTopo[i].kpi); b.querySelector('b').textContent = valorTxt(kTopo[i].kpi); });
+    const rL3 = rotulos.find(r => r.tipo === 'linha' && r.id === 'L3');
+    if (rL3) { rL3.el.dataset.status = statusLinha('L3'); rL3.el.querySelector('span').textContent = fmt(LINHAS.L3.ocupacao) + '% ' + T.ocupacao; }
+    aplicarModo(modo);
+  }
+  function pintarCenario(r) {
+    const s = r.status;
+    cena.pintarLinha('L3', CORES[s.ocupacaoL3]); cena.luzLinha('L3', s.ocupacaoL3);
+    ['torre-capacidade', 'torre-suprimentos'].forEach(z => cena.pintarZona(z, CORES[s.ocupacaoL3]));
+    cena.pintarZona('docas', CORES[s.otif]);
+    cena.pintarPaletes(sku => (sku.id === 'CHO-01' ? CORES[s.coberturaCho === 'ok' ? 'faixa' : 'risco'] : sku.cor));
+    const rL3 = rotulos.find(x => x.tipo === 'linha' && x.id === 'L3');
+    if (rL3) { rL3.ativo = true; rL3.el.dataset.status = s.ocupacaoL3; rL3.el.querySelector('span').textContent = fmt(r.ocupacaoL3) + '% ' + T.ocupacao; }
+    const mexe = { 'capacidade.gargalo': [r.ocupacaoL3, s.ocupacaoL3, '%'], 'expedicao.otif': [r.otif, s.otif, '%'] };
+    kpisEl.querySelectorAll('.mp-kpi').forEach(b => {
+      const m = mexe[b.dataset.ref]; if (!m) return;
+      b.classList.add('cen'); b.dataset.status = m[1]; b.querySelector('b').textContent = fmt(m[0]) + m[2];
+    });
+  }
+  function abrirCenarios() {
+    const partes = painelBase('mp-cartao-cen', T.cenarios, T.tituloCenarios, () => limparCenario());
+    cenAtivo = true;
+    const form = el('div', 'mp-cen-form');
+    const faixa = (rot, id, min, max, passo, fmtV) => {
+      const w = el('label', 'mp-cen-campo'), top = el('span', 'mp-cen-rot'), out = el('output', null, fmtV(cen[id]));
+      top.append(el('span', null, rot), out);
+      const inp = el('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = passo; inp.value = cen[id];
+      inp.addEventListener('input', () => { cen[id] = +inp.value; out.textContent = fmtV(cen[id]); calcular(); });
+      w.append(top, inp); return w;
+    };
+    const pct = v => (v > 0 ? '+' : '') + v + '%', dias = v => v + ' ' + (v === 1 ? T.dia : T.dias);
+    const sab = el('label', 'mp-cen-campo mp-cen-sab');
+    const chk = el('input'); chk.type = 'checkbox'; chk.checked = cen.sabadoL3;
+    chk.addEventListener('change', () => { cen.sabadoL3 = chk.checked; calcular(); });
+    sab.append(chk, el('span', null, T.cenSabado));
+    form.append(faixa(T.cenDemanda, 'demanda', -10, 30, 5, pct), faixa(T.cenAtraso, 'atrasoCacau', 0, 6, 1, dias), sab);
+    const res = el('div', 'mp-cen-res');
+    const nota = el('p', 'mp-cen-nota', T.cenNota);
+    const reset = el('button', 'mp-link', T.cenReset); reset.type = 'button';
+    reset.addEventListener('click', () => { cen = { ...CENARIO_BASE }; abrirCenarios(); });
+    function tile(rot, atual, novo, st) {
+      const t = el('div', 'mp-cen-tile'); if (st) t.dataset.status = st;
+      t.append(el('small', null, rot), el('b', null, novo), el('span', null, T.cenAtual + ': ' + atual));
+      return t;
+    }
+    function calcular() {
+      const r = simular(cen);
+      res.replaceChildren(
+        tile(T.cenOcupacao, fmt(BASE_SIM.ocupacaoL3) + '%', fmt(r.ocupacaoL3) + '%', r.status.ocupacaoL3),
+        tile(T.cenCobertura, fmt(BASE_SIM.coberturaCho) + ' ' + T.dias, fmt(r.coberturaCho) + ' ' + T.dias, r.status.coberturaCho),
+        tile(T.cenOtif, fmt(BASE_SIM.otif) + '%', fmt(r.otif) + '%', r.status.otif),
+        tile(T.cenCusto, reais(0), reais(r.custoExtra), r.custoExtra ? 'atencao' : 'ok'),
+        tile(T.cenRisco, reais(0), reais(r.receitaRisco), r.receitaRisco ? 'critico' : 'ok'));
+      pintarCenario(r);
+    }
+    partes.push(form, res, nota, reset);
+    cartao.replaceChildren(...partes);
+    if (modo !== 'status') aplicarModo('status');
+    calcular();
+    sel = null; cena.marcar(cena.zonas.has('fabrica') ? 'fabrica' : null);
+    abrirCartao();
+    vistaAtual = null; marcarVista(); marcarFluxo();
+    voar(poseCaixa(new THREE.Box3(new THREE.Vector3(-14, 0, -6), new THREE.Vector3(29, 5, 22)), new THREE.Vector3(0.35, 0.95, 1), new THREE.Vector3(7, 0.5, 6)));
+    falarBot(T.botCenario);
+  }
+  function poseCaixa(caixa, dir, alvo) {
+    const pts = [];
+    [caixa.min.x, caixa.max.x].forEach(x => [caixa.min.y, caixa.max.y].forEach(y => [caixa.min.z, caixa.max.z].forEach(z => pts.push(new THREE.Vector3(x, y, z)))));
+    const fov = retrato() ? 40 : 30, d = distAjuste(dir, alvo, fov, pts, off.ax, off.ay);
+    return { pos: dir.clone().normalize().multiplyScalar(d).add(alvo), alvo: alvo.clone(), fov };
+  }
+
+  // ------------------------------------------------ o mascote do site vira o guia do mapa
+  function rostoBot() {
+    const r = el('span', 'mp-bot');
+    if (window.Mascotes && window.Mascotes.svg) r.innerHTML = window.Mascotes.svg(); // conteúdo fixo do mascotes.js
+    else r.append(el('b', null, 'AW'));
+    return r;
+  }
+  function falarBot(txt) { if (window.AvatarGuia && window.AvatarGuia.dizer) window.AvatarGuia.dizer(txt); }
+  const coach = el('div', 'mp-coach'); coach.hidden = true;
+  const foco = el('div', 'mp-coach-foco'), bolha = el('div', 'mp-coach-bolha mp-vidro');
+  bolha.setAttribute('role', 'dialog'); bolha.setAttribute('aria-live', 'polite');
+  coach.append(foco, bolha); palco.append(coach);
+  let tutI = -1;
+  const TORRE = new THREE.Box3(new THREE.Vector3(-33, 0, -14), new THREE.Vector3(-14.5, 14, -4));
+  const TUT = [
+    { alvo: null, cam: () => poseVista('geral') }, { alvo: '.mp-vistas' },
+    { alvo: null, lado: 'dir', cam: () => poseCaixa(TORRE, new THREE.Vector3(0.55, 0.32, 1), new THREE.Vector3(-23.5, 6, -9)) },
+    { alvo: '.mp-legenda', cam: () => poseVista('geral') }, { alvo: '#mpKpis' }, { alvo: '.mp-acao[data-acao=alertas]' },
+    { alvo: '.mp-acao[data-acao=cenarios]' }, { alvo: '#mpFluxo' }, { alvo: null, fim: true }
+  ];
+  function comecarTutorial(i) {
+    if (!controls.enabled) { tutPendente = true; return; }
+    sairTour(); fechar(false);
+    passoTutorial(i || 0);
+  }
+  function fimTutorial() {
+    tutI = -1; coach.hidden = true; palco.classList.remove('tut');
+    if (cartao.hidden) { off.ax = 0; off.ay = 0; }
+    try { localStorage.setItem('mpTutorial', '1'); } catch (e) { /* sem storage */ }
+    medirObstaculos();
+  }
+  function passoTutorial(i) {
+    tutI = i; const p = TUT[i];
+    coach.hidden = false; palco.classList.add('tut');
+    // o balão ocupa um lado (ou a parte de baixo, no celular) e a maquete se enquadra no espaço que sobra
+    if (cartao.hidden) { off.ax = p.lado && !retrato() ? Math.min(460, tam.w * 0.42) : 0; off.ay = retrato() && !p.alvo ? tam.h * 0.4 : 0; }
+    if (p.cam) { vistaAtual = null; voar(p.cam()); }
+    const corpo = el('div', 'mp-coach-corpo');
+    corpo.append(el('small', null, T.tutPasso + ' · ' + (i + 1) + ' / ' + TUT.length), el('p', null, T.tut[i]));
+    const nav = el('div', 'mp-coach-nav');
+    const b = (txt, cls, f) => { const x = el('button', cls, txt); x.type = 'button'; x.addEventListener('click', f); nav.append(x); return x; };
+    if (p.fim) {
+      b(T.explorarSozinho, 'mp-btn', () => { fimTutorial(); vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); });
+      b(T.comecarCiclo + ' →', 'mp-btn mp-btn-forte', () => { fimTutorial(); iniciarTour(); }).focus();
+    } else {
+      b(T.pular, 'mp-link', fimTutorial);
+      if (i > 0) b('←', 'mp-btn', () => passoTutorial(i - 1));
+      b(T.proximo + ' →', 'mp-btn mp-btn-forte', () => passoTutorial(i + 1)).focus({ preventScroll: true });
+    }
+    corpo.append(nav);
+    bolha.replaceChildren(rostoBot(), corpo);
+    requestAnimationFrame(() => posicionarCoach(p));
+  }
+  function posicionarCoach(p) {
+    const base = palco.getBoundingClientRect(), alvo = p.alvo && $(p.alvo, palco);
+    const bw = bolha.offsetWidth, bh = bolha.offsetHeight;
+    if (alvo && alvo.offsetParent) {
+      const r = alvo.getBoundingClientRect(), x0 = r.left - base.left - 6, y0 = r.top - base.top - 6, w = r.width + 12, h = r.height + 12;
+      foco.hidden = false; foco.style.transform = 'translate(' + x0 + 'px,' + y0 + 'px)'; foco.style.width = w + 'px'; foco.style.height = h + 'px';
+      const abaixo = y0 + h + 14 + bh < tam.h, by = abaixo ? y0 + h + 14 : Math.max(10, y0 - bh - 14);
+      const bx = Math.max(10, Math.min(tam.w - bw - 10, x0 + w / 2 - bw / 2));
+      bolha.style.transform = 'translate(' + bx + 'px,' + by + 'px)';
+    } else {
+      foco.hidden = true;
+      const bx = retrato() ? (tam.w - bw) / 2 : p.lado ? tam.w - bw - 24 : (tam.w - bw) / 2;
+      const by = retrato() ? tam.h - bh - 70 : tam.h * 0.5 - bh / 2;
+      bolha.style.transform = 'translate(' + Math.max(10, bx) + 'px,' + Math.max(10, by) + 'px)';
+    }
+    medirObstaculos();
+  }
+  let tutPendente = false;
+  // o chip "Me guie pelo mapa" do assistente começa o tutorial aqui, sem ir ao servidor
+  document.addEventListener('click', ev => {
+    const c = ev.target.closest && ev.target.closest('.chat-chip');
+    if (!c || c.textContent.trim() !== T.chipTutorial) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    const fx = document.querySelector('.balao-fechar'); if (fx) fx.click();
+    palco.scrollIntoView({ behavior: REDUZ ? 'auto' : 'smooth', block: 'center' });
+    if (controls.enabled) comecarTutorial(0);
+    else { tutPendente = true; if (temEmail()) entrar(); else { pediu = true; $('#mpExplorar', palco).click(); } }
+  }, true);
   function irTour(i) { tourI = Math.max(0, Math.min(TOUR.length - 1, i)); selecionar(TOUR[tourI].etapa, true); }
   function sairTour() { if (tourI < 0) return; tourI = -1; marcarFluxo(); }
 
   document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && tutI >= 0) { fimTutorial(); return; }
     if (ev.key === 'Escape' && sel) { sairTour(); fechar(); }
     const alvo = ev.target instanceof Element ? ev.target : document.body;
     if (tourI >= 0 && !alvo.closest('input,select,textarea,[contenteditable]')) {
@@ -528,7 +817,11 @@ async function iniciar() {
     marcarVista();
     veu.classList.add('fora');
     palco.classList.add('ativo');
-    setTimeout(() => { veu.hidden = true; medirObstaculos(); }, REDUZ ? 0 : 450);
+    setTimeout(() => {
+      veu.hidden = true; medirObstaculos();
+      let viu = false; try { viu = localStorage.getItem('mpTutorial') === '1'; } catch (e) { /* sem storage */ }
+      if (tutPendente || !viu) { tutPendente = false; comecarTutorial(0); } else falarBot(T.botEntrar);
+    }, REDUZ ? 0 : 450);
   }
   const explorar = $('#mpExplorar', palco);
   explorar.addEventListener('pointerdown', () => { pediu = true; });
@@ -544,6 +837,7 @@ async function iniciar() {
     aplicarOffset();
     medirRotulos(); medirObstaculos();
     if (vistaAtual && !sel) voar(poseVista(vistaAtual), 0);
+    if (tutI >= 0) requestAnimationFrame(() => posicionarCoach(TUT[tutI]));
   }
   new ResizeObserver(redimensionar).observe(palco);
   redimensionar();

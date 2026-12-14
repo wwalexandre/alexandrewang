@@ -173,6 +173,8 @@
     clearTimeout(some);
     some = setTimeout(() => raiz.classList.remove('falando'), 5200);
   }
+  // outras partes da página (como o mapa 3D) podem fazer o mascote falar
+  window.AvatarGuia = { dizer };
   const C = window.ContextoSite;
   setTimeout(() => dizer((C && C.fala()) || T.ola), 1200);
   // em projeto ou publicação: um convite quando o visitante passa da metade da página
