@@ -44,11 +44,13 @@ for (const e of ETAPAS) {
   checar(e.txt.pt.entradas.length === e.txt.en.entradas.length, e.id + ': mesmas entradas em PT e EN');
   checar(e.txt.pt.saidas.length === e.txt.en.saidas.length, e.id + ': mesmas saídas em PT e EN');
   checar(['ok', 'atencao', 'critico'].includes(statusEtapa(e)), e.id + ': status da etapa');
+  checar(typeof UI.pt.kc[e.id] === 'string' && typeof UI.en.kc[e.id] === 'string', e.id + ': rótulo curto do KPI na etiqueta, PT e EN');
 }
 for (const id of ['demanda', 'sop', 'mps', 'mrp', 'capacidade', 'programacao', 'producao', 'estoque', 'expedicao', 'indicadores']) checar(ids.has(id), 'etapa pedida existe: ' + id);
 
 // 3. Referências cruzadas
 for (const ref of KPIS_TOPO) checar(!!acharKpi(ref), 'KPI do topo existe: ' + ref);
+for (const l of ['pt', 'en']) checar(Array.isArray(UI[l].topo) && UI[l].topo.length === KPIS_TOPO.length, 'rótulos curtos da faixa do topo em ' + l);
 checar(TOUR.length >= 6, 'tour com pelo menos 6 passos');
 for (const p of TOUR) {
   checar(ids.has(p.etapa), 'passo do tour aponta para etapa existente: ' + p.etapa);

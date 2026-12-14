@@ -29,7 +29,7 @@ export const CORES = {
   excesso: '#6E7BF2',
   neutro: '#C9D2DA',
   plano: '#F08A24',
-  real: '#3E8EF7',
+  real: '#22B391',
   selecao: '#3E8EF7'
 };
 
@@ -300,14 +300,14 @@ export const ETAPAS = [
         oque: 'Separa os pedidos, monta as cargas, confere e carrega os caminhões. É aqui que o cliente sente o resultado de todo o PCP: chegou completo e no prazo, ou não.',
         entradas: ['Pedidos de venda', 'Estoque liberado', 'Agenda de transporte'],
         saidas: ['Cargas expedidas e notas fiscais', 'Confirmação de entrega'],
-        kpi: { otif: 'OTIF: no prazo e completo', fill: 'Fill rate: itens atendidos' }
+        kpi: { otif: 'OTIF (no prazo e completo)', fill: 'Fill rate (itens atendidos)' }
       },
       en: {
         nome: 'Shipping', curto: 'Shipping', horizonte: 'Day by day, load by load', frequencia: 'Daily',
         oque: 'Picks the orders, builds the loads, checks and loads the trucks. This is where the customer feels the result of the whole planning chain: complete and on time, or not.',
         entradas: ['Sales orders', 'Released stock', 'Transport schedule'],
         saidas: ['Shipped loads and invoices', 'Proof of delivery'],
-        kpi: { otif: 'OTIF: on time and in full', fill: 'Fill rate: lines served' }
+        kpi: { otif: 'OTIF (on time and in full)', fill: 'Fill rate (lines served)' }
       }
     }
   },
@@ -422,7 +422,14 @@ export const UI = {
     estrategico: 'Estratégico', tatico: 'Tático', operacional: 'Operacional', execucao: 'Execução', indicadores: 'Indicadores',
     linha: 'Linha', ocupacao: 'ocupação', turnos: 'turnos', cobertura: 'cobertura', dias: 'dias', dia: 'dia',
     semWebgl: 'Este navegador não conseguiu abrir o 3D. O texto abaixo explica cada etapa do PCP.',
-    carregando: 'Montando a fábrica', etapaDe: 'Etapa', vezes: 'x no ano'
+    carregando: 'Montando a fábrica', etapaDe: 'Etapa', vezes: 'x no ano',
+    // Rótulos da faixa de KPIs do topo, na ordem de KPIS_TOPO
+    topo: ['Acurácia da previsão', 'Aderência ao MPS', 'Ocupação da L3', 'Cobertura do PA', 'OTIF ao cliente'],
+    painel: 'INDICADORES · DEZEMBRO', voltarVisao: 'Voltar à visão geral', detalhes: 'Ver detalhes da etapa', concluir: 'Concluir',
+    entradasDe: 'Recebe', saidasPara: 'Entrega', status: 'Situação', faixaAte: 'a', linhas: 'Linhas da fábrica', itensPa: 'Cobertura por item',
+    voltarTour: 'Voltar ao tour', ciclo: 'O ciclo recomeça', fluxoNota: 'Do plano ao caminhão',
+    // Rótulo curto do KPI principal, mostrado na etiqueta flutuante de cada etapa
+    kc: { demanda: 'acurácia', sop: 'aderência', mps: 'aderência', mrp: 'com falta', capacidade: 'na L3', programacao: 'aderência', recebimento: 'OTIF forn.', producao: 'OEE', qualidade: 'aprovados', estoque: 'de cobertura', expedicao: 'OTIF', indicadores: 'OTIF' }
   },
   en: {
     explorar: 'Explore the map', dica: 'Drag to rotate, scroll or pinch to zoom and click a step.',
@@ -436,6 +443,11 @@ export const UI = {
     estrategico: 'Strategic', tatico: 'Tactical', operacional: 'Operational', execucao: 'Execution', indicadores: 'KPIs',
     linha: 'Line', ocupacao: 'load', turnos: 'shifts', cobertura: 'cover', dias: 'days', dia: 'day',
     semWebgl: 'This browser could not open the 3D view. The text below explains each planning step.',
-    carregando: 'Building the plant', etapaDe: 'Step', vezes: 'x a year'
+    carregando: 'Building the plant', etapaDe: 'Step', vezes: 'x a year',
+    topo: ['Forecast accuracy', 'MPS adherence', 'L3 load', 'FG cover', 'Customer OTIF'],
+    painel: 'KPIs · DECEMBER', voltarVisao: 'Back to overview', detalhes: 'See step details', concluir: 'Finish',
+    entradasDe: 'Receives', saidasPara: 'Delivers', status: 'Status', faixaAte: 'to', linhas: 'Plant lines', itensPa: 'Cover by item',
+    voltarTour: 'Back to the tour', ciclo: 'The cycle starts again', fluxoNota: 'From plan to truck',
+    kc: { demanda: 'accuracy', sop: 'adherence', mps: 'adherence', mrp: 'short', capacidade: 'on L3', programacao: 'adherence', recebimento: 'supplier OTIF', producao: 'OEE', qualidade: 'accepted', estoque: 'of cover', expedicao: 'OTIF', indicadores: 'OTIF' }
   }
 };

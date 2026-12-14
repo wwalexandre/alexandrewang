@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alexandre Wang">
+<meta name="copyright" content="© 2026 Alexandre Wang. Todos os direitos reservados.">
+<title>Mapa 3D do PCP: do forecast ao caminhão | Alexandre Wang</title>
+<meta name="description" content="Maquete 3D interativa de uma fábrica fictícia de confeitos com as 12 etapas do PCP: demanda, S&amp;OP, MPS, MRP, capacidade, programação, chão de fábrica, qualidade, estoque e expedição, com KPIs, entradas, saídas e transações SAP. Dados fictícios.">
+<link rel="canonical" href="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
+<link rel="alternate" hreflang="pt-BR" href="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
+<link rel="alternate" hreflang="en" href="https://alexandrewang.vercel.app/projetos/mapa-pcp-en.html">
+<link rel="alternate" hreflang="x-default" href="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mapa 3D do PCP: do forecast ao caminhão">
+<meta property="og:description" content="Maquete 3D interativa de uma fábrica fictícia de confeitos com as 12 etapas do PCP, cada uma com o que é, entradas, saídas, KPIs e transações SAP. Dados fictícios.">
+<meta property="og:image" content="https://alexandrewang.vercel.app/assets/img/previews/mapa-pcp.png">
+<meta property="og:url" content="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
+<meta property="og:site_name" content="Alexandre Wang">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image:alt" content="Maquete 3D de uma fábrica com o prédio de planejamento, três linhas de produção, armazém e docas, com etiquetas de KPI sobre cada área">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F1C2C">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="../assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../assets/js/vendor/three-pcp.min.js">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/mapa-pcp.css">
+<script src="../assets/js/main.js" defer></script>
+<script type="module" src="../assets/js/mapa-pcp.js"></script>
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Mapa 3D do PCP: do forecast ao caminhão", "description": "Maquete 3D interativa de uma fábrica fictícia de confeitos com as 12 etapas do PCP, cada uma com o que é, entradas, saídas, KPIs e transações SAP. Dados fictícios.", "url": "https://alexandrewang.vercel.app/projetos/mapa-pcp.html", "applicationCategory": "EducationalApplication", "operatingSystem": "Web", "inLanguage": "pt-BR", "author": {"@type": "Person", "name": "Alexandre Wang", "url": "https://alexandrewang.vercel.app/"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Alexandre Wang", "item": "https://alexandrewang.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "Projetos", "item": "https://alexandrewang.vercel.app/index.html#projetos"}, {"@type": "ListItem", "position": 3, "name": "Mapa 3D do PCP: do forecast ao caminhão", "item": "https://alexandrewang.vercel.app/projetos/mapa-pcp.html"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<nav class="nav" aria-label="Principal">
+  <div class="wrap nav-inner">
+    <a href="../index.html" class="brand"><span class="brand-mark">AW</span><span>Alexandre Wang</span></a>
+    <div class="nav-links">
+      <a href="../index.html#trajetoria">Trajetória</a>
+      <a href="../index.html#projetos">Projetos</a>
+      <a href="../index.html#publicacoes">Publicações</a>
+      <a href="../index.html#contato">Contato</a>
+    </div>
+    <div class="nav-tools">
+      <div class="lang" aria-label="Idioma"><a href="mapa-pcp.html" class="on" aria-current="true">PT</a><a href="mapa-pcp-en.html" hreflang="en">EN</a></div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Alternar tema claro ou escuro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="crumb"><a href="../index.html#projetos">← Projetos</a><span>Planejamento de produção</span></div>
+    <h1>Mapa 3D do PCP: do forecast ao caminhão</h1>
+    <p class="lead">O planejamento e controle da produção costuma ser explicado com caixas e setas. Aqui ele vira uma fábrica que dá para girar: o prédio de planejamento tem um andar para cada horizonte, e cada etapa mostra o que faz, o que recebe, o que entrega, os KPIs e a transação no SAP.</p>
+    <div class="meta"><span>JavaScript · Three.js</span><span>12 etapas</span><span>Dados fictícios</span></div>
+  </div>
+</header>
+<main id="conteudo">
+  <section class="mp" id="mpSecao" data-lead-demo="mapa 3d do pcp" aria-label="Mapa 3D interativo do PCP">
+    <div class="mp-palco" id="mpMapa">
+      <canvas class="mp-canvas" id="mpCanvas" aria-hidden="true"></canvas>
+      <div class="mp-rotulos" id="mpRotulos"></div>
+      <div class="mp-topo">
+        <div class="mp-kpis" id="mpKpis" role="group" aria-label="Indicadores principais"></div>
+        <div class="mp-vistas" role="group" aria-label="Câmera">
+          <button type="button" data-vista="geral" aria-pressed="true" aria-label="Visão geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M9 20v-6h6v6"/></svg><span>Visão geral</span></button>
+          <button type="button" data-vista="iso" aria-pressed="false" aria-label="Isométrica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Isométrica</span></button>
+          <button type="button" data-vista="planta" aria-pressed="false" aria-label="Planta, vista de cima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h9V3M12 16h9"/></svg><span>Planta</span></button>
+          <i class="mp-sep" aria-hidden="true"></i>
+          <button type="button" id="mpGirar" aria-pressed="false" aria-label="Girar a maquete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Girar</span></button>
+        </div>
+      </div>
+      <aside class="mp-cartao" id="mpCartao" hidden aria-labelledby="mpCartaoTitulo" aria-live="polite"></aside>
+      <div class="mp-base">
+        <div class="mp-base-linha">
+        <div class="mp-legenda">
+          <span class="mp-modos-nome">Cor do mapa</span>
+          <div class="mp-modos" role="group" aria-label="Cor do mapa">
+            <button type="button" data-modo="status" aria-pressed="true">Status</button>
+            <button type="button" data-modo="ocupacao" aria-pressed="false">Ocupação</button>
+            <button type="button" data-modo="cobertura" aria-pressed="false">Cobertura</button>
+          </div>
+          <ul class="mp-itens" id="mpItens" aria-label="Legenda"></ul>
+        </div>
+        </div>
+        <nav class="mp-fluxo" id="mpFluxo" aria-label="Etapas do PCP"></nav>
+      </div>
+      <div class="mp-veu" id="mpVeu">
+        <div class="mp-veu-card">
+          <p class="mp-veu-kicker">Maquete 3D · dados fictícios</p>
+          <h2>12 etapas, do forecast ao caminhão</h2>
+          <p>Gire a fábrica, clique em cada área e veja o que ela faz, os KPIs e a transação no SAP. Ou siga um pedido de chocolate do começo ao fim.</p>
+          <button type="button" class="btn btn-primary" id="mpExplorar">Explorar o mapa</button>
+          <small>Arraste para girar, use a roda ou dois dedos para aproximar.</small>
+        </div>
+      </div>
+      <div class="mp-carregando" aria-hidden="true"><span>Montando a fábrica</span></div>
+    </div>
+    <div class="wrap">
+      <p class="mp-dica">Clique numa etapa, num KPI ou numa área da maquete. Esc fecha o cartão. No tour, as setas do teclado avançam e voltam.</p>
+      <div id="mpSemWebgl" hidden></div>
+    </div>
+  </section>
+  <article class="article" style="padding-top:8px">
+    <h2>O problema</h2>
+    <p>Quem chega ao PCP costuma aprender as etapas numa lista: previsão, S&amp;OP, MPS, MRP, capacidade, programação, produção. A lista esconde duas coisas que só ficam claras no dia a dia. Cada etapa olha um horizonte diferente, de 18 meses até a hora seguinte. E o atraso de uma etapa quase nunca aparece nela: aparece duas ou três etapas depois, no indicador de outra pessoa.</p>
+    <p>O mapa coloca as 12 etapas numa fábrica e liga umas às outras. A posição de cada uma diz o horizonte, a cor diz como está o KPI principal e as linhas mostram por onde o plano desce e por onde o realizado volta.</p>
+
+    <h2>Como ler o mapa</h2>
+    <ul>
+      <li><strong>A altura é o horizonte.</strong> No prédio de planejamento, o andar de cima é o estratégico (demanda e S&amp;OP, em meses), o do meio é o tático (MPS, MRP e capacidade, em semanas) e o térreo é o operacional (programação, em dias e horas). O telão do telhado reúne os indicadores.</li>
+      <li><strong>A fábrica é a execução.</strong> Recebimento e almoxarifado de matéria-prima, três linhas de produção (balas, gomas e chocolates), controle de qualidade, armazém de produto acabado e docas de expedição.</li>
+      <li><strong>As linhas de luz são os fluxos.</strong> As laranja levam o plano para baixo: ordens para a fábrica e pedidos de material. As verdes trazem o realizado de volta: apontamentos e entregas que alimentam os indicadores.</li>
+      <li><strong>A cor do piso é a situação.</strong> Verde está na meta, amarelo está perto e vermelho está fora. Em cada etapa, a regra é a do KPI principal, com meta e tolerância.</li>
+      <li><strong>Os modos de cor trocam a pergunta.</strong> "Ocupação" pinta cada linha contra o teto de 85% e acende o sinaleiro dela. "Cobertura" pinta os paletes do armazém por item: risco de ruptura, dentro da faixa ou excesso.</li>
+    </ul>
+
+    <h2>A história por trás dos números</h2>
+    <p>Os números são inventados, mas contam uma história coerente, a mesma do tour "Siga um pedido". O Natal puxa a demanda de chocolate e a linha 3 passa do teto: chega a 96% de ocupação. O cacau atrasa no fornecedor, que está com OTIF de 88%. O MRP já tinha avisado a falta. Com menos dias para produzir, a aderência ao MPS cai para 91% e o OTIF ao cliente fecha em 93,5%, abaixo da meta de 95%.</p>
+    <p>O ponto é que nenhuma dessas etapas errou sozinha. O problema nasce na capacidade e no fornecedor e aparece no cliente. É por isso que os indicadores voltam para o S&amp;OP no fim do mês.</p>
+
+    <h2>As 12 etapas</h2>
+    <div class="table-wrap">
+      <table class="mp-tabela">
+        <thead><tr><th>Etapa</th><th>Horizonte</th><th>KPI principal (fictício)</th><th>No SAP</th></tr></thead>
+        <tbody>
+          <tr><td>Planejamento da demanda</td><td>18 meses, mês a mês</td><td>Acurácia da previsão (1 - WMAPE): 78% (meta 80%)</td><td><code>IBP</code>, <code>MD61</code></td></tr>
+          <tr><td>S&amp;OP (vendas e operações)</td><td>18 meses, por família</td><td>Aderência ao plano de vendas: 96% (meta 95%)</td><td><code>IBP</code>, <code>MC88</code></td></tr>
+          <tr><td>Plano mestre de produção (MPS)</td><td>12 semanas, semana a semana</td><td>Aderência ao MPS: 91% (meta 95%)</td><td><code>MD43</code>, <code>MD40</code></td></tr>
+          <tr><td>Planejamento de materiais (MRP)</td><td>Até o maior lead time de compra, dia a dia</td><td>Materiais com falta prevista: 2 (meta 0)</td><td><code>MD01N</code>, <code>MD04</code></td></tr>
+          <tr><td>Planejamento de capacidade</td><td>O mesmo do MPS, por linha e semana</td><td>Ocupação da linha gargalo (L3): 96% (teto 85%)</td><td><code>CM01</code>, <code>CM25</code></td></tr>
+          <tr><td>Programação da produção</td><td>1 a 2 semanas, hora a hora</td><td>Aderência à programação: 92% (meta 95%)</td><td><code>COR1</code>, <code>CO01</code></td></tr>
+          <tr><td>Compras e recebimento</td><td>O lead time de cada fornecedor</td><td>OTIF dos fornecedores: 88% (meta 95%)</td><td><code>ME21N</code>, <code>MIGO</code></td></tr>
+          <tr><td>Chão de fábrica</td><td>Turno a turno</td><td>OEE da fábrica: 76% (meta 75%)</td><td><code>COR6N</code>, <code>CO11N</code></td></tr>
+          <tr><td>Controle de qualidade</td><td>Lote a lote</td><td>Lotes aprovados de primeira: 98,6% (meta 98%)</td><td><code>QA32</code>, <code>QA11</code></td></tr>
+          <tr><td>Estoque e armazém</td><td>Dias de cobertura</td><td>Cobertura média do produto acabado: 22 dias (faixa 15 a 30 dias)</td><td><code>MMBE</code>, <code>MB52</code></td></tr>
+          <tr><td>Expedição</td><td>Dia a dia, carga a carga</td><td>OTIF (no prazo e completo): 93,5% (meta 95%)</td><td><code>VL01N</code>, <code>VL02N</code></td></tr>
+          <tr><td>Indicadores do PCP</td><td>Mensal, com olhar semanal</td><td>Nível de serviço ao cliente (OTIF): 93,5% (meta 95%)</td><td><code>SAC</code>, <code>MC.9</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Como o mapa foi feito</h2>
+    <p>A maquete é desenhada em código com Three.js, sem modelo 3D baixado: cada prédio, máquina, palete, caminhão e pessoa é montado com peças de cantos arredondados, e as peças de cada área são fundidas para a cena rodar leve também no celular. A biblioteca é servida pelo próprio site.</p>
+    <p>A direção visual segue o que funciona nos bons painéis 3D de operação: maquete clara, cor forte só para mostrar dado, o número em cima do objeto e painéis de vidro por cima da cena. As etiquetas são HTML que acompanha a câmera e se esconde quando uma bate na outra. As etapas, os textos e os KPIs ficam num arquivo de dados separado, com um teste que confere a regra de status, as duas línguas e as referências cruzadas.</p>
+
+    <h2>Limites</h2>
+    <ul>
+      <li>É um mapa para entender o PCP, não um sistema. Os números são fixos e não mudam com o tempo.</li>
+      <li>As transações SAP são as mais comuns no ECC e no S/4HANA. Cada empresa configura o seu fluxo, e indústrias de processo, como a de alimentos, usam ordem de processo em vez de ordem de produção.</li>
+      <li>A regra de status usa o KPI principal de cada etapa. Na vida real, uma etapa costuma ter mais de um número importante, e o cartão mostra o segundo.</li>
+    </ul>
+
+    <div class="callout green">
+      <p><strong>Sobre esta página:</strong> é uma demonstração feita em HTML e JavaScript, com uma fábrica, linhas, itens, fornecedores e números inventados. Nenhum dado de empresa foi usado.</p>
+    </div>
+    <aside class="cta-card" aria-label="Contato">
+      <div><h2>Quer conversar sobre esse projeto?</h2><p>Para quem trabalha com PCP, S&amp;OP ou SAP e quer trocar experiências.</p></div>
+      <div class="btn-row">
+        <a class="btn btn-wa btn-sm" href="/whatsapp" target="_blank" rel="noopener" data-umami-event="whatsapp" data-umami-event-origem="cta-mapa-pcp">WhatsApp</a>
+        <a class="btn btn-primary btn-sm" href="#" data-cv data-umami-event="curriculo-clique" data-umami-event-origem="cta-mapa-pcp">Baixar currículo</a>
+        <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/alexandrewwang/" target="_blank" rel="noopener" data-umami-event="linkedin" data-umami-event-origem="cta-mapa-pcp">LinkedIn</a>
+      </div>
+    </aside>
+    <div class="next-links">
+      <a href="painel-fabrica.html"><small>Projeto relacionado</small>Capacidade e cobertura de uma fábrica de confeitos</a>
+      <a href="../publicacoes/mps-que-cabe-na-linha.html"><small>Publicação relacionada</small>O MPS que cabe na linha: onde o teto de ocupação aparece</a>
+    </div>
+  </article>
+</main>
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Alexandre Wang</span>
+    <a href="../index.html">Voltar ao portfólio</a>
+    <a href="../privacidade.html">Privacidade</a>
+  </div>
+</footer>
+</body>
+</html>
