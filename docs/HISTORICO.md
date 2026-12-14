@@ -213,7 +213,7 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 
 ### 14/12/2026
 
-- Mapa 3D do S&OP e IBP, fase 1 (só dados), na branch `mapa-3d-pcp`: a fábrica de confeitos saiu e entrou a multinacional fictícia de saúde Meridara (nome a confirmar), com as BUs Farma, MedTech e Consumo
+- Mapa 3D do S&OP e IBP, fase 1 (só dados), na branch `mapa-3d-pcp`: a fábrica de confeitos saiu e entrou a multinacional fictícia de saúde Meridara (nome escolhido pelo Alexandre; a busca na web não achou empresa de saúde com o mesmo nome, o INPI não foi consultado), com as BUs Farma, MedTech e Consumo
 - `assets/js/pcp-rede.js` (novo): 3 fábricas do grupo no exterior, rotas, portos e aeroportos, fábrica local, CD nacional e regionais, clientes, estoques, consignação nos hospitais, métricas, indicadores e KPIs com 12 meses e 5 cenários de rede
 - CSVs para o Power BI em `dados/mapa-sop/` (`scripts/gerar_csv_mapa.mjs`), com guia das tabelas no `LEIAME.md` da pasta
 - Testes: de 2.128 para 11.246 verificações

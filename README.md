@@ -42,7 +42,7 @@ Atualizado em 09/12/2026.
 | Migração para Cloudflare | **Decidida, feita na branch `cloudflare-d1`, ainda não publicada.** A branch está atrás da `main` e não tem as mudanças feitas a partir de 07/11/2026 (mapa da trajetória, edição ao vivo, novas publicações e painéis, revisão de segurança). Ver [Pendências](#pendências) |
 | Estatísticas Umami | Código pronto, desligado (`UMAMI_ID` vazio em `assets/js/main.js`) |
 | Branches abertas | Só `cloudflare-d1`. Todas as outras já foram incorporadas na `main` e servem apenas como registro |
-| Mapa 3D do S&OP e IBP | Só na branch `mapa-3d-pcp`, não publicado. Plano em 6 fases em `docs/plano-mapa-3d-sop-ibp.md`. **Fase 1 (dados) feita em 14/12/2026:** empresa fictícia Meridara (nome ainda a confirmar), em `assets/js/pcp-dados.js` (fábrica e ciclo de IBP) e `assets/js/pcp-rede.js` (mundo, Brasil, BUs, KPIs e cenários); CSVs do Power BI em `dados/mapa-sop/` (`node scripts/gerar_csv_mapa.mjs`); testes em `node scripts/testar_mapa_pcp.mjs`. Até a fase 2, o painel "Cenários" não abre e os textos da página ainda falam da fábrica de confeitos |
+| Mapa 3D do S&OP e IBP | Só na branch `mapa-3d-pcp`, não publicado. Plano em 6 fases em `docs/plano-mapa-3d-sop-ibp.md`. **Fase 1 (dados) feita em 14/12/2026:** empresa fictícia Meridara (nome escolhido pelo Alexandre em 14/12/2026), em `assets/js/pcp-dados.js` (fábrica e ciclo de IBP) e `assets/js/pcp-rede.js` (mundo, Brasil, BUs, KPIs e cenários); CSVs do Power BI em `dados/mapa-sop/` (`node scripts/gerar_csv_mapa.mjs`); testes em `node scripts/testar_mapa_pcp.mjs`. Até a fase 2, o painel "Cenários" não abre e os textos da página ainda falam da fábrica de confeitos |
 
 Quando algo desta tabela mudar, atualize a tabela no mesmo commit.
 
@@ -305,4 +305,4 @@ Em ordem de prioridade.
 5. Atualizar o SheetJS (`assets/js/vendor/xlsx.full.min.js`, versão 0.18.5, usado no validador) para 0.20.3, baixando de cdn.sheetjs.com. Risco baixo: só lê o arquivo que o próprio visitante escolhe.
 6. Avaliar deixar o repositório privado no GitHub (Settings, General, Change visibility). Ele é público, então qualquer pessoa lê o código e estas instruções; a Vercel continua publicando normalmente.
 7. Sempre que mudar texto do site ou publicar projeto novo, rodar `python scripts/gerar_conhecimento.py` para o assistente aprender a versão nova.
-8. **Mapa 3D, fase 2 em diante** (branch `mapa-3d-pcp`): confirmar o nome da empresa fictícia (constante `EMPRESA` em `assets/js/pcp-dados.js`), refazer a cena e a interface com os dados novos (ver o `docs/HISTORICO.md` de 14/12/2026) e só então pensar em publicar.
+8. **Mapa 3D, fase 2 em diante** (branch `mapa-3d-pcp`): refazer a cena e a interface com os dados novos (ver o `docs/HISTORICO.md` de 14/12/2026) e só então pensar em publicar.
