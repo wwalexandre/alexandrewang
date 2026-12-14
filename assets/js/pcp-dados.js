@@ -495,7 +495,7 @@ export const TOUR = [
 export const UI = {
   pt: {
     explorar: 'Explorar o mapa', dica: 'Arraste para girar, use a roda ou dois dedos para aproximar e clique numa etapa.',
-    visaoGeral: 'Visão geral', isometrica: 'Isométrica', planta: 'Planta', girar: 'Girar', parar: 'Parar',
+    visaoGeral: 'Visão geral', isometrica: 'Isométrica', planta: 'De cima', girar: 'Girar', parar: 'Parar',
     tour: 'Ciclo de IBP do mês', anterior: 'Anterior', proximo: 'Próximo', sairTour: 'Sair do tour', passo: 'Passo',
     modo: 'Cor do mapa', modoStatus: 'Status', modoOcupacao: 'Ocupação', modoCobertura: 'Cobertura',
     ok: 'No prazo', atencao: 'Atenção', critico: 'Crítico', risco: 'Risco de ruptura', faixa: 'Na faixa', excesso: 'Excesso',

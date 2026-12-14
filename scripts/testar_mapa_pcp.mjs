@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { EMPRESA, ETAPAS, LINHAS, LINHA_GARGALO, SKUS, SKU_FOCO, PRECO_CAIXA, TOUR, KPIS_TOPO, UI, statusKpi, statusEtapa, acharKpi, HIST, DEF_KPI, simular, CENARIO_BASE, alertas, IBP } from '../assets/js/pcp-dados.js';
 import { BUS, LOCAIS, ROTAS, SKUS_REDE, MATERIAIS, ESTOQUES, CONSIGNADO, CANAL, ORCAMENTO, KPI_DEF, KPI_MENSAL, CENARIOS_REDE, simularRede, cobertura, financeiro, alertasRede, ROTULOS } from '../assets/js/pcp-rede.js';
 import { gerarCsvs, PASTA } from './gerar_csv_mapa.mjs';
+import * as RM from '../assets/js/pcp-rede-mapa.js';
 
 let falhas = 0, ok = 0;
 const checar = (cond, msg) => { if (cond) ok++; else { falhas++; console.error('FALHOU: ' + msg); } };
@@ -342,6 +343,41 @@ const varrer = (v, caminho) => {
 varrer({ EMPRESA, ETAPAS, TOUR, UI, LINHAS, SKUS, DEF_KPI, al, alEn: alertas('en') }, 'dados');
 varrer({ BUS, LOCAIS, ROTAS, SKUS_REDE, MATERIAIS, KPI_DEF, CENARIOS_REDE, ROTULOS, ar, arEn: alertasRede('en') }, 'rede');
 varrer(csvs, 'csv');
+
+// 12. Mapa da rede em 3 níveis (pcp-rede-mapa.js): os textos dos cartões, os status e as ligações
+const chaves = (o, c = '') => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).flatMap(k => [c + k, ...chaves(o[k], c + k + '.')]) : []);
+checar(JSON.stringify(chaves(RM.UI_REDE.pt).sort()) === JSON.stringify(chaves(RM.UI_REDE.en).sort()), 'UI_REDE: as mesmas chaves em português e em inglês');
+const STATUS_MAPA = [...STATUS, 'neutro'];
+const BUS_F = ['todas', ...BUS.map(b => b.id)];
+for (const l of LOCAIS) {
+  checar(RM.NIVEIS_MAPA.includes(RM.nivelDoLocal(l.id)), 'local sem nível: ' + l.id);
+  checar(!!RM.TEXTO_LOCAL[l.tipo] && !!RM.TEXTO_LOCAL[l.tipo].pt.oque && !!RM.TEXTO_LOCAL[l.tipo].en.oque && !!RM.TEXTO_LOCAL[l.tipo].pt.sop && !!RM.TEXTO_LOCAL[l.tipo].en.sop, 'cartão do local sem texto nas duas línguas: ' + l.tipo);
+  checar(!!RM.SAP_LOCAL[l.tipo] && RM.SAP_LOCAL[l.tipo].erp.length + RM.SAP_LOCAL[l.tipo].ibp.length > 0, 'cartão do local sem SAP: ' + l.tipo);
+  for (const bu of BUS_F) checar(STATUS_MAPA.includes(RM.statusDoLocal(l.id, bu, 'status')), 'status inválido: ' + l.id + ' ' + bu);
+  for (const lg of ['pt', 'en']) { const r = RM.rotuloDoLocal(l.id, 'todas', 'status', lg); checar(!!r.titulo && typeof r.linha === 'string', 'etiqueta vazia: ' + l.id + ' ' + lg); }
+}
+for (const r of ROTAS) {
+  checar(RM.NIVEIS_MAPA.includes(RM.nivelDaRota(r.id)), 'rota sem nível: ' + r.id);
+  const tp = RM.tipoDaRota(r.id);
+  checar(!!RM.TEXTO_ROTA[tp] && !!RM.TEXTO_ROTA[tp].pt.oque && !!RM.TEXTO_ROTA[tp].en.oque, 'cartão da rota sem texto: ' + r.id);
+  checar(!!RM.SAP_ROTA[tp] && !!RM.LINKS_ROTA[tp], 'cartão da rota sem SAP ou links: ' + r.id);
+  checar(r.ativa ? STATUS.includes(RM.statusDaRota(r.id)) : RM.statusDaRota(r.id) === 'neutro', 'status de rota inválido (rota de contingência fica neutra): ' + r.id);
+  checar(RM.cargasDaRota(r.id, 'pt').length === RM.cargasDaRota(r.id, 'en').length, 'cargas diferentes nas duas línguas: ' + r.id);
+}
+for (const n of RM.NIVEIS_MAPA) for (const bu of BUS_F) {
+  const ks = RM.kpisDoNivel(n, bu);
+  checar(ks.length >= 4, 'poucos KPIs no nível ' + n + ' ' + bu);
+  checar(ks.every(k => k.na || Number.isFinite(k.valor)), 'KPI sem número no nível ' + n + ' ' + bu);
+  checar(ks.every(k => STATUS_MAPA.includes(k.status)), 'KPI com status inválido no nível ' + n + ' ' + bu);
+}
+const todosLinks = [...Object.values(RM.LINKS_LOCAL), ...Object.values(RM.LINKS_ROTA)].flat();
+checar(todosLinks.every(l => l && l.pt && l.en && existsSync(new URL('../' + l.u.split('#')[0], import.meta.url))), 'todo link dos cartões aponta para uma página que existe');
+checar(CENARIOS_REDE.every(c => RM.NIVEIS_MAPA.includes(RM.NIVEL_CENARIO[c.id])), 'todo cenário diz em que nível acontece');
+const am = RM.alertasMapa('pt'), amEn = RM.alertasMapa('en');
+checar(am.length > 0 && am.length === amEn.length, 'alertas do mapa iguais nas duas línguas');
+checar(am.every(a => RM.NIVEIS_MAPA.includes(a.nivel) && STATUS.includes(a.status) && a.texto), 'todo alerta tem nível, status e texto');
+checar(am.filter(a => a.tipo === 'local').every(a => RM.LOC[a.id]) && am.filter(a => a.tipo === 'rota').every(a => RM.ROTA[a.id]), 'todo alerta da rede aponta para um local ou uma rota que existe');
+varrer({ UI_REDE: RM.UI_REDE, TEXTO_LOCAL: RM.TEXTO_LOCAL, TEXTO_ROTA: RM.TEXTO_ROTA, SAP_LOCAL: RM.SAP_LOCAL, SAP_ROTA: RM.SAP_ROTA, am, amEn }, 'mapa');
 
 console.log((falhas ? 'FALHOU' : 'OK') + ': ' + ok + ' verificações, ' + falhas + ' falhas');
 process.exit(falhas ? 1 : 0);
