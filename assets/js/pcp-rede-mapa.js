@@ -420,7 +420,7 @@ export const UI_REDE = {
     cenCob: { IFA: 'Cobertura do IFA na fábrica', 'cd-norte': 'Cobertura do CD Norte', 'MED-02': 'Kits de joelho no hospital', sku: 'Cobertura do analgésico' },
     cenNivel: 'O mapa mostra este cenário no nível', alertasNivel: { mundo: 'Mundo', brasil: 'Brasil', planta: 'Fábrica' },
     botNivel: { mundo: 'Clique no Brasil para entrar.', brasil: 'Clique na fábrica de Anápolis para entrar.', planta: 'Esta é a fábrica por dentro.' },
-    anuncio: 'Nível'
+    anuncio: 'Nível', stKpi: { ok: 'Na meta', atencao: 'Atenção', critico: 'Crítico' }
   },
   en: {
     niveis: { mundo: 'World', brasil: 'Brazil', planta: 'Plant' }, nivelAria: 'Map level', buAria: 'Filter by BU', todas: 'All',
@@ -447,7 +447,7 @@ export const UI_REDE = {
     cenCob: { IFA: 'API cover at the plant', 'cd-norte': 'North DC cover', 'MED-02': 'Knee kits at the hospital', sku: 'Painkiller cover' },
     cenNivel: 'The map shows this scenario at the level', alertasNivel: { mundo: 'World', brasil: 'Brazil', planta: 'Plant' },
     botNivel: { mundo: 'Click Brazil to go in.', brasil: 'Click the Anápolis plant to go in.', planta: 'This is the plant inside.' },
-    anuncio: 'Level'
+    anuncio: 'Level', stKpi: { ok: 'On target', atencao: 'Attention', critico: 'Critical' }
   }
 };
 export const nomeRegiao = (r, lg) => REGIOES[r][lg];

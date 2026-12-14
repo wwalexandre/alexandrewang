@@ -120,7 +120,8 @@ async function iniciar() {
     else { camera.aspect = (tam.w + off.x) / (tam.h + off.y); camera.setViewOffset(tam.w + off.x, tam.h + off.y, off.x, off.y, tam.w, tam.h); }
     camera.updateProjectionMatrix();
   }
-  const lateral = () => tam.w >= 760; // cartão do lado (computador) ou de baixo (celular)
+  const telaEstreita = matchMedia('(max-width: 760px)');
+  const lateral = () => !telaEstreita.matches; // cartão do lado (computador) ou de baixo (celular), como no CSS
   const retrato = () => tam.h > tam.w * 1.05;
 
   // ------------------------------------------------ vistas prontas
@@ -804,7 +805,7 @@ async function iniciar() {
     d.append(l);
     if (!k.na && temAlvo(k)) d.append(barra(k, st));
     const alvo = R.alvoTexto(k, LANG);
-    d.append(el('small', null, [alvo, T[st]].filter(Boolean).join(' · ')));
+    d.append(el('small', null, [alvo, U.stKpi[st]].filter(Boolean).join(' · ')));
     return d;
   }
   function sapBlocos(sap) {
@@ -884,11 +885,11 @@ async function iniciar() {
     cartao.className = 'mp-cartao mp-cartao-rede'; cartao.dataset.status = st;
     const para = R.LOC[r.para].nome[LANG].split(' · ')[0];
     const partes = [topoRede(U.rotaKicker + ' · ' + ROTULOS[LANG][r.modal]), titulo(R.LOC[r.de].cidade + ' → ' + para),
-      linhaStatus(st, textoSt(st, Rt.apagado) + ' · ' + rot.linha), el('p', 'mp-c-oque', tx.oque), tagsBu(R.busDaRota(id))];
+      linhaStatus(st, st === 'neutro' ? textoSt(st, Rt.apagado) : rot.linha), el('p', 'mp-c-oque', tx.oque), tagsBu(R.busDaRota(id))];
     const dl = el('dl', 'mp-c-ritmo');
     const dia = v => v + ' ' + (v === 1 ? T.dia : T.dias);
     [[U.transito, dia(r.transito)], [U.leadTime, dia(r.lead)], [U.atraso, r.atraso ? '+' + dia(r.atraso) : U.semAtraso], [U.freteMes, R.reaisCurto(r.freteMes, LANG)],
-      [U.distancia, R.numero(r.distKm, LANG, 0) + ' km'], [U.emTransito, R.reaisCurto(R.transitoDaRota(id), LANG)]].forEach(([a, b]) => dl.append(el('dt', null, a), el('dd', null, b)));
+      [U.distancia, R.numero(r.distKm, LANG, 0) + ' km'], [U.emTransito, R.transitoDaRota(id) ? R.reaisCurto(R.transitoDaRota(id), LANG) : '']].forEach(([a, b]) => { if (b) dl.append(el('dt', null, a), el('dd', null, b)); });
     partes.push(dl);
     const cargas = R.cargasDaRota(id, LANG);
     if (cargas.length) partes.push(el('h4', 'mp-c-h', U.cargas), listaC(cargas.map(c => [corBu(c.bu), c.nome, R.reaisCurto(c.valor, LANG) + U.porMes])));
@@ -907,7 +908,7 @@ async function iniciar() {
     const partes = painelBase('mp-cartao-kpi', T.kpiTitulo, nome);
     cartao.dataset.status = st;
     const grande = el('div', 'mp-kpi-grande'); grande.dataset.status = st;
-    grande.append(el('b', null, R.valorTexto(k, LANG)), el('span', null, [k.na ? U.naoSeAplica : R.alvoTexto(k, LANG), T[st]].filter(Boolean).join(' · ')));
+    grande.append(el('b', null, R.valorTexto(k, LANG)), el('span', null, [k.na ? U.naoSeAplica : R.alvoTexto(k, LANG), U.stKpi[st]].filter(Boolean).join(' · ')));
     partes.push(grande);
     if (k.na) partes.push(el('p', 'mp-c-oque', nivel === 'mundo' ? U.semImportacao : U.semFabrica));
     else if (k.serie) partes.push(el('h4', 'mp-c-h', T.kpiTendencia), tendencia(k.serie, k));
@@ -1364,5 +1365,5 @@ async function iniciar() {
   ligar();
   palco.classList.add('pronto');
   // só no servidor local, para testar o enquadramento
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__mp = { camera, controls, cena, rede, poseZona, poseVista, ETAPA, off, tam, selecionar, selecionarRede, irNivel, mudarBu, nivel: () => nivel, redeEm, rotulos };
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__mp = { renderer, scene, atualizarRotulos, camera, controls, cena, rede, poseZona, poseVista, ETAPA, off, tam, selecionar, selecionarRede, irNivel, mudarBu, nivel: () => nivel, redeEm, rotulos };
 }

@@ -286,11 +286,12 @@ export function criarRede({ dados, lg }) {
     // locais: posição real e um pequeno afastamento entre os que ficam na mesma cidade
     const RAIO = { 'cd-nacional': 1.15, 'cd-regional': 0.9, fabrica: 1.05, porto: 0.85, aeroporto: 0.85, hospital: 0.6, distribuidor: 0.55, rede: 0.55 };
     const PESO = { 'cd-nacional': 4, 'cd-regional': 3, fabrica: 4, porto: 2, aeroporto: 2, hospital: 1, distribuidor: 1, rede: 1 };
+    const EB = 1.6; // os marcadores do Brasil ficam maiores que o real para ler de longe
     const br = LOCAIS.filter(l => l.pais === 'BR').map(l => { const p = pBrasil(l.lon, l.lat); return { l, x0: p.x, z0: p.z, x: p.x, z: p.z, r: RAIO[l.tipo], w: PESO[l.tipo] }; });
     for (let it = 0; it < 160; it++) {
       for (let i = 0; i < br.length; i++) for (let j = i + 1; j < br.length; j++) {
         const a = br[i], b = br[j]; let dx = b.x - a.x, dz = b.z - a.z; let d = Math.hypot(dx, dz);
-        const min = (a.r + b.r) * 1.12;
+        const min = (a.r + b.r) * 1.12 * EB;
         if (d >= min) continue;
         if (d < 1e-4) { dx = Math.cos(i * 2.4 + j); dz = Math.sin(i * 2.4 + j); d = 1; }
         const em = (min - d) / d, wa = b.w / (a.w + b.w), wb = a.w / (a.w + b.w);
@@ -307,10 +308,10 @@ export function criarRede({ dados, lg }) {
         porto: b => guindaste(b), aeroporto: b => aeroportoMini(b), hospital: b => hospitalMini(b, kitsDe(l.id)), distribuidor: b => distribuidorMini(b), rede: b => redeMini(b)
       }[l.tipo];
       const L = novoLocal(l.id, 'brasil', l.tipo, brasil, pos, b => {
-        if (fora || l.tipo === 'porto') b.cil(r * 0.95, r * 0.95, TOPO_BR, 'concreto', 0, -TOPO_BR, 0, 28);
+        if (fora || l.tipo === 'porto') b.cil(r * 0.95, r * 0.95, TOPO_BR / EB, 'concreto', 0, -TOPO_BR / EB, 0, 28);
         b.cil(r * 0.9, r * 0.9, 0.06, 'branco', 0, 0, 0, 28);
         b.em(0, 0.06, 0, 0, () => montar(b));
-      }, { raio: r * 1.1, alto: { 'cd-nacional': 1.5, 'cd-regional': 1.3, fabrica: 1.75, porto: 1.5, aeroporto: 1.4, hospital: 1.15, distribuidor: 0.95, rede: 0.95 }[l.tipo], yAnel: 0.02, ry: l.tipo === 'porto' ? -0.6 : 0 });
+      }, { raio: r * 1.1, alto: { 'cd-nacional': 1.5, 'cd-regional': 1.3, fabrica: 1.75, porto: 1.5, aeroporto: 1.4, hospital: 1.15, distribuidor: 0.95, rede: 0.95 }[l.tipo], yAnel: 0.02, ry: l.tipo === 'porto' ? -0.6 : 0, escala: EB });
       if (l.tipo === 'fabrica') L.fixo = '#F08A24';
     });
   }
@@ -354,15 +355,15 @@ export function criarRede({ dados, lg }) {
     if (r.modal === 'cabotagem') {
       const ps = PASSAGEM[r.id].map(([lon, lat]) => pBrasil(lon, lat, dentro(lon, lat, BRASIL) ? TOPO_BR + 0.12 : 0.3));
       ps[0].copy(a).setY(0.3); ps[ps.length - 1].copy(b);
-      rota(r, 'brasil', brasil, new THREE.CatmullRomCurve3(ps, false, 'centripetal'), { raio: 0.11, carros: r.ativa ? 2 : 1, peca: navio, escala: 0.95, vel: 2.2, alturaRotulo: 0.7, passoTraco: 2.5 });
+      rota(r, 'brasil', brasil, new THREE.CatmullRomCurve3(ps, false, 'centripetal'), { raio: 0.16, carros: r.ativa ? 2 : 1, peca: navio, escala: 1.5, vel: 2.2, alturaRotulo: 0.7, passoTraco: 2.5 });
     } else if (r.modal === 'aviao') {
-      rota(r, 'brasil', brasil, arco(a, b, Math.max(5, a.distanceTo(b) * 0.22)), { raio: 0.09, carros: 1, peca: aviao, escala: 1.4, vel: 6, alturaRotulo: 0.8 });
+      rota(r, 'brasil', brasil, arco(a, b, Math.max(5, a.distanceTo(b) * 0.22)), { raio: 0.13, carros: 1, peca: aviao, escala: 2, vel: 6, alturaRotulo: 0.8 });
     } else {
       // caminhão: estrada levemente curva sobre o mapa
       const m = a.clone().lerp(b, 0.5), dir = b.clone().sub(a), nrm = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(dir.length() * 0.07);
       m.add(nrm); m.y = TOPO_BR + 0.12 + Math.min(0.6, dir.length() * 0.02);
       const n = dir.length() > 6 ? Math.min(3, Math.round(r.freteMes / 90000) + 1) : 1;
-      rota(r, 'brasil', brasil, new THREE.CatmullRomCurve3([a, m, b]), { raio: 0.1, carros: r.ativa ? n : 1, peca: caminhaoMini, escala: 1.25, vel: 2.4, alturaRotulo: 0.5, passoTraco: 2 });
+      rota(r, 'brasil', brasil, new THREE.CatmullRomCurve3([a, m, b]), { raio: 0.15, carros: r.ativa ? n : 1, peca: caminhaoMini, escala: 1.9, vel: 2.4, alturaRotulo: 0.5, passoTraco: 2 });
     }
   });
   const vA = new THREE.Vector3();
