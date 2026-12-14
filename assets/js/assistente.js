@@ -16,6 +16,7 @@
     cota: 'The assistant is out of free answers for today. Please try again tomorrow, or reach me through Contact.',
     indisponivel: 'The assistant is not available right now. Please reach me through Contact.',
     erro: 'Something went wrong. Please try again in a moment.',
+    tempo: 'The assistant took too long to answer. Please try again in a moment.',
     curta: 'Type a question with at least a few words.'
   } : {
     pensando: 'Pensando...',
@@ -23,6 +24,7 @@
     cota: 'O assistente esgotou as respostas gratuitas de hoje. Tente de novo amanhã ou fale comigo pela seção Contato.',
     indisponivel: 'O assistente não está disponível agora. Fale comigo pela seção Contato.',
     erro: 'Algo deu errado. Tente de novo em instantes.',
+    tempo: 'O assistente demorou demais para responder. Tente de novo em instantes.',
     curta: 'Escreva uma pergunta com pelo menos algumas palavras.'
   };
 

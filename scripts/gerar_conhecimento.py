@@ -4,8 +4,9 @@ Rode de novo sempre que mudar texto do site, README ou docs:
 
     python scripts/gerar_conhecimento.py
 
-Só entra o que já é público: o texto das páginas em português, o README e o
-README do repositório conferencia-caixa no GitHub. Nada do segundo cérebro entra aqui,
+Só entra o que já é público: o texto das páginas em português e em inglês e o
+README do repositório conferencia-caixa no GitHub. O chat (api/_busca.js) separa a base em
+trechos e manda para a IA só os que combinam com a pergunta, no idioma dela. Nada do segundo cérebro entra aqui,
 porque este arquivo fica no repositório público.
 """
 import glob
@@ -35,7 +36,7 @@ def limpar(texto):
     return re.sub(r'\n{3,}', '\n\n', texto).strip()
 
 
-def texto_da_pagina(caminho):
+def texto_da_pagina(caminho, idioma='pt'):
     s = ler(caminho)
     titulo = re.search(r'<title>(.*?)</title>', s, re.S)
     s = re.sub(r'<!--.*?-->', ' ', s, flags=re.S)
@@ -47,7 +48,7 @@ def texto_da_pagina(caminho):
     s = re.sub(r'\n\s*\n+', '\n', s)
     nome = html.unescape(titulo.group(1)).strip() if titulo else caminho
     url = 'https://alexandrewang.vercel.app/' + ('' if caminho == 'index.html' else caminho)
-    return '### Página: ' + nome + '\nEndereço: ' + url + '\n' + s.strip()
+    return '### Página: ' + nome + '\nIdioma: ' + idioma + '\nEndereço: ' + url + '\n' + s.strip()
 
 
 def readme_externo(repo):
@@ -91,6 +92,7 @@ def main():
         p.replace('\\', '/') for p in glob.glob(os.path.join(RAIZ, 'projetos', '*.html'))
         + glob.glob(os.path.join(RAIZ, 'publicacoes', '*.html')))
     paginas = [os.path.relpath(p, RAIZ).replace('\\', '/') for p in paginas]
+    paginas_en = [p for p in paginas if p.endswith('-en.html')]
     paginas = [p for p in paginas if not p.endswith('-en.html')]
 
     # Índice com datas, para o assistente saber o que é mais recente.
@@ -111,6 +113,11 @@ def main():
     partes.append('## O site e a carreira (texto público das páginas em português)')
     for rel in ['index.html'] + paginas:
         partes.append(texto_da_pagina(rel))
+
+    # As mesmas páginas em inglês: pergunta em inglês recebe trechos em inglês.
+    partes.append('## The site and the career (public text of the English pages)')
+    for rel in ['en.html'] + paginas_en:
+        partes.append(texto_da_pagina(rel, 'en'))
 
     # O README do site fica de fora: como o site foi construído é assunto reservado do Alexandre.
     # docs/SUPABASE.md e docs/HISTORICO.md também ficam de fora pelo mesmo motivo.
