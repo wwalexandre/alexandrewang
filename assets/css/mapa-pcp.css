@@ -421,9 +421,13 @@
   .mp-bus::-webkit-scrollbar { display: none; }
   .mp-kpis { order: 3; }
   .mp-vistas { display: none; }
-  .mp-nivel-b { padding: 7px 9px; font-size: 12.5px; gap: 5px; }
+  .mp-nivel-b { padding: 7px 8px; font-size: 12.5px; gap: 5px; }
+  .mp-nivel-b .mp-nivel-ic { display: none; }
+  .mp-nivel-b[aria-pressed="true"] .mp-nivel-ic { display: inline-block; width: 13px; height: 13px; }
   .mp-bu { padding: 6px 9px; font-size: 12px; }
   .mp .mp-rot-local[data-tipo="hub"] b { font-size: 13px; }
+  /* no celular, a etiqueta da rede mostra só o nome; o número fica no cartão */
+  .mp .mp-rot-local:not([data-tipo="hub"]) span, .mp .mp-rot-rota span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .mp-fusao { transition: none; } }
 .mp-cen-res[data-n="4"] .mp-cen-tile:last-child { grid-column: auto; }

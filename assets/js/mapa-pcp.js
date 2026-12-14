@@ -155,7 +155,7 @@ async function iniciar() {
     const fov = v.fov + (retrato() ? 14 : 0);
     // no celular em pé, o lado comprido da fábrica fica de frente
     const dir = retrato() && nome !== 'cima' && nivel === 'planta' ? new THREE.Vector3(v.dir.x * 0.6, v.dir.y * 1.25, v.dir.z) : v.dir.clone();
-    const d = distAjuste(dir, v.alvo, fov, null, off.ax, off.ay) * (retrato() ? 0.78 : 1);
+    const d = distAjuste(dir, v.alvo, fov, null, off.ax, off.ay) * (retrato() ? { planta: 0.78, brasil: 0.9, mundo: 1 }[nivel] : 1);
     return { pos: dir.normalize().multiplyScalar(d).add(v.alvo), alvo: v.alvo.clone(), fov };
   }
 
@@ -285,7 +285,7 @@ async function iniciar() {
       // perto da borda, a etiqueta encosta no canto em vez de ser cortada
       const x0 = Math.max(4, Math.min(tam.w - r.w - 4, esq ? r.x - r.w - 10 : r.x - r.w / 2)), y0 = esq ? r.y - r.h / 2 : r.y - r.h - 9;
       const caixa = { x0: x0 - 3, x1: x0 + r.w + 3, y0: y0 - 3, y1: esq ? y0 + r.h + 3 : r.y - 6 };
-      const dentro = r.z < 1 && r.x > -20 && r.x < tam.w + 20 && r.y > 8 && r.y < tam.h - 4;
+      const dentro = r.z < 1 && r.x > 2 && r.x < tam.w - 2 && r.y > 8 && r.y < tam.h - 4;
       const bate = postos.some(p => caixa.x0 < p.x1 && caixa.x1 > p.x0 && caixa.y0 < p.y1 && caixa.y1 > p.y0);
       r.mostrar = dentro && (!bate || r.prio === 0);
       if (r.mostrar) { postos.push(caixa); r.el.style.transform = 'translate3d(' + Math.round(x0) + 'px,' + Math.round(y0) + 'px,0)'; }
@@ -1144,11 +1144,15 @@ async function iniciar() {
   coach.append(foco, bolha); palco.append(coach);
   let tutI = -1;
   const TORRE = new THREE.Box3(new THREE.Vector3(-33, 0, -14), new THREE.Vector3(-14.5, 14, -4));
+  // cada passo diz em que nível acontece: o guia leva o visitante do mundo até a fábrica
+  const geral = () => poseVista('geral');
   const TUT = [
-    { alvo: null, cam: () => poseVista('geral') }, { alvo: '.mp-vistas' },
-    { alvo: null, lado: 'dir', cam: () => poseCaixa(TORRE, new THREE.Vector3(0.55, 0.32, 1), new THREE.Vector3(-23.5, 6, -9)) },
-    { alvo: '.mp-legenda', cam: () => poseVista('geral') }, { alvo: '#mpKpis' }, { alvo: '.mp-acao[data-acao=alertas]' },
-    { alvo: '.mp-acao[data-acao=cenarios]' }, { alvo: '#mpFluxo' }, { alvo: null, fim: true }
+    { nivel: 'mundo', alvo: null, cam: geral }, { nivel: 'mundo', alvo: '.mp-niveis' }, { nivel: 'mundo', alvo: '.mp-bus' },
+    { nivel: 'mundo', alvo: null, lado: 'dir', cam: geral },
+    { nivel: 'brasil', alvo: null, lado: 'dir', cam: geral }, { nivel: 'brasil', alvo: '.mp-legenda', cam: geral },
+    { nivel: 'planta', alvo: null, lado: 'dir', cam: () => poseCaixa(TORRE, new THREE.Vector3(0.55, 0.32, 1), new THREE.Vector3(-23.5, 6, -9)) },
+    { nivel: 'planta', alvo: '.mp-legenda', cam: geral }, { nivel: 'planta', alvo: '#mpKpis' }, { nivel: 'planta', alvo: '.mp-acao[data-acao=alertas]' },
+    { nivel: 'planta', alvo: '.mp-acao[data-acao=cenarios]' }, { nivel: 'planta', alvo: '#mpFluxo' }, { nivel: 'planta', alvo: null, fim: true }
   ];
   function comecarTutorial(i) {
     if (!controls.enabled) { tutPendente = true; return; }
@@ -1163,6 +1167,7 @@ async function iniciar() {
   }
   function passoTutorial(i) {
     tutI = i; const p = TUT[i];
+    if (p.nivel && p.nivel !== nivel) { coach.hidden = true; irNivel(p.nivel, { tut: true, depois: () => passoTutorial(i) }); return; }
     coach.hidden = false; palco.classList.add('tut');
     // o balão ocupa um lado (ou a parte de baixo, no celular) e a maquete se enquadra no espaço que sobra
     if (cartao.hidden) { off.ax = p.lado && !retrato() ? Math.min(460, tam.w * 0.42) : 0; off.ay = retrato() && !p.alvo ? tam.h * 0.4 : 0; }
