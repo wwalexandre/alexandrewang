@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alexandre Wang">
+<meta name="copyright" content="© 2026 Alexandre Wang. All rights reserved.">
+<title>3D IBP map: from the world to the truck | Alexandre Wang</title>
+<meta name="description" content="Interactive 3D IBP map of a fictional healthcare multinational on 3 levels (world, Brazil and plant) with the 15 steps of S&amp;OP and production planning: import routes, DCs, hospital consignment, KPIs by BU, scenarios and SAP transactions. Fictional data.">
+<link rel="canonical" href="https://alexandrewang.vercel.app/projetos/mapa-pcp-en.html">
+<link rel="alternate" hreflang="pt-BR" href="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
+<link rel="alternate" hreflang="en" href="https://alexandrewang.vercel.app/projetos/mapa-pcp-en.html">
+<link rel="alternate" hreflang="x-default" href="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="3D IBP map: from the world to the truck">
+<meta property="og:description" content="3D map of a fictional healthcare multinational on 3 levels, from the ship at sea to the truck in Brazil, with the 15 steps of S&amp;OP and production planning, KPIs by BU and SAP transactions. Fictional data.">
+<meta property="og:image" content="https://alexandrewang.vercel.app/assets/img/previews/mapa-pcp.png">
+<meta property="og:url" content="https://alexandrewang.vercel.app/projetos/mapa-pcp-en.html">
+<meta property="og:site_name" content="Alexandre Wang">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:image:alt" content="3D map with the world, Brazil and the plant of a fictional healthcare multinational, with ship routes, DCs and KPI labels">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F1C2C">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="../assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../assets/js/vendor/three-pcp.min.js">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/mapa-pcp.css">
+<script src="../assets/js/main.js" defer></script>
+<script type="module" src="../assets/js/mapa-pcp.js"></script>
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "3D IBP map: from the world to the truck", "description": "Interactive 3D IBP map of a fictional healthcare multinational on 3 levels (world, Brazil and plant) with the 15 steps of S&OP and production planning: import routes, DCs, hospital consignment, KPIs by BU, scenarios and SAP transactions. Fictional data.", "url": "https://alexandrewang.vercel.app/projetos/mapa-pcp-en.html", "applicationCategory": "EducationalApplication", "operatingSystem": "Web", "inLanguage": "en", "author": {"@type": "Person", "name": "Alexandre Wang", "url": "https://alexandrewang.vercel.app/en.html"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Alexandre Wang", "item": "https://alexandrewang.vercel.app/en.html"}, {"@type": "ListItem", "position": 2, "name": "Projects", "item": "https://alexandrewang.vercel.app/en.html#projects"}, {"@type": "ListItem", "position": 3, "name": "3D IBP map: from the world to the truck", "item": "https://alexandrewang.vercel.app/projetos/mapa-pcp-en.html"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="nav" aria-label="Main">
+  <div class="wrap nav-inner">
+    <a href="../en.html" class="brand"><span class="brand-mark">AW</span><span>Alexandre Wang</span></a>
+    <div class="nav-links">
+      <a href="../en.html#experience">Experience</a>
+      <a href="../en.html#projects">Projects</a>
+      <a href="../en.html#publications">Publications</a>
+      <a href="../en.html#contact">Contact</a>
+    </div>
+    <div class="nav-tools">
+      <div class="lang" aria-label="Language"><a href="mapa-pcp.html" hreflang="pt-BR">PT</a><a href="mapa-pcp-en.html" class="on" aria-current="true">EN</a></div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="crumb"><a href="../en.html#projects">← Projects</a><span>IBP and planning</span></div>
+    <h1>3D IBP map: from the world to the truck</h1>
+    <p class="lead">A multinational's IBP is usually explained with boxes and arrows. Here it becomes a map you can rotate, on 3 levels: the group's plants around the world, the network of ports, DCs and hospitals in Brazil, and the local plant, with one floor for each horizon. Every site, route and step shows what it does, the KPIs by BU, what changes in the plan, what it is in SAP IBP (master data, key figure and algorithm) and who decides.</p>
+    <div class="meta"><span>JavaScript · Three.js</span><span>3 levels · 15 steps</span><span>Fictional data</span></div>
+  </div>
+</header>
+<main id="content">
+  <section class="mp" id="mpSecao" data-lead-demo="mapa 3d do pcp" aria-label="Interactive 3D IBP map">
+    <div class="mp-palco" id="mpMapa">
+      <canvas class="mp-canvas" id="mpCanvas" aria-hidden="true"></canvas>
+      <div class="mp-rotulos" id="mpRotulos"></div>
+      <div class="mp-topo">
+        <div class="mp-kpis" id="mpKpis" role="group" aria-label="Main indicators"></div>
+        <div class="mp-vistas" role="group" aria-label="Camera">
+          <button type="button" data-vista="geral" aria-pressed="true" aria-label="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M9 20v-6h6v6"/></svg><span>Overview</span></button>
+          <button type="button" data-vista="iso" aria-pressed="false" aria-label="Isometric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Isometric</span></button>
+          <button type="button" data-vista="cima" aria-pressed="false" aria-label="Top view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h9V3M12 16h9"/></svg><span>Top view</span></button>
+          <i class="mp-sep" aria-hidden="true"></i>
+          <button type="button" id="mpGirar" aria-pressed="false" aria-label="Rotate the model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Rotate</span></button>
+        </div>
+      </div>
+      <aside class="mp-cartao" id="mpCartao" hidden aria-labelledby="mpCartaoTitulo" aria-live="polite"></aside>
+      <div class="mp-base">
+        <div class="mp-base-linha">
+        <div class="mp-legenda">
+          <span class="mp-modos-nome">Map color</span>
+          <div class="mp-modos" role="group" aria-label="Map color">
+            <button type="button" data-modo="status" aria-pressed="true">Status</button>
+            <button type="button" data-modo="ocupacao" aria-pressed="false">Load</button>
+            <button type="button" data-modo="cobertura" aria-pressed="false">Cover</button>
+          </div>
+          <ul class="mp-itens" id="mpItens" aria-label="Legend"></ul>
+        </div>
+        </div>
+        <nav class="mp-fluxo" id="mpFluxo" aria-label="Planning steps"></nav>
+      </div>
+      <div class="mp-veu" id="mpVeu">
+        <div class="mp-veu-card">
+          <p class="mp-veu-kicker">3D model · fictional data</p>
+          <h2>From the world to the truck, on 3 levels</h2>
+          <p>Start at the group's plants, go down to the DCs and hospitals in Brazil and step into the local plant. Click any site, route or step to see the KPIs, what changes in the plan, what it is in SAP IBP (master data, key figure and algorithm) and who decides.</p>
+          <button type="button" class="btn btn-primary" id="mpExplorar">Explore the map</button>
+          <small>Drag to rotate, scroll or pinch to zoom.</small>
+        </div>
+      </div>
+      <div class="mp-carregando" aria-hidden="true"><span>Building the map</span></div>
+    </div>
+    <div class="wrap">
+      <p class="mp-dica">Click a site, a route, a KPI or a step. Esc closes the card. In the tour, the arrow keys go forward and back.</p>
+      <div id="mpSemWebgl" hidden></div>
+    </div>
+  </section>
+  <article class="article" style="padding-top:8px">
+    <h2>The problem</h2>
+    <p>People who arrive at S&amp;OP usually learn the process as a list: portfolio, demand, supply, reconciliation, executive meeting, MPS, MRP. The list hides three things that only become clear in daily work. Each step looks at a different horizon, from 24 months to the next hour. A step's delay almost never shows up in that step: it shows up two or three steps later, in someone else's indicator. And in a multinational the problem can start on the other side of the world, on a ship, and show up in a hospital in Recife.</p>
+    <p>The map places Meridara, an invented healthcare multinational with 3 BUs (Pharma, MedTech and Consumer), on 3 linked levels. The position of each thing says where it happens, the color says how its main KPI is doing, and the routes and lines show where the plan goes down and where the actuals come back.</p>
+
+    <h2>How to read the map</h2>
+    <ul>
+      <li><strong>Three levels on the same screen.</strong> World shows the group's 3 plants and the sea and air routes to Brazil. Brazil shows ports, airports, the local plant, the regional DCs, coastal shipping to the North and the hospitals with consigned stock. Plant is the local factory, where the IBP cycle turns into production orders. Click Brazil or the plant to step in.</li>
+      <li><strong>Color is the situation.</strong> Green is on target, yellow is close and red is off. On routes, color is the delay: the ship that arrives 2 days late turns yellow and pulls down the API coverage at the plant.</li>
+      <li><strong>The filter removes what does not belong.</strong> Choose the BU, a product, the strategy (MTS, MTO, campaign or consignment) or the sales channel. Plants, routes, ports, DCs and customers outside the filter disappear, and the KPIs at the top switch to the filtered BU. With Consignment, for example, only the implants and the stent remain, along with the flights from the US and Europe and the hospitals: the ship from Asia and the pharmacies leave the map.</li>
+      <li><strong>In the plant, height is the horizon.</strong> In the planning building, the top floor holds the 5 meetings of the monthly IBP cycle, the middle floor is tactical (MPS, MRP and capacity, in weeks) and the ground floor is operational (scheduling, in days and hours). Orange lines carry the plan down and green lines bring the actuals back up.</li>
+      <li><strong>Air or sea, and who carries the risk.</strong> At world level, the Air x sea button colors each route by mode and shows the value per kilo: the vaccine, the oncology drug and the implants fly because they are worth a lot per kilo, need the cold chain or have surgery booked; the API goes by sea because air freight would eat the margin. The Incoterm button colors the routes by the F, C and D groups and puts a flag at the point of the trip where the risk passes to the Brazilian subsidiary. Each route also shows what would change with the other mode and the documents for that leg, from the invoice to the NF-e.</li>
+      <li><strong>Each channel sells in its own way.</strong> The Channels button compares 7 channels (pharmacy chains, distributors, franchise, hospital consignment, direct sales to hospitals, public tenders and the online store): who holds the stock, when it becomes revenue, what goes into the forecast and the SAP transaction. It also shows which items are MTS, MTO, campaign or consigned, and the consignment cycle in 8 steps, from the target stock to the count at the hospital, with what usually goes wrong at each one.</li>
+      <li><strong>Brazil by state.</strong> At Brazil level, the States view paints each of the 27 states and puts a column in its middle. Height is the month's demand and color is the chosen reading: peak against the yearly average, cover if stock does not rise before the peak, or shelf life left on delivery. As the months go by, the vaccine campaign rises in the South and Southeast in April and only in October in the North, where the lot arrives with 40% of its shelf life if it comes in the same purchase. Click anywhere in a state to open its card. The same panel shows the ABC and XYZ curve for Brazil and for each region, and a shortage simulator with 3 rules for splitting supply between regions.</li>
+      <li><strong>The IBP behind the map.</strong> The IBP button shows the process and the tool: the monthly cycle, the SAP IBP modules and what each thing on the map is inside it. The DC is a Location with safety stock, the route is a Location Source with lead time and the plant has a Production Source and a Resource. Each card names the master data, the key figures and the algorithm (heuristic, optimizer, deployment with fair share or inventory optimization). The RACI matrix shows who does, who approves, who is consulted and who is informed in 12 activities, across 8 teams: demand, supply, foreign trade, logistics, sales, finance, quality and leadership.</li>
+      <li><strong>The map ties the site together.</strong> The Portfolio button lists every publication and project and shows where each one appears on the map: the Incoterms article is on the import routes, the document validator is at the port and the expiry hunter is at the hospitals and DCs.</li>
+      <li><strong>Scenarios test the decision.</strong> Late ship, port strike, a demand peak in one region, a stop on the blister line and an urgent refill at a hospital. Each scenario opens at the level where it happens and repaints the map with the new OTIF, cover, extra cost and revenue at risk.</li>
+    </ul>
+
+    <h2>The story behind the numbers</h2>
+    <p>The numbers are invented, but they tell a consistent story, the same as the IBP cycle tour. Summer and dengue push up the 500 mg painkiller. The API comes by sea from the group plant in Asia and arrives 2 days late. With that demand and that delay, the blister line, the local plant's bottleneck, reaches 96% load, above the 85% ceiling. The MRP had already flagged the shortage. With fewer days to produce, MPS adherence drops to 91%, the North DC, at the end of the coastal route, gets an OTIF of 88% and customer OTIF closes at 93.5%, below the 95% target.</p>
+    <p>The point is that none of these steps failed alone. The problem starts on the ship and in capacity, and it shows up at the customer, thousands of kilometers away. That is why the indicators return to the IBP cycle at the end of the month.</p>
+
+    <h2>The 15 steps</h2>
+    <div class="table-wrap">
+      <table class="mp-tabela">
+        <thead><tr><th>Step</th><th>Horizon</th><th>Main KPI (fictional)</th><th>In SAP</th></tr></thead>
+        <tbody>
+          <tr><td>Portfolio review</td><td>18 to 24 months, by BU and family</td><td>Long-tail items (under 1% of sales): 12% (ceiling 10%)</td><td><code>IBP</code>, <code>MM02</code></td></tr>
+          <tr><td>Demand review</td><td>18 months, month by month, by BU</td><td>Forecast error (WMAPE, lag 1): 22% (ceiling 20%)</td><td><code>IBP</code>, <code>MD61</code></td></tr>
+          <tr><td>Supply review</td><td>18 months, by line, group plant and month</td><td>Planned load on the bottleneck line (blister): 96% (ceiling 85%)</td><td><code>IBP</code>, <code>CM38</code></td></tr>
+          <tr><td>Integrated reconciliation (pre-S&amp;OP)</td><td>18 months, in volume and value, by BU</td><td>Revenue gap against budget: -3.2% (range -2 to 2%)</td><td><code>IBP</code>, <code>KE30</code></td></tr>
+          <tr><td>Executive S&amp;OP meeting</td><td>18 months, by BU and family</td><td>Sales plan adherence: 96% (target 95%)</td><td><code>IBP</code>, <code>SAC</code></td></tr>
+          <tr><td>Master production schedule (MPS)</td><td>12 weeks, week by week</td><td>MPS adherence: 91% (target 95%)</td><td><code>MD43</code>, <code>MD40</code></td></tr>
+          <tr><td>Material requirements planning (MRP)</td><td>Up to the longest purchasing lead time, day by day</td><td>Materials with a projected shortage: 2 (target 0)</td><td><code>MD01N</code>, <code>MD04</code></td></tr>
+          <tr><td>Capacity planning</td><td>Same as the MPS, by line and week</td><td>Load on the bottleneck line (blister): 96% (ceiling 85%)</td><td><code>CM01</code>, <code>CM25</code></td></tr>
+          <tr><td>Production scheduling</td><td>1 to 2 weeks, hour by hour</td><td>Schedule adherence: 92% (target 95%)</td><td><code>COR1</code>, <code>CO01</code></td></tr>
+          <tr><td>Purchasing and receiving</td><td>Each supplier and group plant lead time</td><td>OTIF of suppliers and group plants: 88% (target 95%)</td><td><code>ME21N</code>, <code>MIGO</code></td></tr>
+          <tr><td>Shop floor</td><td>Shift by shift</td><td>Plant OEE: 68% (target 70%)</td><td><code>COR6N</code>, <code>CO11N</code></td></tr>
+          <tr><td>Quality control</td><td>Lot by lot</td><td>Lots approved first time: 98.6% (target 98%)</td><td><code>QA32</code>, <code>QA11</code>, <code>MSC3N</code></td></tr>
+          <tr><td>Inventory and warehouse</td><td>Days of cover</td><td>Average finished goods cover: 20 days (range 15 to 30 days)</td><td><code>MMBE</code>, <code>MB52</code>, <code>MB5M</code></td></tr>
+          <tr><td>Shipping</td><td>Day by day, load by load</td><td>OTIF (on time and in full): 93.5% (target 95%)</td><td><code>VL01N</code>, <code>VL02N</code></td></tr>
+          <tr><td>Planning KPIs</td><td>Monthly, with a weekly view</td><td>Customer service level (OTIF): 93.5% (target 95%)</td><td><code>SAC</code>, <code>MC.9</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>How the map was built</h2>
+    <p>The map is drawn in code with Three.js. The outlines are real and simplified for the site: the world's land and borders come from Natural Earth (public domain) and the 27 states come from the IBGE boundary files. Simplification is done border by border, so two neighboring states keep the same line, with no gap between them. The container ship, the box truck and the plant are 3D models by Kenney (CC0 license), converted to the map's palette: the site loads no image or 3D file, only the positions, in 80 KB. Everything else (DCs, hospitals, ports, plane and people) is built from rounded-corner pieces. The pieces of each area are merged so the scene runs light on phones too, and the library is served by the site itself.</p>
+    <p>The visual direction follows what works in good 3D operations dashboards: a light model, strong color only to show data, the number on top of the object and glass panels over the scene. The labels are HTML that follows the camera and hides when one collides with another. Sites, routes, steps, texts and KPIs live in separate data files, with a test that checks the status rule, both languages and the cross-references.</p>
+
+    <h2>Limits</h2>
+    <ul>
+      <li>It is a map for understanding S&amp;OP, not a system. The numbers are fixed and do not change over time, and only the scenarios recalculate what changes.</li>
+      <li>The outlines are simplified (the world at 1:110 million scale), and site positions are approximate so that nothing sits on top of something else. That is why a port or a seaside hospital can appear on a pier, just off the coastline.</li>
+      <li>The SAP transactions are the most common ones in ECC and S/4HANA. Every company configures its own flow, and much of the pharmaceutical industry uses process orders instead of production orders.</li>
+      <li>The status rule uses each step's main KPI. In real life, a step usually has more than one important number, and the card shows the second one.</li>
+    </ul>
+
+    <div class="callout green">
+      <p><strong>About this page:</strong> it is a demo built in HTML and JavaScript, with an invented company, plants, routes, DCs, hospitals, items and numbers. No real company data was used.</p>
+    </div>
+    <aside class="cta-card" aria-label="Contact">
+      <div><h2>Want to talk about this project?</h2><p>For anyone working with production planning, S&amp;OP or SAP who wants to compare notes.</p></div>
+      <div class="btn-row">
+        <a class="btn btn-wa btn-sm" href="/whatsapp" target="_blank" rel="noopener" data-umami-event="whatsapp" data-umami-event-origem="cta-mapa-pcp">WhatsApp</a>
+        <a class="btn btn-primary btn-sm" href="#" data-cv data-umami-event="curriculo-clique" data-umami-event-origem="cta-mapa-pcp">Download resume</a>
+        <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/alexandrewwang/" target="_blank" rel="noopener" data-umami-event="linkedin" data-umami-event-origem="cta-mapa-pcp">LinkedIn</a>
+      </div>
+    </aside>
+    <div class="next-links">
+      <a href="painel-fabrica-en.html"><small>Related project</small>Capacity and coverage of a confectionery plant</a>
+      <a href="../publicacoes/mps-que-cabe-na-linha-en.html"><small>Related publication</small>The MPS that fits the line: where the occupancy cap shows up</a>
+    </div>
+  </article>
+</main>
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Alexandre Wang</span>
+    <a href="../en.html">Back to portfolio</a>
+    <a href="../privacy.html">Privacy</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -2,7 +2,7 @@
 // local e de cada rota, os textos de S&OP e de SAP de cada tipo, os alertas da fábrica e da rede juntos e os textos
 // da interface dos níveis. Lê os dados de pcp-dados.js e pcp-rede.js. Sem DOM: roda no navegador e no teste.
 import { statusKpi, alertas, acharKpi, KPIS_TOPO, HIST, ETAPAS, LINKS_SITE as L } from './pcp-dados.js';
-import { BUS, LOCAIS, ROTAS, SKUS_REDE, MATERIAIS, ESTOQUES, CONSIGNADO, CANAL, KPI_DEF, KPI_MENSAL, alertasRede, REGIOES, ROTULOS,
+import { cidadeDe, BUS, LOCAIS, ROTAS, SKUS_REDE, MATERIAIS, ESTOQUES, CONSIGNADO, CANAL, KPI_DEF, KPI_MENSAL, alertasRede, REGIOES, ROTULOS,
   INCOTERMS, DOCUMENTOS, DOCS_CONSIGNACAO, documentosDaRota as idsDocs, FRETE_KG, VIAGEM, pesoCarga } from './pcp-rede.js';
 
 const t = (pt, en) => ({ pt, en });
@@ -216,13 +216,13 @@ export function rotuloDoLocal(id, bu, modo, lg) {
   const l = LOC[id], U = UI_REDE[lg], ks = kpisDoLocal(id, bu), k = x => ks.find(y => y.kpi === x);
   const curto = l.nome[lg].split(' · ')[0];
   switch (l.tipo) {
-    case 'fabrica-exterior': return { titulo: l.cidade, linha: valorTexto(k('aderencia-grupo'), lg) + ' ' + U.aderenciaCurta + ' · ' + valorTexto(k('lead-time'), lg) };
+    case 'fabrica-exterior': return { titulo: cidadeDe(l, lg), linha: valorTexto(k('aderencia-grupo'), lg) + ' ' + U.aderenciaCurta + ' · ' + valorTexto(k('lead-time'), lg) };
     case 'cd-nacional': case 'cd-regional': {
       const otif = 'OTIF ' + valorTexto(k('otif-cd'), lg), cob = valorTexto(k('cobertura-cd'), lg), oc = valorTexto(k('ocupacao-cd'), lg) + ' ' + U.ocupadoCurto;
       return { titulo: curto, linha: modo === 'otif' ? otif : modo === 'cobertura' ? cob : modo === 'ocupacao' ? oc : otif + ' · ' + cob };
     }
-    case 'hospital': return { titulo: curto.replace(/^Hospital /, '') + ' · ' + l.cidade, linha: valorTexto(k('consignado-valor'), lg) + ' · ' + valorTexto(k('consignado-menor'), lg) };
-    case 'distribuidor': case 'rede': return { titulo: curto.replace(/^(Distribuidor|Distributor|Rede de farmácias|Pharmacy chain) /, '') + ' · ' + l.cidade, linha: U.razaoCurta + ' ' + numero(k('sellin-sellout').valor, lg, 2) };
+    case 'hospital': return { titulo: curto.replace(/^Hospital /, '') + ' · ' + cidadeDe(l, lg), linha: valorTexto(k('consignado-valor'), lg) + ' · ' + valorTexto(k('consignado-menor'), lg) };
+    case 'distribuidor': case 'rede': return { titulo: curto.replace(/^(Distribuidor|Distributor|Rede de farmácias|Pharmacy chain) /, '') + ' · ' + cidadeDe(l, lg), linha: U.razaoCurta + ' ' + numero(k('sellin-sellout').valor, lg, 2) };
     case 'porto': case 'aeroporto': {
       const rotas = chegadas(id);
       if (!rotas.length) return { titulo: curto, linha: U.contingencia };

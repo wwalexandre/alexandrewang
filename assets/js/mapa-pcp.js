@@ -3,7 +3,7 @@
 // mapa-pcp-cena.js. Todo texto vindo dos dados entra como textContent.
 import * as THREE from './vendor/three-pcp.min.js';
 import { ETAPAS, LINHAS, SKUS, TOUR, KPIS_TOPO, UI, CORES, statusKpi, statusEtapa, statusLinha, classeCobertura, acharKpi, HIST, MESES, DEF_KPI, LINHA_GARGALO } from './pcp-dados.js';
-import { LOCAIS, ROTAS, BUS, KPI_DEF, CONSIGNADO, ROTULOS, CENARIOS_REDE, simularRede, REGIOES, SKUS_REDE, DOCUMENTOS } from './pcp-rede.js';
+import { cidadeDe, LOCAIS, ROTAS, BUS, KPI_DEF, CONSIGNADO, ROTULOS, CENARIOS_REDE, simularRede, REGIOES, SKUS_REDE, DOCUMENTOS } from './pcp-rede.js';
 import * as C from './pcp-canais.js';
 import * as G from './pcp-regioes.js';
 import * as F from './pcp-filtro.js';
@@ -18,6 +18,7 @@ const U = R.UI_REDE[LANG];
 const UF = F.UI_FILTRO[LANG];
 const UB = I.UI_IBP[LANG];
 const LOC = LANG === 'en' ? 'en-US' : 'pt-BR';
+const cid = l => cidadeDe(l, LANG);
 const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r) => (r || document).querySelector(s);
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -258,8 +259,8 @@ async function iniciar() {
     rede.rotas.forEach((Rt, id) => {
       const r = rotRede.get('rota:' + id), t = Rt.nivel === 'mundo' && !cenRede ? R.rotuloDaRotaModo(id, LANG, modoMundo) : R.rotuloDaRota(id, LANG), o = R.LOC[R.ROTA[id].de];
       r.el.dataset.status = Rt.status;
-      r.el.children[1].textContent = (Rt.nivel === 'mundo' ? o.cidade + ' · ' : '') + t.titulo; r.el.children[2].textContent = t.linha;
-      r.el.setAttribute('aria-label', o.cidade + ' → ' + R.LOC[R.ROTA[id].para].cidade + ', ' + t.titulo + ', ' + t.linha);
+      r.el.children[1].textContent = (Rt.nivel === 'mundo' ? cid(o) + ' · ' : '') + t.titulo; r.el.children[2].textContent = t.linha;
+      r.el.setAttribute('aria-label', cid(o) + ' → ' + cid(R.LOC[R.ROTA[id].para]) + ', ' + t.titulo + ', ' + t.linha);
       r.visivel = Rt.grupo.visible; r.el.classList.toggle('fora', Rt.apagado);
     });
     requestAnimationFrame(medirRotulos);
@@ -495,15 +496,15 @@ async function iniciar() {
     // só entra no fluxo o que o filtro deixou no mapa
     const ve = id => mf.locais.has(id), add = (nome, itens) => { if (itens.length) g.append(grupoRede(nome, itens)); };
     if (nivel === 'mundo') {
-      add(U.grupos.fabricasGrupo, R.FABRICAS_GRUPO.filter(ve).map(id => ['local', id, R.LOC[id].cidade, stL(id)]));
-      add(U.grupos.rotas, ROTAS.filter(r => r.ativa && R.nivelDaRota(r.id) === 'mundo' && mf.rotas.has(r.id)).map(r => ['rota', r.id, R.LOC[r.de].cidade + ' · ' + ROTULOS[LANG][r.modal], rede.rotas.get(r.id).status]));
+      add(U.grupos.fabricasGrupo, R.FABRICAS_GRUPO.filter(ve).map(id => ['local', id, cid(R.LOC[id]), stL(id)]));
+      add(U.grupos.rotas, ROTAS.filter(r => r.ativa && R.nivelDaRota(r.id) === 'mundo' && mf.rotas.has(r.id)).map(r => ['rota', r.id, cid(R.LOC[r.de]) + ' · ' + ROTULOS[LANG][r.modal], rede.rotas.get(r.id).status]));
       add(U.grupos.chegada, [['local', 'hub-brasil', U.entrarBrasil + ' →', 'neutro']]);
     } else {
       const ent = LOCAIS.filter(l => (l.tipo === 'porto' || l.tipo === 'aeroporto') && R.chegadas(l.id).length && ve(l.id)).map(l => l.id);
       add(U.grupos.entrada, ent.map(id => ['local', id, curto(id).replace(/^(Porto de |Aeroporto de |Port of )/, ''), stL(id)]));
       add(U.grupos.fabrica, ve('fabrica-anapolis') ? [['local', 'fabrica-anapolis', U.entrarFabrica + ' →', stL('fabrica-anapolis')]] : []);
       add(U.grupos.cds, R.CDS.filter(ve).map(id => ['local', id, curto(id), stL(id)]));
-      add(U.grupos.hospitais, R.HOSPITAIS.filter(ve).map(id => ['local', id, R.LOC[id].cidade, stL(id)]));
+      add(U.grupos.hospitais, R.HOSPITAIS.filter(ve).map(id => ['local', id, cid(R.LOC[id]), stL(id)]));
     }
     fluxoEl.replaceChildren(g);
     marcarFluxo();
@@ -670,7 +671,7 @@ async function iniciar() {
     const nuv = el('ul', 'mp-nuvem');
     e.nuvem.forEach(x => {
       const li = el('li'), tag = el('span', 'mp-prod', x.produto); tag.dataset.prod = x.produto.split(' ')[0];
-      li.append(tag, el('b', null, x.app), el('span', null, x[LANG])); nuv.append(li);
+      li.append(tag, el('b', null, x.app[LANG] || x.app), el('span', null, x[LANG])); nuv.append(li);
     });
     partes.push(nuv);
     // no ERP entram só as transações; IBP e SAC já aparecem na parte da nuvem
@@ -941,7 +942,7 @@ async function iniciar() {
     const out = [];
     if ((sap.ibp && sap.ibp.length) || info) {
       const nuv = el('ul', 'mp-nuvem');
-      (sap.ibp || []).forEach(x => { const li = el('li'), tag = el('span', 'mp-prod', x.produto); tag.dataset.prod = x.produto.split(' ')[0]; li.append(tag, el('b', null, x.app), el('span', null, x[LANG])); nuv.append(li); });
+      (sap.ibp || []).forEach(x => { const li = el('li'), tag = el('span', 'mp-prod', x.produto); tag.dataset.prod = x.produto.split(' ')[0]; li.append(tag, el('b', null, x.app[LANG] || x.app), el('span', null, x[LANG])); nuv.append(li); });
       out.push(el('h4', 'mp-c-h', U.ibp));
       if (info) out.push(blocoIbp(info));
       if (sap.ibp && sap.ibp.length) out.push(nuv);
@@ -971,7 +972,7 @@ async function iniciar() {
     const d = el('div', 'mp-c-rotas');
     ids.forEach(id => {
       const r = R.ROTA[id], b = el('button', 'mp-btn'); b.type = 'button'; b.dataset.status = rede.rotas.get(id).status;
-      b.append(el('i'), el('span', null, R.LOC[r.de].cidade + ' → ' + R.LOC[r.para].cidade + ' · ' + ROTULOS[LANG][r.modal]));
+      b.append(el('i'), el('span', null, cid(R.LOC[r.de]) + ' → ' + cid(R.LOC[r.para]) + ' · ' + ROTULOS[LANG][r.modal]));
       b.addEventListener('click', () => selecionarRede('rota', id));
       d.append(b);
     });
@@ -1061,7 +1062,7 @@ async function iniciar() {
     const r = R.ROTA[id], tipo = R.tipoDaRota(id), tx = R.TEXTO_ROTA[tipo][LANG], Rt = rede.rotas.get(id), st = Rt.status, rot = R.rotuloDaRota(id, LANG);
     cartao.className = 'mp-cartao mp-cartao-rede'; cartao.dataset.status = st;
     const para = R.LOC[r.para].nome[LANG].split(' · ')[0];
-    const partes = [topoRede(U.rotaKicker + ' · ' + ROTULOS[LANG][r.modal]), titulo(R.LOC[r.de].cidade + ' → ' + para),
+    const partes = [topoRede(U.rotaKicker + ' · ' + ROTULOS[LANG][r.modal]), titulo(cid(R.LOC[r.de]) + ' → ' + para),
       linhaStatus(st, st === 'neutro' ? textoSt(st, Rt.apagado) : rot.linha), el('p', 'mp-c-oque', tx.oque), tagsBu(R.busDaRota(id))];
     const dl = el('dl', 'mp-c-ritmo');
     const dia = v => v + ' ' + (v === 1 ? T.dia : T.dias);
@@ -1188,7 +1189,7 @@ async function iniciar() {
     // com uma BU escolhida, saem os alertas de locais e rotas que não são dela
     const lista = ALERTAS.filter(a => a.tipo === 'etapa' || (a.tipo === 'rota' ? mf.rotas.has(a.id) : mf.locais.has(a.id)));
     if (!lista.length) partes.push(el('p', null, T.semAlerta));
-    const onde = a => (a.tipo === 'etapa' ? ETAPA[a.id].txt[LANG].curto : a.tipo === 'rota' ? R.LOC[R.ROTA[a.id].de].cidade + ' → ' + R.LOC[R.ROTA[a.id].para].cidade : R.LOC[a.id].nome[LANG].split(' · ')[0]);
+    const onde = a => (a.tipo === 'etapa' ? ETAPA[a.id].txt[LANG].curto : a.tipo === 'rota' ? cid(R.LOC[R.ROTA[a.id].de]) + ' → ' + cid(R.LOC[R.ROTA[a.id].para]) : R.LOC[a.id].nome[LANG].split(' · ')[0]);
     ['critico', 'atencao'].forEach(st => {
       const grupo = lista.filter(a => a.status === st);
       if (!grupo.length) return;
@@ -1382,7 +1383,7 @@ async function iniciar() {
       const x = p[LANG], li = el('li');
       li.append(el('b', null, x.titulo), el('p', null, x.oque));
       const meta = el('div', 'mp-ciclo-meta');
-      meta.append(el('code', null, p.sap));
+      meta.append(el('code', null, p.sap[LANG]));
       if (p.doc) meta.append(el('span', null, UC.doc + ': ' + DOCUMENTOS[p.doc].nome[LANG]));
       li.append(meta, el('small', 'mp-ciclo-erro', UC.erro + ': ' + x.erro)); ol.append(li);
     });
@@ -1524,7 +1525,7 @@ async function iniciar() {
       if (ref === 'capacidade.gargalo' && cenId === 'capacidade') { b.classList.add('cen'); b.dataset.status = statusGargalo(r.ocupacaoGargalo); b.querySelector('b').textContent = fmt(r.ocupacaoGargalo) + '%'; }
     });
   }
-  function nomeOpcao(o) { return R.LOC[o] ? R.LOC[o].nome[LANG].split(' · ')[0] + ' · ' + R.LOC[o].cidade : REGIOES[o] ? REGIOES[o][LANG] : o; }
+  function nomeOpcao(o) { return R.LOC[o] ? R.LOC[o].nome[LANG].split(' · ')[0] + ' · ' + cid(R.LOC[o]) : REGIOES[o] ? REGIOES[o][LANG] : o; }
   function abrirCenarios(id) {
     if (typeof id === 'string') cenId = id;
     const c = CENARIOS_REDE.find(x => x.id === cenId), alvoN = R.NIVEL_CENARIO[cenId];

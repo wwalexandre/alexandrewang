@@ -543,7 +543,7 @@ export const UI = {
     explorar: 'Explore the map', dica: 'Drag to rotate, scroll or pinch to zoom and click a step.',
     visaoGeral: 'Overview', isometrica: 'Isometric', planta: 'Top view', girar: 'Rotate', parar: 'Stop',
     tour: 'Monthly IBP cycle', anterior: 'Back', proximo: 'Next', sairTour: 'Leave tour', passo: 'Step',
-    modo: 'Map colour', modoStatus: 'Status', modoOcupacao: 'Load', modoCobertura: 'Cover',
+    modo: 'Map color', modoStatus: 'Status', modoOcupacao: 'Load', modoCobertura: 'Cover',
     ok: 'On track', atencao: 'Attention', critico: 'Critical', risco: 'Stockout risk', faixa: 'In range', excesso: 'Excess',
     plano: 'Plan going down', real: 'Actuals going up',
     oque: 'What it is', entradas: 'Inputs', saidas: 'Outputs', kpis: 'KPIs', sap: 'In SAP', horizonte: 'Horizon', frequencia: 'Frequency',
@@ -563,21 +563,21 @@ export const UI = {
     cenNota: 'Simple model: available hours = 24 × (5 days - 0.25 × days of delay) + 24 on Saturday. Load = 103.7 h × (1 + demand change).',
     cenAtual: 'Current plan', cenNovo: 'Scenario', kpiTendencia: 'Last 12 months', kpiFormula: 'Formula', kpiSap: 'In SAP', kpiReuniao: 'Discussed in', irEtapa: 'Go to the step', semAlerta: 'Nothing off target.',
     tutorial: 'Tutorial', pular: 'Skip', comecarCiclo: 'Start the IBP cycle', explorarSozinho: 'Explore on my own', tutPasso: 'Tutorial',
-    chipTutorial: 'Guide me through the map (tutorial)', botEntrar: 'First time here? I will guide you through the map in 1 minute.', botCenario: 'Move the controls and watch blistering change colour.',
+    chipTutorial: 'Guide me through the map (tutorial)', botEntrar: 'First time here? I will guide you through the map in 1 minute.', botCenario: 'Move the controls and watch blistering change color.',
     andares: { ibp: 'IBP cycle', tatico: 'Tactical', operacional: 'Operational' }, horizontesAndar: { ibp: 'month by month', tatico: 'week by week', operacional: 'day by day' },
     kpiTitulo: 'S&OP KPI', cenarioAtivo: 'scenario',
     tut: [
       'Hi! I am the map guide. This is ' + EMPRESA + ', a made-up healthcare multinational with 3 BUs and a working S&OP plan, from the world down to the truck. Drag to rotate, scroll or pinch to zoom.',
       'The map has 3 levels: World, Brazil and Plant. These buttons switch levels, and clicking Brazil or the plant also takes you inside.',
       'Filter by BU: Pharma, MedTech or Consumer. Colours, routes and numbers on the map then show only that unit.',
-      'The world level has the 3 group plants and the sea and air routes to Brazil. The route colour is the delay: green on time, yellow and red late. Click a route to see the lead time, the cargo and what changes in S&OP.',
+      'The world level has the 3 group plants and the sea and air routes to Brazil. The route color is the delay: green on time, yellow and red late. Click a route to see the lead time, the cargo and what changes in S&OP.',
       'Brazil has the ports, airports, the local plant, the DCs and the hospitals with consignment stock. Trucks and coastal shipping up to the North take the product to the customer.',
-      'Here you change the map colour: status, coverage, OTIF or DC occupancy. Green is on target, yellow needs attention and red is critical.',
+      'Here you change the map color: status, coverage, OTIF or DC occupancy. Green is on target, yellow needs attention and red is critical.',
       'This is the local plant. The glass building is planning: at the top, the 5 meetings of the monthly IBP cycle; in the middle, weeks (MPS, MRP and capacity); at the bottom, days (scheduling).',
       'Each label shows the main KPI of the step. Orange lines are the plan going down; green ones, actuals going up.',
       'These are the KPIs of the level you are on. Click one to see the 12-month trend, the formula and where it lives in SAP IBP.',
       'Alerts gather the plant and the network, like a control tower. Click an alert and I will take you to the problem, on any level.',
-      'In scenarios you test a late ship, a port strike, a demand peak, a blistering stop or an urgent hospital refill. Each one opens on the level where it happens and the map changes colour right away.',
+      'In scenarios you test a late ship, a port strike, a demand peak, a blistering stop or an urgent hospital refill. Each one opens on the level where it happens and the map changes color right away.',
       'Here are the steps of the level, from the IBP meeting to shipping. Click any of them to open the card with KPIs, SAP and links to my projects.',
       'Done! Want to see this month’s IBP cycle, meeting by meeting, until the truck leaves?'
     ],
@@ -589,16 +589,17 @@ export const UI = {
 export const IBP = ['portfolio', 'demanda', 'suprimentos', 'reconciliacao', 'executiva'];
 
 // SAP na nuvem: o app do SAP IBP, do S/4HANA Cloud ou do SAP Analytics Cloud que cada etapa usa.
-const n = (produto, app, pt, en) => ({ produto, app, pt, en });
+// app: o nome do app no SAP; quando tem palavra traduzível, vem nas duas línguas ([pt, en]).
+const n = (produto, app, pt, en) => ({ produto, app: Array.isArray(app) ? { pt: app[0], en: app[1] } : { pt: app, en: app }, pt, en });
 const NUVEM = {
   portfolio: [n('IBP', 'Manage Product Lifecycle', 'Lançamento, descontinuação e item que herda o histórico de outro', 'Launches, phase-outs and items that inherit another item\u2019s history'),
     n('S/4HANA Cloud', 'Manage Product Master Data', 'Cadastro e status do produto que vai ser lançado ou retirado', 'Master data and status of the product being launched or retired')],
   demanda: [n('IBP', 'Manage Forecast Models', 'Modelos estatísticos, limpeza de outliers e escolha do melhor modelo', 'Statistical models, outlier cleansing and best-fit selection'),
     n('IBP', 'Manage Forecast Error Calculations', 'WMAPE, Bias e FVA por família e por lag', 'WMAPE, Bias and FVA by family and lag'),
     n('IBP', 'Excel add-in', 'A planilha de planejamento ligada ao IBP, onde o consenso é digitado', 'The planning sheet connected to IBP, where the consensus is entered')],
-  suprimentos: [n('IBP', 'Supply planning (heurística e otimizador)', 'Plano com restrição de capacidade e de material, rodado em job', 'Plan constrained by capacity and materials, run as a job'),
+  suprimentos: [n('IBP', ['Supply planning (heurística e otimizador)', 'Supply planning (heuristic and optimizer)'], 'Plano com restrição de capacidade e de material, rodado em job', 'Plan constrained by capacity and materials, run as a job'),
     n('IBP', 'Planner Workspaces', 'Telas de planejamento no navegador, por linha e por mês', 'Planning views in the browser, by line and month')],
-  reconciliacao: [n('IBP', 'Versions e Scenarios', 'Cenários paralelos (sábado extra, IFA de avião) comparados no Excel add-in', 'Parallel scenarios (extra Saturday, air freight for the API) compared in the Excel add-in'),
+  reconciliacao: [n('IBP', ['Versions e Scenarios', 'Versions and Scenarios'], 'Cenários paralelos (sábado extra, IFA de avião) comparados no Excel add-in', 'Parallel scenarios (extra Saturday, air freight for the API) compared in the Excel add-in'),
     n('SAC', 'SAP Analytics Cloud', 'Plano em reais contra o orçamento, por família', 'Plan in value against budget, by family')],
   executiva: [n('IBP', 'Process Management', 'Etapas do ciclo, prazos e responsáveis de cada reunião', 'Cycle steps, deadlines and owners of each meeting'),
     n('SAC', 'SAP Analytics Cloud', 'Painel executivo com plano, real e orçamento', 'Executive dashboard with plan, actuals and budget')],

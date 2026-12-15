@@ -89,30 +89,31 @@ export const ESTRATEGIA_SKU = [
 ];
 
 // O ciclo do consignado, passo a passo: o que acontece, o documento, onde fica no SAP e o que costuma dar errado.
-const passo = (doc, sap, pt, en) => ({ doc, sap, pt, en });
+// sap: a transação ou o registro do passo; quando é texto, vem nas duas línguas ([pt, en]).
+const passo = (doc, sap, pt, en) => ({ doc, sap: Array.isArray(sap) ? { pt: sap[0], en: sap[1] } : { pt: sap, en: sap }, pt, en });
 export const CICLO_CONSIGNADO = [
-  passo(null, 'Cadastro do cliente e acordo do estoque-alvo',
+  passo(null, ['Cadastro do cliente e acordo do estoque-alvo', 'Customer master and target stock agreement'],
     { titulo: 'Contrato e estoque-alvo', oque: 'Hospital e Meridara combinam quantos kits ficam lá, por item e por tamanho, a partir das cirurgias por semana.', erro: 'Usar o mesmo estoque-alvo para o hospital que opera 3 vezes por semana e para o que opera uma vez por mês.' },
     { titulo: 'Contract and target stock', oque: 'Hospital and Meridara agree how many kits stay there, per item and size, based on surgeries per week.', erro: 'Using the same target stock for a hospital that operates 3 times a week and one that operates once a month.' }),
-  passo('nfeConsig', 'VA01 tipo KB',
+  passo('nfeConsig', ['VA01 tipo KB', 'VA01 type KB'],
     { titulo: 'Remessa', oque: 'O kit sai do CD com a NF-e de remessa em consignação. No SAP ele vira estoque especial do cliente: saiu do CD, mas continua da Meridara.', erro: 'Kit incompleto: falta um tamanho e o cirurgião usa o de outro fornecedor.' },
     { titulo: 'Fill-up', oque: 'The kit leaves the DC with the consignment shipment e-invoice. In SAP it becomes special customer stock: it left the DC but is still Meridara’s.', erro: 'Incomplete kit: one size is missing and the surgeon uses another supplier’s.' }),
   passo(null, 'MB58',
     { titulo: 'No hospital', oque: 'O hospital guarda, mas o estoque é nosso. A validade corre e quem paga o vencimento é a Meridara.', erro: 'Lote perto do vencimento esquecido no fundo do armário.' },
     { titulo: 'At the hospital', oque: 'The hospital stores it, but the stock is ours. The shelf life runs and Meridara pays for anything that expires.', erro: 'A batch close to expiry forgotten at the back of the cabinet.' }),
-  passo(null, 'Rastreabilidade do lote',
+  passo(null, ['Rastreabilidade do lote', 'Batch traceability'],
     { titulo: 'Cirurgia', oque: 'O kit é aberto e a etiqueta de cada implante usado vai para o prontuário do paciente, com o lote.', erro: 'Etiqueta não colada: o uso não aparece e o kit some do controle.' },
     { titulo: 'Surgery', oque: 'The kit is opened and the label of each implant used goes into the patient’s record, with the batch.', erro: 'Label not attached: the usage does not show up and the kit disappears from control.' }),
-  passo('usoHospital', 'Relatório de uso do hospital',
+  passo('usoHospital', ['Relatório de uso do hospital', 'Hospital usage report'],
     { titulo: 'Relatório de uso', oque: 'O hospital informa o que usou. É o gatilho da venda e da reposição.', erro: 'Relatório atrasado: a venda cai no mês errado e o forecast lê uma queda que não existiu.' },
     { titulo: 'Usage report', oque: 'The hospital reports what it used. It triggers the sale and the refill.', erro: 'Late report: the sale lands in the wrong month and the forecast reads a drop that never happened.' }),
-  passo('nfeVenda', 'VA01 tipo KE',
+  passo('nfeVenda', ['VA01 tipo KE', 'VA01 type KE'],
     { titulo: 'Faturamento do uso', oque: 'A NF-e de venda cobra só as peças usadas. O resto do kit continua consignado.', erro: 'Faturar o kit inteiro em vez das peças usadas e ter que cancelar a nota depois.' },
     { titulo: 'Usage billing', oque: 'The sales e-invoice charges only the parts used. The rest of the kit stays on consignment.', erro: 'Billing the whole kit instead of the parts used and having to cancel the invoice later.' }),
-  passo('nfeConsig', 'VA01 tipo KB',
+  passo('nfeConsig', ['VA01 tipo KB', 'VA01 type KB'],
     { titulo: 'Reposição', oque: 'Volta para o hospital o que foi usado, até o estoque-alvo. É aqui que o planejamento entra: a reposição segue o uso, não o envio.', erro: 'Repor pelo que foi enviado e não pelo que foi usado: a consignação incha e o giro cai.' },
     { titulo: 'Refill', oque: 'What was used goes back to the hospital, up to the target stock. This is where planning comes in: refills follow usage, not shipments.', erro: 'Refilling by what was shipped rather than what was used: consignment swells and turns drop.' }),
-  passo(null, 'VA01 tipos KA e KR',
+  passo(null, ['VA01 tipos KA e KR', 'VA01 types KA and KR'],
     { titulo: 'Inventário e devolução', oque: 'Contagem periódica no hospital, ajuste do que não bate e retirada do que está parado ou perto de vencer, para usar em outro hospital.', erro: 'Inventário que não bate vira perda ou venda sem nota.' },
     { titulo: 'Count and return', oque: 'Periodic count at the hospital, adjustment of mismatches and pickup of idle or near-expiry stock, to use at another hospital.', erro: 'A count that does not match becomes a loss or a sale without an invoice.' })
 ];

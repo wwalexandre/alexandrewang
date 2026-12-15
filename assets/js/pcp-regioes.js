@@ -207,14 +207,14 @@ export function leituras(sku, lg) {
 }
 
 export const UI_REGIOES = {
-  pt: { modo: 'Estados', titulo: 'O Brasil por estado: demanda, sazonalidade, ABC e validade', intro: 'Cada coluna é um estado. A altura é a demanda do mês e a cor depende da leitura escolhida. Passe pelos meses para ver a estação andar pelo país.',
+  pt: { modo: 'Estados', titulo: 'O Brasil por estado: demanda, sazonalidade, ABC e validade', intro: 'Cada estado é pintado pela leitura escolhida e a coluna no meio dele é a demanda do mês. Clique em qualquer ponto de um estado para abrir o cartão dele e passe pelos meses para ver a estação andar pelo país.',
     item: 'Item', todos: 'Todos os itens (em R$)', todosFiltro: 'Itens do filtro (em R$)', leitura: 'Leitura', mes: 'Mês', tocar: 'Passar o ano', parar: 'Parar',
     leituras: { demanda: 'Pico x média do ano', cobertura: 'Cobertura se o estoque não subir', validade: 'Validade na entrega' },
     legenda: { demanda: ['Mês normal', 'Acima da média', 'Pico'], cobertura: ['Na faixa', 'Fora da faixa', 'Abaixo de 60% do mínimo'], validade: ['Aceita pelo cliente', 'No limite', 'Recusada'] },
     regioes: 'Regiões', abc: 'Curva ABC e XYZ', abcRegiao: 'na região', brasil: 'Brasil', receitaAno: 'receita do ano', oQueDiz: 'O que o mapa diz', alocacao: 'Falta de produto: como dividir',
     alocIntro: 'Chegou menos do que o Brasil pediu. Escolha quanto chegou e a regra: o mapa mostra quanto cada região recebe e quanto atende.', oferta: 'Chegou', daDemanda: 'da demanda', regra: 'Regra',
     recebe: 'recebe', atende: 'atende', cobertura: 'cobertura', dias: 'dias', un: 'un.', semValidade: 'Este item não vence.', ufTitulo: 'Estado', demandaMes: 'Demanda no mês', parteBrasil: 'Parte do Brasil', indice: 'Mês x média', cd: 'Atendido pelo', coberturaMes: 'Cobertura no mês', validadeEntrega: 'Validade na entrega', minimo: 'mínimo aceito', pico: 'Pico', comecar: 'Começar a subir o estoque em' },
-  en: { modo: 'States', titulo: 'Brazil by state: demand, seasonality, ABC and shelf life', intro: 'Each column is a state. Height is the month’s demand and the color depends on the chosen reading. Step through the months to watch the season move across the country.',
+  en: { modo: 'States', titulo: 'Brazil by state: demand, seasonality, ABC and shelf life', intro: 'Each state is painted by the chosen reading and the column in its middle is the month’s demand. Click anywhere in a state to open its card, and step through the months to watch the season move across the country.',
     item: 'Item', todos: 'All items (in R$)', todosFiltro: 'Filtered items (in R$)', leitura: 'Reading', mes: 'Month', tocar: 'Play the year', parar: 'Stop',
     leituras: { demanda: 'Peak x yearly average', cobertura: 'Cover if stock does not rise', validade: 'Shelf life on delivery' },
     legenda: { demanda: ['Normal month', 'Above average', 'Peak'], cobertura: ['In range', 'Out of range', 'Below 60% of minimum'], validade: ['Accepted by the customer', 'At the limit', 'Rejected'] },

@@ -25,8 +25,10 @@ export const REGIOES = { SE: t('Sudeste', 'Southeast'), S: t('Sul', 'South'), NE
 // ---------- locais (latitude e longitude das cidades) ----------
 const loc = (id, tipo, pt, en, cidade, pais, lat, lon, extra = {}) => ({ id, tipo, nome: t(pt, en), cidade, pais, lat, lon, ...extra });
 const cli = (id, tipo, pt, en, cidade, regiao, lat, lon) => loc(id, tipo, pt + ' · ' + cidade, en + ' · ' + cidade, cidade, 'BR', lat, lon, { regiao, cd: CD_DA[regiao] });
+// Nome da cidade na língua da página (só muda onde o nome em inglês é outro, como Antuérpia e Antwerp).
+export const cidadeDe = (l, lg) => (lg === 'en' && l.cidadeEn) || l.cidade;
 export const LOCAIS = [
-  loc('fab-europa', 'fabrica-exterior', 'Fábrica do grupo na Europa', 'Group plant in Europe', 'Antuérpia', 'BE', 51.2194, 4.4025, { continente: 'Europa' }),
+  loc('fab-europa', 'fabrica-exterior', 'Fábrica do grupo na Europa', 'Group plant in Europe', 'Antuérpia', 'BE', 51.2194, 4.4025, { continente: 'Europa', cidadeEn: 'Antwerp' }),
   loc('fab-asia', 'fabrica-exterior', 'Fábrica do grupo na Ásia', 'Group plant in Asia', 'Suzhou', 'CN', 31.2989, 120.5853, { continente: 'Ásia' }),
   loc('fab-america', 'fabrica-exterior', 'Fábrica do grupo na América do Norte', 'Group plant in North America', 'Raleigh', 'US', 35.7796, -78.6382, { continente: 'América do Norte' }),
 

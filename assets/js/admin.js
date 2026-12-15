@@ -408,6 +408,8 @@
     '/projetos/planejamento-comercial-en.html': 'Projeto: Planejamento comercial (inglês)',
     '/projetos/automacoes.html': 'Projeto: Automações com Power Automate',
     '/projetos/automacoes-en.html': 'Projeto: Automações (inglês)',
+    '/projetos/mapa-pcp.html': 'Projeto: Mapa 3D do IBP',
+    '/projetos/mapa-pcp-en.html': 'Projeto: Mapa 3D do IBP (inglês)',
     '/publicacoes/lilly-x-novo.html': 'Artigo: Ozempic ou Mounjaro (Lilly x Novo)',
     '/publicacoes/lilly-x-novo-en.html': 'Artigo: Ozempic ou Mounjaro (inglês)',
     '/publicacoes/incoterms.html': 'Artigo: Incoterms na prática',
