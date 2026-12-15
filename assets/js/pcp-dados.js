@@ -640,12 +640,13 @@ const L = {
   vencimentos: lk('projeto', 'projetos/cacador-vencimentos.html', 'Caçador de vencimentos (FEFO)', 'Expiry hunter (FEFO)'),
   ruptura: lk('projeto', 'projetos/boletim-ruptura.html', 'Boletim de ruptura', 'Stockout report'),
   lideres: lk('publicacao', 'publicacoes/lilly-x-novo.html', 'Dois líderes, um mercado: remédio, fábrica e preço', 'Two leaders, one market: drug, plant and price'),
+  aquisicoes: lk('publicacao', 'publicacoes/sanofi-x-lilly.html', 'Muitas compras ou uma grande: duas formas de montar portfólio', 'Many deals or one big one: two ways to build a portfolio'),
   automacoes: lk('projeto', 'projetos/automacoes.html', 'Automações com Power Automate', 'Power Automate flows'),
   trajForecast: lk('trajetoria', TRAJ, 'Trajetória: forecast, MAPE, Bias e FVA no ciclo mensal de IBP', 'Career: forecast, MAPE, Bias and FVA in the monthly IBP cycle'),
   trajPaineis: lk('trajetoria', TRAJ, 'Trajetória: painéis em Power BI usados nos fóruns de IBP', 'Career: Power BI dashboards used in the IBP forums')
 };
 const LINKS = {
-  portfolio: [L.sopMensal, L.lideres], demanda: [L.forecast, L.trajForecast, L.sopMensal], suprimentos: [L.mps, L.fabrica],
+  portfolio: [L.sopMensal, L.lideres, L.aquisicoes], demanda: [L.forecast, L.trajForecast, L.sopMensal], suprimentos: [L.mps, L.fabrica],
   reconciliacao: [L.comercial, L.sopMensal], executiva: [L.sopMensal, L.trajPaineis], mps: [L.mps], mrp: [L.pedido],
   capacidade: [L.fabrica, L.mps], programacao: [L.fabrica], recebimento: [L.importacao, L.incoterms, L.invoices],
   producao: [L.fabrica, L.automacoes], qualidade: [L.validador], estoque: [L.cobertura, L.vencimentos],

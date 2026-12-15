@@ -361,7 +361,7 @@ export const SAP_ROTA = {
   emergencia: { erp: ERP_TRANSF, ibp: [IBP_REDE[1]] }
 };
 export const LINKS_LOCAL = {
-  'fabrica-exterior': [L.incoterms, L.importacao, L.lideres], porto: [L.importacao, L.validador, L.invoices], aeroporto: [L.importacao, L.incoterms],
+  'fabrica-exterior': [L.incoterms, L.importacao, L.lideres, L.aquisicoes], porto: [L.importacao, L.validador, L.invoices], aeroporto: [L.importacao, L.incoterms],
   fabrica: [L.fabrica, L.mps], 'cd-nacional': [L.cobertura, L.ruptura, L.vencimentos], 'cd-regional': [L.cobertura, L.ruptura],
   distribuidor: [L.forecast, L.comercial], rede: [L.forecast, L.comercial, L.ruptura], hospital: [L.vencimentos, L.cobertura]
 };
