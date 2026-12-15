@@ -224,3 +224,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Consertado o que a fase 1 deixou quebrado: o painel Cenários usa `CENARIOS_REDE` e `simularRede` e abre no nível onde o cenário acontece; os alertas juntam a fábrica e a rede; o tutorial do mascote passa pelos 3 níveis; os textos da página falam da Meridara e das 15 etapas (tabela gerada a partir de `ETAPAS`); base do assistente regerada
 - Botão "Planta" da câmera virou "De cima", para não confundir com o nível Planta
 - Testes: de 11.246 para 13.951 verificações. Testado no navegador do app em 1440x900 e 375x812, tema claro e escuro, sem erro no console (só o 501 do `/api/visita`, que não existe no servidor local)
+- O Alexandre aprovou as imagens dos 3 níveis (Mundo, Brasil e Planta) em 14/12/2026. A fase 3 começa pela lista dos arquivos a baixar, com site e tamanho, para ele aprovar
