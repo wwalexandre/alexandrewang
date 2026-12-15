@@ -28,6 +28,7 @@ Este arquivo é um guia curto para assistentes de busca com IA. O conteúdo do s
 - [Quanto pedir, quando pedir e quanto guardar de reserva](https://alexandrewang.vercel.app/publicacoes/ponto-de-pedido.html)
 - [Importação, o jogo dos prazos](https://alexandrewang.vercel.app/publicacoes/importacao-jogo.html)
 - [Incoterms na Prática](https://alexandrewang.vercel.app/publicacoes/incoterms.html)
+- [Lilly ou Sanofi: quem compra melhor?](https://alexandrewang.vercel.app/publicacoes/sanofi-x-lilly.html)
 - [Ozempic ou Mounjaro: quem manda nesse mercado?](https://alexandrewang.vercel.app/publicacoes/lilly-x-novo.html)
 
 ## Contato
