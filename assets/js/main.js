@@ -594,10 +594,10 @@ const LEAD_ENDPOINT = 'https://formsubmit.co/ajax/alexandre01.w@gmail.com';
 const CV_TXT = {
   pt: {
     title: 'Baixar currículo',
-    lead: 'Escolha a sua área e deixe seu e-mail. O PDF vem na versão que conversa com ela.',
+    lead: 'Escolha a sua área e o PDF vem na versão que conversa com ela. O e-mail é opcional.',
     area: 'Qual é a sua área?',
     perfis: [['rh', 'RH ou recrutamento'], ['supply', 'Supply chain'], ['digital', 'Transformação digital e dados'], ['auto', 'Automação']],
-    label: 'Seu e-mail',
+    label: 'Seu e-mail (opcional)',
     placeholder: 'nome@empresa.com',
     submit: 'Baixar currículo',
     cancel: 'Cancelar',
@@ -612,10 +612,10 @@ const CV_TXT = {
   },
   en: {
     title: 'Download resume',
-    lead: 'Pick your area and leave your email. The PDF comes in the version that speaks to it.',
+    lead: 'Pick your area and the PDF comes in the version that speaks to it. Email is optional.',
     area: 'What is your area?',
     perfis: [['rh', 'HR or recruiting'], ['supply', 'Supply chain'], ['digital', 'Digital transformation and data'], ['auto', 'Automation']],
-    label: 'Your email',
+    label: 'Your email (optional)',
     placeholder: 'name@company.com',
     submit: 'Download resume',
     cancel: 'Cancel',
@@ -644,7 +644,7 @@ const CV_TXT = {
         t.perfis.map((p, i) => '<label><input type="radio" name="perfil" value="' + p[0] + '"' + (i === 0 ? ' checked' : '') + '> ' + p[1] + '</label>').join('') +
       '</fieldset>' +
       '<label for="cvEmail">' + t.label + '</label>' +
-      '<input type="email" id="cvEmail" name="email" autocomplete="email" placeholder="' + t.placeholder + '" required>' +
+      '<input type="email" id="cvEmail" name="email" autocomplete="email" placeholder="' + t.placeholder + '">' +
       '<input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<span class="err" id="cvErr" role="alert"></span>' +
       '<small>' + t.privacy + '</small>' +
@@ -674,15 +674,16 @@ const CV_TXT = {
     if (saved) email.value = saved;
     form.hidden = false; done.hidden = true;
     show();
-    email.focus();
+    const marcado = form.querySelector('[name=perfil]:checked'); if (marcado) marcado.focus();
   };
 
   form.addEventListener('submit', e => {
     e.preventDefault();
     const value = email.value.trim();
-    if (!email.checkValidity() || !value) { err.textContent = t.invalid; email.focus(); return; }
+    // E-mail opcional (15/12/2026): recrutador baixa direto; se digitar, precisa ser válido
+    if (value && !email.checkValidity()) { err.textContent = t.invalid; email.focus(); return; }
     const perfil = form.perfil.value || 'supply';
-    if (!form._honey.value) {
+    if (value && !form._honey.value) {
       saveLead(value, 'curriculo', perfil);
       fetch(LEAD_ENDPOINT, {
         method: 'POST',
@@ -692,8 +693,8 @@ const CV_TXT = {
       }).catch(() => {});
     }
     baixarCV(perfil);
-    try { localStorage.setItem('cv_email', value); } catch (e) {}
-    track('curriculo-baixado', { area: perfil });
+    if (value) { try { localStorage.setItem('cv_email', value); } catch (e) {} }
+    track('curriculo-baixado', { area: perfil, email: value ? 'sim' : 'nao' });
     showDone();
   });
 

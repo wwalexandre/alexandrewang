@@ -1504,3 +1504,12 @@ h2 .sec-ico svg { width: 26px; height: 26px; }
 @media (prefers-reduced-motion: reduce) { .foto-qr-giro { transition: none; } }
 .orbita::before { pointer-events: none; }
 .hero-photo:hover .orbita-giro, .hero-photo:hover .orbita-item { animation-play-state: paused; }
+
+/* Bloco para recrutadores no topo (15/12/2026) */
+.recrut { margin: 8px 0 28px; padding: 20px 22px; border: 1px solid rgba(240,138,36,.45); border-radius: 14px; background: rgba(255,255,255,.04); color: #DCE4EC; }
+.recrut h2 { font-size: 18px; margin: 0 0 12px; color: #fff; }
+.recrut dl { display: grid; gap: 12px; margin: 0 0 16px; }
+.recrut dt { font-weight: 700; color: var(--orange); font-size: 14px; margin-bottom: 2px; }
+.recrut dd { margin: 0; font-size: 15px; line-height: 1.5; }
+.recrut-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (min-width: 900px) { .recrut dl { grid-template-columns: 1fr 1fr 1.6fr; gap: 22px; } }

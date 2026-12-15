@@ -250,3 +250,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 ### 15/12/2026
 
 - Pílula de mercado #2, Lilly ou Sanofi: quem compra melhor? (aquisições de 2026: mais de 12 da Lilly x a Insmed de US$ 41 bi da Sanofi). Vídeo com legendas em PT e EN, comparativo em PDF com as fontes nas duas línguas, cartões na home e no `en.html`, sitemap e nomes no painel. Números conferidos em 15/12/2026
+- 15/12/2026: Bloco 'Para recrutadores, em 10 segundos' no topo (PT e EN), com vaga buscada, formação, 3 resultados e botões de currículo e WhatsApp. O e-mail para baixar o currículo passou a ser opcional.
