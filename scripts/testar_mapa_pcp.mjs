@@ -520,5 +520,38 @@ checar(IB.DADOS_MESTRES.every(d => !d.exemplo || RM.LOC[d.exemplo] || RM.ROTA[d.
 checar(Object.keys(IB.UI_IBP.pt).sort().join() === Object.keys(IB.UI_IBP.en).sort().join(), 'mesmos textos do IBP em PT e EN');
 varrer({ IB: { o: IB.O_QUE_E, t: IB.TIMES, p: IB.PAPEIS, m: IB.MODULOS, d: IB.DADOS_MESTRES, a: IB.ALGORITMOS, r: IB.RACI, i: IB.INTEGRACAO, ui: IB.UI_IBP } }, 'ibp');
 
+// 18. Contornos reais (Natural Earth e IBGE) e modelos 3D (Kenney), gerados por scripts/gerar_contornos.mjs e gerar_modelos.mjs
+const GEO = await import('../assets/js/pcp-geo.js');
+const { MODELOS } = await import('../assets/js/pcp-modelos.js');
+const { UFS } = await import('../assets/js/pcp-regioes.js');
+checar(Object.keys(GEO.UF_CONTORNO).length === 27 && UFS.every(u => GEO.UF_CONTORNO[u.uf]), 'contorno dos 27 estados');
+for (const u of UFS) checar(GEO.ufEm(u.lon, u.lat) === u.uf, u.uf + ': o centro usado na coluna fica dentro do próprio estado');
+checar(GEO.BRASIL.length > 300 && GEO.DIVISAS.length > 20 && GEO.FRONTEIRAS.length > 5, 'Brasil, divisas e fronteiras com detalhe');
+checar(!GEO.eTerra(51, 42) && !GEO.eTerra(34, 43) && !GEO.eTerra(-30, -20) && !GEO.eTerra(-140, 0), 'Cáspio, mar Negro, Atlântico e Pacífico são mar');
+checar(GEO.eTerra(-46.6, -23.5) && GEO.eTerra(10, 50) && GEO.eTerra(100, 40) && GEO.eTerra(-100, 40), 'São Paulo, Europa, Ásia e América do Norte são terra');
+for (const l of LOCAIS.filter(l => l.tipo === 'fabrica-exterior')) checar(GEO.eTerra(l.lon, l.lat), l.id + ': a fábrica do grupo fica em terra');
+// os locais do Brasil ficam num estado ou a menos de 0,3 grau da costa (o porto e o hospital da orla ganham um píer)
+const pertoDoBrasil = (lon, lat) => GEO.noBrasil(lon, lat) || [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].some(([dx, dy]) => GEO.noBrasil(lon + dx, lat + dy));
+for (const l of LOCAIS.filter(l => l.pais === 'BR')) checar(pertoDoBrasil(l.lon, l.lat), l.id + ': fica no Brasil ou na costa');
+for (const [id, ps] of Object.entries(GEO.PASSAGEM)) {
+  const rio = new Set(GEO.AMAZONAS.map(p => p.join()));
+  checar(ps.slice(1, -1).filter(p => !rio.has(p.join())).every(([lon, lat]) => !GEO.eTerra(lon, lat)), id + ': a rota pelo mar não passa por terra (fora o rio Amazonas)');
+}
+checar(GEO.FONTES.pt.includes('IBGE') && GEO.FONTES.en.includes('IBGE') && !/—/.test(GEO.FONTES.pt + GEO.FONTES.en), 'fonte dos contornos em PT e EN');
+const PALETA = ['branco', 'gelo', 'cinza', 'cinzaMed', 'grafite', 'preto', 'azul', 'azulEsc', 'laranja', 'amarelo', 'vermelho', 'verde', 'madeira', 'kraft', 'teal'];
+const b64 = (T, s) => new T(Uint8Array.from(Buffer.from(s, 'base64')).buffer);
+for (const nome of ['navio', 'caminhao', 'fabrica']) {
+  const M = MODELOS[nome];
+  checar(M && M.partes.length > 1 && M.caixa.every(v => v > 0 && v <= 1.0001) && Math.max(M.caixa[0], M.caixa[2]) > 0.999, nome + ': modelo com o maior lado igual a 1');
+  for (const pt of M.partes) {
+    const P = b64(Int16Array, pt.p), I = b64(Uint16Array, pt.i);
+    checar(PALETA.includes(pt.mat), nome + '/' + pt.mat + ': material da paleta do mapa');
+    checar(P.length === pt.n * 3 && I.length === pt.t * 3 && I.every(i => i < pt.n), nome + '/' + pt.mat + ': posições e índices coerentes');
+    checar(P.every((v, k) => Math.abs(v / M.q) <= 0.51 || k % 3 === 1), nome + '/' + pt.mat + ': dentro da caixa, centrado');
+  }
+}
+checar(readFileSync(new URL('../assets/js/pcp-contornos.js', import.meta.url)).length < 70 * 1024, 'pcp-contornos.js abaixo de 70 KB');
+checar(readFileSync(new URL('../assets/js/pcp-modelos.js', import.meta.url)).length < 95 * 1024, 'pcp-modelos.js abaixo de 95 KB');
+
 console.log((falhas ? 'FALHOU' : 'OK') + ': ' + ok + ' verificações, ' + falhas + ' falhas');
 process.exit(falhas ? 1 : 0);

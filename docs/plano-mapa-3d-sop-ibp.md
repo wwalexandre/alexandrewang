@@ -119,3 +119,8 @@ Tomadas em 14/12/2026:
 Ainda em aberto:
 3. O nome da empresa fictícia (precisa não existir de verdade).
 4. O ritmo: a recomendação é uma fase por conversa nova, começando pela fase 1.
+
+## 10. Andamento
+
+- 14/12/2026: fases 1 e 2 feitas e aprovadas. Da fase 3, os pedidos novos do Alexandre (Incoterm, documentos, canais e consignado, estados, filtro, IBP com RACI) e o realismo (contornos do Natural Earth e do IBGE, modelos da Kenney) estão na branch `mapa-3d-pcp`. Falta a página em inglês, o card na página inicial e a fase do Power BI.
+

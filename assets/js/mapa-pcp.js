@@ -1748,6 +1748,11 @@ async function iniciar() {
         ant = q;
       });
     });
+    // no modo Estados, clicar em qualquer ponto de um estado abre o estado
+    if (!melhor && nivel === 'brasil' && modoRede === 'estados') {
+      ndc.set(x / rc.width * 2 - 1, -(y / rc.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+      const uf = rede.ufNoRaio(ray); if (uf) melhor = { tipo: 'uf', id: uf };
+    }
     return melhor;
   }
   function setHoverRede(h) {

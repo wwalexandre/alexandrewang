@@ -1,80 +1,37 @@
 // Os níveis "mundo" e "Brasil" do mapa 3D do S&OP e IBP (mapa-pcp.js). O mundo é um mapa-múndi de pontos com as
 // 3 fábricas do grupo e as rotas de navio e de avião; o Brasil é uma placa em relevo com portos, aeroportos, a
-// fábrica, os CDs, os clientes e os hospitais com consignação. Contornos simplificados, desenhados à mão em
-// latitude e longitude (nenhum arquivo de mapa baixado). Cada local e cada rota fica num grupo próprio, para o mapa
-// pintar o status, apagar o que está fora da BU e acender o que o visitante aponta.
+// fábrica, os CDs, os clientes e os hospitais com consignação. Contornos reais e simplificados (Natural Earth e
+// IBGE, em pcp-contornos.js) e modelos 3D da Kenney (CC0, em pcp-modelos.js). Cada local e cada rota fica num grupo
+// próprio, para o mapa pintar o status, apagar o que está fora da BU e acender o que o visitante aponta.
 import * as THREE from './vendor/three-pcp.min.js';
 import { Montador, materiaisBase, std, rbox, cilG, esfG, capG, coneG, placaG, tex, texTraco, FONTE } from './mapa-pcp-cena.js';
 
-// ---------------------------------------------------------------- contornos (longitude, latitude)
-const TERRA = [
-  // América do Norte e Central
-  [[-166, 68.5], [-163, 70.5], [-156, 71.3], [-148, 70.3], [-141, 69.7], [-130, 70], [-120, 69], [-110, 68], [-98, 68.5], [-94, 71.5], [-86, 70], [-82, 66.5], [-86, 64], [-94, 61], [-93, 58.5], [-88, 56.5], [-82, 55], [-79, 51.5], [-77, 56], [-78, 59], [-77.5, 62.5], [-72, 61.5], [-65, 60], [-61, 56], [-57, 52], [-56, 49.5], [-59.5, 47.5], [-64, 46], [-61, 45], [-66, 43.5], [-70, 43.5], [-70.5, 41.5], [-74, 40.5], [-76, 38], [-76, 35.5], [-78, 33.8], [-81, 31.5], [-80.2, 27], [-80.4, 25.2], [-81.8, 26.5], [-82.8, 28.5], [-84.5, 30], [-88, 30.4], [-89.5, 29], [-91, 29.5], [-94, 29.6], [-97.2, 27.8], [-97.5, 25], [-97.7, 22], [-96, 19], [-94.5, 18.2], [-91, 18.8], [-90.4, 21], [-87, 21.4], [-87.6, 18], [-88.3, 15.8], [-84, 15.8], [-83.3, 12], [-83.7, 10.8], [-81.5, 8.8], [-79.5, 9.5], [-77.4, 8.6], [-78, 7.2], [-80.5, 7.4], [-82, 8.2], [-85.7, 9.9], [-85.7, 11], [-87.5, 13], [-91.4, 13.9], [-94, 16], [-96.5, 15.7], [-101, 17.3], [-105.5, 20.5], [-105.6, 23], [-109.5, 26], [-112.8, 31.3], [-114.8, 31.5], [-112.5, 28], [-110, 23.2], [-112, 24.8], [-114.3, 27.5], [-115.8, 30.3], [-117.1, 32.6], [-120.6, 34.5], [-122.5, 37.8], [-124.2, 40.4], [-124, 46.2], [-124.7, 48.4], [-123, 49], [-127.5, 50.7], [-130.5, 54.3], [-133.5, 58], [-138.5, 59.2], [-146, 60.5], [-151.5, 59.2], [-154, 57.2], [-157.7, 57.5], [-162, 55.2], [-163.8, 55], [-158.5, 58.8], [-162, 60], [-165.4, 61.8], [-166, 64.5], [-162, 64.5], [-166, 66]],
-  [[-90, 73.5], [-80, 73.7], [-73, 71.5], [-68, 70], [-62, 67], [-64, 63.5], [-68, 62.5], [-73, 64.5], [-78, 64.4], [-81, 66], [-85, 68.5], [-89, 70.5]],
-  [[-125, 72], [-118, 76], [-105, 77], [-96, 76.5], [-92, 74], [-100, 73], [-105, 69.5], [-115, 69.5], [-120, 71]],
-  [[-73, 78], [-60, 82], [-40, 83.5], [-22, 82], [-19, 77], [-21, 72], [-22, 70], [-26, 68.2], [-33, 67.8], [-40, 65], [-43, 60], [-48, 61], [-51, 64], [-54, 67], [-53, 70.5], [-56, 73.5], [-60, 76], [-68, 77]],
-  [[-84.9, 21.9], [-82, 23.2], [-80, 23], [-77.5, 21.8], [-75.7, 21], [-74.1, 20.2], [-77.4, 19.9], [-78, 20.7], [-81.8, 21.6]],
-  [[-74.4, 18.4], [-72.8, 19.9], [-69.9, 19.7], [-68.4, 18.6], [-70, 18.2], [-71.4, 17.6], [-74.3, 18.3]],
-  // América do Sul
-  [[-77, 8.6], [-75.5, 10.5], [-72, 11.8], [-71.3, 10.5], [-70, 12.2], [-68, 10.6], [-64, 10.6], [-61.5, 10.5], [-60, 8.5], [-57.5, 6.2], [-54, 5.8], [-51.5, 4.2], [-50, 1.8], [-50.5, 0.5], [-48.5, -0.8], [-44.5, -2.4], [-41.5, -2.9], [-38.5, -3.7], [-35.3, -5.3], [-34.8, -7.5], [-35.3, -9.3], [-37.2, -11.2], [-38.9, -13.5], [-39.2, -17.7], [-40.3, -20.3], [-41.8, -22.6], [-43.5, -23.1], [-46.3, -24], [-48.5, -26], [-48.6, -28.5], [-50.2, -30.4], [-52.3, -32.4], [-53.4, -33.7], [-54.9, -34.9], [-57.3, -34.5], [-58.4, -34.6], [-57.6, -36.3], [-56.7, -36.6], [-57.6, -38.2], [-62.2, -38.8], [-62.3, -40.6], [-65, -41], [-64.2, -42.4], [-65.2, -45], [-67.5, -46.4], [-65.9, -48], [-69, -50.5], [-68.4, -52.4], [-71, -54], [-74.5, -52.5], [-75.5, -48.5], [-74, -44], [-73.6, -41], [-73.5, -37], [-71.6, -33], [-71.4, -28], [-70.4, -23], [-70.3, -18.4], [-71.4, -17.6], [-76.2, -13.8], [-78.9, -8.5], [-81.2, -5.8], [-81, -4], [-80, -2.5], [-80.8, -1], [-80, 0.8], [-78.7, 1.8], [-77.6, 4], [-77.3, 7]],
-  // África e Madagascar
-  [[-17.1, 21], [-16.5, 24], [-14.5, 26.2], [-13, 27.6], [-9.8, 29.5], [-9.6, 31], [-8.5, 33.3], [-6, 35.8], [-2, 35.1], [1, 36.5], [5, 36.8], [10, 37.2], [11, 35.5], [10.2, 34], [11.5, 33.2], [15.2, 32.3], [19.9, 30.6], [20.1, 32.2], [23, 32.6], [25, 31.8], [29, 30.9], [32.3, 31.3], [34.2, 31.2], [34.5, 29.5], [32.6, 29.9], [33.8, 27.5], [35.5, 24], [37.2, 21], [38.5, 18], [39.6, 15.5], [41.7, 13.2], [43.3, 12.4], [44.3, 10.4], [51.2, 11.8], [51.1, 10.5], [48.9, 5.3], [46, 1.8], [42, -1], [40.2, -2.8], [39.2, -6.5], [39.6, -10], [40.5, -14.8], [37, -17.6], [35.4, -22], [32.9, -25.9], [32.6, -28.6], [31, -29.9], [28, -32.8], [25.6, -34], [22, -34.2], [20, -34.8], [18.4, -34.1], [17.8, -31.5], [15.3, -27], [14.5, -22.5], [11.8, -17.5], [13.6, -12.3], [12.2, -6], [9.3, -1], [9.7, 2.5], [9.5, 3.8], [8.5, 4.5], [6, 4.3], [4.5, 6.2], [1.5, 6], [-2, 4.8], [-4.6, 5.2], [-7.5, 4.4], [-9.3, 5.5], [-11.5, 6.9], [-13.2, 8.5], [-15, 10.9], [-16.7, 12.4], [-17.2, 14.7], [-16.5, 16.2], [-16.1, 18.5], [-16.4, 19.6]],
-  [[49.3, -12], [50.4, -15.4], [49.4, -17.5], [48, -22], [47, -24.9], [45.2, -25.5], [43.7, -23.5], [43.3, -21.5], [44.4, -19], [44, -17], [46.3, -15.8], [48, -13.6]],
-  // Eurásia
-  [[-9.5, 38.7], [-8.9, 41.9], [-9.3, 43], [-7.7, 43.7], [-1.8, 43.4], [-1.4, 46.2], [-4.6, 48], [-1.5, 48.7], [1.5, 50.2], [3, 51.2], [4.5, 52.5], [5.9, 53.4], [8.6, 53.8], [8.5, 55.4], [8.2, 57], [10.5, 57.6], [10.5, 55], [12.5, 54.4], [14, 54.1], [18.5, 54.7], [21.2, 55.2], [21.1, 56.8], [23.7, 57.3], [24.2, 59.4], [29.5, 60], [25, 60.3], [22.3, 60.4], [21.5, 61.8], [21.4, 63.4], [25.2, 65], [24.2, 65.8], [22.2, 65.7], [21.3, 64.5], [19, 63.4], [17.6, 62.3], [17.2, 61], [18.8, 59.8], [18.3, 59.2], [16.6, 57.8], [16.4, 56.6], [14.3, 55.4], [12.9, 55.5], [12.6, 56.4], [11.8, 58], [11.2, 59.1], [10.6, 59.6], [10.2, 59], [8, 58], [5.6, 58.6], [5, 60.2], [5, 62], [7.5, 63.2], [10, 64.4], [12.8, 66], [14, 67.8], [16, 68.6], [18.5, 69.8], [22, 70.3], [26, 71], [30, 70], [33, 69.3], [36, 69], [41, 67.5], [43, 66.4], [44, 68.4], [53.5, 68.4], [58, 68.8], [66, 69.2], [68.5, 68.2], [73, 68.8], [70, 73], [80, 73.5], [87, 74.9], [98, 76], [104, 77.7], [113, 76], [120, 73], [129, 71.5], [140, 72.5], [150, 71.5], [160, 70], [170, 69.8], [179.9, 69], [179.9, 65], [176, 62.5], [173, 61.7], [166, 60], [163, 58.5], [162, 56.2], [156.5, 51], [155.6, 55], [156.7, 57.5], [160, 61], [156, 61.6], [152, 59], [143, 59.3], [137, 54], [141, 53], [140.3, 48.5], [138, 46], [135.5, 43.5], [132, 43], [129.5, 41], [129.4, 37.5], [129.4, 35.5], [126.5, 34.4], [126.2, 37.5], [124.7, 38], [125.4, 39.5], [121.6, 39], [122, 40.5], [117.8, 39], [119, 37.2], [122.5, 37.4], [120.3, 36], [119.2, 34.8], [120.9, 32], [121.9, 30.8], [122, 29.8], [121.5, 28.3], [119.6, 25.7], [118, 24.5], [116.5, 22.9], [113.5, 22.2], [110.5, 21.2], [108.5, 21.7], [106.6, 20.2], [105.7, 18.5], [107.5, 16.4], [109, 13.8], [109.3, 11.5], [107.2, 10.4], [105.2, 8.7], [104.8, 9.8], [103.5, 10.5], [102.3, 12.2], [100.9, 12.6], [100, 13.4], [99.2, 10.4], [100.4, 7.4], [101.3, 6.9], [103.5, 4.5], [103.4, 2.5], [104.2, 1.4], [103.5, 1.3], [101.3, 2.8], [100.3, 5.5], [98.3, 8.4], [98.5, 10.5], [97.7, 16.5], [96.3, 16.7], [94.3, 16], [94.3, 18.5], [92.4, 20.7], [91.7, 22.5], [90.4, 22], [88.9, 21.6], [86.9, 20.8], [85, 19.4], [82.3, 16.6], [80.3, 15.8], [80.2, 13.4], [79.9, 10.3], [78.2, 8.9], [77.5, 8.1], [76.6, 8.9], [75.7, 11.3], [74.4, 14.6], [73.4, 16], [72.8, 19.3], [72.7, 21.5], [70.5, 20.8], [68.7, 23.3], [67.2, 24.6], [66.5, 25.4], [61.5, 25.2], [57.3, 25.8], [56.4, 27.1], [54.7, 26.5], [51.5, 27.9], [50.1, 30.2], [48.6, 30], [48.4, 28.5], [49.6, 26.9], [50.8, 24.8], [51.6, 24.1], [54, 24.1], [56, 26.1], [56.4, 24.9], [58.7, 23.6], [59.8, 22.5], [57.8, 19], [55.4, 17.6], [52.2, 15.9], [49.5, 14.6], [45, 12.8], [43.5, 12.7], [42.7, 15.4], [41.2, 19], [39.1, 21.6], [38.4, 23.9], [36.6, 26], [35.2, 28.1], [34.9, 29.5], [34.9, 32.6], [35.5, 33.9], [35.9, 35.5], [36.1, 36.7], [34.6, 36.8], [32.5, 36.1], [30.4, 36.3], [28.2, 36.7], [27.3, 37.9], [26.6, 39.5], [26.2, 40.3], [26, 40.8], [22.9, 40.6], [24, 38.2], [22.8, 36.4], [21.6, 36.9], [21.1, 38.4], [19.4, 40.3], [19.4, 41.8], [16.6, 43.3], [13.7, 45.1], [12.4, 45.3], [12.3, 44.4], [13.6, 43.5], [16, 41.4], [18.5, 40.2], [17, 39], [16.6, 38], [15.6, 38], [15.8, 40], [14, 40.8], [12.2, 41.8], [10.5, 42.9], [8.8, 44.4], [7, 43.6], [4.6, 43.4], [3, 43], [3.2, 41.9], [0.8, 41], [-0.3, 39.5], [0.2, 38.7], [-0.7, 37.6], [-2.1, 36.7], [-4.4, 36.7], [-5.6, 36], [-6.5, 36.9], [-7.4, 37.2], [-8.9, 37], [-8.8, 38.5]],
-  // ilhas
-  [[-5.7, 50], [1.4, 51.2], [1.7, 52.7], [0.2, 53.5], [-0.2, 54.5], [-1.6, 55.6], [-2, 57.7], [-3.3, 58.6], [-5, 58.6], [-6.2, 57.5], [-5.6, 56.3], [-4.8, 55], [-3, 54.2], [-3.4, 53.3], [-4.7, 52.8], [-4.2, 51.7], [-5.3, 51.7]],
-  [[-6, 52.2], [-6.2, 54], [-5.9, 55.2], [-7.4, 55.3], [-8.6, 54.8], [-10, 54.1], [-9.8, 53], [-10.3, 51.9], [-9.4, 51.5], [-8, 51.7], [-6.4, 52.2]],
-  [[-22.6, 63.9], [-24.3, 65.5], [-21.5, 66.2], [-16.4, 66.5], [-14.5, 65.8], [-13.6, 65], [-15, 64.3], [-18.7, 63.4]],
-  [[130.2, 31.3], [131.3, 31.4], [132, 33.8], [134.6, 33.8], [135.7, 33.5], [136.9, 34.5], [138.8, 34.6], [139.8, 35], [140.9, 36], [140.9, 38], [141.8, 39.8], [141.4, 41.4], [140, 40.6], [139.9, 39.3], [139, 38], [137.3, 36.8], [136, 36], [133, 35.5], [131, 34.6], [129.6, 33.3]],
-  [[140, 41.5], [141.6, 42.6], [143.2, 42], [145.5, 43.3], [144.5, 44], [141.8, 45.4], [141.4, 43.6], [139.9, 42.6]],
-  [[120.1, 23], [120.7, 22], [121.6, 23.9], [121.9, 25.1], [121, 25.1], [120.2, 23.9]],
-  [[120, 18.5], [122.3, 18.5], [122.2, 16.2], [124.2, 13.5], [121.5, 13.8], [120.6, 14.4], [119.8, 16.3]],
-  [[122, 7.1], [124.3, 7.3], [125.6, 6], [126.5, 7.4], [125.4, 9.8], [123.6, 8.6]],
-  [[95.3, 5.6], [97.5, 5.2], [100.4, 2.1], [103.8, -1], [106, -3.2], [105.9, -5.8], [104.5, -5.9], [102.3, -4], [101, -2.2], [99, 0.2], [97.6, 2.4]],
-  [[105.2, -6.8], [106.5, -6], [108.6, -6.7], [111, -6.4], [112.7, -6.9], [114.6, -7.8], [114.4, -8.7], [111, -8.3], [108, -7.8], [106.4, -7.4]],
-  [[109, 1.5], [109.6, -1], [110.2, -2.9], [111.9, -3.6], [114.5, -4], [116, -3.6], [116.6, -1.6], [118, 1], [117.9, 3.2], [119.2, 5.3], [117.6, 6.6], [116, 6.1], [115.4, 5], [114, 4.6], [112.8, 3.1], [111.2, 2.4], [110, 1.7]],
-  [[119.4, -5.5], [120.4, -5.6], [120.4, -3], [121.1, -4.5], [123.2, -4.6], [121.6, -1.9], [123.4, -0.9], [124.9, 1.4], [120.9, 1.3], [119.7, 0.1], [119, -2.8]],
-  [[131, -1.4], [134.2, -0.9], [137.3, -1.5], [141, -2.6], [145.7, -4.9], [147.9, -6.4], [147.3, -8], [150.6, -10.5], [146.1, -8.1], [143.7, -9.2], [141, -9.1], [138.8, -8.2], [137.6, -5], [135, -4.4], [132.5, -3.5]],
-  [[113.5, -22], [114.2, -26.3], [115.7, -31.8], [115.1, -34.3], [117.9, -35.1], [123.5, -33.9], [126.1, -32.3], [131.3, -31.5], [134.2, -32.9], [137.7, -35.6], [138.6, -34.7], [140, -37.9], [143.5, -38.8], [146.3, -39.1], [150, -37.5], [150.7, -34.2], [153.1, -30.5], [153.6, -28.2], [153.1, -25.5], [150.8, -22.6], [146.3, -19], [145.4, -15], [143.6, -14.2], [142.5, -10.7], [141.6, -13], [141.7, -15.1], [140.6, -17.6], [139.2, -17.4], [135.9, -15], [136.9, -12.3], [132.6, -11.5], [130.2, -12.6], [129.4, -14.9], [127.1, -13.9], [125.4, -14.5], [122.2, -17.3], [121.1, -19.5], [118.8, -20.3], [116.7, -20.6]],
-  [[144.6, -40.7], [148.3, -40.9], [148.3, -42.2], [146.9, -43.6], [145.4, -42.3]],
-  [[172.7, -34.4], [174.6, -36], [175.9, -37.4], [178.5, -37.7], [177, -39.3], [176.9, -40], [175.3, -41.6], [174.6, -41.2], [175.2, -40.1], [173.8, -39.2], [174.6, -38.6], [174.3, -37], [173, -35.2]],
-  [[172.6, -40.5], [174.3, -41.4], [173.8, -42.5], [172.7, -43.8], [171, -44.9], [170.7, -45.9], [169.3, -46.6], [166.5, -46], [168.4, -44.1], [170.5, -43], [171.5, -41.7]],
-  [[79.9, 6.8], [80, 9.3], [81, 8.5], [81.9, 7], [81.2, 6.2], [80.1, 6]]
-];
-// mares fechados que ficam dentro do contorno da Eurásia
-const AGUA = [
-  [[27.5, 42.5], [28, 41.2], [29.2, 41.2], [31.3, 41.1], [33.4, 42], [35.2, 42], [36.9, 41.3], [38.4, 40.9], [40.1, 40.9], [41.6, 41.6], [41.5, 42.7], [39.9, 43.4], [37.3, 44.7], [38.2, 46.1], [36.6, 45.3], [33.5, 44.5], [32.5, 45.4], [33.5, 46], [31.7, 46.6], [30.2, 45.8], [29.6, 45.2], [28.7, 44.3], [28.4, 43.4]],
-  [[46.7, 44.6], [47.4, 45.6], [49.2, 46.4], [51.2, 47.1], [53, 46.8], [53.2, 45.3], [51.3, 44.5], [50.9, 44], [52.7, 42.5], [52.7, 41.4], [52.9, 39.9], [53.9, 37.4], [51.2, 36.6], [49.3, 37.6], [49, 38.9], [49.6, 40.3], [48.6, 41.8], [47.5, 42.9]]
-];
-// Brasil: litoral do Oiapoque ao Chuí e a fronteira de volta para o norte
-const BRASIL = [[-51.6, 4.4], [-51.1, 3.5], [-50.5, 1.9], [-49.9, 1.1], [-50, 0.6], [-48.4, -0.6], [-47.6, -0.6], [-46.2, -1], [-44.5, -2.4], [-43.3, -2.4], [-41.8, -2.85], [-39.9, -2.85], [-38.5, -3.7], [-37.2, -4.8], [-35.8, -5.1], [-35.2, -5.6], [-34.8, -7.2], [-34.9, -8.3], [-35.2, -9.2], [-36, -10.1], [-37, -11], [-38, -12.6], [-38.9, -13.5], [-39, -15], [-39.1, -17.6], [-39.7, -19.6], [-40.3, -20.3], [-41, -21.6], [-41.9, -22.4], [-42.8, -22.9], [-44, -23], [-45.2, -23.6], [-46.3, -24], [-47.5, -24.8], [-48.5, -25.9], [-48.6, -27], [-48.8, -28.6], [-49.8, -29.4], [-50.6, -30.6], [-51.8, -32], [-52.6, -33.1], [-53.4, -33.75],
-  [-53.1, -32.6], [-53.7, -31.9], [-55.6, -30.9], [-56, -30.8], [-57.6, -30.2], [-56.4, -28.8], [-55.2, -27.8], [-53.8, -27.1], [-53.7, -26.1], [-54.6, -25.6], [-54.3, -24], [-55.4, -23.9], [-55.7, -22.6], [-57.9, -22.1], [-57.9, -20], [-58.2, -19.8], [-58.1, -17.5], [-60.2, -16.3], [-60.5, -15.1], [-60.2, -13.5], [-62.2, -12.8], [-63.6, -12.4], [-64.9, -12.2], [-65.4, -10.9], [-65.3, -9.8], [-66.6, -9.9], [-68, -10.6], [-69.6, -10.9], [-70.6, -11], [-70.6, -9.5], [-72.2, -10], [-73, -9.4], [-72.9, -8.6], [-73.8, -7.4], [-74, -7.5], [-73.1, -5], [-71.9, -4.4], [-70.6, -4.2], [-69.9, -4.2], [-69.4, -1.1], [-70, 0.6], [-69.2, 1], [-66.9, 1.25], [-66.3, 0.8], [-65.5, 0.7], [-64, 1.5], [-64.1, 2], [-63.4, 2.2], [-64.5, 3.8], [-64, 4.1], [-62.8, 4], [-62, 4.2], [-60.7, 4.8], [-60.6, 5.2], [-60.1, 5], [-59.5, 3.4], [-59.9, 2.4], [-59.5, 1.5], [-58.4, 1.5], [-57.3, 1.9], [-56, 1.9], [-55, 2.4], [-54.1, 2.1], [-52.9, 2.2], [-52.3, 3.3]];
-// o Amazonas, da foz até Manaus (por onde sobe a cabotagem)
-const AMAZONAS = [[-50.2, 0.1], [-51.5, -1.2], [-52.6, -1.8], [-54.7, -2.4], [-56.5, -2.6], [-58.4, -3.1], [-60.03, -3.14]];
-// rotas pelo mar, com pontos de passagem para não cortar continente
-const PASSAGEM = {
-  'r-eu-mar': [[4.4, 51.2], [2.5, 51.4], [1.2, 50.8], [-1, 50.2], [-5.5, 49.2], [-10, 46], [-12, 40], [-15, 31], [-20, 20], [-27, 10], [-31, 0], [-33, -10], [-38, -20], [-46.3, -24]],
-  'r-as-mar': [[120.6, 31.3], [122.5, 30.5], [123, 27], [120, 22.5], [115, 17], [110, 10], [106, 4], [104.3, 1.2], [100.5, 3.5], [97, 6], [90, 5.5], [80, 5], [70, -2], [60, -12], [50, -25], [40, -33], [30, -36.5], [18, -36], [5, -31], [-15, -28], [-35, -26], [-46.3, -24]],
-  'd-santos-manaus': [[-46.3, -24], [-44, -24.6], [-41, -23.3], [-39.6, -20.5], [-38.2, -16], [-37.6, -12.5], [-34.5, -8.5], [-34.3, -5.5], [-37, -4], [-40, -2.5], [-44, -1.6], [-47.5, -0.2], [-49.6, 0.3], ...AMAZONAS.slice(1)],
-  'd-santos-suape': [[-46.3, -24], [-44, -24.6], [-41, -23.3], [-39.6, -20.5], [-38.2, -16], [-37.6, -12.5], [-34.6, -8.5], [-34.96, -8.39]]
-};
+import { BRASIL, BRASIL_ILHAS, UF_CONTORNO, DIVISAS, FRONTEIRAS, dentro, eTerra, noBrasil, AMAZONAS, PASSAGEM } from './pcp-geo.js';
+import { MODELOS } from './pcp-modelos.js';
 
-function dentro(lon, lat, poli) {
-  let d = false;
-  for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) {
-    const [xi, yi] = poli[i], [xj, yj] = poli[j];
-    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) d = !d;
-  }
-  return d;
+// ---------------------------------------------------------------- modelos 3D (Kenney, CC0)
+// Cada modelo vem em partes, uma por material da paleta do mapa, com posições inteiras e índices em base64. Aqui a
+// solda é desfeita e a normal de cada face é calculada, para o visual facetado; o uv vazio deixa a parte fundir com
+// as peças desenhadas por código no mesmo Montador.
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+const MOD = new Map();
+function geoModelo(nome) {
+  if (MOD.has(nome)) return MOD.get(nome);
+  const M = MODELOS[nome];
+  const partes = M.partes.map(pt => {
+    const q = new Int16Array(bytes(pt.p)), pos = new Float32Array(q.length);
+    for (let k = 0; k < q.length; k++) pos[k] = q[k] / M.q;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(pt.i)), 1));
+    const f = g.toNonIndexed(); g.dispose();
+    f.computeVertexNormals();
+    f.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(f.attributes.position.count * 2), 2));
+    return { mat: pt.mat, geo: f };
+  });
+  const r = { partes, caixa: M.caixa }; MOD.set(nome, r); return r;
 }
-const caixaPoli = p => p.reduce((c, [x, y]) => [Math.min(c[0], x), Math.min(c[1], y), Math.max(c[2], x), Math.max(c[3], y)], [Infinity, Infinity, -Infinity, -Infinity]);
-const TERRA_CX = TERRA.map(caixaPoli), AGUA_CX = AGUA.map(caixaPoli);
-const naCaixa = (c, lon, lat) => lon >= c[0] && lon <= c[2] && lat >= c[1] && lat <= c[3];
-function eTerra(lon, lat) {
-  if (AGUA.some((p, i) => naCaixa(AGUA_CX[i], lon, lat) && dentro(lon, lat, p))) return false;
-  return TERRA.some((p, i) => naCaixa(TERRA_CX[i], lon, lat) && dentro(lon, lat, p));
-}
+// põe o modelo no Montador: o maior lado horizontal fica com "comp" unidades, apoiado em y
+function modelo(b, nome, comp, x, y, z, ry) { geoModelo(nome).partes.forEach(p => b.add(p.geo, p.mat, x || 0, y || 0, z || 0, ry || 0, comp)); }
 
 // ---------------------------------------------------------------- projeções (plana, latitude e longitude em linha reta)
 const KM = 0.34;                                  // mundo: unidades por grau
@@ -105,11 +62,8 @@ function texMar(w, h, opc) {
 
 // ---------------------------------------------------------------- peças de cada local (frente para +z)
 function fabricaMini(b, w, d) {
-  b.cx(w, 0.5, d, 'branco', 0, 0, 0, 0.06);
-  for (let i = 0; i < 3; i++) b.add(rbox(w / 3 - 0.04, 0.26, d * 0.96, 0.03), 'azulEsc', -w / 3 + i * w / 3, 0.58, 0, 0, 1, 1, 1, 0, 0.5);
-  b.cil(0.08, 0.1, 1.15, 'branco', w / 2 - 0.2, 0, -d / 2 + 0.2, 12);
-  b.cil(0.105, 0.105, 0.12, 'laranja', w / 2 - 0.2, 0.9, -d / 2 + 0.2, 12);
-  b.cx(w * 0.3, 0.28, 0.04, 'grafite', -w * 0.18, 0, d / 2, 0.02);
+  // a fábrica é o modelo industrial da Kenney (prédio com tanque e chaminé), de lado para o comprido ficar em x
+  modelo(b, 'fabrica', Math.min(w * 0.95, d * 1.2 / geoModelo('fabrica').caixa[0]), 0, 0, 0, Math.PI / 2);
 }
 function galpao(b, w, d, h, portas) {
   b.cx(w, h, d, 'branco', 0, 0, 0, 0.06);
@@ -148,23 +102,14 @@ function redeMini(b) {
   b.cx(0.66, 0.05, 0.2, 'azul', 0, 0.3, 0.27, 0.02);
   b.cx(0.5, 0.18, 0.03, 'vidro', 0, 0.05, 0.215, 0.01);
 }
-function navio(b) {
-  b.cx(0.34, 0.14, 1.1, 'azulEsc', 0, 0, 0, 0.06);
-  b.add(coneG(0.17, 0.3, 4), 'azulEsc', 0, 0.07, 0.65, Math.PI / 4, 1, 0.82, 1, Math.PI / 2);
-  b.cx(0.28, 0.24, 0.18, 'branco', 0, 0.14, -0.4, 0.03);
-  [['laranja', -0.07, 0.05], ['azul', 0.07, 0.05], ['branco', -0.07, 0.3], ['cinzaMed', 0.07, 0.3]].forEach(([c, x, z]) => b.cx(0.13, 0.12, 0.22, c, x, 0.14, z, 0.015));
-}
+function navio(b) { modelo(b, 'navio', 1.45); }
 function aviao(b) {
   b.add(capG(0.07, 0.62), 'branco', 0, 0, 0, 0, 1, 1, 1, Math.PI / 2);
   b.cx(0.95, 0.025, 0.2, 'branco', 0, -0.02, 0.02, 0.01);
   b.cx(0.34, 0.025, 0.1, 'branco', 0, 0, -0.34, 0.01);
   b.cx(0.025, 0.17, 0.13, 'azulEsc', 0, 0, -0.36, 0.01);
 }
-function caminhaoMini(b) {
-  b.cx(0.2, 0.17, 0.17, 'branco', 0, 0.02, 0.3, 0.04);
-  b.cx(0.21, 0.21, 0.5, 'cinza', 0, 0.02, -0.06, 0.03);
-  b.cx(0.2, 0.04, 0.72, 'grafite', 0, 0, 0.06, 0.01);
-}
+function caminhaoMini(b) { modelo(b, 'caminhao', 0.8); }
 
 // ---------------------------------------------------------------- a cena dos dois níveis
 export function criarRede({ dados, lg }) {
@@ -228,7 +173,7 @@ export function criarRede({ dados, lg }) {
     for (let lat = -55, r = 0; lat <= 76; lat += passo * 0.88, r++) {
       for (let lon = -180 + (r % 2) * passo / 2; lon < 180; lon += passo) {
         if (!eTerra(lon, lat)) continue;
-        (dentro(lon, lat, BRASIL) ? ptsBr : pts).push([lon, lat]);
+        (noBrasil(lon, lat) ? ptsBr : pts).push([lon, lat]);
       }
     }
     const geoP = new THREE.CylinderGeometry(0.19, 0.19, 1, 7); geoP.translate(0, 0.5, 0);
@@ -251,6 +196,7 @@ export function criarRede({ dados, lg }) {
 
   // ================================================================ BRASIL
   const brasil = new THREE.Group(); brasil.name = 'brasil';
+  const estadosArea = new Map();
   const LON0 = -82, LON1 = -27, LAT0 = -40, LAT1 = 9;
   {
     const c0 = pBrasil(LON0, LAT1), c1 = pBrasil(LON1, LAT0), W = c1.x - c0.x, D = c1.z - c0.z, cx = (c0.x + c1.x) / 2, cz = (c0.z + c1.z) / 2;
@@ -266,22 +212,42 @@ export function criarRede({ dados, lg }) {
     // vizinhos da América do Sul, em pontos
     const viz = [], passo = 0.55;
     for (let lat = LAT0 + 1.2, r = 0; lat <= LAT1 - 1; lat += passo * 0.88, r++) {
-      for (let lon = LON0 + 1.4 + (r % 2) * passo / 2; lon < LON1 - 1; lon += passo) if (eTerra(lon, lat) && !dentro(lon, lat, BRASIL)) viz.push([lon, lat]);
+      for (let lon = LON0 + 1.4 + (r % 2) * passo / 2; lon < LON1 - 1; lon += passo) if (eTerra(lon, lat) && !noBrasil(lon, lat)) viz.push([lon, lat]);
     }
     const geoV = new THREE.CylinderGeometry(0.27, 0.27, 0.3, 7); geoV.translate(0, 0.15, 0);
     const im = new THREE.InstancedMesh(geoV, BASE.vizinho, viz.length);
     viz.forEach(([lon, lat], i) => { dm.position.copy(pBrasil(lon, lat)); dm.scale.set(1, 1, 1); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); });
     im.receiveShadow = true; brasil.add(im);
     // o Brasil em relevo, com borda chanfrada
-    const forma = new THREE.Shape(BRASIL.map(([lon, lat]) => { const p = pBrasil(lon, lat); return new THREE.Vector2(p.x, -p.z); }));
+    const v2 = ([lon, lat]) => { const p = pBrasil(lon, lat); return new THREE.Vector2(p.x, -p.z); };
+    const formas = [BRASIL, ...BRASIL_ILHAS].map(a => new THREE.Shape(a.map(v2)));
     const bev = 0.14;
-    const geoBr = new THREE.ExtrudeGeometry(forma, { depth: TOPO_BR - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 1 });
+    const geoBr = new THREE.ExtrudeGeometry(formas, { depth: TOPO_BR - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 1 });
     geoBr.rotateX(-Math.PI / 2); geoBr.translate(0, bev, 0);
     const mBr = new THREE.Mesh(geoBr, BASE.brasil); mBr.castShadow = true; mBr.receiveShadow = true; brasil.add(mBr);
     // o rio Amazonas
     const rio = new THREE.CatmullRomCurve3(AMAZONAS.map(([lon, lat]) => pBrasil(lon, lat, TOPO_BR + 0.02)));
     const mRio = new THREE.Mesh(new THREE.TubeGeometry(rio, 60, 0.16, 6, false), std('#9FC2DD', 0.6));
     mRio.scale.y = 0.25; mRio.position.y = TOPO_BR * 0.75; brasil.add(mRio);
+    // divisas entre estados (em cima da placa) e fronteiras com os vizinhos (em cima dos pontos)
+    const naPlaca = ([lon, lat]) => lon > LON0 + 1.2 && lon < LON1 - 1.2 && lat > LAT0 + 1.2 && lat < LAT1 - 1.2;
+    const linhas = (ls, y, cor, op) => {
+      const v = [];
+      ls.forEach(l => { for (let i = 1; i < l.length; i++) { if (!naPlaca(l[i - 1]) || !naPlaca(l[i])) continue; const a = pBrasil(l[i - 1][0], l[i - 1][1], y), b = pBrasil(l[i][0], l[i][1], y); v.push(a.x, a.y, a.z, b.x, b.y, b.z); } });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, toneMapped: false }));
+      m.renderOrder = 1; brasil.add(m); return m;
+    };
+    linhas(DIVISAS, TOPO_BR + 0.012, '#93A3B4', 0.75);
+    linhas(FRONTEIRAS, 0.32, '#A7B4C2', 0.8);
+    // cada estado inteiro, pintado só no modo Estados (por baixo da coluna)
+    Object.entries(UF_CONTORNO).forEach(([uf, polys]) => {
+      const formas = polys.map(([ext, ...buracos]) => { const f = new THREE.Shape(ext.map(v2)); buracos.forEach(b => f.holes.push(new THREE.Path(b.map(v2)))); return f; });
+      const g = new THREE.ShapeGeometry(formas); g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#AEB9C4', transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.position.y = TOPO_BR + 0.006; m.visible = false; m.renderOrder = 1; m.userData.uf = uf;
+      brasil.add(m); estadosArea.set(uf, m);
+    });
 
     // locais: posição real e um pequeno afastamento entre os que ficam na mesma cidade
     const RAIO = { 'cd-nacional': 1.15, 'cd-regional': 0.9, fabrica: 1.05, porto: 0.85, aeroporto: 0.85, hospital: 0.6, distribuidor: 0.55, rede: 0.55 };
@@ -302,7 +268,7 @@ export function criarRede({ dados, lg }) {
     const kitsDe = id => Math.max(1, Math.min(5, Math.round(((dados.consignadoValor || {})[id] || 0) / 160000)));
     br.forEach(({ l, x, z, r }) => {
       const pos = new THREE.Vector3(x, TOPO_BR, z);
-      const fora = !dentro(...[(x / KBX) - 53, -(z / KBZ) - 14.5], BRASIL); // se o afastamento jogou o local no mar, ganha um píer
+      const fora = !noBrasil((x / KBX) - 53, -(z / KBZ) - 14.5); // se o afastamento jogou o local no mar, ganha um píer
       const montar = {
         'cd-nacional': b => galpao(b, 1.7, 1.1, 0.7, 3), 'cd-regional': b => galpao(b, 1.25, 0.82, 0.55, 2), fabrica: b => fabricaMini(b, 1.4, 0.95),
         porto: b => guindaste(b), aeroporto: b => aeroportoMini(b), hospital: b => hospitalMini(b, kitsDe(l.id)), distribuidor: b => distribuidorMini(b), rede: b => redeMini(b)
@@ -477,9 +443,16 @@ export function criarRede({ dados, lg }) {
       c.mesh.visible = !!on;
       const v = valores && valores[k];
       if (v) { c.alvo = Math.max(0.05, v.h); c.mesh.material.color.set(v.cor); }
+      const a = estadosArea.get(k);
+      if (a) { a.visible = !!on; if (v) a.material.color.set(v.cor); }
     });
   }
-  function destacarColuna(uf, ligado) { const c = colunas.get(uf); if (c) { c.mesh.material.emissive.set(ligado ? '#4F8FF7' : '#000000'); c.mesh.material.emissiveIntensity = ligado ? 0.35 : 0; } }
+  function destacarColuna(uf, ligado) {
+    const c = colunas.get(uf); if (c) { c.mesh.material.emissive.set(ligado ? '#4F8FF7' : '#000000'); c.mesh.material.emissiveIntensity = ligado ? 0.35 : 0; }
+    const a = estadosArea.get(uf); if (a) a.material.opacity = ligado ? 0.82 : 0.5;
+  }
+  // o estado embaixo de um raio (para clicar em qualquer ponto do estado, não só na coluna)
+  const ufNoRaio = raio => { const h = raio.intersectObjects([...estadosArea.values()].filter(m => m.visible), false)[0]; return h ? h.object.userData.uf : null; };
   animadores.push(dt => colunas.forEach(c => {
     if (!c.mesh.visible) return;
     const y = c.mesh.scale.y + (c.alvo - c.mesh.scale.y) * Math.min(1, dt * 6);
@@ -491,7 +464,7 @@ export function criarRede({ dados, lg }) {
     mundo: { grupo: mundo, entrada: locais.get('hub-brasil').pos.clone() },
     brasil: { grupo: brasil, entrada: locais.get('fabrica-anapolis').pos.clone(), caixa: caixaDe(brasil) },
     locais, rotas, pBrasil, pMundo, TOPO_BR,
-    pintarLocal, apagarLocal, pintarRota, apagarRota, esconderLocal, esconderRota, destacar, marcar, bandeiras, colunas, pintarColunas, destacarColuna,
+    pintarLocal, apagarLocal, pintarRota, apagarRota, esconderLocal, esconderRota, destacar, marcar, bandeiras, colunas, pintarColunas, destacarColuna, ufNoRaio,
     anim(dt, t) { animadores.forEach(f => f(dt, t)); }
   };
 }
