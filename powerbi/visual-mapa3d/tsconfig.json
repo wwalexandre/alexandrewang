@@ -1,0 +1,15 @@
+{
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": false,
+        "noImplicitAny": false,
+        "skipLibCheck": true,
+        "target": "es2022",
+        "sourceMap": false,
+        "outDir": "./.tmp/build/",
+        "moduleResolution": "node",
+        "declaration": false,
+        "lib": ["es2022", "dom"]
+    },
+    "files": ["./src/visual.ts"]
+}

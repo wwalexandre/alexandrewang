@@ -1,0 +1,14 @@
+{
+  "name": "mapa-ibp-3d",
+  "private": true,
+  "description": "Visual do Power BI: o mapa 3D do IBP da Meridara (Brasil e mundo) com barras por local",
+  "scripts": {
+    "pacote": "pbiviz package",
+    "dev": "pbiviz start"
+  },
+  "devDependencies": {
+    "powerbi-visuals-api": "^5.11.2",
+    "powerbi-visuals-tools": "^7.2.2",
+    "typescript": "^5.9.3"
+  }
+}

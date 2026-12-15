@@ -1,0 +1,20 @@
+{
+    "dataRoles": [
+        { "displayName": "Local ou UF", "name": "local", "kind": "Grouping" },
+        { "displayName": "Latitude", "name": "lat", "kind": "Measure" },
+        { "displayName": "Longitude", "name": "lon", "kind": "Measure" },
+        { "displayName": "Altura (valor)", "name": "valor", "kind": "Measure" },
+        { "displayName": "Status (0 ok, 1 atenção, 2 crítico)", "name": "status", "kind": "Measure" }
+    ],
+    "dataViewMappings": [
+        {
+            "conditions": [ { "local": { "max": 1 }, "lat": { "max": 1 }, "lon": { "max": 1 }, "valor": { "max": 1 }, "status": { "max": 1 } } ],
+            "categorical": {
+                "categories": { "for": { "in": "local" }, "dataReductionAlgorithm": { "top": { "count": 500 } } },
+                "values": { "select": [ { "bind": { "to": "lat" } }, { "bind": { "to": "lon" } }, { "bind": { "to": "valor" } }, { "bind": { "to": "status" } } ] }
+            }
+        }
+    ],
+    "supportsMultiVisualSelection": true,
+    "privileges": []
+}
