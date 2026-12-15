@@ -408,5 +408,20 @@ checar(onde.every(e => e.lugares.every(l => (l.tipo === 'etapa' ? ETAPAS.some(x 
 checar(ondeEn.every((e, i) => e.lugares.length === onde[i].lugares.length), 'portfólio igual em PT e EN');
 varrer({ inc: importa.map(r => [RM.incotermDaRota(r.id, 'pt'), RM.incotermDaRota(r.id, 'en'), RM.modalDaRota(r.id, 'pt'), RM.modalDaRota(r.id, 'en')]), docs: ROTAS.map(r => [RM.documentosDaRota(r.id, 'pt'), RM.documentosDaRota(r.id, 'en')]), onde, ondeEn }, 'importacao');
 
+// 14. Canais de venda, estratégia de produção e o ciclo do consignado
+const CN = await import('../assets/js/pcp-canais.js');
+checar(CN.CANAIS_VENDA.length === 7 && new Set(CN.CANAIS_VENDA.map(c => c.id)).size === 7, '7 canais de venda, sem repetir');
+for (const c of CN.CANAIS_VENDA) {
+  checar(RM.LOC[c.onde] && c.bus.every(b => BUS.some(x => x.id === b)), c.id + ': aponta para um local e BUs que existem');
+  checar(['nome', 'dono', 'receita', 'forecast', 'estrategia', 'sap', 'risco', 'kpi'].every(k => c.pt[k] && c.en[k]), c.id + ': textos completos em PT e EN');
+}
+checar(CN.ESTRATEGIA_SKU.length === SKUS_REDE.length && SKUS_REDE.every(s => CN.ESTRATEGIA_SKU.some(x => x.sku === s.id)), 'todo item tem estratégia de produção');
+checar(CN.ESTRATEGIA_SKU.every(x => x.tipos.every(k => CN.ESTRATEGIAS[k]) && x.motivo.pt && x.motivo.en), 'estratégias que existem, com motivo em PT e EN');
+checar(SKUS_REDE.filter(s => s.consignado).every(s => CN.ESTRATEGIA_SKU.find(x => x.sku === s.id).tipos.includes('consignacao')), 'item consignado tem a estratégia de consignação');
+checar(CN.ESTRATEGIA_SKU.find(x => x.sku === 'FAR-05').tipos.includes('campanha'), 'a vacina é de campanha');
+checar(CN.CICLO_CONSIGNADO.length === 8 && CN.CICLO_CONSIGNADO.every(p => p.sap && p.pt.titulo && p.pt.oque && p.pt.erro && p.en.titulo && p.en.oque && p.en.erro), 'ciclo do consignado em 8 passos, PT e EN');
+checar(Object.keys(CN.UI_CANAIS.pt).sort().join() === Object.keys(CN.UI_CANAIS.en).sort().join(), 'mesmos textos dos canais em PT e EN');
+varrer({ CN: { c: CN.CANAIS_VENDA, e: CN.ESTRATEGIAS, s: CN.ESTRATEGIA_SKU, ciclo: CN.CICLO_CONSIGNADO, j: CN.JOIAS, ui: CN.UI_CANAIS } }, 'canais');
+
 console.log((falhas ? 'FALHOU' : 'OK') + ': ' + ok + ' verificações, ' + falhas + ' falhas');
 process.exit(falhas ? 1 : 0);

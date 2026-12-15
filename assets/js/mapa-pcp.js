@@ -3,7 +3,8 @@
 // mapa-pcp-cena.js. Todo texto vindo dos dados entra como textContent.
 import * as THREE from './vendor/three-pcp.min.js';
 import { ETAPAS, LINHAS, SKUS, TOUR, KPIS_TOPO, UI, CORES, statusKpi, statusEtapa, statusLinha, classeCobertura, acharKpi, HIST, MESES, DEF_KPI, LINHA_GARGALO } from './pcp-dados.js';
-import { LOCAIS, ROTAS, BUS, KPI_DEF, CONSIGNADO, ROTULOS, CENARIOS_REDE, simularRede, REGIOES } from './pcp-rede.js';
+import { LOCAIS, ROTAS, BUS, KPI_DEF, CONSIGNADO, ROTULOS, CENARIOS_REDE, simularRede, REGIOES, SKUS_REDE, DOCUMENTOS } from './pcp-rede.js';
+import * as C from './pcp-canais.js';
 import * as R from './pcp-rede-mapa.js';
 import { criarCena } from './mapa-pcp-cena.js';
 import { criarRede } from './mapa-rede-cena.js';
@@ -338,6 +339,7 @@ async function iniciar() {
   const nAl = el('b', 'mp-badge', String(nCrit || ALERTAS.length));
   acao('alertas', T.alertas, nAl).addEventListener('click', abrirAlertas);
   acao('cenarios', T.cenarios).addEventListener('click', abrirCenarios);
+  acao('canais', C.UI_CANAIS[LANG].botao).addEventListener('click', () => abrirCanais());
   acao('portfolio', U.portfolio).addEventListener('click', abrirPortfolio);
   acao('tutorial', T.tutorial).addEventListener('click', () => comecarTutorial(0));
   vistasEl.parentNode.insertBefore(acoesEl, vistasEl);
@@ -876,6 +878,10 @@ async function iniciar() {
       partes.push(el('h4', 'mp-c-h', U.consignado));
       partes.push(listaC(R.consignadoDoHospital(id, LANG).map(x => [CORES[x.status], x.nome, fmt(x.quantidade) + ' ' + U.qtd, fmt(x.cobertura) + ' ' + U.usoDias + (x.vence90d ? ' · ' + x.vence90d + ' ' + U.vence : '') + ' · ' + R.reaisCurto(x.valor, LANG)])));
       partes.push(blocoDocs(U.docsConsig, R.documentosConsignacao(LANG)));
+      const bc = el('button', 'mp-prox'); bc.type = 'button';
+      bc.append(el('small', null, C.UI_CANAIS[LANG].botao), el('span', null, C.UI_CANAIS[LANG].abrirCiclo + ' →'));
+      bc.addEventListener('click', () => abrirCanais('ciclo'));
+      partes.push(bc);
     }
     if (l.tipo === 'distribuidor' || l.tipo === 'rede') {
       const c = R.canalDoCliente(id);
@@ -1082,6 +1088,52 @@ async function iniciar() {
     sel = null; cena.marcar(null); selRede = null; rede.marcar(null);
     abrirCartao();
     vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); marcarFluxo();
+  }
+
+  // ------------------------------------------------ canais de venda, MTS x MTO e o consignado por dentro
+  function abrirCanais(secao) {
+    const UC = C.UI_CANAIS[LANG], partes = painelBase('mp-cartao-canais', UC.botao, UC.titulo);
+    partes.push(el('p', 'mp-c-oque', UC.intro), el('h4', 'mp-c-h', UC.canais + ' · ' + C.CANAIS_VENDA.length));
+    const lista = el('div', 'mp-canais');
+    C.CANAIS_VENDA.forEach((c, i) => {
+      const x = c[LANG], d = el('details', 'mp-canal'), sm = el('summary');
+      if (i === 0 && !secao) d.open = true;
+      sm.append(el('span', null, x.nome), el('b', 'mp-estr', x.estrategia));
+      const dl = el('dl', 'mp-c-ritmo');
+      [[UC.dono, x.dono], [UC.receita, x.receita], [UC.forecast, x.forecast], [UC.sap, x.sap], [UC.risco, x.risco], [UC.kpi, x.kpi]].forEach(([a, b]) => dl.append(el('dt', null, a), el('dd', null, b)));
+      const ir = el('button', 'mp-btn', UC.verNoMapa + ' →'); ir.type = 'button';
+      ir.addEventListener('click', () => selecionarRede('local', c.onde));
+      d.append(sm, tagsBu(c.bus), dl, ir); lista.append(d);
+    });
+    partes.push(lista, el('h4', 'mp-c-h', UC.estrategias));
+    const est = el('div', 'mp-estrats');
+    Object.entries(C.ESTRATEGIAS).forEach(([k, v]) => {
+      const g = el('div', 'mp-estrat'); g.dataset.tipo = k;
+      g.append(el('b', null, v[LANG].nome), el('p', null, v[LANG].oque));
+      const ul = el('ul');
+      C.ESTRATEGIA_SKU.filter(x => x.tipos.includes(k)).forEach(x => {
+        const sku = SKUS_REDE.find(y => y.id === x.sku), li = el('li'), i = el('i'); i.style.background = corBu(sku.bu);
+        li.append(i, el('span', null, sku.nome[LANG]), el('small', null, x.motivo[LANG])); ul.append(li);
+      });
+      g.append(ul); est.append(g);
+    });
+    partes.push(est);
+    const hCiclo = el('h4', 'mp-c-h', UC.ciclo); hCiclo.id = 'mpCiclo';
+    const ol = el('ol', 'mp-ciclo');
+    C.CICLO_CONSIGNADO.forEach((p, i) => {
+      const x = p[LANG], li = el('li');
+      li.append(el('b', null, x.titulo), el('p', null, x.oque));
+      const meta = el('div', 'mp-ciclo-meta');
+      meta.append(el('code', null, p.sap));
+      if (p.doc) meta.append(el('span', null, UC.doc + ': ' + DOCUMENTOS[p.doc].nome[LANG]));
+      li.append(meta, el('small', 'mp-ciclo-erro', UC.erro + ': ' + x.erro)); ol.append(li);
+    });
+    const joias = el('div', 'mp-joias'); joias.append(el('b', null, UC.joias), el('p', null, C.JOIAS[LANG]));
+    partes.push(hCiclo, ol, joias);
+    cartao.replaceChildren(...partes);
+    sel = null; cena.marcar(null); selRede = null; rede.marcar(null);
+    abrirCartao();
+    if (secao === 'ciclo') requestAnimationFrame(() => { const h = $('#mpCiclo', cartao); if (h) cartao.scrollTop = h.offsetTop - 12; });
   }
 
   // ------------------------------------------------ portfólio: cada publicação e cada projeto do site, e onde aparece no mapa

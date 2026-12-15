@@ -493,3 +493,40 @@
 .mp-port-b[data-nivel="brasil"] small { color: #1FA971; }
 .mp-port-b[data-nivel="planta"] small { color: #F08A24; }
 .mp-port-b:hover { border-color: #F08A24; }
+
+/* ---------- canais de venda, MTS x MTO e o consignado por dentro ---------- */
+.mp-ic-canais { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='12' r='2.5'/%3E%3Ccircle cx='19' cy='5' r='2.5'/%3E%3Ccircle cx='19' cy='12' r='2.5'/%3E%3Ccircle cx='19' cy='19' r='2.5'/%3E%3Cpath d='M7.5 12h9M7 10.5l9.5-4.5M7 13.5l9.5 4.5'/%3E%3C/svg%3E"); }
+.mp-canais { display: grid; gap: 8px; margin: 0 0 14px; }
+.mp-canal { border: 1px solid var(--chip-borda); background: var(--chip); border-radius: 12px; padding: 0 12px; }
+.mp-canal summary { cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 10px 0; font-weight: 700; font-size: 13.5px; list-style: none; }
+.mp-canal summary::-webkit-details-marker { display: none; }
+.mp-canal[open] { padding-bottom: 12px; }
+.mp-canal .mp-c-ritmo { background: transparent; border: 0; padding: 6px 0 0; margin: 0 0 10px; font-size: 12.5px; }
+.mp-estr { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #0F172A; color: #fff; white-space: nowrap; }
+.mp-estrats { display: grid; gap: 8px; margin: 0 0 14px; }
+.mp-estrat { border: 1px solid var(--chip-borda); background: var(--chip); border-radius: 12px; padding: 10px 12px; border-left: 4px solid #3E8EF7; }
+.mp-estrat[data-tipo="MTO"] { border-left-color: #F97316; }
+.mp-estrat[data-tipo="campanha"] { border-left-color: #E9A21B; }
+.mp-estrat[data-tipo="consignacao"] { border-left-color: #8B5CF6; }
+.mp-estrat > b { font-size: 13.5px; }
+.mp-estrat > p { font-size: 12.5px; color: var(--tinta-2); margin: 2px 0 8px; }
+.mp-estrat ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mp-estrat li { display: grid; grid-template-columns: auto 1fr; column-gap: 7px; font-size: 12.5px; }
+.mp-estrat li i { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; }
+.mp-estrat li span { font-weight: 600; }
+.mp-estrat li small { grid-column: 2; color: var(--tinta-2); font-size: 11.5px; }
+.mp-ciclo { list-style: none; counter-reset: passo; margin: 0 0 12px; padding: 0; display: grid; gap: 0; }
+.mp-ciclo li { counter-increment: passo; position: relative; padding: 0 0 14px 34px; }
+.mp-ciclo li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: #8B5CF6; color: #fff; font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+.mp-ciclo li::after { content: ""; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--chip-borda); }
+.mp-ciclo li:last-child::after { display: none; }
+.mp-ciclo li b { font-size: 13.5px; }
+.mp-ciclo li p { font-size: 12.5px; margin: 2px 0 5px; line-height: 1.45; }
+.mp-ciclo-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: var(--tinta-2); margin-bottom: 4px; }
+.mp-ciclo-meta code { font-size: 11px; background: var(--chip); border: 1px solid var(--chip-borda); border-radius: 6px; padding: 1px 6px; }
+.mp-ciclo-erro { display: block; font-size: 11.5px; color: #B4232A; }
+:root[data-theme="dark"] .mp-ciclo-erro { color: #FF8A8E; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mp-ciclo-erro { color: #FF8A8E; } }
+.mp-joias { border-radius: 12px; padding: 10px 12px; margin: 0 0 14px; background: linear-gradient(135deg, rgba(233,162,27,.14), rgba(139,92,246,.12)); border: 1px solid var(--chip-borda); }
+.mp-joias b { font-size: 13.5px; }
+.mp-joias p { font-size: 12.5px; margin: 4px 0 0; line-height: 1.5; }
