@@ -1,0 +1,1800 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "pt-BR",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "pt-BR",
+    "tables": [
+      {
+        "name": "Bus",
+        "columns": [
+          {
+            "name": "bu_id",
+            "dataType": "string",
+            "sourceColumn": "bu_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_pt",
+            "dataType": "string",
+            "sourceColumn": "nome_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_en",
+            "dataType": "string",
+            "sourceColumn": "nome_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cor",
+            "dataType": "string",
+            "sourceColumn": "cor",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "receita_mes_reais",
+            "dataType": "int64",
+            "sourceColumn": "receita_mes_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "custo_mes_reais",
+            "dataType": "int64",
+            "sourceColumn": "custo_mes_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "orcamento_mes_reais",
+            "dataType": "int64",
+            "sourceColumn": "orcamento_mes_reais",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Bus",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"bus.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"bu_id\", type text}, {\"nome_pt\", type text}, {\"nome_en\", type text}, {\"cor\", type text}, {\"receita_mes_reais\", Int64.Type}, {\"custo_mes_reais\", Int64.Type}, {\"orcamento_mes_reais\", Int64.Type}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Locais",
+        "columns": [
+          {
+            "name": "local_id",
+            "dataType": "string",
+            "sourceColumn": "local_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "tipo",
+            "dataType": "string",
+            "sourceColumn": "tipo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_pt",
+            "dataType": "string",
+            "sourceColumn": "nome_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_en",
+            "dataType": "string",
+            "sourceColumn": "nome_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cidade",
+            "dataType": "string",
+            "sourceColumn": "cidade",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "pais",
+            "dataType": "string",
+            "sourceColumn": "pais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "regiao",
+            "dataType": "string",
+            "sourceColumn": "regiao",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "lat",
+            "dataType": "double",
+            "sourceColumn": "lat",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "lon",
+            "dataType": "double",
+            "sourceColumn": "lon",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cd_id",
+            "dataType": "string",
+            "sourceColumn": "cd_id",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Locais",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"locais.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"local_id\", type text}, {\"tipo\", type text}, {\"nome_pt\", type text}, {\"nome_en\", type text}, {\"cidade\", type text}, {\"pais\", type text}, {\"regiao\", type text}, {\"lat\", type number}, {\"lon\", type number}, {\"cd_id\", type text}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Rotas",
+        "columns": [
+          {
+            "name": "rota_id",
+            "dataType": "string",
+            "sourceColumn": "rota_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "de_id",
+            "dataType": "string",
+            "sourceColumn": "de_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "para_id",
+            "dataType": "string",
+            "sourceColumn": "para_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "modal",
+            "dataType": "string",
+            "sourceColumn": "modal",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "transito_dias",
+            "dataType": "int64",
+            "sourceColumn": "transito_dias",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "lead_time_dias",
+            "dataType": "int64",
+            "sourceColumn": "lead_time_dias",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "atraso_dias",
+            "dataType": "int64",
+            "sourceColumn": "atraso_dias",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "frete_mes_reais",
+            "dataType": "int64",
+            "sourceColumn": "frete_mes_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "distancia_km",
+            "dataType": "int64",
+            "sourceColumn": "distancia_km",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ativa",
+            "dataType": "int64",
+            "sourceColumn": "ativa",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cargas",
+            "dataType": "string",
+            "sourceColumn": "cargas",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "peso_mes_kg",
+            "dataType": "int64",
+            "sourceColumn": "peso_mes_kg",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "incoterm",
+            "dataType": "string",
+            "sourceColumn": "incoterm",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "local_incoterm",
+            "dataType": "string",
+            "sourceColumn": "local_incoterm",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Rotas",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"rotas.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"rota_id\", type text}, {\"de_id\", type text}, {\"para_id\", type text}, {\"modal\", type text}, {\"transito_dias\", Int64.Type}, {\"lead_time_dias\", Int64.Type}, {\"atraso_dias\", Int64.Type}, {\"frete_mes_reais\", Int64.Type}, {\"distancia_km\", Int64.Type}, {\"ativa\", Int64.Type}, {\"cargas\", type text}, {\"peso_mes_kg\", Int64.Type}, {\"incoterm\", type text}, {\"local_incoterm\", type text}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Incoterms",
+        "columns": [
+          {
+            "name": "incoterm",
+            "dataType": "string",
+            "sourceColumn": "incoterm",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "grupo",
+            "dataType": "string",
+            "sourceColumn": "grupo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome",
+            "dataType": "string",
+            "sourceColumn": "nome",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "vendedor_paga_ate_parada",
+            "dataType": "int64",
+            "sourceColumn": "vendedor_paga_ate_parada",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "risco_passa_na_parada",
+            "dataType": "int64",
+            "sourceColumn": "risco_passa_na_parada",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "seguro_obrigatorio",
+            "dataType": "string",
+            "sourceColumn": "seguro_obrigatorio",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "so_navio",
+            "dataType": "int64",
+            "sourceColumn": "so_navio",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Incoterms",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"incoterms.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"incoterm\", type text}, {\"grupo\", type text}, {\"nome\", type text}, {\"vendedor_paga_ate_parada\", Int64.Type}, {\"risco_passa_na_parada\", Int64.Type}, {\"seguro_obrigatorio\", type text}, {\"so_navio\", Int64.Type}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Documentos",
+        "columns": [
+          {
+            "name": "documento_id",
+            "dataType": "string",
+            "sourceColumn": "documento_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_pt",
+            "dataType": "string",
+            "sourceColumn": "nome_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_en",
+            "dataType": "string",
+            "sourceColumn": "nome_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "quem_emite",
+            "dataType": "string",
+            "sourceColumn": "quem_emite",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "o_que_e_pt",
+            "dataType": "string",
+            "sourceColumn": "o_que_e_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "o_que_e_en",
+            "dataType": "string",
+            "sourceColumn": "o_que_e_en",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Documentos",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"documentos.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"documento_id\", type text}, {\"nome_pt\", type text}, {\"nome_en\", type text}, {\"quem_emite\", type text}, {\"o_que_e_pt\", type text}, {\"o_que_e_en\", type text}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "RotasDocumentos",
+        "columns": [
+          {
+            "name": "rota_id",
+            "dataType": "string",
+            "sourceColumn": "rota_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ordem",
+            "dataType": "int64",
+            "sourceColumn": "ordem",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "documento_id",
+            "dataType": "string",
+            "sourceColumn": "documento_id",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "RotasDocumentos",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"rotas_documentos.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"rota_id\", type text}, {\"ordem\", Int64.Type}, {\"documento_id\", type text}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Skus",
+        "columns": [
+          {
+            "name": "sku_id",
+            "dataType": "string",
+            "sourceColumn": "sku_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "bu_id",
+            "dataType": "string",
+            "sourceColumn": "bu_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_pt",
+            "dataType": "string",
+            "sourceColumn": "nome_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_en",
+            "dataType": "string",
+            "sourceColumn": "nome_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "origem_id",
+            "dataType": "string",
+            "sourceColumn": "origem_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "unidade",
+            "dataType": "string",
+            "sourceColumn": "unidade",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "custo_reais",
+            "dataType": "int64",
+            "sourceColumn": "custo_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "preco_reais",
+            "dataType": "int64",
+            "sourceColumn": "preco_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "demanda_mes",
+            "dataType": "int64",
+            "sourceColumn": "demanda_mes",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cobertura_min_dias",
+            "dataType": "int64",
+            "sourceColumn": "cobertura_min_dias",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cobertura_max_dias",
+            "dataType": "int64",
+            "sourceColumn": "cobertura_max_dias",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "consignado",
+            "dataType": "int64",
+            "sourceColumn": "consignado",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cadeia_fria",
+            "dataType": "int64",
+            "sourceColumn": "cadeia_fria",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Skus",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"skus.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"sku_id\", type text}, {\"bu_id\", type text}, {\"nome_pt\", type text}, {\"nome_en\", type text}, {\"origem_id\", type text}, {\"unidade\", type text}, {\"custo_reais\", Int64.Type}, {\"preco_reais\", Int64.Type}, {\"demanda_mes\", Int64.Type}, {\"cobertura_min_dias\", Int64.Type}, {\"cobertura_max_dias\", Int64.Type}, {\"consignado\", Int64.Type}, {\"cadeia_fria\", Int64.Type}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Estoques",
+        "columns": [
+          {
+            "name": "local_id",
+            "dataType": "string",
+            "sourceColumn": "local_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sku_id",
+            "dataType": "string",
+            "sourceColumn": "sku_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "tipo_estoque",
+            "dataType": "string",
+            "sourceColumn": "tipo_estoque",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "quantidade",
+            "dataType": "int64",
+            "sourceColumn": "quantidade",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "demanda_dia",
+            "dataType": "double",
+            "sourceColumn": "demanda_dia",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cobertura_dias",
+            "dataType": "double",
+            "sourceColumn": "cobertura_dias",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "valor_custo_reais",
+            "dataType": "int64",
+            "sourceColumn": "valor_custo_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "vence_90_dias",
+            "dataType": "int64",
+            "sourceColumn": "vence_90_dias",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Estoques",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"estoques.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"local_id\", type text}, {\"sku_id\", type text}, {\"tipo_estoque\", type text}, {\"quantidade\", Int64.Type}, {\"demanda_dia\", type number}, {\"cobertura_dias\", type number}, {\"valor_custo_reais\", Int64.Type}, {\"vence_90_dias\", Int64.Type}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Kpis",
+        "columns": [
+          {
+            "name": "kpi_id",
+            "dataType": "string",
+            "sourceColumn": "kpi_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nivel",
+            "dataType": "string",
+            "sourceColumn": "nivel",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "classe",
+            "dataType": "string",
+            "sourceColumn": "classe",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "unidade",
+            "dataType": "string",
+            "sourceColumn": "unidade",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sentido",
+            "dataType": "string",
+            "sourceColumn": "sentido",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "meta",
+            "dataType": "int64",
+            "sourceColumn": "meta",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "minimo",
+            "dataType": "int64",
+            "sourceColumn": "minimo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "maximo",
+            "dataType": "int64",
+            "sourceColumn": "maximo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "tolerancia",
+            "dataType": "int64",
+            "sourceColumn": "tolerancia",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "faixa_por_bu",
+            "dataType": "string",
+            "sourceColumn": "faixa_por_bu",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_pt",
+            "dataType": "string",
+            "sourceColumn": "nome_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_en",
+            "dataType": "string",
+            "sourceColumn": "nome_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "o_que_pt",
+            "dataType": "string",
+            "sourceColumn": "o_que_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "o_que_en",
+            "dataType": "string",
+            "sourceColumn": "o_que_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "formula_pt",
+            "dataType": "string",
+            "sourceColumn": "formula_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "formula_en",
+            "dataType": "string",
+            "sourceColumn": "formula_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "dono_pt",
+            "dataType": "string",
+            "sourceColumn": "dono_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "dono_en",
+            "dataType": "string",
+            "sourceColumn": "dono_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "decisao_pt",
+            "dataType": "string",
+            "sourceColumn": "decisao_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "decisao_en",
+            "dataType": "string",
+            "sourceColumn": "decisao_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sap",
+            "dataType": "string",
+            "sourceColumn": "sap",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Kpis",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"kpis.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"kpi_id\", type text}, {\"nivel\", type text}, {\"classe\", type text}, {\"unidade\", type text}, {\"sentido\", type text}, {\"meta\", Int64.Type}, {\"minimo\", Int64.Type}, {\"maximo\", Int64.Type}, {\"tolerancia\", Int64.Type}, {\"faixa_por_bu\", type text}, {\"nome_pt\", type text}, {\"nome_en\", type text}, {\"o_que_pt\", type text}, {\"o_que_en\", type text}, {\"formula_pt\", type text}, {\"formula_en\", type text}, {\"dono_pt\", type text}, {\"dono_en\", type text}, {\"decisao_pt\", type text}, {\"decisao_en\", type text}, {\"sap\", type text}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "KpisMensais",
+        "columns": [
+          {
+            "name": "data",
+            "dataType": "dateTime",
+            "sourceColumn": "data",
+            "summarizeBy": "none",
+            "formatString": "dd/mm/yyyy"
+          },
+          {
+            "name": "mes",
+            "dataType": "int64",
+            "sourceColumn": "mes",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nivel",
+            "dataType": "string",
+            "sourceColumn": "nivel",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "local_id",
+            "dataType": "string",
+            "sourceColumn": "local_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "bu_id",
+            "dataType": "string",
+            "sourceColumn": "bu_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "kpi_id",
+            "dataType": "string",
+            "sourceColumn": "kpi_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "valor",
+            "dataType": "double",
+            "sourceColumn": "valor",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "peso",
+            "dataType": "int64",
+            "sourceColumn": "peso",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "KpisMensais",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"kpis_mensais.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"data\", type date}, {\"mes\", Int64.Type}, {\"nivel\", type text}, {\"local_id\", type text}, {\"bu_id\", type text}, {\"kpi_id\", type text}, {\"valor\", type number}, {\"peso\", Int64.Type}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Cenarios",
+        "columns": [
+          {
+            "name": "chave",
+            "dataType": "string",
+            "sourceColumn": "chave",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cenario_id",
+            "dataType": "string",
+            "sourceColumn": "cenario_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_pt",
+            "dataType": "string",
+            "sourceColumn": "nome_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome_en",
+            "dataType": "string",
+            "sourceColumn": "nome_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "parametro",
+            "dataType": "string",
+            "sourceColumn": "parametro",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "valor",
+            "dataType": "int64",
+            "sourceColumn": "valor",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "regiao_ou_local",
+            "dataType": "string",
+            "sourceColumn": "regiao_ou_local",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "com_acao",
+            "dataType": "int64",
+            "sourceColumn": "com_acao",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "acao_pt",
+            "dataType": "string",
+            "sourceColumn": "acao_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "acao_en",
+            "dataType": "string",
+            "sourceColumn": "acao_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "otif",
+            "dataType": "double",
+            "sourceColumn": "otif",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cobertura_dias",
+            "dataType": "double",
+            "sourceColumn": "cobertura_dias",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "custo_extra_reais",
+            "dataType": "int64",
+            "sourceColumn": "custo_extra_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "receita_risco_reais",
+            "dataType": "int64",
+            "sourceColumn": "receita_risco_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "status_otif",
+            "dataType": "string",
+            "sourceColumn": "status_otif",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "status_cobertura",
+            "dataType": "string",
+            "sourceColumn": "status_cobertura",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Cenarios",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"cenarios.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"chave\", type text}, {\"cenario_id\", type text}, {\"nome_pt\", type text}, {\"nome_en\", type text}, {\"parametro\", type text}, {\"valor\", Int64.Type}, {\"regiao_ou_local\", type text}, {\"com_acao\", Int64.Type}, {\"acao_pt\", type text}, {\"acao_en\", type text}, {\"otif\", type number}, {\"cobertura_dias\", type number}, {\"custo_extra_reais\", Int64.Type}, {\"receita_risco_reais\", Int64.Type}, {\"status_otif\", type text}, {\"status_cobertura\", type text}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "CenariosImpacto",
+        "columns": [
+          {
+            "name": "chave",
+            "dataType": "string",
+            "sourceColumn": "chave",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "tipo",
+            "dataType": "string",
+            "sourceColumn": "tipo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "id",
+            "dataType": "string",
+            "sourceColumn": "id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "status",
+            "dataType": "string",
+            "sourceColumn": "status",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CenariosImpacto",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"cenarios_impacto.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"chave\", type text}, {\"tipo\", type text}, {\"id\", type text}, {\"status\", type text}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Ufs",
+        "columns": [
+          {
+            "name": "uf",
+            "dataType": "string",
+            "sourceColumn": "uf",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nome",
+            "dataType": "string",
+            "sourceColumn": "nome",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "regiao",
+            "dataType": "string",
+            "sourceColumn": "regiao",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cd_id",
+            "dataType": "string",
+            "sourceColumn": "cd_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "lat",
+            "dataType": "double",
+            "sourceColumn": "lat",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "lon",
+            "dataType": "double",
+            "sourceColumn": "lon",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "populacao_mi",
+            "dataType": "double",
+            "sourceColumn": "populacao_mi",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Ufs",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"ufs.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"uf\", type text}, {\"nome\", type text}, {\"regiao\", type text}, {\"cd_id\", type text}, {\"lat\", type number}, {\"lon\", type number}, {\"populacao_mi\", type number}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "DemandaUf",
+        "columns": [
+          {
+            "name": "uf",
+            "dataType": "string",
+            "sourceColumn": "uf",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sku_id",
+            "dataType": "string",
+            "sourceColumn": "sku_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "mes",
+            "dataType": "int64",
+            "sourceColumn": "mes",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "demanda_un",
+            "dataType": "double",
+            "sourceColumn": "demanda_un",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "demanda_reais",
+            "dataType": "int64",
+            "sourceColumn": "demanda_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "indice_mes",
+            "dataType": "double",
+            "sourceColumn": "indice_mes",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cobertura_dias",
+            "dataType": "double",
+            "sourceColumn": "cobertura_dias",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "validade_na_entrega",
+            "dataType": "double",
+            "sourceColumn": "validade_na_entrega",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DemandaUf",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"demanda_uf_mensal.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"uf\", type text}, {\"sku_id\", type text}, {\"mes\", Int64.Type}, {\"demanda_un\", type number}, {\"demanda_reais\", Int64.Type}, {\"indice_mes\", type number}, {\"cobertura_dias\", type number}, {\"validade_na_entrega\", type number}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "CurvaAbc",
+        "columns": [
+          {
+            "name": "escopo",
+            "dataType": "string",
+            "sourceColumn": "escopo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sku_id",
+            "dataType": "string",
+            "sourceColumn": "sku_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "receita_ano_reais",
+            "dataType": "int64",
+            "sourceColumn": "receita_ano_reais",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "parte",
+            "dataType": "double",
+            "sourceColumn": "parte",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "acumulada",
+            "dataType": "double",
+            "sourceColumn": "acumulada",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "abc",
+            "dataType": "string",
+            "sourceColumn": "abc",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "xyz",
+            "dataType": "string",
+            "sourceColumn": "xyz",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "coef_variacao",
+            "dataType": "double",
+            "sourceColumn": "coef_variacao",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CurvaAbc",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"curva_abc.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"escopo\", type text}, {\"sku_id\", type text}, {\"receita_ano_reais\", Int64.Type}, {\"parte\", type number}, {\"acumulada\", type number}, {\"abc\", type text}, {\"xyz\", type text}, {\"coef_variacao\", type number}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "CanaisItens",
+        "columns": [
+          {
+            "name": "canal_id",
+            "dataType": "string",
+            "sourceColumn": "canal_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "canal_pt",
+            "dataType": "string",
+            "sourceColumn": "canal_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "canal_en",
+            "dataType": "string",
+            "sourceColumn": "canal_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sku_id",
+            "dataType": "string",
+            "sourceColumn": "sku_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "estrategia",
+            "dataType": "string",
+            "sourceColumn": "estrategia",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CanaisItens",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"canais_itens.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"canal_id\", type text}, {\"canal_pt\", type text}, {\"canal_en\", type text}, {\"sku_id\", type text}, {\"estrategia\", type text}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Raci",
+        "columns": [
+          {
+            "name": "atividade_id",
+            "dataType": "string",
+            "sourceColumn": "atividade_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "grupo",
+            "dataType": "string",
+            "sourceColumn": "grupo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "atividade_pt",
+            "dataType": "string",
+            "sourceColumn": "atividade_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "atividade_en",
+            "dataType": "string",
+            "sourceColumn": "atividade_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "modulo_ibp",
+            "dataType": "string",
+            "sourceColumn": "modulo_ibp",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "time_id",
+            "dataType": "string",
+            "sourceColumn": "time_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "time_pt",
+            "dataType": "string",
+            "sourceColumn": "time_pt",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "time_en",
+            "dataType": "string",
+            "sourceColumn": "time_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "papel",
+            "dataType": "string",
+            "sourceColumn": "papel",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Raci",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(Web.Contents(BaseDados, [RelativePath = \"raci.csv\"]), [Delimiter = \";\", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),",
+                "    Tipos = Table.TransformColumnTypes(Cabecalho, {{\"atividade_id\", type text}, {\"grupo\", type text}, {\"atividade_pt\", type text}, {\"atividade_en\", type text}, {\"modulo_ibp\", type text}, {\"time_id\", type text}, {\"time_pt\", type text}, {\"time_en\", type text}, {\"papel\", type text}}, \"pt-BR\")",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Meses",
+        "columns": [
+          {
+            "type": "calculatedTableColumn",
+            "name": "mes",
+            "dataType": "int64",
+            "isNameInferred": true,
+            "sourceColumn": "[mes]",
+            "summarizeBy": "none"
+          },
+          {
+            "type": "calculatedTableColumn",
+            "name": "Mês",
+            "dataType": "string",
+            "isNameInferred": true,
+            "sourceColumn": "[Mês]",
+            "sortByColumn": "mes"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Meses",
+            "mode": "import",
+            "source": {
+              "type": "calculated",
+              "expression": "SELECTCOLUMNS(GENERATESERIES(1, 12, 1), \"mes\", [Value], \"Mês\", FORMAT(DATE(2026, [Value], 1), \"mmm\", \"pt-BR\"))"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Medidas",
+        "columns": [
+          {
+            "type": "calculatedTableColumn",
+            "name": "_",
+            "dataType": "string",
+            "isNameInferred": true,
+            "sourceColumn": "[_]",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Medidas",
+            "mode": "import",
+            "source": {
+              "type": "calculated",
+              "expression": "ROW(\"_\", \"\")"
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Receita",
+            "expression": "CALCULATE(SUM(KpisMensais[valor]), KpisMensais[kpi_id] = \"receita\")",
+            "displayFolder": "1 Ciclo de IBP",
+            "description": "Receita do mês (soma dos meses escolhidos), por BU.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Orçamento",
+            "expression": "CALCULATE(SUM(KpisMensais[valor]), KpisMensais[kpi_id] = \"orcamento\")",
+            "displayFolder": "1 Ciclo de IBP",
+            "description": "Orçamento de receita do mesmo período.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Gap contra o orçamento %",
+            "expression": "DIVIDE([Receita] - [Orçamento], [Orçamento]) * 100",
+            "displayFolder": "1 Ciclo de IBP",
+            "description": "KPI da reconciliação: faixa de -2% a 2%.",
+            "formatString": "+0.0;-0.0;0.0"
+          },
+          {
+            "name": "Margem %",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"margem\")",
+            "displayFolder": "1 Ciclo de IBP",
+            "description": "Margem ponderada pela receita.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "WMAPE %",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"wmape\")",
+            "displayFolder": "1 Ciclo de IBP",
+            "description": "Erro da previsão ponderado pela receita (lag 1). Teto de 20%.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Bias %",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"bias\")",
+            "displayFolder": "1 Ciclo de IBP",
+            "description": "Viés da previsão: positivo é previsão acima do realizado. Faixa de -5% a 5%.",
+            "formatString": "+0.0;-0.0;0.0"
+          },
+          {
+            "name": "FVA pp",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"fva\")",
+            "displayFolder": "1 Ciclo de IBP",
+            "description": "Quanto o consenso melhorou a previsão estatística, em pontos percentuais.",
+            "formatString": "+0.0;-0.0;0.0"
+          },
+          {
+            "name": "Aderência das fábricas do grupo %",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"aderencia-grupo\", REMOVEFILTERS(Bus))",
+            "displayFolder": "2 Importação",
+            "description": "Pedido às fábricas do grupo que chegou no prazo e completo. Meta 95%.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Atraso da chegada (dias)",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"atraso-chegada\", REMOVEFILTERS(Bus))",
+            "displayFolder": "2 Importação",
+            "description": "Dias entre a data prometida e a chegada. Meta: até 1 dia.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Lead time da importação (dias)",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"lead-time\", REMOVEFILTERS(Bus))",
+            "displayFolder": "2 Importação",
+            "description": "Do pedido à entrada no estoque.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Custo landed %",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"custo-landed\", REMOVEFILTERS(Bus))",
+            "displayFolder": "2 Importação",
+            "description": "Frete, seguro, impostos e despesas sobre o valor da mercadoria.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Estoque em trânsito",
+            "expression": "AVERAGEX(VALUES(Meses[mes]), CALCULATE(SUM(KpisMensais[valor]), KpisMensais[kpi_id] = \"estoque-transito\", REMOVEFILTERS(Bus)))",
+            "displayFolder": "2 Importação",
+            "description": "Valor em viagem, média dos meses escolhidos.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Frete internacional",
+            "expression": "CALCULATE(SUM(KpisMensais[valor]), KpisMensais[kpi_id] = \"frete-internacional\", REMOVEFILTERS(Bus))",
+            "displayFolder": "2 Importação",
+            "description": "Frete pago no período.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Frete do mês nas rotas",
+            "expression": "CALCULATE(SUM(Rotas[frete_mes_reais]), Rotas[ativa] = 1)",
+            "displayFolder": "2 Importação",
+            "description": "Frete de um mês nas rotas ativas.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Peso no mês (kg)",
+            "expression": "CALCULATE(SUM(Rotas[peso_mes_kg]), Rotas[ativa] = 1)",
+            "displayFolder": "2 Importação",
+            "description": "Peso que viaja num mês nas rotas ativas.",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Frete por kg",
+            "expression": "DIVIDE([Frete do mês nas rotas], [Peso no mês (kg)])",
+            "displayFolder": "2 Importação",
+            "description": "Avião custa muito mais por kg: só compensa para o que vale muito por kg ou precisa de frio.",
+            "formatString": "\"R$\" #,0.00"
+          },
+          {
+            "name": "Atraso ponderado pelo peso (dias)",
+            "expression": "CALCULATE(DIVIDE(SUMX(Rotas, Rotas[atraso_dias] * Rotas[peso_mes_kg]), SUM(Rotas[peso_mes_kg])), Rotas[ativa] = 1)",
+            "displayFolder": "2 Importação",
+            "description": "Atraso médio das rotas, pesando mais as que levam mais carga.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "OTIF dos CDs %",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"otif-cd\")",
+            "displayFolder": "3 Rede no Brasil",
+            "description": "Pedidos entregues no prazo e completos. Meta 95%.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Cobertura dos CDs (dias)",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"cobertura-cd\")",
+            "displayFolder": "3 Rede no Brasil",
+            "description": "Dias de venda que o estoque do CD cobre. Faixa por BU.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Itens em risco de ruptura",
+            "expression": "AVERAGEX(VALUES(Meses[mes]), CALCULATE(SUM(KpisMensais[valor]), KpisMensais[kpi_id] = \"risco-ruptura\"))",
+            "displayFolder": "3 Rede no Brasil",
+            "description": "Itens abaixo da cobertura mínima, média dos meses escolhidos.",
+            "formatString": "0"
+          },
+          {
+            "name": "Ocupação dos CDs %",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"ocupacao-cd\", REMOVEFILTERS(Bus))",
+            "displayFolder": "3 Rede no Brasil",
+            "description": "Posições de armazenagem ocupadas. Teto de 85%.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Frete por caixa",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"frete-caixa\", REMOVEFILTERS(Bus))",
+            "displayFolder": "3 Rede no Brasil",
+            "description": "Frete do CD ao cliente dividido pelas caixas entregues.",
+            "formatString": "\"R$\" #,0.00"
+          },
+          {
+            "name": "Sell-in",
+            "expression": "CALCULATE(SUM(KpisMensais[valor]), KpisMensais[kpi_id] = \"sell-in\", REMOVEFILTERS(Bus))",
+            "displayFolder": "3 Rede no Brasil",
+            "description": "O que a Meridara vendeu aos distribuidores e redes.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Sell-out",
+            "expression": "CALCULATE(SUM(KpisMensais[valor]), KpisMensais[kpi_id] = \"sell-out\", REMOVEFILTERS(Bus))",
+            "displayFolder": "3 Rede no Brasil",
+            "description": "O que os distribuidores e redes venderam na ponta.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Sell-in ÷ sell-out",
+            "expression": "DIVIDE([Sell-in], [Sell-out])",
+            "displayFolder": "3 Rede no Brasil",
+            "description": "Acima de 1, o canal está enchendo de estoque.",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Estoque a custo",
+            "expression": "SUM(Estoques[valor_custo_reais])",
+            "displayFolder": "4 Estoque e consignado",
+            "description": "Foto do estoque, a custo.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Estoque nos CDs a custo",
+            "expression": "CALCULATE([Estoque a custo], Estoques[tipo_estoque] = \"cd\")",
+            "displayFolder": "4 Estoque e consignado",
+            "description": "Só o estoque dos CDs.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Consignado nos hospitais a custo",
+            "expression": "CALCULATE([Estoque a custo], Estoques[tipo_estoque] = \"consignado\")",
+            "displayFolder": "4 Estoque e consignado",
+            "description": "Estoque que está no hospital mas ainda é da Meridara.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Cobertura do estoque (dias)",
+            "expression": "DIVIDE([Estoque a custo], SUMX(Estoques, Estoques[demanda_dia] * RELATED(Skus[custo_reais])))",
+            "displayFolder": "4 Estoque e consignado",
+            "description": "Estoque a custo dividido pela demanda diária a custo. Não é a média das coberturas.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Unidades que vencem em 90 dias",
+            "expression": "SUM(Estoques[vence_90_dias])",
+            "displayFolder": "4 Estoque e consignado",
+            "description": "Unidades com validade nos próximos 90 dias.",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Valor consignado",
+            "expression": "AVERAGEX(VALUES(Meses[mes]), CALCULATE(SUM(KpisMensais[valor]), KpisMensais[kpi_id] = \"consignado-valor\"))",
+            "displayFolder": "4 Estoque e consignado",
+            "description": "Valor do consignado nos hospitais, média dos meses escolhidos.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Giro do consignado",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"consignado-giro\")",
+            "displayFolder": "4 Estoque e consignado",
+            "description": "Quantas vezes o estoque do hospital gira no ano. Meta: 4 vezes.",
+            "formatString": "0.0\"x\""
+          },
+          {
+            "name": "Consignado perto do vencimento %",
+            "expression": "CALCULATE(DIVIDE(SUMX(KpisMensais, KpisMensais[valor] * KpisMensais[peso]), SUM(KpisMensais[peso])), KpisMensais[kpi_id] = \"consignado-vencimento\")",
+            "displayFolder": "4 Estoque e consignado",
+            "description": "Parte do consignado que vence em até 90 dias. Teto de 5%.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Demanda (un)",
+            "expression": "SUM(DemandaUf[demanda_un])",
+            "displayFolder": "5 Brasil por estado",
+            "description": "Demanda em unidades.",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Demanda (R$)",
+            "expression": "SUM(DemandaUf[demanda_reais])",
+            "displayFolder": "5 Brasil por estado",
+            "description": "Demanda em reais, a preço de venda.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Índice do mês",
+            "expression": "DIVIDE(SUMX(DemandaUf, DemandaUf[indice_mes] * DemandaUf[demanda_un]), [Demanda (un)])",
+            "displayFolder": "5 Brasil por estado",
+            "description": "Demanda do mês contra a média do ano: 1,5 é 50% acima.",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Cobertura sem reforço (dias)",
+            "expression": "DIVIDE(SUMX(DemandaUf, DemandaUf[cobertura_dias] * DemandaUf[demanda_un]), [Demanda (un)])",
+            "displayFolder": "5 Brasil por estado",
+            "description": "Cobertura se o estoque não subir antes do pico.",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Validade na entrega",
+            "expression": "DIVIDE(SUMX(DemandaUf, DemandaUf[validade_na_entrega] * DemandaUf[demanda_un]), [Demanda (un)])",
+            "displayFolder": "5 Brasil por estado",
+            "description": "Parte da validade que sobra quando o lote chega ao estado.",
+            "formatString": "0%"
+          },
+          {
+            "name": "Receita no ano (curva ABC)",
+            "expression": "SUM(CurvaAbc[receita_ano_reais])",
+            "displayFolder": "5 Brasil por estado",
+            "description": "Receita do ano usada na curva ABC.",
+            "formatString": "\"R$\" #,0"
+          },
+          {
+            "name": "Papel",
+            "expression": "CONCATENATEX(VALUES(Raci[papel]), Raci[papel], \" \")",
+            "displayFolder": "6 RACI",
+            "description": "R faz, A aprova, C é consultado, I é informado. Cada atividade tem um único A."
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "d3bdf52729e968aeb2c7",
+        "fromTable": "Skus",
+        "fromColumn": "bu_id",
+        "toTable": "Bus",
+        "toColumn": "bu_id"
+      },
+      {
+        "name": "0ed3e7e2abde418db2cd",
+        "fromTable": "Estoques",
+        "fromColumn": "sku_id",
+        "toTable": "Skus",
+        "toColumn": "sku_id"
+      },
+      {
+        "name": "403cebf7ba2b91020f64",
+        "fromTable": "Estoques",
+        "fromColumn": "local_id",
+        "toTable": "Locais",
+        "toColumn": "local_id"
+      },
+      {
+        "name": "82f624476b5bfd35ccfe",
+        "fromTable": "KpisMensais",
+        "fromColumn": "kpi_id",
+        "toTable": "Kpis",
+        "toColumn": "kpi_id"
+      },
+      {
+        "name": "152b3dbf26d34033e61d",
+        "fromTable": "KpisMensais",
+        "fromColumn": "mes",
+        "toTable": "Meses",
+        "toColumn": "mes"
+      },
+      {
+        "name": "084fdd4b50c329cd0bdf",
+        "fromTable": "KpisMensais",
+        "fromColumn": "bu_id",
+        "toTable": "Bus",
+        "toColumn": "bu_id"
+      },
+      {
+        "name": "5ebedcf5cddc4762b91f",
+        "fromTable": "KpisMensais",
+        "fromColumn": "local_id",
+        "toTable": "Locais",
+        "toColumn": "local_id"
+      },
+      {
+        "name": "464e2264da117a250a67",
+        "fromTable": "Rotas",
+        "fromColumn": "de_id",
+        "toTable": "Locais",
+        "toColumn": "local_id"
+      },
+      {
+        "name": "4270c0abfa2c3be86008",
+        "fromTable": "Rotas",
+        "fromColumn": "incoterm",
+        "toTable": "Incoterms",
+        "toColumn": "incoterm"
+      },
+      {
+        "name": "c74aaed2780cd7758767",
+        "fromTable": "RotasDocumentos",
+        "fromColumn": "rota_id",
+        "toTable": "Rotas",
+        "toColumn": "rota_id"
+      },
+      {
+        "name": "bc3b10f8e368b1f0f2d1",
+        "fromTable": "RotasDocumentos",
+        "fromColumn": "documento_id",
+        "toTable": "Documentos",
+        "toColumn": "documento_id"
+      },
+      {
+        "name": "1475f1fb8bc62844046e",
+        "fromTable": "DemandaUf",
+        "fromColumn": "uf",
+        "toTable": "Ufs",
+        "toColumn": "uf"
+      },
+      {
+        "name": "c92245eabc6075849b3b",
+        "fromTable": "DemandaUf",
+        "fromColumn": "sku_id",
+        "toTable": "Skus",
+        "toColumn": "sku_id"
+      },
+      {
+        "name": "7e2593cd34a9a4b6f6fb",
+        "fromTable": "DemandaUf",
+        "fromColumn": "mes",
+        "toTable": "Meses",
+        "toColumn": "mes"
+      },
+      {
+        "name": "b9f1bddfff5165abf382",
+        "fromTable": "CurvaAbc",
+        "fromColumn": "sku_id",
+        "toTable": "Skus",
+        "toColumn": "sku_id"
+      },
+      {
+        "name": "ac46b8ad42796e049feb",
+        "fromTable": "CanaisItens",
+        "fromColumn": "sku_id",
+        "toTable": "Skus",
+        "toColumn": "sku_id",
+        "crossFilteringBehavior": "bothDirections"
+      },
+      {
+        "name": "fc3e30f9c1ee3f562c83",
+        "fromTable": "CenariosImpacto",
+        "fromColumn": "chave",
+        "toTable": "Cenarios",
+        "toColumn": "chave"
+      },
+      {
+        "name": "b2d957f921a2db177dcd",
+        "fromTable": "Ufs",
+        "fromColumn": "cd_id",
+        "toTable": "Locais",
+        "toColumn": "local_id"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "BaseDados",
+        "kind": "m",
+        "expression": [
+          "\"https://alexandrewang.vercel.app/dados/mapa-sop/\" meta [IsParameterQuery = true, Type = \"Text\", IsParameterQueryRequired = true]"
+        ]
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"BaseDados\", \"Bus\", \"Locais\", \"Rotas\", \"Incoterms\", \"Documentos\", \"RotasDocumentos\", \"Skus\", \"Estoques\", \"Kpis\", \"KpisMensais\", \"Cenarios\", \"CenariosImpacto\", \"Ufs\", \"DemandaUf\", \"CurvaAbc\", \"CanaisItens\", \"Raci\"]"
+      },
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      },
+      {
+        "name": "PBIDesktopVersion",
+        "value": "2.137.0"
+      }
+    ]
+  }
+}
