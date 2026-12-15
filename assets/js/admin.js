@@ -1215,6 +1215,7 @@
 
   // ---------- Conteúdo: o que aparece na home ----------
   const GRUPOS = [
+    { tipo: 'bloco', titulo: 'Blocos da página inicial' },
     { tipo: 'trajetoria', titulo: 'Trajetória' },
     { tipo: 'projeto', titulo: 'Projetos' },
     { tipo: 'publicacao', titulo: 'Publicações' }

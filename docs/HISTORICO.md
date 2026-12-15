@@ -251,3 +251,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 
 - Pílula de mercado #2, Lilly ou Sanofi: quem compra melhor? (aquisições de 2026: mais de 12 da Lilly x a Insmed de US$ 41 bi da Sanofi). Vídeo com legendas em PT e EN, comparativo em PDF com as fontes nas duas línguas, cartões na home e no `en.html`, sitemap e nomes no painel. Números conferidos em 15/12/2026
 - 15/12/2026: Bloco 'Para recrutadores, em 10 segundos' no topo (PT e EN), com vaga buscada, formação, 3 resultados e botões de currículo e WhatsApp. O e-mail para baixar o currículo passou a ser opcional.
+- 15/12/2026: O bloco 'Para recrutadores' pode ser escondido e mostrado no painel /admin, aba Conteúdo, grupo 'Blocos da página inicial' (itens_site, tipo bloco, slug recrutadores; migração 20261215120000 aplicada).
