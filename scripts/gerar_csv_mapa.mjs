@@ -5,6 +5,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { BUS, LOCAIS, ROTAS, SKUS_REDE, ESTOQUES, CONSIGNADO, KPI_DEF, KPI_MENSAL, CENARIOS_REDE, simularRede, financeiro, INCOTERMS, DOCUMENTOS, documentosDaRota } from '../assets/js/pcp-rede.js';
 
+import * as GR from '../assets/js/pcp-regioes.js';
+import * as FL from '../assets/js/pcp-filtro.js';
+import * as IB from '../assets/js/pcp-ibp.js';
+import { CANAIS_VENDA } from '../assets/js/pcp-canais.js';
 export const PASTA = new URL('../dados/mapa-sop/', import.meta.url);
 
 const campo = v => {
@@ -64,7 +68,23 @@ export function gerarCsvs() {
     'kpis_mensais.csv': csv(['data', 'mes', 'nivel', 'local_id', 'bu_id', 'kpi_id', 'valor', 'peso'],
       KPI_MENSAL.map(r => [r.data, r.mes, KPI_DEF[r.kpi].nivel, r.local, r.bu, r.kpi, r.valor, r.peso])),
     'cenarios.csv': csv(['chave', 'cenario_id', 'nome_pt', 'nome_en', 'parametro', 'valor', 'regiao_ou_local', 'com_acao', 'acao_pt', 'acao_en', 'otif', 'cobertura_dias', 'custo_extra_reais', 'receita_risco_reais', 'status_otif', 'status_cobertura'], cenarios),
-    'cenarios_impacto.csv': csv(['chave', 'tipo', 'id', 'status'], impacto)
+    'cenarios_impacto.csv': csv(['chave', 'tipo', 'id', 'status'], impacto),
+    // estados: dimensão e fato mensal (demanda, índice do mês, cobertura e validade na entrega)
+    'ufs.csv': csv(['uf', 'nome', 'regiao', 'cd_id', 'lat', 'lon', 'populacao_mi'], GR.UFS.map(u => [u.uf, u.nome, u.regiao, GR.CD_DA_REGIAO[u.regiao], u.lat, u.lon, u.pop])),
+    'demanda_uf_mensal.csv': csv(['uf', 'sku_id', 'mes', 'demanda_un', 'demanda_reais', 'indice_mes', 'cobertura_dias', 'validade_na_entrega'],
+      GR.UFS.flatMap(u => SKUS_REDE.flatMap(sk => Array.from({ length: 12 }, (_, i) => {
+        const m = i + 1, c = GR.coberturaUf(sk.id, u.uf, m), v = GR.validadeNaEntrega(sk.id, u.uf, m);
+        return [u.uf, sk.id, m, r3(GR.demanda(sk.id, u.uf, m)), Math.round(GR.demandaReais(sk.id, u.uf, m)), GR.indiceMes(sk.id, u.regiao, m), c == null ? '' : r3(c), v == null ? '' : r3(v)];
+      })))),
+    // curva ABC/XYZ do Brasil e de cada região
+    'curva_abc.csv': csv(['escopo', 'sku_id', 'receita_ano_reais', 'parte', 'acumulada', 'abc', 'xyz', 'coef_variacao'],
+      ['BR', ...GR.REG].flatMap(e => GR.curvaABC(e === 'BR' ? null : e).map(l => [e, l.sku, Math.round(l.receita), r3(l.parte), r3(l.acumulada), l.abc, l.xyz, r3(l.cv)]))),
+    // canal x item x estratégia: a mesma tabela que o filtro do mapa usa
+    'canais_itens.csv': csv(['canal_id', 'canal_pt', 'canal_en', 'sku_id', 'estrategia'],
+      CANAIS_VENDA.flatMap(c => FL.SKUS_DO_CANAL[c.id].flatMap(sk => FL.estrategiasNoCanal(sk, c.id).map(e => [c.id, FL.UI_FILTRO.pt.canais[c.id], FL.UI_FILTRO.en.canais[c.id], sk, e])))),
+    // RACI do ciclo de IBP e das decisões do mapa (uma linha por atividade e time)
+    'raci.csv': csv(['atividade_id', 'grupo', 'atividade_pt', 'atividade_en', 'modulo_ibp', 'time_id', 'time_pt', 'time_en', 'papel'],
+      IB.RACI.flatMap(l => IB.TIMES.filter(x => l.papeis[x.id]).map(x => [l.id, l.grupo, l.atividade.pt, l.atividade.en, IB.MODULOS.find(m => m.id === l.modulo).nome, x.id, x.nome.pt, x.nome.en, l.papeis[x.id]])))
   };
 }
 

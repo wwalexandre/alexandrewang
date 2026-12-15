@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="Alexandre Wang">
 <meta name="copyright" content="© 2026 Alexandre Wang. Todos os direitos reservados.">
-<title>Mapa 3D do S&OP: do mundo ao caminhão | Alexandre Wang</title>
-<meta name="description" content="Mapa 3D interativo de uma multinacional de saúde fictícia em 3 níveis (mundo, Brasil e fábrica) com as 15 etapas do S&amp;OP e do PCP: rotas de importação, CDs, consignação em hospitais, KPIs por BU, cenários e transações SAP. Dados fictícios.">
+<title>Mapa 3D do IBP: do mundo ao caminhão | Alexandre Wang</title>
+<meta name="description" content="Mapa 3D interativo do IBP de uma multinacional de saúde fictícia em 3 níveis (mundo, Brasil e fábrica) com as 15 etapas do S&amp;OP e do PCP: rotas de importação, CDs, consignação em hospitais, KPIs por BU, cenários e transações SAP. Dados fictícios.">
 <link rel="canonical" href="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
 <link rel="alternate" hreflang="pt-BR" href="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
 <link rel="alternate" hreflang="en" href="https://alexandrewang.vercel.app/projetos/mapa-pcp-en.html">
 <link rel="alternate" hreflang="x-default" href="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Mapa 3D do S&amp;OP: do mundo ao caminhão">
+<meta property="og:title" content="Mapa 3D do IBP: do mundo ao caminhão">
 <meta property="og:description" content="Mapa 3D de uma multinacional de saúde fictícia em 3 níveis, do navio no mundo ao caminhão no Brasil, com as 15 etapas do S&amp;OP e do PCP, KPIs por BU e transações SAP. Dados fictícios.">
 <meta property="og:image" content="https://alexandrewang.vercel.app/assets/img/previews/mapa-pcp.png">
 <meta property="og:url" content="https://alexandrewang.vercel.app/projetos/mapa-pcp.html">
@@ -56,14 +56,14 @@
 
 <header class="page-hero">
   <div class="wrap">
-    <div class="crumb"><a href="../index.html#projetos">← Projetos</a><span>S&amp;OP e planejamento</span></div>
-    <h1>Mapa 3D do S&amp;OP: do mundo ao caminhão</h1>
-    <p class="lead">O S&amp;OP de uma multinacional costuma ser explicado com caixas e setas. Aqui ele vira um mapa que dá para girar, em 3 níveis: as fábricas do grupo no mundo, a rede de portos, CDs e hospitais no Brasil e a fábrica local, com um andar para cada horizonte. Cada local, rota e etapa mostra o que faz, os KPIs por BU, o que muda no S&amp;OP e a transação no SAP.</p>
+    <div class="crumb"><a href="../index.html#projetos">← Projetos</a><span>IBP e planejamento</span></div>
+    <h1>Mapa 3D do IBP: do mundo ao caminhão</h1>
+    <p class="lead">O IBP de uma multinacional costuma ser explicado com caixas e setas. Aqui ele vira um mapa que dá para girar, em 3 níveis: as fábricas do grupo no mundo, a rede de portos, CDs e hospitais no Brasil e a fábrica local, com um andar para cada horizonte. Cada local, rota e etapa mostra o que faz, os KPIs por BU, o que muda no plano, o que aquilo é no SAP IBP (dado mestre, key figure e algoritmo) e quem decide.</p>
     <div class="meta"><span>JavaScript · Three.js</span><span>3 níveis · 15 etapas</span><span>Dados fictícios</span></div>
   </div>
 </header>
 <main id="conteudo">
-  <section class="mp" id="mpSecao" data-lead-demo="mapa 3d do pcp" aria-label="Mapa 3D interativo do S&amp;OP">
+  <section class="mp" id="mpSecao" data-lead-demo="mapa 3d do pcp" aria-label="Mapa 3D interativo do IBP">
     <div class="mp-palco" id="mpMapa">
       <canvas class="mp-canvas" id="mpCanvas" aria-hidden="true"></canvas>
       <div class="mp-rotulos" id="mpRotulos"></div>
@@ -96,7 +96,7 @@
         <div class="mp-veu-card">
           <p class="mp-veu-kicker">Maquete 3D · dados fictícios</p>
           <h2>Do mundo ao caminhão, em 3 níveis</h2>
-          <p>Comece nas fábricas do grupo, desça até os CDs e hospitais do Brasil e entre na fábrica local. Clique em qualquer local, rota ou etapa para ver os KPIs, o que muda no S&amp;OP e a transação no SAP.</p>
+          <p>Comece nas fábricas do grupo, desça até os CDs e hospitais do Brasil e entre na fábrica local. Clique em qualquer local, rota ou etapa para ver os KPIs, o que muda no plano, o que aquilo é no SAP IBP (dado mestre, key figure e algoritmo) e quem decide.</p>
           <button type="button" class="btn btn-primary" id="mpExplorar">Explorar o mapa</button>
           <small>Arraste para girar, use a roda ou dois dedos para aproximar.</small>
         </div>
@@ -117,10 +117,12 @@
     <ul>
       <li><strong>Três níveis na mesma tela.</strong> Mundo mostra as 3 fábricas do grupo e as rotas de navio e avião até o Brasil. Brasil mostra portos, aeroportos, a fábrica local, os CDs regionais, a cabotagem até o Norte e os hospitais com estoque consignado. Planta é a fábrica local, onde o ciclo de IBP vira ordem de produção. Clique no Brasil ou na fábrica para entrar.</li>
       <li><strong>A cor é a situação.</strong> Verde está na meta, amarelo está perto e vermelho está fora. Nas rotas, a cor é o atraso: o navio que chega 2 dias depois fica amarelo e puxa para baixo a cobertura do IFA na fábrica.</li>
-      <li><strong>O filtro de BU troca os números.</strong> Farma, MedTech e Consumo têm metas, rotas e clientes diferentes. Com uma BU escolhida, o que não é dela fica cinza e os KPIs do topo passam a ser só dela.</li>
+      <li><strong>O filtro tira do mapa o que não entra.</strong> Escolha a BU, um produto, a estratégia (MTS, MTO, campanha ou consignado) ou o canal de venda. Fábricas, rotas, portos, CDs e clientes que não fazem parte somem, e os KPIs do topo passam a ser os da BU filtrada. Com Consignado, por exemplo, sobram as próteses e o stent, o avião dos EUA e da Europa e os hospitais: o navio da Ásia e as farmácias saem do mapa.</li>
       <li><strong>Na fábrica, a altura é o horizonte.</strong> No prédio de planejamento, o andar de cima tem as 5 reuniões do ciclo mensal de IBP, o do meio é o tático (MPS, MRP e capacidade, em semanas) e o térreo é o operacional (programação, em dias e horas). As linhas laranja levam o plano para baixo e as verdes trazem o realizado de volta.</li>
       <li><strong>Avião ou navio, e quem corre o risco.</strong> No mundo, o botão Avião x navio pinta cada rota pelo modal e mostra o valor por quilo: a vacina, o oncológico e as próteses vêm de avião porque valem muito por quilo, precisam de frio ou têm cirurgia marcada; o IFA vem de navio porque o frete aéreo comeria a margem. O botão Incoterm pinta as rotas pelos grupos F, C e D e põe uma bandeira no ponto da viagem em que o risco passa para a filial brasileira. Cada rota mostra ainda o que mudaria trocando o modal e os documentos do trecho, da invoice à NF-e.</li>
       <li><strong>Cada canal vende de um jeito.</strong> O botão Canais compara 7 canais (rede de farmácias, distribuidor, franquia, consignação em hospitais, venda direta a hospitais, licitação pública e loja online): quem fica com o estoque, quando vira receita, o que entra no forecast e a transação no SAP. Mostra também quais itens são MTS, MTO, de campanha ou consignados, e o ciclo do consignado em 8 passos, do estoque-alvo ao inventário no hospital, com o que costuma dar errado em cada um.</li>
+      <li><strong>O Brasil por estado.</strong> No nível Brasil, o modo Estados troca os clientes por uma coluna em cada um dos 27 estados. A altura é a demanda do mês e a cor é a leitura escolhida: pico contra a média do ano, cobertura se o estoque não subir antes do pico ou validade que sobra na entrega. Ao passar os meses, a campanha da vacina sobe no Sul e no Sudeste em abril e só em outubro no Norte, onde o lote chega com 40% da validade se vier na mesma compra. O mesmo painel mostra a curva ABC e XYZ do Brasil e de cada região e um simulador de falta, com 3 regras de divisão entre as regiões.</li>
+      <li><strong>O IBP por trás do mapa.</strong> O botão IBP mostra o processo e a ferramenta: o ciclo do mês, os módulos do SAP IBP e o que cada coisa do mapa é dentro dele. O CD é um Location com estoque de segurança, a rota é um Location Source com lead time e a fábrica tem Production Source e Resource. Cada cartão diz o dado mestre, os key figures e o algoritmo (heurística, otimizador, deployment com fair share ou otimização de estoque). A matriz RACI mostra quem faz, quem aprova, quem é consultado e quem é informado em 12 atividades, de 8 times: demanda, supply, comex, logística, comercial, finanças, qualidade e diretoria.</li>
       <li><strong>O mapa junta o site.</strong> O botão Portfólio lista cada publicação e cada projeto e mostra onde cada um aparece no mapa: o texto de Incoterms está nas rotas de importação, o validador de documentos está no porto e o caçador de vencimentos está nos hospitais e nos CDs.</li>
       <li><strong>Os cenários testam a decisão.</strong> Navio atrasado, greve no porto, pico de demanda numa região, parada no blister e reposição urgente num hospital. Cada cenário abre no nível onde acontece e repinta o mapa com o novo OTIF, a cobertura, o custo extra e a receita em risco.</li>
     </ul>

@@ -407,7 +407,7 @@ export function criarRede({ dados, lg }) {
   }
   function pintarLocal(id, status) { const L = locais.get(id); if (!L) return; L.status = status || 'neutro'; corLocal(L); }
   function apagarLocal(id, sim) { const L = locais.get(id); if (!L) return; L.apagado = !!sim; corLocal(L); }
-  function pintarRota(id, status, mostrar, cor) { const R = rotas.get(id); if (!R) return; R.status = status || 'neutro'; R.cor = cor || null; R.grupo.visible = mostrar == null ? R.ativa : mostrar; corRota(R); if (R.bandeira) R.bandeira.visible = bandeirasOn && R.grupo.visible; }
+  function pintarRota(id, status, mostrar, cor) { const R = rotas.get(id); if (!R) return; R.status = status || 'neutro'; R.cor = cor || null; R.base = mostrar == null ? R.ativa : mostrar; R.grupo.visible = R.base && !R.escondido; corRota(R); if (R.bandeira) R.bandeira.visible = bandeirasOn && R.grupo.visible; }
   // bandeira do Incoterm: o ponto da viagem em que o risco passa do vendedor para o comprador
   let bandeirasOn = false;
   ROTAS.filter(r => r.incoterm && dados.INCOTERMS).forEach(r => {
@@ -425,6 +425,13 @@ export function criarRede({ dados, lg }) {
   });
   function bandeiras(on) { bandeirasOn = !!on; rotas.forEach(R => { if (R.bandeira) R.bandeira.visible = bandeirasOn && R.grupo.visible; }); }
   function apagarRota(id, sim) { const R = rotas.get(id); if (!R) return; R.apagado = !!sim; corRota(R); }
+  // filtro: o que não entra sai do mapa (some, em vez de ficar cinza)
+  function esconderLocal(id, sim) { const L = locais.get(id); if (!L) return; L.escondido = !!sim; L.grupo.visible = !sim; }
+  function esconderRota(id, sim) {
+    const R = rotas.get(id); if (!R) return;
+    R.escondido = !!sim; R.grupo.visible = (R.base == null ? R.ativa : R.base) && !sim;
+    if (R.bandeira) R.bandeira.visible = bandeirasOn && R.grupo.visible;
+  }
   let hover = null;
   function destacar(tipo, id, ligado) {
     if (tipo === 'rota') { const R = rotas.get(id); if (R) { R.hover = ligado; corRota(R); } return; }
@@ -455,12 +462,36 @@ export function criarRede({ dados, lg }) {
   });
   locais.forEach(corLocal); rotas.forEach(corRota);
 
+  // colunas dos estados: uma por UF, a altura é a demanda do mês e a cor é a leitura escolhida
+  const colunas = new Map();
+  const geoCol = new THREE.CylinderGeometry(0.5, 0.5, 1, 6); geoCol.translate(0, 0.5, 0);
+  (dados.UFS || []).forEach(u => {
+    const mat = new THREE.MeshStandardMaterial({ color: '#AEB9C4', roughness: 0.5, metalness: 0.05, emissive: '#000000' });
+    const m = new THREE.Mesh(geoCol, mat);
+    m.position.copy(pBrasil(u.lon, u.lat, TOPO_BR + 0.02)); m.scale.set(1, 0.05, 1); m.castShadow = true; m.visible = false;
+    brasil.add(m);
+    colunas.set(u.uf, { uf: u.uf, mesh: m, alvo: 0.05, centro: m.position.clone(), ancora: m.position.clone().setY(TOPO_BR + 0.6) });
+  });
+  function pintarColunas(valores, on) {
+    colunas.forEach((c, k) => {
+      c.mesh.visible = !!on;
+      const v = valores && valores[k];
+      if (v) { c.alvo = Math.max(0.05, v.h); c.mesh.material.color.set(v.cor); }
+    });
+  }
+  function destacarColuna(uf, ligado) { const c = colunas.get(uf); if (c) { c.mesh.material.emissive.set(ligado ? '#4F8FF7' : '#000000'); c.mesh.material.emissiveIntensity = ligado ? 0.35 : 0; } }
+  animadores.push(dt => colunas.forEach(c => {
+    if (!c.mesh.visible) return;
+    const y = c.mesh.scale.y + (c.alvo - c.mesh.scale.y) * Math.min(1, dt * 6);
+    c.mesh.scale.y = y; c.ancora.y = c.centro.y + y + 0.45;
+  }));
+
   const caixaDe = g => { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(g); };
   return {
     mundo: { grupo: mundo, entrada: locais.get('hub-brasil').pos.clone() },
     brasil: { grupo: brasil, entrada: locais.get('fabrica-anapolis').pos.clone(), caixa: caixaDe(brasil) },
     locais, rotas, pBrasil, pMundo, TOPO_BR,
-    pintarLocal, apagarLocal, pintarRota, apagarRota, destacar, marcar, bandeiras,
+    pintarLocal, apagarLocal, pintarRota, apagarRota, esconderLocal, esconderRota, destacar, marcar, bandeiras, colunas, pintarColunas, destacarColuna,
     anim(dt, t) { animadores.forEach(f => f(dt, t)); }
   };
 }

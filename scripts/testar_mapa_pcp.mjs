@@ -305,7 +305,7 @@ checar(Object.keys(ROTULOS.pt).sort().join() === Object.keys(ROTULOS.en).sort().
 
 // 10. CSVs do Power BI: iguais aos dados e com chaves que se encontram
 const csvs = gerarCsvs();
-const NOMES = ['locais.csv', 'rotas.csv', 'incoterms.csv', 'documentos.csv', 'rotas_documentos.csv', 'bus.csv', 'skus.csv', 'estoques.csv', 'kpis.csv', 'kpis_mensais.csv', 'cenarios.csv', 'cenarios_impacto.csv'];
+const NOMES = ['locais.csv', 'rotas.csv', 'incoterms.csv', 'documentos.csv', 'rotas_documentos.csv', 'bus.csv', 'skus.csv', 'estoques.csv', 'kpis.csv', 'kpis_mensais.csv', 'cenarios.csv', 'cenarios_impacto.csv', 'ufs.csv', 'demanda_uf_mensal.csv', 'curva_abc.csv', 'canais_itens.csv', 'raci.csv'];
 checar(Object.keys(csvs).sort().join() === [...NOMES].sort().join(), 'os CSVs esperados são gerados');
 const ler = nome => {
   // o ';' a mais no fim garante que o último campo conte mesmo quando está vazio
@@ -327,6 +327,10 @@ dentro('rotas.csv', 'de_id', col('locais.csv', 'local_id')); dentro('rotas.csv',
 dentro('skus.csv', 'bu_id', col('bus.csv', 'bu_id'));
 dentro('rotas_documentos.csv', 'rota_id', col('rotas.csv', 'rota_id')); dentro('rotas_documentos.csv', 'documento_id', col('documentos.csv', 'documento_id'));
 dentro('rotas.csv', 'incoterm', col('incoterms.csv', 'incoterm'), ['']);
+dentro('demanda_uf_mensal.csv', 'uf', col('ufs.csv', 'uf')); dentro('demanda_uf_mensal.csv', 'sku_id', col('skus.csv', 'sku_id'));
+dentro('curva_abc.csv', 'sku_id', col('skus.csv', 'sku_id')); dentro('canais_itens.csv', 'sku_id', col('skus.csv', 'sku_id')); dentro('ufs.csv', 'cd_id', col('locais.csv', 'local_id'));
+checar(tab['demanda_uf_mensal.csv'].length === 27 * SKUS_REDE.length * 12, 'demanda_uf_mensal.csv: 27 estados x itens x 12 meses');
+checar(tab['raci.csv'].filter(l => l.papel.includes('A')).length === new Set(tab['raci.csv'].map(l => l.atividade_id)).size, 'raci.csv: um A por atividade');
 dentro('estoques.csv', 'local_id', col('locais.csv', 'local_id')); dentro('estoques.csv', 'sku_id', col('skus.csv', 'sku_id'));
 dentro('kpis_mensais.csv', 'kpi_id', col('kpis.csv', 'kpi_id')); dentro('kpis_mensais.csv', 'local_id', col('locais.csv', 'local_id'), ['rede']); dentro('kpis_mensais.csv', 'bu_id', col('bus.csv', 'bu_id'), ['todas']);
 dentro('cenarios_impacto.csv', 'chave', col('cenarios.csv', 'chave'));
@@ -422,6 +426,99 @@ checar(CN.ESTRATEGIA_SKU.find(x => x.sku === 'FAR-05').tipos.includes('campanha'
 checar(CN.CICLO_CONSIGNADO.length === 8 && CN.CICLO_CONSIGNADO.every(p => p.sap && p.pt.titulo && p.pt.oque && p.pt.erro && p.en.titulo && p.en.oque && p.en.erro), 'ciclo do consignado em 8 passos, PT e EN');
 checar(Object.keys(CN.UI_CANAIS.pt).sort().join() === Object.keys(CN.UI_CANAIS.en).sort().join(), 'mesmos textos dos canais em PT e EN');
 varrer({ CN: { c: CN.CANAIS_VENDA, e: CN.ESTRATEGIAS, s: CN.ESTRATEGIA_SKU, ciclo: CN.CICLO_CONSIGNADO, j: CN.JOIAS, ui: CN.UI_CANAIS } }, 'canais');
+
+// 15. Estados: demanda por UF, sazonalidade por região, ABC/XYZ, cobertura, validade e alocação na falta
+const GR = await import('../assets/js/pcp-regioes.js');
+checar(GR.UFS.length === 27 && new Set(GR.UFS.map(u => u.uf)).size === 27, '27 estados, sem repetir');
+checar(GR.UFS.every(u => GR.REG.includes(u.regiao) && u.lat < 6 && u.lat > -34 && u.lon < -34 && u.lon > -74 && u.pop > 0), 'cada estado numa região, com centro dentro do Brasil');
+for (const [fam, regs] of Object.entries(GR.SAZONAL)) for (const r of GR.REG) {
+  const l = regs[r]; checar(l && l.length === 12 && perto(l.reduce((a, b) => a + b, 0) / 12, 1, 0.005), fam + '.' + r + ': 12 meses com média 1');
+}
+for (const s of SKUS_REDE) {
+  checar(GR.familiaDe(s.id) && GR.SAZONAL[GR.familiaDe(s.id)], s.id + ': tem família de sazonalidade');
+  checar(perto(GR.UFS.reduce((a, u) => a + GR.parteDaUf(s.id, u.uf), 0), 1, 1e-9), s.id + ': as partes dos estados somam 100%');
+  const ano = Array.from({ length: 12 }, (_, i) => GR.demandaBrasil(s.id, i + 1)).reduce((a, b) => a + b, 0);
+  checar(perto(ano / 12, s.demandaMes, s.demandaMes * 0.005), s.id + ': a média do ano bate com a demanda do mapa');
+  for (const r of GR.REG) { const pp = GR.preparoPico(s.id, r); checar(pp.pico >= 1 && pp.pico <= 12 && pp.comecar >= 1 && pp.comecar <= 12 && pp.lead > 0, s.id + '.' + r + ': pico e preparo válidos'); }
+}
+const abc = GR.curvaABC();
+checar(abc.length === SKUS_REDE.length && perto(abc[abc.length - 1].acumulada, 1, 1e-9), 'curva ABC com todos os itens e acumulada em 100%');
+checar(abc.every((l, i) => i === 0 || abc[i - 1].receita >= l.receita), 'curva ABC em ordem de receita');
+checar(abc[0].abc === 'A' && abc.some(l => l.abc === 'C') && abc.every(l => ['X', 'Y', 'Z'].includes(l.xyz)), 'tem A, tem C e todo item tem XYZ');
+checar(GR.classeDe('FAR-05').xyz === 'Z' && GR.classeDe('FAR-02').xyz === 'X', 'vacina é Z (campanha) e anti-hipertensivo é X (uso contínuo)');
+checar(GR.preparoPico('FAR-05', 'SE').pico === 4 && GR.preparoPico('FAR-05', 'N').pico === 10, 'a campanha da vacina tem pico em abril no Sudeste e em outubro no Norte');
+checar(GR.validadeNaEntrega('FAR-05', 'AM', 10) < GR.validadeNaEntrega('FAR-05', 'SP', 4), 'a vacina chega ao Norte com menos validade que a São Paulo');
+checar(GR.statusValidade('FAR-05', GR.validadeNaEntrega('FAR-05', 'AM', 10)) !== 'ok', 'a validade da vacina no Norte acende o alerta');
+checar(GR.validadeNaEntrega('MED-04', 'SP', 1) === null, 'instrumental cirúrgico não vence');
+for (const regra of Object.keys(GR.REGRAS)) for (const oferta of [0.5, 0.7, 0.9]) {
+  const al = GR.alocar('FAR-05', 4, oferta, regra), dem = al.reduce((a, x) => a + x.demanda, 0), rec = al.reduce((a, x) => a + x.recebe, 0);
+  checar(al.length === 5 && perto(rec, dem * oferta, dem * 0.001), regra + ' ' + oferta + ': divide exatamente o que chegou');
+  checar(al.every(x => x.recebe >= 0 && x.atende >= 0 && x.atende <= 1 && STATUS.includes(x.status)), regra + ' ' + oferta + ': valores válidos');
+}
+const cob = GR.alocar('FAR-05', 4, 0.7, 'cobertura'), cobs = cob.filter(x => x.recebe > 0).map(x => x.cobertura);
+checar(Math.max(...cobs) - Math.min(...cobs) < 0.5, 'igualar a cobertura deixa as regiões abastecidas com a mesma cobertura');
+checar(GR.leituras('FAR-05', 'pt').length >= 3 && GR.leituras('FAR-05', 'en').length === GR.leituras('FAR-05', 'pt').length, 'o mapa explica a vacina em frases, PT e EN');
+checar(Object.keys(GR.UI_REGIOES.pt).sort().join() === Object.keys(GR.UI_REGIOES.en).sort().join(), 'mesmos textos dos estados em PT e EN');
+varrer({ GR: { r: GR.REGRAS, ui: GR.UI_REGIOES, l: SKUS_REDE.map(s => [GR.leituras(s.id, 'pt'), GR.leituras(s.id, 'en')]) } }, 'regioes');
+
+// 16. Filtro: BU, produto, estratégia e canal; o que não entra sai do mapa
+const FL = await import('../assets/js/pcp-filtro.js');
+const tudo = FL.mapaDoFiltro();
+checar(tudo.itens.length === SKUS_REDE.length && tudo.canais.length === 7, 'sem filtro aparecem todos os itens e canais');
+checar(ROTAS.every(r => tudo.rotas.has(r.id)) && LOCAIS.every(l => tudo.locais.has(l.id)), 'sem filtro aparecem todas as rotas e locais');
+checar(Object.entries(FL.SKUS_DO_CANAL).every(([c, l]) => { const cn = CN.CANAIS_VENDA.find(x => x.id === c); return cn && l.every(s => cn.bus.includes(SKUS_REDE.find(x => x.id === s).bu)); }), 'cada canal só vende itens das BUs dele');
+checar(SKUS_REDE.every(s => Object.values(FL.SKUS_DO_CANAL).some(l => l.includes(s.id))), 'todo item é vendido por algum canal');
+const combos = [];
+for (const bu of ['todas', ...BUS.map(b => b.id)]) for (const estrategia of ['todas', ...Object.keys(CN.ESTRATEGIAS)]) for (const canal of ['todos', ...CN.CANAIS_VENDA.map(c => c.id)]) combos.push({ ...FL.FILTRO_INICIAL, bu, estrategia, canal });
+for (const s of SKUS_REDE) combos.push({ ...FL.FILTRO_INICIAL, sku: s.id });
+for (const f of combos) {
+  const m = FL.mapaDoFiltro(f), nome = JSON.stringify(f);
+  checar(m.itens.every(s => (f.bu === 'todas' || SKUS_REDE.find(x => x.id === s).bu === f.bu) && (f.sku === 'todos' || s === f.sku)), nome + ': só itens da BU e do produto');
+  checar([...m.rotas].every(id => m.locais.has(RM.ROTA[id].de) && m.locais.has(RM.ROTA[id].para)), nome + ': nenhuma rota solta, sem as duas pontas');
+  checar(m.vazio === (m.itens.length === 0) && (!m.vazio || m.rotas.size === 0), nome + ': filtro vazio não mostra rota');
+  checar(m.bu === 'todas' || m.itens.every(s => SKUS_REDE.find(x => x.id === s).bu === m.bu), nome + ': a BU dos KPIs é a dos itens');
+}
+const consig = FL.mapaDoFiltro({ ...FL.FILTRO_INICIAL, estrategia: 'consignacao' });
+checar(consig.itens.join() === 'MED-01,MED-02,MED-03' && consig.bu === 'medtech', 'consignado: as próteses e o stent, da MedTech');
+checar([...consig.locais].every(id => !RM.LOC[id] || !['rede', 'distribuidor'].includes(RM.LOC[id].tipo)), 'consignado: farmácia e distribuidor saem do mapa');
+checar(!consig.rotas.has('r-as-mar') && consig.rotas.has('r-na-ar'), 'consignado: sai o navio da Ásia, fica o avião dos EUA');
+const online = FL.mapaDoFiltro({ ...FL.FILTRO_INICIAL, canal: 'consumidor' });
+checar(ROTAS.filter(r => RM.LOC[r.de].tipo === 'fabrica-exterior').every(r => !online.rotas.has(r.id)), 'loja online: nenhuma importação (a Consumo é feita em Anápolis)');
+checar(online.locais.has('fabrica-anapolis') && online.locais.has('cd-nacional') && !online.locais.has('cd-norte'), 'loja online: Anápolis e o CD nacional, sem os regionais');
+const mto = FL.mapaDoFiltro({ ...FL.FILTRO_INICIAL, estrategia: 'MTO' });
+checar(mto.itens.join() === 'FAR-02,FAR-03,MED-04' && mto.canais.includes('governo'), 'MTO: os itens de licitação e o instrumental');
+checar(FL.estrategiasNoCanal('FAR-02', 'rede').join() === 'MTS' && FL.estrategiasNoCanal('FAR-02', 'governo').join() === 'MTO', 'o mesmo item é MTS na farmácia e MTO na licitação');
+checar(FL.mapaDoFiltro({ ...FL.FILTRO_INICIAL, canal: 'consumidor', estrategia: 'MTO' }).vazio, 'filtro impossível fica vazio');
+checar(Object.keys(FL.UI_FILTRO.pt).sort().join() === Object.keys(FL.UI_FILTRO.en).sort().join(), 'mesmos textos do filtro em PT e EN');
+varrer({ FL: { pt: { ...FL.UI_FILTRO.pt, resumo: FL.UI_FILTRO.pt.resumo(3, 2, 10) }, en: { ...FL.UI_FILTRO.en, resumo: FL.UI_FILTRO.en.resumo(3, 2, 10) } } }, 'filtro');
+
+// 17. IBP: módulos, dados mestres, algoritmos e RACI
+const IB = await import('../assets/js/pcp-ibp.js');
+checar(IB.TIMES.length >= 6 && new Set(IB.TIMES.map(x => x.id)).size === IB.TIMES.length, 'times da RACI sem repetir');
+for (const l of IB.RACI) {
+  const vals = IB.TIMES.map(x => l.papeis[x.id] || '');
+  checar(Object.keys(l.papeis).every(k => IB.TIMES.some(x => x.id === k)), l.id + ': só times que existem');
+  checar(vals.every(v => ['', 'R', 'A', 'RA', 'C', 'I'].includes(v)), l.id + ': só R, A, R/A, C ou I');
+  checar(vals.filter(v => v.includes('A')).length === 1, l.id + ': um único A');
+  checar(vals.some(v => v.includes('R')), l.id + ': pelo menos um R');
+  checar(IB.MODULOS.some(m => m.id === l.modulo) && l.atividade.pt && l.atividade.en && l.curto.pt && l.curto.en, l.id + ': módulo que existe e textos em PT e EN');
+  checar(!l.onde.local || RM.LOC[l.onde.local], l.id + ': aponta para um local que existe');
+  checar(!l.onde.sku || SKUS_REDE.some(s => s.id === l.onde.sku), l.id + ': aponta para um item que existe');
+}
+checar(['portfolio', 'demanda', 'suprimentos', 'reconciliacao', 'executiva'].every(id => IB.RACI_ID[id] && IB.RACI_ID[id].grupo === 'ciclo'), 'as 5 reuniões do ciclo estão na RACI');
+checar(IB.RACI.filter(l => l.onde.etapa).every(l => ETAPAS.some(e => e.id === l.onde.etapa)), 'as reuniões apontam para etapas da fábrica que existem');
+for (const l of LOCAIS) {
+  const x = IB.ibpDoLocal(l.id);
+  checar(x && x.dm.length && x.kf.length && x.alg.every(a => IB.ALGORITMOS[a]) && x.raci.every(r => IB.RACI_ID[r]), l.id + ': diz o que é no SAP IBP');
+  checar(x.dm.every(d => IB.DADOS_MESTRES.some(m => m.id === d)), l.id + ': dados mestres que existem na lista');
+}
+for (const r of ROTAS) {
+  const x = IB.ibpDaRota(r.id);
+  checar(x && x.dm.includes('Location Source') && x.alg.every(a => IB.ALGORITMOS[a]) && x.raci.every(id => IB.RACI_ID[id]), r.id + ': é um Location Source no IBP');
+}
+checar(IB.DADOS_MESTRES.every(d => !d.exemplo || RM.LOC[d.exemplo] || RM.ROTA[d.exemplo]), 'os exemplos dos dados mestres existem no mapa');
+checar(Object.keys(IB.UI_IBP.pt).sort().join() === Object.keys(IB.UI_IBP.en).sort().join(), 'mesmos textos do IBP em PT e EN');
+varrer({ IB: { o: IB.O_QUE_E, t: IB.TIMES, p: IB.PAPEIS, m: IB.MODULOS, d: IB.DADOS_MESTRES, a: IB.ALGORITMOS, r: IB.RACI, i: IB.INTEGRACAO, ui: IB.UI_IBP } }, 'ibp');
 
 console.log((falhas ? 'FALHOU' : 'OK') + ': ' + ok + ' verificações, ' + falhas + ' falhas');
 process.exit(falhas ? 1 : 0);

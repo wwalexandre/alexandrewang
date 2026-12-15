@@ -1,0 +1,47 @@
+﻿canal_id;canal_pt;canal_en;sku_id;estrategia
+rede;Redes de farmácias;Pharmacy chains;FAR-01;MTS
+rede;Redes de farmácias;Pharmacy chains;FAR-02;MTS
+rede;Redes de farmácias;Pharmacy chains;FAR-03;MTS
+rede;Redes de farmácias;Pharmacy chains;CON-01;MTS
+rede;Redes de farmácias;Pharmacy chains;CON-01;campanha
+rede;Redes de farmácias;Pharmacy chains;CON-02;MTS
+rede;Redes de farmácias;Pharmacy chains;CON-02;campanha
+rede;Redes de farmácias;Pharmacy chains;CON-03;MTS
+rede;Redes de farmácias;Pharmacy chains;CON-04;MTS
+distribuidor;Distribuidor;Wholesaler;FAR-01;MTS
+distribuidor;Distribuidor;Wholesaler;FAR-02;MTS
+distribuidor;Distribuidor;Wholesaler;FAR-03;MTS
+distribuidor;Distribuidor;Wholesaler;FAR-06;MTS
+distribuidor;Distribuidor;Wholesaler;MED-05;MTS
+distribuidor;Distribuidor;Wholesaler;CON-01;MTS
+distribuidor;Distribuidor;Wholesaler;CON-01;campanha
+distribuidor;Distribuidor;Wholesaler;CON-02;MTS
+distribuidor;Distribuidor;Wholesaler;CON-02;campanha
+distribuidor;Distribuidor;Wholesaler;CON-03;MTS
+distribuidor;Distribuidor;Wholesaler;CON-04;MTS
+franquia;Franquia;Franchise;FAR-01;MTS
+franquia;Franquia;Franchise;FAR-02;MTS
+franquia;Franquia;Franchise;FAR-03;MTS
+franquia;Franquia;Franchise;CON-01;MTS
+franquia;Franquia;Franchise;CON-01;campanha
+franquia;Franquia;Franchise;CON-02;MTS
+franquia;Franquia;Franchise;CON-02;campanha
+franquia;Franquia;Franchise;CON-03;MTS
+franquia;Franquia;Franchise;CON-04;MTS
+consignacao;Consignação;Consignment;MED-01;consignacao
+consignacao;Consignação;Consignment;MED-02;consignacao
+consignacao;Consignação;Consignment;MED-03;consignacao
+hospital;Hospital direto;Direct to hospital;FAR-04;MTS
+hospital;Hospital direto;Direct to hospital;FAR-05;campanha
+hospital;Hospital direto;Direct to hospital;FAR-06;MTS
+hospital;Hospital direto;Direct to hospital;MED-04;MTO
+hospital;Hospital direto;Direct to hospital;MED-05;MTS
+governo;Licitação;Public tender;FAR-02;MTO
+governo;Licitação;Public tender;FAR-03;MTO
+governo;Licitação;Public tender;FAR-05;campanha
+consumidor;Loja online;Online store;CON-01;MTS
+consumidor;Loja online;Online store;CON-01;campanha
+consumidor;Loja online;Online store;CON-02;MTS
+consumidor;Loja online;Online store;CON-02;campanha
+consumidor;Loja online;Online store;CON-03;MTS
+consumidor;Loja online;Online store;CON-04;MTS

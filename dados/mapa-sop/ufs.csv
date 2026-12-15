@@ -1,0 +1,28 @@
+﻿uf;nome;regiao;cd_id;lat;lon;populacao_mi
+AC;Acre;N;cd-norte;-9;-70,5;0,83
+AP;Amapá;N;cd-norte;1,4;-51,8;0,73
+AM;Amazonas;N;cd-norte;-4,2;-64,6;3,9
+PA;Pará;N;cd-norte;-3,8;-52,5;8,1
+RO;Rondônia;N;cd-norte;-10,9;-62,8;1,6
+RR;Roraima;N;cd-norte;2,1;-61,4;0,64
+TO;Tocantins;N;cd-norte;-10,2;-48,3;1,5
+AL;Alagoas;NE;cd-nordeste;-9,6;-36,6;3,1
+BA;Bahia;NE;cd-nordeste;-12,5;-41,7;14,1
+CE;Ceará;NE;cd-nordeste;-5,2;-39,5;8,8
+MA;Maranhão;NE;cd-nordeste;-5,1;-45,3;6,8
+PB;Paraíba;NE;cd-nordeste;-7,2;-36,7;4
+PE;Pernambuco;NE;cd-nordeste;-8,3;-37,9;9,1
+PI;Piauí;NE;cd-nordeste;-7,4;-42,7;3,3
+RN;Rio Grande do Norte;NE;cd-nordeste;-5,8;-36,6;3,3
+SE;Sergipe;NE;cd-nordeste;-10,6;-37,4;2,2
+DF;Distrito Federal;CO;cd-centrooeste;-15,8;-47,9;2,8
+GO;Goiás;CO;cd-centrooeste;-15,9;-49,6;7,1
+MT;Mato Grosso;CO;cd-centrooeste;-12,9;-55,9;3,7
+MS;Mato Grosso do Sul;CO;cd-centrooeste;-20,5;-54,8;2,8
+ES;Espírito Santo;SE;cd-nacional;-19,6;-40,7;3,8
+MG;Minas Gerais;SE;cd-nacional;-18,5;-44,6;20,5
+RJ;Rio de Janeiro;SE;cd-nacional;-22,3;-42,6;16,1
+SP;São Paulo;SE;cd-nacional;-22,3;-48,6;44,4
+PR;Paraná;S;cd-sul;-24,6;-51,6;11,4
+RS;Rio Grande do Sul;S;cd-sul;-29,7;-53,2;10,9
+SC;Santa Catarina;S;cd-sul;-27,3;-50,4;7,6

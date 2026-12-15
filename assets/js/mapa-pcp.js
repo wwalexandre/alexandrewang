@@ -5,6 +5,9 @@ import * as THREE from './vendor/three-pcp.min.js';
 import { ETAPAS, LINHAS, SKUS, TOUR, KPIS_TOPO, UI, CORES, statusKpi, statusEtapa, statusLinha, classeCobertura, acharKpi, HIST, MESES, DEF_KPI, LINHA_GARGALO } from './pcp-dados.js';
 import { LOCAIS, ROTAS, BUS, KPI_DEF, CONSIGNADO, ROTULOS, CENARIOS_REDE, simularRede, REGIOES, SKUS_REDE, DOCUMENTOS } from './pcp-rede.js';
 import * as C from './pcp-canais.js';
+import * as G from './pcp-regioes.js';
+import * as F from './pcp-filtro.js';
+import * as I from './pcp-ibp.js';
 import * as R from './pcp-rede-mapa.js';
 import { criarCena } from './mapa-pcp-cena.js';
 import { criarRede } from './mapa-rede-cena.js';
@@ -12,6 +15,8 @@ import { criarRede } from './mapa-rede-cena.js';
 const LANG = (document.documentElement.lang || 'pt').toLowerCase().startsWith('en') ? 'en' : 'pt';
 const T = UI[LANG];
 const U = R.UI_REDE[LANG];
+const UF = F.UI_FILTRO[LANG];
+const UB = I.UI_IBP[LANG];
 const LOC = LANG === 'en' ? 'en-US' : 'pt-BR';
 const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r) => (r || document).querySelector(s);
@@ -82,7 +87,7 @@ async function iniciar() {
   const scene = cena.scene;
   const consignadoValor = {};
   CONSIGNADO.forEach(x => { consignadoValor[x.local] = (consignadoValor[x.local] || 0) + x.valor; });
-  const rede = criarRede({ dados: { LOCAIS, ROTAS, CORES, consignadoValor, U_PARADA: R.U_PARADA, INCOTERMS: R.INCOTERMS_DEF, CORES_INCOTERM: R.CORES_INCOTERM }, lg: LANG });
+  const rede = criarRede({ dados: { LOCAIS, ROTAS, CORES, consignadoValor, UFS: G.UFS, U_PARADA: R.U_PARADA, INCOTERMS: R.INCOTERMS_DEF, CORES_INCOTERM: R.CORES_INCOTERM }, lg: LANG });
   scene.add(rede.mundo.grupo, rede.brasil.grupo);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
@@ -111,6 +116,9 @@ async function iniciar() {
     planta: { lim: [V3(-36, 0, -26), V3(36, 16, 26)], cantos: caixaPts(-35, 35, 0, 9, -25, 25), sombra: [50, 46, 140], minD: 10, maxD: 280,
       vistas: { geral: { dir: V3(0.5, 0.52, 1), alvo: V3(-1.5, 1, 0.5), fov: 30 }, iso: { dir: V3(1, 0.8, 1), alvo: V3(-1.5, 2, 0.5), fov: 18 }, cima: { dir: V3(0.0001, 1, 0.045), alvo: V3(-0.5, 0, 0), fov: 30 } } }
   };
+  const modoLocais = () => (modoRede === 'estados' ? 'status' : modoRede);
+  // filtro: a BU escolhida fica em filtro.bu; bu é a BU que vale para os indicadores (a dos itens filtrados)
+  let filtro = { ...F.FILTRO_INICIAL }, mf = F.mapaDoFiltro(filtro);
   let nivel = 'mundo', bu = 'todas', modoRede = 'status', modoMundo = 'status', trocando = false, selRede = null, hoverRede = null, cenRede = null;
   const LIM_A = NIV.mundo.lim[0].clone(), LIM_B = NIV.mundo.lim[1].clone();
 
@@ -228,6 +236,11 @@ async function iniciar() {
     r.menor = ['hospital', 'distribuidor', 'rede'].includes(L.tipo);
     rotRede.set('local:' + id, r);
   });
+  const rotUf = new Map();
+  rede.colunas.forEach((c, uf) => {
+    const r = novoRotulo('uf', uf, c.ancora, b => { b.dataset.id = uf; b.append(el('b', null, uf), el('span')); }, 'brasil');
+    r.visivel = false; rotUf.set(uf, r);
+  });
   rede.rotas.forEach((Rt, id) => {
     const r = novoRotulo('rota', id, Rt.ancora, b => { b.append(el('i'), el('b'), el('span')); }, Rt.nivel);
     r.menor = Rt.nivel === 'brasil' && Rt.modal !== 'cabotagem';
@@ -236,10 +249,10 @@ async function iniciar() {
   function textosRede() {
     rede.locais.forEach((L, id) => {
       const r = rotRede.get('local:' + id), b = r.el;
-      const t = id === 'hub-brasil' ? { titulo: U.hubBrasil, linha: U.hubLinha } : R.rotuloDoLocal(id, bu, modoRede, LANG);
+      const t = id === 'hub-brasil' ? { titulo: U.hubBrasil, linha: U.hubLinha } : R.rotuloDoLocal(id, bu, modoLocais(), LANG);
       b.dataset.status = id === 'hub-brasil' ? 'neutro' : L.status;
       b.children[1].textContent = t.titulo; b.children[2].textContent = t.linha;
-      b.classList.toggle('fora', L.apagado);
+      b.classList.toggle('fora', L.apagado); r.visivel = L.grupo.visible;
       b.setAttribute('aria-label', (id === 'hub-brasil' ? U.entrarBrasil : R.LOC[id].nome[LANG]) + ', ' + t.linha);
     });
     rede.rotas.forEach((Rt, id) => {
@@ -340,6 +353,7 @@ async function iniciar() {
   acao('alertas', T.alertas, nAl).addEventListener('click', abrirAlertas);
   acao('cenarios', T.cenarios).addEventListener('click', abrirCenarios);
   acao('canais', C.UI_CANAIS[LANG].botao).addEventListener('click', () => abrirCanais());
+  acao('ibp', UB.botao).addEventListener('click', () => abrirIbp());
   acao('portfolio', U.portfolio).addEventListener('click', abrirPortfolio);
   acao('tutorial', T.tutorial).addEventListener('click', () => comecarTutorial(0));
   vistasEl.parentNode.insertBefore(acoesEl, vistasEl);
@@ -358,6 +372,9 @@ async function iniciar() {
     const i = el('i', x.cor ? null : 'mp-bu-todas'); if (x.cor) i.style.background = x.cor;
     b.append(i, el('span', null, x.nome[LANG])); busEl.append(b);
   });
+  const filtroB = el('button', 'mp-bu mp-filtro-b'); filtroB.type = 'button'; filtroB.setAttribute('aria-haspopup', 'dialog');
+  filtroB.append(el('i', 'mp-filtro-ic'), el('span', null, UF.botao), el('b', 'mp-filtro-n')); busEl.append(filtroB);
+  filtroB.addEventListener('click', () => abrirFiltros());
   busEl.addEventListener('click', ev => { const b = ev.target.closest('[data-bu]'); if (b) mudarBu(b.dataset.bu); });
   $('.mp-topo', palco).prepend(niveisEl, busEl);
   const anuncio = el('p', 'mp-anuncio'); anuncio.setAttribute('aria-live', 'polite'); palco.append(anuncio);
@@ -390,8 +407,9 @@ async function iniciar() {
     if (nivel !== 'planta') {
       if (nivel === 'mundo') modoMundo = m; else modoRede = m;
       modosEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
+      if (nivel === 'brasil') ligarEstados(m === 'estados');
       pintarRede();
-      if (nivel === 'mundo') montarLegenda();
+      montarLegenda();
       return;
     }
     modo = m;
@@ -416,11 +434,17 @@ async function iniciar() {
   const nomeModos = $('.mp-modos-nome', palco);
   const MODOS_PLANTA = [...modosEl.querySelectorAll('button')].map(b => [b.dataset.modo, b.textContent]);
   function montarLegenda() {
-    const lista = nivel === 'planta' ? MODOS_PLANTA : Object.entries(nivel === 'brasil' ? U.modos : U.modosMundo);
+    const lista = nivel === 'planta' ? MODOS_PLANTA : Object.entries(nivel === 'brasil' ? { ...U.modos, estados: UR.modo } : U.modosMundo);
     const atual = nivel === 'planta' ? modo : nivel === 'brasil' ? modoRede : modoMundo;
     modosEl.replaceChildren(...lista.map(([m, txt]) => { const b = el('button', null, txt); b.type = 'button'; b.dataset.modo = m; b.setAttribute('aria-pressed', String(m === atual)); return b; }));
     modosEl.hidden = !lista.length; nomeModos.hidden = !lista.length;
     if (nivel === 'planta') { aplicarModo(modo); return; }
+    if (nivel === 'brasil' && modoRede === 'estados') {
+      const cores = CORES_EST[est.leitura === 'alocacao' ? 'cobertura' : est.leitura], txt = est.leitura === 'alocacao' ? UR.legenda.validade.map((x, i) => [U.stKpi.ok, U.stKpi.atencao, U.stKpi.critico][i]) : UR.legenda[est.leitura];
+      itensEl.replaceChildren(...cores.map((c, i) => item(c, txt[i])));
+      requestAnimationFrame(() => { medirRotulos(); medirObstaculos(); });
+      return;
+    }
     if (nivel === 'mundo' && modoMundo === 'modal') itensEl.replaceChildren(item(R.CORES_MODAL.aviao, U.legModal.aviao), item(R.CORES_MODAL.navio, U.legModal.navio));
     else if (nivel === 'mundo' && modoMundo === 'incoterm') itensEl.replaceChildren(...['F', 'C', 'D'].map(g => item(R.CORES_INCOTERM[g], U.legIncoterm[g])), item('#0F172A', U.legIncoterm.bandeira, true));
     else itensEl.replaceChildren(item(CORES.ok, T.ok), item(CORES.atencao, T.atencao), item(CORES.critico, T.critico));
@@ -468,16 +492,18 @@ async function iniciar() {
   function montarFluxo() {
     if (nivel === 'planta') { fluxoEl.replaceChildren(grupos); return; }
     const g = el('div', 'mp-grupos'), stL = id => rede.locais.get(id).status, curto = id => R.LOC[id].nome[LANG].split(' · ')[0];
+    // só entra no fluxo o que o filtro deixou no mapa
+    const ve = id => mf.locais.has(id), add = (nome, itens) => { if (itens.length) g.append(grupoRede(nome, itens)); };
     if (nivel === 'mundo') {
-      g.append(grupoRede(U.grupos.fabricasGrupo, R.FABRICAS_GRUPO.map(id => ['local', id, R.LOC[id].cidade, stL(id)])),
-        grupoRede(U.grupos.rotas, ROTAS.filter(r => r.ativa && R.nivelDaRota(r.id) === 'mundo').map(r => ['rota', r.id, R.LOC[r.de].cidade + ' · ' + ROTULOS[LANG][r.modal], rede.rotas.get(r.id).status])),
-        grupoRede(U.grupos.chegada, [['local', 'hub-brasil', U.entrarBrasil + ' →', 'neutro']]));
+      add(U.grupos.fabricasGrupo, R.FABRICAS_GRUPO.filter(ve).map(id => ['local', id, R.LOC[id].cidade, stL(id)]));
+      add(U.grupos.rotas, ROTAS.filter(r => r.ativa && R.nivelDaRota(r.id) === 'mundo' && mf.rotas.has(r.id)).map(r => ['rota', r.id, R.LOC[r.de].cidade + ' · ' + ROTULOS[LANG][r.modal], rede.rotas.get(r.id).status]));
+      add(U.grupos.chegada, [['local', 'hub-brasil', U.entrarBrasil + ' →', 'neutro']]);
     } else {
-      const ent = LOCAIS.filter(l => (l.tipo === 'porto' || l.tipo === 'aeroporto') && R.chegadas(l.id).length).map(l => l.id);
-      g.append(grupoRede(U.grupos.entrada, ent.map(id => ['local', id, curto(id).replace(/^(Porto de |Aeroporto de |Port of )/, ''), stL(id)])),
-        grupoRede(U.grupos.fabrica, [['local', 'fabrica-anapolis', U.entrarFabrica + ' →', stL('fabrica-anapolis')]]),
-        grupoRede(U.grupos.cds, R.CDS.map(id => ['local', id, curto(id), stL(id)])),
-        grupoRede(U.grupos.hospitais, R.HOSPITAIS.map(id => ['local', id, R.LOC[id].cidade, stL(id)])));
+      const ent = LOCAIS.filter(l => (l.tipo === 'porto' || l.tipo === 'aeroporto') && R.chegadas(l.id).length && ve(l.id)).map(l => l.id);
+      add(U.grupos.entrada, ent.map(id => ['local', id, curto(id).replace(/^(Porto de |Aeroporto de |Port of )/, ''), stL(id)]));
+      add(U.grupos.fabrica, ve('fabrica-anapolis') ? [['local', 'fabrica-anapolis', U.entrarFabrica + ' →', stL('fabrica-anapolis')]] : []);
+      add(U.grupos.cds, R.CDS.filter(ve).map(id => ['local', id, curto(id), stL(id)]));
+      add(U.grupos.hospitais, R.HOSPITAIS.filter(ve).map(id => ['local', id, R.LOC[id].cidade, stL(id)]));
     }
     fluxoEl.replaceChildren(g);
     marcarFluxo();
@@ -489,6 +515,7 @@ async function iniciar() {
   const rotDaRede = t => t && t.closest('.mp-rot-local, .mp-rot-rota');
   camada.addEventListener('click', ev => {
     const b = ev.target.closest('.mp-rot-etapa'); if (b) { selecionar(b.dataset.etapa); return; }
+    const u = ev.target.closest('.mp-rot-uf'); if (u) { abrirUf(u.dataset.id); return; }
     const c = rotDaRede(ev.target); if (c) clicarRede(c.classList.contains('mp-rot-rota') ? 'rota' : 'local', c.dataset.id);
   });
   camada.addEventListener('pointerover', ev => {
@@ -703,6 +730,8 @@ async function iniciar() {
     const sc = sol.shadow.camera;
     sc.left = -cfg.sombra[0]; sc.right = cfg.sombra[0]; sc.top = cfg.sombra[1]; sc.bottom = -cfg.sombra[1]; sc.far = cfg.sombra[2]; sc.updateProjectionMatrix();
     palco.dataset.nivel = n;
+    if (n !== 'brasil') pararAno();
+    palco.classList.toggle('mp-estados', n === 'brasil' && modoRede === 'estados');
     niveisEl.querySelectorAll('[data-nivel]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.nivel === n)));
     tourBtn.hidden = n !== 'planta';
     pintarRede(); montarKpis(); montarLegenda(); montarFluxo();
@@ -736,18 +765,87 @@ async function iniciar() {
     setTimeout(trocar, 420);
   }
   function mudarBu(b) {
-    bu = b;
-    busEl.querySelectorAll('[data-bu]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.bu === b)));
-    palco.dataset.bu = b;
-    pintarRede(); montarKpis(); montarLegenda(); montarFluxo();
-    if (selRede) (selRede.tipo === 'local' ? cartaoLocal : cartaoRota)(selRede.id);
+    filtro.bu = b;
+    if (b !== 'todas' && filtro.sku !== 'todos' && SKUS_REDE.find(x => x.id === filtro.sku).bu !== b) filtro.sku = 'todos';
+    aplicarFiltro();
   }
+  function aplicarFiltro() {
+    mf = F.mapaDoFiltro(filtro); bu = mf.bu;
+    busEl.querySelectorAll('[data-bu]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.bu === filtro.bu)));
+    const n = ['sku', 'estrategia', 'canal'].filter(k => filtro[k] !== F.FILTRO_INICIAL[k]).length;
+    filtroB.lastChild.textContent = n ? String(n) : ''; filtroB.classList.toggle('ativo', n > 0);
+    palco.dataset.bu = bu;
+    if (mf.itens.length === 1) est.sku = mf.itens[0];
+    else if (est.sku !== 'todos' && !mf.itens.includes(est.sku)) est.sku = 'todos';
+    pintarRede(); pintarEstados(); montarKpis(); montarLegenda(); montarFluxo();
+    // o cartão aberto acompanha o filtro; se o que ele mostra saiu do mapa, ele fecha
+    const aberto = c => !cartao.hidden && cartao.classList.contains(c);
+    if (selRede) { const ok = selRede.tipo === 'local' ? mf.locais.has(selRede.id) : mf.rotas.has(selRede.id); if (ok) (selRede.tipo === 'local' ? cartaoLocal : cartaoRota)(selRede.id); else fechar(); }
+    else if (aberto('mp-cartao-filtro')) abrirFiltros(true);
+    else if (aberto('mp-cartao-estados') && !est.uf) abrirEstados();
+    else if (aberto('mp-cartao-canais')) abrirCanais();
+    else if (aberto('mp-cartao-alertas')) abrirAlertas();
+    anuncio.textContent = UF.resumo(mf.itens.length, mf.canais.length, mf.locais.size - 1);
+  }
+  // o painel do filtro: BU, produto, estratégia e canal; cada opção que zeraria o mapa fica apagada
+  function abrirFiltros(manter) {
+    const top = manter ? cartao.scrollTop : 0;
+    const partes = painelBase('mp-cartao-filtro', UF.botao, UF.titulo);
+    partes.push(el('p', 'mp-c-oque', UF.intro));
+    const chips = (rot, chave, opcoes) => {
+      const g = el('div', 'mp-cen-chips');
+      opcoes.forEach(([v, nome, cor]) => {
+        const b = el('button', 'mp-cen-chip'); b.type = 'button'; b.setAttribute('aria-pressed', String(filtro[chave] === v));
+        if (cor) { const i = el('i', 'mp-f-cor'); i.style.background = cor; b.append(i); }
+        b.append(el('span', null, nome));
+        const teste = { ...filtro, [chave]: v }; if (chave === 'bu' && v !== 'todas' && teste.sku !== 'todos' && SKUS_REDE.find(x => x.id === teste.sku).bu !== v) teste.sku = 'todos';
+        b.disabled = filtro[chave] !== v && !F.itensDoFiltro(teste).length;
+        b.addEventListener('click', () => { filtro[chave] = v; if (chave === 'bu') mudarBu(v); else aplicarFiltro(); });
+        g.append(b);
+      });
+      partes.push(el('span', 'mp-est-rot', rot), g);
+    };
+    const ctr = el('div', 'mp-est-ctr'); const ant = partes.length;
+    chips(U.buAria, 'bu', [['todas', U.todas], ...BUS.map(b => [b.id, b.nome[LANG], b.cor])]);
+    const sel = el('select', 'mp-cen-sel'); sel.setAttribute('aria-label', UF.produto);
+    const o0 = el('option', null, UF.todosProdutos); o0.value = 'todos'; sel.append(o0);
+    BUS.filter(b => filtro.bu === 'todas' || b.id === filtro.bu).forEach(b => {
+      const g = el('optgroup'); g.label = b.nome[LANG];
+      SKUS_REDE.filter(x => x.bu === b.id).forEach(x => { const o = el('option', null, x.nome[LANG]); o.value = x.id; o.disabled = !F.itensDoFiltro({ ...filtro, sku: x.id }).length; g.append(o); });
+      sel.append(g);
+    });
+    sel.value = filtro.sku;
+    sel.addEventListener('change', () => { filtro.sku = sel.value; aplicarFiltro(); });
+    partes.push(el('span', 'mp-est-rot', UF.produto), sel);
+    chips(UF.estrategia, 'estrategia', [['todas', UF.todas], ...Object.keys(C.ESTRATEGIAS).map(k => [k, UF.estrategias[k]])]);
+    chips(UF.canal, 'canal', [['todos', UF.todos], ...C.CANAIS_VENDA.map(c => [c.id, UF.canais[c.id]])]);
+    ctr.append(...partes.splice(ant));
+    partes.push(ctr);
+    if (mf.vazio) partes.push(el('p', 'mp-c-nota', UF.vazio));
+    else {
+      partes.push(el('h4', 'mp-c-h', UF.resumo(mf.itens.length, mf.canais.length, mf.locais.size - 1)));
+      const ul = el('ul', 'mp-f-itens');
+      mf.itens.forEach(id => { const x = SKUS_REDE.find(y => y.id === id), li = el('li'), i = el('i'); i.style.background = corBu(x.bu); li.append(i, el('span', null, x.nome[LANG])); ul.append(li); });
+      partes.push(ul);
+      if (F.filtroAtivo(filtro)) partes.push(el('p', 'mp-c-nota', UF.kpiBu));
+    }
+    const limpar = el('button', 'mp-btn', UF.limpar); limpar.type = 'button'; limpar.disabled = !F.filtroAtivo(filtro) && filtro.bu === 'todas';
+    limpar.addEventListener('click', () => { filtro = { ...F.FILTRO_INICIAL }; aplicarFiltro(); });
+    partes.push(limpar);
+    cartao.replaceChildren(...partes);
+    sel0Rede();
+    abrirCartao();
+    if (manter) cartao.scrollTop = top;
+  }
+  function sel0Rede() { sel = null; cena.marcar(null); selRede = null; rede.marcar(null); }
   function pintarRede() {
     const cl = (cenRede && cenRede.locais) || {}, cr = (cenRede && cenRede.rotas) || {};
+    const estOn = modoRede === 'estados' && !cenRede;
     rede.locais.forEach((L, id) => {
       if (id === 'hub-brasil') return;
-      rede.pintarLocal(id, cl[id] || R.statusDoLocal(id, bu, L.nivel === 'brasil' ? modoRede : 'status'));
-      rede.apagarLocal(id, !R.atendeBu(R.busDoLocal(id), bu));
+      rede.pintarLocal(id, cl[id] || R.statusDoLocal(id, bu, L.nivel === 'brasil' ? modoLocais() : 'status'));
+      rede.apagarLocal(id, false);
+      rede.esconderLocal(id, !cl[id] && (!mf.locais.has(id) || (estOn && L.nivel === 'brasil' && !/^cd-/.test(L.tipo))));
     });
     const corModo = id => {
       if (cenRede || R.nivelDaRota(id) !== 'mundo' || modoMundo === 'status') return null;
@@ -756,14 +854,16 @@ async function iniciar() {
     };
     rede.bandeiras(modoMundo === 'incoterm' && !cenRede);
     rede.rotas.forEach((Rt, id) => {
+      rede.esconderRota(id, !cr[id] && (!mf.rotas.has(id) || (estOn && Rt.nivel === 'brasil')));
       rede.pintarRota(id, cr[id] || R.statusDaRota(id), cr[id] ? true : undefined, corModo(id));
-      rede.apagarRota(id, !R.atendeBu(R.busDaRota(id), bu));
+      rede.apagarRota(id, false);
     });
     textosRede();
   }
 
   // ------------------------------------------------ cartões dos locais e das rotas
   function clicarRede(tipo, id) {
+    if (tipo === 'uf') { abrirUf(id); return; }
     if (tipo === 'local' && id === 'hub-brasil') { irNivel('brasil', { de: rede.locais.get(id).pos }); return; }
     if (tipo === 'local' && id === 'fabrica-anapolis' && nivel === 'brasil') { irNivel('planta', { de: rede.locais.get(id).pos }); return; }
     selecionarRede(tipo, id);
@@ -821,12 +921,30 @@ async function iniciar() {
     d.append(el('small', null, [alvo, U.stKpi[st]].filter(Boolean).join(' · ')));
     return d;
   }
-  function sapBlocos(sap) {
+  const nomesTimes = ids => ids.map(id => I.TIMES.find(x => x.id === id).curto[LANG]).join(', ');
+  // o que o local ou a rota é no SAP IBP: dado mestre, key figures, algoritmo e quem decide (RACI)
+  function blocoIbp(info) {
+    const d = el('div', 'mp-ibp-c'), dl = el('dl', 'mp-c-ritmo');
+    [[UB.dm, info.dm.join(' · ')], [UB.kf, info.kf.join(' · ')], [UB.alg, info.alg.map(a => I.ALGORITMOS[a][LANG].nome).join(' · ')]]
+      .forEach(([a, b]) => dl.append(el('dt', null, a), el('dd', null, b)));
+    const ul = el('ul', 'mp-raci-mini');
+    info.raci.forEach(id => {
+      const l = I.RACI_ID[id], li = el('li'), b = el('button', 'mp-raci-ir', l.curto[LANG]); b.type = 'button';
+      b.addEventListener('click', () => abrirIbp(id));
+      li.append(b, el('span', null, 'R ' + nomesTimes(I.quem(id, 'R')) + ' · A ' + nomesTimes(I.quem(id, 'A')) + (I.quem(id, 'C').length ? ' · C ' + nomesTimes(I.quem(id, 'C')) : '')));
+      ul.append(li);
+    });
+    d.append(dl, el('span', 'mp-est-rot', UB.quemDecide), ul);
+    return d;
+  }
+  function sapBlocos(sap, info) {
     const out = [];
-    if (sap.ibp && sap.ibp.length) {
+    if ((sap.ibp && sap.ibp.length) || info) {
       const nuv = el('ul', 'mp-nuvem');
-      sap.ibp.forEach(x => { const li = el('li'), tag = el('span', 'mp-prod', x.produto); tag.dataset.prod = x.produto.split(' ')[0]; li.append(tag, el('b', null, x.app), el('span', null, x[LANG])); nuv.append(li); });
-      out.push(el('h4', 'mp-c-h', U.ibp), nuv);
+      (sap.ibp || []).forEach(x => { const li = el('li'), tag = el('span', 'mp-prod', x.produto); tag.dataset.prod = x.produto.split(' ')[0]; li.append(tag, el('b', null, x.app), el('span', null, x[LANG])); nuv.append(li); });
+      out.push(el('h4', 'mp-c-h', U.ibp));
+      if (info) out.push(blocoIbp(info));
+      if (sap.ibp && sap.ibp.length) out.push(nuv);
     }
     if (sap.erp && sap.erp.length) {
       const ul = el('ul', 'mp-sap');
@@ -869,14 +987,14 @@ async function iniciar() {
       el('p', 'mp-c-oque', tx.oque), tagsBu(R.busDoLocal(id))];
     if (ks.length) { partes.push(el('h4', 'mp-c-h', T.kpis)); ks.forEach(k => partes.push(kpiLinha(k, U.kpiCurto[k.kpi] || k.kpi))); }
     if (l.tipo === 'cd-nacional' || l.tipo === 'cd-regional') {
-      const itens = R.itensAbaixo(id, bu, LANG);
+      const itens = R.itensAbaixo(id, bu, LANG).filter(x => mf.itens.includes(x.sku));
       partes.push(el('h4', 'mp-c-h', U.abaixoMin + ' · ' + itens.length));
       if (!itens.length) partes.push(el('p', 'mp-c-oque', U.nenhumAbaixo));
       else partes.push(listaC(itens.slice(0, 6).map(x => [corBu(x.bu), x.nome, fmt(x.cobertura) + ' ' + T.dias, U.faixa + ' ' + fmt(x.min) + ' ' + U.a + ' ' + fmt(x.max) + ' ' + T.dias])));
     }
     if (l.tipo === 'hospital') {
       partes.push(el('h4', 'mp-c-h', U.consignado));
-      partes.push(listaC(R.consignadoDoHospital(id, LANG).map(x => [CORES[x.status], x.nome, fmt(x.quantidade) + ' ' + U.qtd, fmt(x.cobertura) + ' ' + U.usoDias + (x.vence90d ? ' · ' + x.vence90d + ' ' + U.vence : '') + ' · ' + R.reaisCurto(x.valor, LANG)])));
+      partes.push(listaC(R.consignadoDoHospital(id, LANG).filter(x => mf.itens.includes(x.sku)).map(x => [CORES[x.status], x.nome, fmt(x.quantidade) + ' ' + U.qtd, fmt(x.cobertura) + ' ' + U.usoDias + (x.vence90d ? ' · ' + x.vence90d + ' ' + U.vence : '') + ' · ' + R.reaisCurto(x.valor, LANG)])));
       partes.push(blocoDocs(U.docsConsig, R.documentosConsignacao(LANG)));
       const bc = el('button', 'mp-prox'); bc.type = 'button';
       bc.append(el('small', null, C.UI_CANAIS[LANG].botao), el('span', null, C.UI_CANAIS[LANG].abrirCiclo + ' →'));
@@ -889,7 +1007,7 @@ async function iniciar() {
     }
     const passam = ROTAS.filter(r => (r.de === id || r.para === id) && (r.ativa || (cenRede && cenRede.rotas && cenRede.rotas[r.id]))).map(r => r.id);
     if (passam.length) partes.push(el('h4', 'mp-c-h', U.rotas), botoesRotas(passam));
-    partes.push(el('h4', 'mp-c-h', U.oQueMuda), el('p', 'mp-c-oque', tx.sop), ...sapBlocos(R.SAP_LOCAL[l.tipo]), ...linksBloco(R.LINKS_LOCAL[l.tipo]));
+    partes.push(el('h4', 'mp-c-h', U.oQueMuda), el('p', 'mp-c-oque', tx.sop), ...sapBlocos(R.SAP_LOCAL[l.tipo], I.ibpDoLocal(id)), ...linksBloco(R.LINKS_LOCAL[l.tipo]));
     if (id === 'fabrica-anapolis') {
       const pb = el('button', 'mp-prox'); pb.type = 'button';
       pb.append(el('small', null, U.niveis.planta), el('span', null, U.entrarFabrica + ' →'));
@@ -962,7 +1080,7 @@ async function iniciar() {
     }
     const inc = R.incotermDaRota(id, LANG);
     if (inc) partes.push(...blocoIncoterm(inc));
-    partes.push(el('h4', 'mp-c-h', U.oQueMuda), el('p', 'mp-c-oque', tx.sop), blocoDocs(U.documentos, R.documentosDaRota(id, LANG)), ...sapBlocos(R.SAP_ROTA[tipo]), ...linksBloco(R.LINKS_ROTA[tipo]));
+    partes.push(el('h4', 'mp-c-h', U.oQueMuda), el('p', 'mp-c-oque', tx.sop), blocoDocs(U.documentos, R.documentosDaRota(id, LANG)), ...sapBlocos(R.SAP_ROTA[tipo], I.ibpDaRota(id)), ...linksBloco(R.LINKS_ROTA[tipo]));
     const nav = el('div', 'mp-tour-nav');
     [r.de, r.para].forEach((lid, i) => {
       const b = el('button', i ? 'mp-btn mp-btn-forte' : 'mp-btn', (i ? '' : '← ') + R.LOC[lid].nome[LANG].split(' · ')[0] + (i ? ' →' : '')); b.type = 'button';
@@ -1068,7 +1186,7 @@ async function iniciar() {
     const partes = painelBase('mp-cartao-alertas', 'Control Tower', T.tituloAlertas);
     partes.push(el('p', 'mp-c-oque', ETAPA.indicadores.nuvem[0][LANG] + '.'));
     // com uma BU escolhida, saem os alertas de locais e rotas que não são dela
-    const lista = ALERTAS.filter(a => a.tipo === 'etapa' || R.atendeBu(a.tipo === 'rota' ? R.busDaRota(a.id) : R.busDoLocal(a.id), bu));
+    const lista = ALERTAS.filter(a => a.tipo === 'etapa' || (a.tipo === 'rota' ? mf.rotas.has(a.id) : mf.locais.has(a.id)));
     if (!lista.length) partes.push(el('p', null, T.semAlerta));
     const onde = a => (a.tipo === 'etapa' ? ETAPA[a.id].txt[LANG].curto : a.tipo === 'rota' ? R.LOC[R.ROTA[a.id].de].cidade + ' → ' + R.LOC[R.ROTA[a.id].para].cidade : R.LOC[a.id].nome[LANG].split(' · ')[0]);
     ['critico', 'atencao'].forEach(st => {
@@ -1090,12 +1208,150 @@ async function iniciar() {
     vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); marcarFluxo();
   }
 
+  // ------------------------------------------------ estados: colunas por UF, sazonalidade, ABC, validade e alocação
+  const UR = G.UI_REGIOES[LANG], MC = G.MESES_CURTOS[LANG];
+  const CORES_EST = { demanda: ['#8FB3D9', '#F0A35E', '#E5484D'], cobertura: [CORES.ok, CORES.atencao, CORES.critico], validade: [CORES.ok, CORES.atencao, CORES.critico] };
+  const est = { sku: 'FAR-05', leitura: 'demanda', mes: 4, oferta: 0.7, regra: 'cobertura', uf: null, timer: null };
+  const nomeSku = id => (id === 'todos' ? (F.filtroAtivo(filtro) || filtro.bu !== 'todas' ? UR.todosFiltro : UR.todos) : SKUS_REDE.find(x => x.id === id).nome[LANG]);
+  const pct = v => R.numero(v * 100, LANG, 0) + '%';
+  function valorUf(uf, mes) { return est.sku === 'todos' ? mf.itens.reduce((a, s) => a + G.demandaReais(s, uf, mes), 0) : G.demanda(est.sku, uf, mes); }
+  // a altura usa o maior mês do ano do item, para o pico crescer de verdade quando o mês passa
+  function escalaMax() { let m = 0; G.UFS.forEach(u => { for (let i = 1; i <= 12; i++) m = Math.max(m, valorUf(u.uf, i)); }); return m || 1; }
+  function leituraUf(uf) {
+    const u = G.UF[uf], v = valorUf(uf, est.mes), mesMedio = (() => { let a = 0; for (let i = 1; i <= 12; i++) a += valorUf(uf, i); return a / 12; })();
+    const idx = v / mesMedio;
+    const st = { ok: 0, atencao: 1, critico: 2 };
+    if (est.leitura === 'cobertura' && est.sku !== 'todos') { const d = G.coberturaUf(est.sku, uf, est.mes), s2 = G.statusCobertura(est.sku, d); return { v, idx, cor: s2 === 'neutro' ? '#AEB9C4' : CORES_EST.cobertura[st[s2]], txt: d == null ? '' : R.numero(d, LANG, 0) + ' d' }; }
+    if (est.leitura === 'validade' && est.sku !== 'todos') { const x = G.validadeNaEntrega(est.sku, uf, est.mes), s2 = G.statusValidade(est.sku, x); return { v, idx, cor: s2 === 'neutro' ? '#AEB9C4' : CORES_EST.validade[st[s2]], txt: x == null ? '' : pct(x) }; }
+    if (est.leitura === 'alocacao' && est.sku !== 'todos') { const a = alocAtual().find(y => y.regiao === u.regiao); return { v, idx, cor: CORES_EST.cobertura[st[a.status]], txt: pct(a.atende) }; }
+    return { v, idx, cor: CORES_EST.demanda[idx >= 1.3 ? 2 : idx >= 1.1 ? 1 : 0], txt: R.numero(idx * 100, LANG, 0) + '%' };
+  }
+  let alocCache = null;
+  const alocAtual = () => alocCache || (alocCache = G.alocar(est.sku, est.mes, est.oferta, est.regra));
+  function pintarEstados() {
+    alocCache = null;
+    const on = nivel === 'brasil' && modoRede === 'estados', max = escalaMax(), vals = {};
+    G.UFS.forEach(u => { const l = leituraUf(u.uf); vals[u.uf] = { h: 0.15 + 7.5 * l.v / max, cor: l.cor }; const r = rotUf.get(u.uf); r.visivel = on; r.el.lastChild.textContent = l.txt; r.el.style.setProperty('--cor', l.cor); });
+    rede.pintarColunas(vals, on);
+    requestAnimationFrame(medirRotulos);
+  }
+  function ligarEstados(on) {
+    palco.classList.toggle('mp-estados', on);
+    if (!on) { pararAno(); pintarEstados(); if (cartao.classList.contains('mp-cartao-estados')) fechar(); return; }
+    pintarEstados(); abrirEstados();
+  }
+  function pararAno() { if (est.timer) { clearInterval(est.timer); est.timer = null; } const b = $('.mp-est-play', cartao); if (b) b.textContent = '▶ ' + UR.tocar; }
+  function tocarAno() {
+    if (est.timer) { pararAno(); return; }
+    est.timer = setInterval(() => { est.mes = est.mes % 12 + 1; const sl = $('.mp-est-mes input', cartao); if (sl) sl.value = est.mes; atualizarEstados(); }, 1100);
+    const b = $('.mp-est-play', cartao); if (b) b.textContent = '■ ' + UR.parar;
+  }
+  let dinEl = null;
+  function atualizarEstados() {
+    pintarEstados(); montarLegenda();
+    const m = $('.mp-est-mes b', cartao); if (m) m.textContent = MC[est.mes - 1];
+    if (!dinEl || !cartao.contains(dinEl)) return;
+    const partes = [];
+    const sku = est.sku;
+    if (est.leitura === 'alocacao' && sku !== 'todos') {
+      const tb = el('table', 'mp-troca mp-est-tab'), cab = el('tr');
+      cab.append(el('th', null, UR.regioes), el('th', null, UR.recebe), el('th', null, UR.atende), el('th', null, UR.cobertura));
+      tb.append(cab, ...alocAtual().map(a => { const tr = el('tr'); tr.dataset.status = a.status; tr.append(el('th', null, REGIOES[a.regiao][LANG]), el('td', null, R.numero(a.recebe, LANG, 0) + ' ' + UR.un), el('td', null, pct(a.atende)), el('td', null, R.numero(a.cobertura, LANG, 0) + ' ' + UR.dias)); return tr; }));
+      partes.push(el('p', 'mp-c-nota', G.REGRAS[est.regra][LANG].oque), tb);
+    }
+    if (sku !== 'todos') {
+      partes.push(el('h4', 'mp-c-h', UR.oQueDiz));
+      const ul = el('ul', 'mp-est-diz'); G.leituras(sku, LANG).forEach(x => ul.append(el('li', null, x))); partes.push(ul);
+    }
+    // as regiões no mês escolhido
+    const tb = el('table', 'mp-troca mp-est-tab'), cab = el('tr');
+    cab.append(el('th', null, UR.regioes), el('th', null, MC[est.mes - 1]), el('th', null, UR.indice), el('th', null, UR.pico));
+    tb.append(cab);
+    G.REG.forEach(rg => {
+      const v = sku === 'todos' ? mf.itens.reduce((a, s) => a + G.demandaRegiao(s, rg, est.mes) * SKUS_REDE.find(x => x.id === s).preco, 0) : G.demandaRegiao(sku, rg, est.mes);
+      const p = sku === 'todos' ? null : G.preparoPico(sku, rg);
+      const tr = el('tr'); tr.append(el('th', null, REGIOES[rg][LANG]), el('td', null, sku === 'todos' ? R.reaisCurto(v, LANG) : R.numero(v, LANG, 0) + ' ' + UR.un),
+        el('td', null, sku === 'todos' ? '' : pct(G.indiceMes(sku, rg, est.mes))), el('td', null, p ? MC[p.pico - 1] : ''));
+      tb.append(tr);
+    });
+    partes.push(el('h4', 'mp-c-h', UR.regioes), tb);
+    // curva ABC e XYZ do Brasil e de cada região: a classe muda de uma região para outra
+    const abc = G.curvaABC(), porReg = Object.fromEntries(G.REG.map(rg => [rg, Object.fromEntries(G.curvaABC(rg).map(l => [l.sku, l.abc]))]));
+    const ta = el('table', 'mp-troca mp-est-abc'), ca = el('tr');
+    ca.append(el('th', null, UR.item), el('th', null, UR.brasil), ...G.REG.map(rg => el('th', null, rg)));
+    ta.append(ca, ...abc.filter(l => mf.itens.includes(l.sku)).map(l => {
+      const tr = el('tr'); if (l.sku === sku) tr.dataset.sel = '';
+      const n = el('th'); const i = el('i'); i.style.background = corBu(l.bu); n.append(i, el('span', null, nomeSku(l.sku)));
+      tr.append(n, el('td', 'mp-abc-' + l.abc, l.abc + l.xyz), ...G.REG.map(rg => el('td', 'mp-abc-' + porReg[rg][l.sku], porReg[rg][l.sku])));
+      return tr;
+    }));
+    partes.push(el('h4', 'mp-c-h', UR.abc), ta);
+    dinEl.replaceChildren(...partes);
+  }
+  function abrirEstados() {
+    const partes = painelBase('mp-cartao-estados', U.niveis.brasil, UR.titulo);
+    partes.push(el('p', 'mp-c-oque', UR.intro));
+    const ctr = el('div', 'mp-est-ctr');
+    const sel = el('select', 'mp-cen-sel'); sel.setAttribute('aria-label', UR.item);
+    const og = el('option', null, nomeSku('todos')); og.value = 'todos'; sel.append(og);
+    BUS.forEach(b => { const ls = SKUS_REDE.filter(x => x.bu === b.id && mf.itens.includes(x.id)); if (!ls.length) return; const g = el('optgroup'); g.label = b.nome[LANG]; ls.forEach(x => { const o = el('option', null, x.nome[LANG]); o.value = x.id; g.append(o); }); sel.append(g); });
+    sel.value = est.sku;
+    const chips = el('div', 'mp-cen-chips');
+    const montarChips = () => chips.replaceChildren(...[...Object.keys(UR.leituras), 'alocacao'].map(k => {
+      const b = el('button', 'mp-cen-chip', k === 'alocacao' ? UR.alocacao : UR.leituras[k]); b.type = 'button'; b.setAttribute('aria-pressed', String(est.leitura === k));
+      b.disabled = est.sku === 'todos' && k !== 'demanda';
+      b.addEventListener('click', () => { est.leitura = k; montarChips(); aloc.hidden = k !== 'alocacao'; atualizarEstados(); });
+      return b;
+    }));
+    sel.addEventListener('change', () => { est.sku = sel.value; if (est.sku === 'todos') est.leitura = 'demanda'; montarChips(); aloc.hidden = est.leitura !== 'alocacao'; atualizarEstados(); });
+    const mes = el('label', 'mp-est-mes'), rg = el('input'); rg.type = 'range'; rg.min = 1; rg.max = 12; rg.step = 1; rg.value = est.mes;
+    mes.append(el('span', null, UR.mes), rg, el('b', null, MC[est.mes - 1]));
+    rg.addEventListener('input', () => { est.mes = +rg.value; atualizarEstados(); });
+    const play = el('button', 'mp-btn mp-est-play', (est.timer ? '■ ' + UR.parar : '▶ ' + UR.tocar)); play.type = 'button'; play.addEventListener('click', tocarAno);
+    // alocação: quanto chegou e a regra
+    const aloc = el('div', 'mp-est-aloc'); aloc.hidden = est.leitura !== 'alocacao';
+    const of = el('label', 'mp-est-mes'), ofr = el('input'); ofr.type = 'range'; ofr.min = 40; ofr.max = 100; ofr.step = 5; ofr.value = Math.round(est.oferta * 100);
+    const ofb = el('b', null, Math.round(est.oferta * 100) + '% ' + UR.daDemanda); of.append(el('span', null, UR.oferta), ofr, ofb);
+    ofr.addEventListener('input', () => { est.oferta = +ofr.value / 100; ofb.textContent = ofr.value + '% ' + UR.daDemanda; atualizarEstados(); });
+    const regras = el('div', 'mp-cen-chips');
+    const montarRegras = () => regras.replaceChildren(...Object.keys(G.REGRAS).map(k => { const b = el('button', 'mp-cen-chip', G.REGRAS[k][LANG].nome); b.type = 'button'; b.setAttribute('aria-pressed', String(est.regra === k)); b.addEventListener('click', () => { est.regra = k; montarRegras(); atualizarEstados(); }); return b; }));
+    montarRegras();
+    aloc.append(el('p', 'mp-c-nota', UR.alocIntro), of, el('span', 'mp-est-rot', UR.regra), regras);
+    montarChips();
+    ctr.append(el('span', 'mp-est-rot', UR.item), sel, el('span', 'mp-est-rot', UR.leitura), chips, mes, play, aloc);
+    dinEl = el('div', 'mp-est-din');
+    partes.push(ctr, dinEl);
+    cartao.replaceChildren(...partes);
+    abrirCartao();
+    atualizarEstados();
+  }
+  function abrirUf(uf) {
+    if (est.uf) rede.destacarColuna(est.uf, false);
+    est.uf = uf; rede.destacarColuna(uf, true);
+    const u = G.UF[uf], cd = G.CD_DA_REGIAO[u.regiao], partes = painelBase('mp-cartao-estados', UR.ufTitulo + ' · ' + REGIOES[u.regiao][LANG], u.nome, () => rede.destacarColuna(uf, false));
+    const l = leituraUf(uf), dl = el('dl', 'mp-c-ritmo');
+    const sku = est.sku, linhas = [[UR.item, nomeSku(sku)], [UR.mes, MC[est.mes - 1]],
+      [UR.demandaMes, sku === 'todos' ? R.reaisCurto(l.v, LANG) : R.numero(l.v, LANG, 0) + ' ' + UR.un], [UR.indice, pct(l.idx)],
+      [UR.parteBrasil, sku === 'todos' ? '' : pct(G.parteDaUf(sku, uf))], [UR.cd, R.LOC[cd].nome[LANG]]];
+    if (sku !== 'todos') {
+      const c = G.coberturaUf(sku, uf, est.mes), v = G.validadeNaEntrega(sku, uf, est.mes), p = G.preparoPico(sku, u.regiao);
+      linhas.push([UR.coberturaMes, c == null ? '' : R.numero(c, LANG, 0) + ' ' + UR.dias], [UR.validadeEntrega, v == null ? UR.semValidade : pct(v)], [UR.pico, MC[p.pico - 1] + ' (' + pct(p.indice) + ')'], [UR.comecar, MC[p.comecar - 1]]);
+    }
+    linhas.forEach(([a, b]) => { if (b) dl.append(el('dt', null, a), el('dd', null, b)); });
+    const volta = el('button', 'mp-prox'); volta.type = 'button'; volta.append(el('small', null, UR.modo), el('span', null, UR.titulo.split(':')[0] + ' →'));
+    volta.addEventListener('click', () => { rede.destacarColuna(uf, false); est.uf = null; abrirEstados(); });
+    partes.push(dl, volta);
+    cartao.replaceChildren(...partes);
+    abrirCartao();
+  }
+
   // ------------------------------------------------ canais de venda, MTS x MTO e o consignado por dentro
   function abrirCanais(secao) {
     const UC = C.UI_CANAIS[LANG], partes = painelBase('mp-cartao-canais', UC.botao, UC.titulo);
-    partes.push(el('p', 'mp-c-oque', UC.intro), el('h4', 'mp-c-h', UC.canais + ' · ' + C.CANAIS_VENDA.length));
+    const canais = C.CANAIS_VENDA.filter(c => mf.canais.includes(c.id));
+    partes.push(el('p', 'mp-c-oque', UC.intro), el('h4', 'mp-c-h', UC.canais + ' · ' + canais.length));
     const lista = el('div', 'mp-canais');
-    C.CANAIS_VENDA.forEach((c, i) => {
+    canais.forEach((c, i) => {
       const x = c[LANG], d = el('details', 'mp-canal'), sm = el('summary');
       if (i === 0 && !secao) d.open = true;
       sm.append(el('span', null, x.nome), el('b', 'mp-estr', x.estrategia));
@@ -1108,10 +1364,12 @@ async function iniciar() {
     partes.push(lista, el('h4', 'mp-c-h', UC.estrategias));
     const est = el('div', 'mp-estrats');
     Object.entries(C.ESTRATEGIAS).forEach(([k, v]) => {
+      const doGrupo = C.ESTRATEGIA_SKU.filter(x => x.tipos.includes(k) && mf.itens.includes(x.sku));
+      if (!doGrupo.length || (filtro.estrategia !== 'todas' && filtro.estrategia !== k)) return;
       const g = el('div', 'mp-estrat'); g.dataset.tipo = k;
       g.append(el('b', null, v[LANG].nome), el('p', null, v[LANG].oque));
       const ul = el('ul');
-      C.ESTRATEGIA_SKU.filter(x => x.tipos.includes(k)).forEach(x => {
+      doGrupo.forEach(x => {
         const sku = SKUS_REDE.find(y => y.id === x.sku), li = el('li'), i = el('i'); i.style.background = corBu(sku.bu);
         li.append(i, el('span', null, sku.nome[LANG]), el('small', null, x.motivo[LANG])); ul.append(li);
       });
@@ -1129,11 +1387,80 @@ async function iniciar() {
       li.append(meta, el('small', 'mp-ciclo-erro', UC.erro + ': ' + x.erro)); ol.append(li);
     });
     const joias = el('div', 'mp-joias'); joias.append(el('b', null, UC.joias), el('p', null, C.JOIAS[LANG]));
-    partes.push(hCiclo, ol, joias);
+    if (mf.canais.includes('consignacao')) partes.push(hCiclo, ol, joias);
     cartao.replaceChildren(...partes);
     sel = null; cena.marcar(null); selRede = null; rede.marcar(null);
     abrirCartao();
     if (secao === 'ciclo') requestAnimationFrame(() => { const h = $('#mpCiclo', cartao); if (h) cartao.scrollTop = h.offsetTop - 12; });
+  }
+
+  // ------------------------------------------------ o IBP por trás do mapa: ciclo, RACI, módulos, dados mestres e algoritmos
+  function irPara(onde) {
+    const depois = () => {
+      if (onde.modoMundo && nivel === 'mundo') aplicarModo(onde.modoMundo);
+      if (onde.sku && mf.itens.includes(onde.sku)) est.sku = onde.sku;
+      if (onde.leitura && est.sku !== 'todos') est.leitura = onde.leitura;
+      if (onde.modo && nivel === 'brasil') aplicarModo(onde.modo);
+      if (onde.local) { if (mf.locais.has(onde.local)) selecionarRede('local', onde.local); }
+      if (onde.etapa) selecionar(onde.etapa);
+      if (onde.acao === 'alertas') abrirAlertas();
+      if (!onde.modo && !onde.local && !onde.etapa && !onde.acao && !(onde.modoMundo && nivel === 'mundo')) fechar();
+    };
+    if (onde.nivel && onde.nivel !== nivel) { fechar(); irNivel(onde.nivel, { depois }); } else depois();
+  }
+  function botaoIr(onde) { const b = el('button', 'mp-btn', UB.verNoMapa + ' →'); b.type = 'button'; b.addEventListener('click', () => irPara(onde)); return b; }
+  function abrirIbp(foco) {
+    const partes = painelBase('mp-cartao-ibp', 'SAP IBP', UB.titulo);
+    partes.push(el('p', 'mp-c-oque', I.O_QUE_E[LANG]));
+    const sec = (titulo, aberto, ...conteudo) => { const d = el('details', 'mp-ibp-sec'); d.open = aberto; d.append(el('summary', null, titulo), ...conteudo); partes.push(d); return d; };
+    const nomeMod = id => I.MODULOS.find(m => m.id === id).nome;
+    const atividades = grupo => {
+      const ol = el('ol', 'mp-ibp-lista');
+      I.RACI.filter(l => l.grupo === grupo).forEach(l => {
+        const li = el('li'); li.id = 'mpIbp-' + l.id; if (l.id === foco) li.dataset.foco = '';
+        const tag = el('span', 'mp-prod', nomeMod(l.modulo).replace('SAP IBP for ', '').replace('SAP ', '')); tag.dataset.prod = 'IBP';
+        li.append(el('b', null, l.atividade[LANG]), tag, el('small', null, 'R ' + nomesTimes(I.quem(l.id, 'R')) + ' · A ' + nomesTimes(I.quem(l.id, 'A'))), botaoIr(l.onde));
+        ol.append(li);
+      });
+      return ol;
+    };
+    sec(UB.ciclo, true, atividades('ciclo'));
+    sec(UB.decisoes, true, atividades('decisao'));
+    // a matriz RACI inteira
+    const tb = el('table', 'mp-raci'), cab = el('tr');
+    cab.append(el('th', null, UB.atividade), ...I.TIMES.map(x => { const th = el('th', null, x.curto[LANG]); th.title = x.nome[LANG]; return th; }));
+    tb.append(cab, ...I.RACI.map(l => {
+      const tr = el('tr'); if (l.id === foco) tr.dataset.foco = '';
+      tr.append(el('th', null, l.curto[LANG]), ...I.TIMES.map(x => { const v = l.papeis[x.id] || ''; const td = el('td', null, v === 'RA' ? 'R/A' : v); td.dataset.p = v; return td; }));
+      return tr;
+    }));
+    const leg = el('ul', 'mp-raci-leg');
+    Object.entries(I.PAPEIS).forEach(([k, v]) => { const li = el('li'); const b = el('b', null, k); b.dataset.p = k; li.append(b, el('span', null, v[LANG])); leg.append(li); });
+    const wrap = el('div', 'mp-raci-wrap'); wrap.append(tb);
+    sec(UB.raci, true, el('p', 'mp-c-nota', UB.raciIntro), wrap, leg);
+    // módulos
+    const mods = el('ul', 'mp-ibp-lista');
+    I.MODULOS.forEach(m => { const li = el('li'); li.append(el('b', null, m.nome), el('p', null, m.oque[LANG]), botaoIr(m.onde)); mods.append(li); });
+    sec(UB.modulos, false, mods);
+    // dados mestres
+    const dms = el('ul', 'mp-ibp-lista');
+    I.DADOS_MESTRES.forEach(d => {
+      const li = el('li'); li.append(el('code', null, d.id), el('p', null, d.oque[LANG]));
+      if (d.exemplo) { const ehRota = !!R.ROTA[d.exemplo], nv = ehRota ? R.nivelDaRota(d.exemplo) : R.nivelDoLocal(d.exemplo);
+        const b = el('button', 'mp-btn', UB.verNoMapa + ' →'); b.type = 'button';
+        b.addEventListener('click', () => { const ir = () => (d.exemplo === 'fabrica-anapolis' ? selecionarRede('local', d.exemplo) : selecionarRede(ehRota ? 'rota' : 'local', d.exemplo)); if (nv !== nivel) { fechar(); irNivel(nv, { depois: ir }); } else ir(); });
+        li.append(b); }
+      dms.append(li);
+    });
+    sec(UB.dadosMestres, false, dms);
+    const algs = el('ul', 'mp-ibp-lista');
+    Object.values(I.ALGORITMOS).forEach(a => { const li = el('li'); li.append(el('b', null, a[LANG].nome), el('p', null, a[LANG].oque)); algs.append(li); });
+    sec(UB.algoritmos, false, algs);
+    sec(UB.integracao, false, el('p', 'mp-c-oque', I.INTEGRACAO[LANG]));
+    cartao.replaceChildren(...partes);
+    sel0Rede();
+    abrirCartao();
+    if (foco) requestAnimationFrame(() => { const x = $('#mpIbp-' + foco, cartao); if (x) cartao.scrollTop = x.offsetTop - 12; });
   }
 
   // ------------------------------------------------ portfólio: cada publicação e cada projeto do site, e onde aparece no mapa
@@ -1392,8 +1719,16 @@ async function iniciar() {
   function redeEm(cx, cy) {
     const rc = canvas.getBoundingClientRect(), x = cx - rc.left, y = cy - rc.top, a = {}, b = {};
     let melhor = null, dMin = Infinity;
+    if (nivel === 'brasil' && modoRede === 'estados') {
+      rede.colunas.forEach(c => {
+        tela(c.centro, a); tela(c.ancora, b);
+        const d = Math.min(Math.hypot(x - a.x, y - a.y), Math.hypot(x - b.x, y - b.y), Math.abs(x - a.x) < 14 && y <= a.y && y >= b.y ? 0 : Infinity);
+        if (a.z < 1 && d < (toque ? 22 : 16) && d < dMin) { dMin = d; melhor = { tipo: 'uf', id: c.uf }; }
+      });
+      if (melhor) return melhor;
+    }
     rede.locais.forEach(L => {
-      if (L.nivel !== nivel) return;
+      if (L.nivel !== nivel || !L.grupo.visible) return;
       tela(L.centro, a); tela(vS2.copy(L.centro).setX(L.centro.x + L.raio), b);
       const raio = Math.max(toque ? 22 : 15, Math.hypot(b.x - a.x, b.y - a.y) * 1.2), d = Math.hypot(x - a.x, y - a.y);
       if (a.z < 1 && d < raio && d < dMin) { dMin = d; melhor = { tipo: 'local', id: L.id }; }
@@ -1418,9 +1753,9 @@ async function iniciar() {
   function setHoverRede(h) {
     const igual = hoverRede && h ? hoverRede.tipo === h.tipo && hoverRede.id === h.id : hoverRede === h;
     if (igual) return;
-    if (hoverRede) rede.destacar(hoverRede.tipo, hoverRede.id, false);
+    if (hoverRede) (hoverRede.tipo === 'uf' ? rede.destacarColuna(hoverRede.id, hoverRede.id === est.uf) : rede.destacar(hoverRede.tipo, hoverRede.id, false));
     hoverRede = h;
-    if (h) rede.destacar(h.tipo, h.id, true);
+    if (h) (h.tipo === 'uf' ? rede.destacarColuna(h.id, true) : rede.destacar(h.tipo, h.id, true));
     canvas.style.cursor = h ? 'pointer' : '';
   }
   let apertou = null, ponteiro = null, arrastando = false;
