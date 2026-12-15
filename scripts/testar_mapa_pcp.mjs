@@ -567,6 +567,9 @@ checar(readFileSync(new URL('../assets/js/pcp-modelos.js', import.meta.url)).len
     checar(lead.split(/\s+/).length <= 55, f + ': abertura curta (até 55 palavras)');
     checar(!lead.includes('\u2014'), f + ': abertura sem travessão');
   });
+  const en = ler('projetos/mapa-pcp-en.html');
+  checar(en.includes('href="/whatsapp/en"') && !en.includes('href="/whatsapp"'), 'página em inglês: WhatsApp com a mensagem em inglês');
+  checar(!/href="\.\.\/(index\.html|assistente\.html|(projetos|publicacoes)\/[a-z0-9-]+(?<!-en)\.html)/.test(en), 'página em inglês: links internos para as versões em inglês');
 }
 
 console.log((falhas ? 'FALHOU' : 'OK') + ': ' + ok + ' verificações, ' + falhas + ' falhas');
