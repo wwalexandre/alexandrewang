@@ -1,5 +1,5 @@
-// Turma de mascotes originais do site. Cada sessão tem um, em rodízio, que aparece no canto,
-// no guia da Trajetória e passeando pelo mapa. Todo o desenho é fixo deste arquivo.
+// Mascote original do site: a Caixinha, que aparece no canto, no guia da Trajetória e
+// passeando pelo mapa. Todo o desenho é fixo deste arquivo.
 (function () {
   if (window.Mascotes) return;
   const lista = {
@@ -84,16 +84,9 @@
   </g>
 </svg>` },
   };
-  // um mascote por sessão, em rodízio: a primeira visita vê a Caixinha, a próxima o seguinte
-  const ids = Object.keys(lista);
-  let atual = ids[0];
-  try {
-    atual = sessionStorage.getItem('mascote');
-    if (!lista[atual]) {
-      atual = ids[(ids.indexOf(localStorage.getItem('mascote-ultimo')) + 1) % ids.length];
-      sessionStorage.setItem('mascote', atual);
-      localStorage.setItem('mascote-ultimo', atual);
-    }
-  } catch (e) { atual = ids[0]; }
+  // um mascote só, sempre a Caixinha (decisão do Alexandre em 14/12/2026); os outros
+  // desenhos ficam guardados aqui, mas não aparecem.
+  const atual = 'caixa';
+  try { sessionStorage.removeItem('mascote'); localStorage.removeItem('mascote-ultimo'); } catch (e) { /* sem armazenamento */ }
   window.Mascotes = { lista, atual, svg: () => lista[atual].svg };
 })();
