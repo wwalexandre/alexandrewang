@@ -386,9 +386,43 @@ async function iniciar() {
     const g = $('#mpGirar', palco);
     g.setAttribute('aria-pressed', String(controls.autoRotate));
   }
+  // zoom por botão (+ e -) e pelo teclado; "Visão geral" volta ao início do nível
+  const ZT = LANG === 'en' ? { mais: 'Zoom in', menos: 'Zoom out', dica: 'Keys: + and - zoom, 0 back to the overview' } : { mais: 'Aproximar', menos: 'Afastar', dica: 'Teclas: + e - para o zoom, 0 volta à visão geral' };
+  const zoomBtn = (id, rotulo, d) => {
+    const b = el('button'); b.type = 'button'; b.id = id; b.className = 'mp-zoom'; b.setAttribute('aria-label', rotulo); b.title = rotulo + ' · ' + ZT.dica;
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+    return b;
+  };
+  const sepZoom = el('i', 'mp-sep'); sepZoom.setAttribute('aria-hidden', 'true');
+  vistasEl.append(sepZoom, zoomBtn('mpZoomMais', ZT.mais, 'M12 5v14M5 12h14'), zoomBtn('mpZoomMenos', ZT.menos, 'M5 12h14'));
+  // no celular a barra de câmera some: fica uma coluna com +, - e voltar ao início, no canto direito
+  const zoomCel = el('div', 'mp-zoomcel'); zoomCel.setAttribute('role', 'group'); zoomCel.setAttribute('aria-label', 'Zoom');
+  const inicioCel = zoomBtn('mpZoomInicio', LANG === 'en' ? 'Back to the overview' : 'Voltar à visão geral', 'M3 11l9-7 9 7M5 10v10h14V10');
+  zoomCel.append(zoomBtn('mpZoomMaisCel', ZT.mais, 'M12 5v14M5 12h14'), zoomBtn('mpZoomMenosCel', ZT.menos, 'M5 12h14'), inicioCel);
+  palco.append(zoomCel);
+  function zoom(fator) {
+    if (trocando) return;
+    const dir = camera.position.clone().sub(controls.target);
+    const r = Math.min(controls.maxDistance, Math.max(controls.minDistance, dir.length() * fator));
+    voar({ pos: dir.setLength(r).add(controls.target), alvo: controls.target.clone(), fov: camera.fov }, 0.35);
+    vistaAtual = null; marcarVista();
+  }
+  const voltarInicio = () => { sairTour(); fechar(false); vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); };
+  zoomCel.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.id === 'mpZoomMaisCel') zoom(0.75); else if (b.id === 'mpZoomMenosCel') zoom(1.33); else voltarInicio();
+  });
+  palco.addEventListener('keydown', ev => {
+    if (ev.target.closest('input,select,textarea,[contenteditable]') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === '+' || ev.key === '=') { zoom(0.75); ev.preventDefault(); }
+    else if (ev.key === '-' || ev.key === '_') { zoom(1.33); ev.preventDefault(); }
+    else if (ev.key === '0') { voltarInicio(); ev.preventDefault(); }
+  });
   vistasEl.addEventListener('click', ev => {
     const b = ev.target.closest('button');
     if (!b) return;
+    if (b.id === 'mpZoomMais') { zoom(0.75); return; }
+    if (b.id === 'mpZoomMenos') { zoom(1.33); return; }
     if (b.id === 'mpGirar') { controls.autoRotate = !controls.autoRotate; marcarVista(); return; }
     sairTour(); fechar(false);
     vistaAtual = b.dataset.vista;

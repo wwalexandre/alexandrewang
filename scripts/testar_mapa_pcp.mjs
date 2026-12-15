@@ -553,5 +553,21 @@ for (const nome of ['navio', 'caminhao', 'fabrica']) {
 checar(readFileSync(new URL('../assets/js/pcp-contornos.js', import.meta.url)).length < 70 * 1024, 'pcp-contornos.js abaixo de 70 KB');
 checar(readFileSync(new URL('../assets/js/pcp-modelos.js', import.meta.url)).length < 95 * 1024, 'pcp-modelos.js abaixo de 95 KB');
 
+// red team (15/12/2026): zoom por botão e teclado, coluna de zoom no celular e a pasta do Power BI fora do deploy
+{
+  const ler = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const js = ler('assets/js/mapa-pcp.js'), css = ler('assets/css/mapa-pcp.css');
+  ['mpZoomMais', 'mpZoomMenos', 'mpZoomMaisCel', 'mpZoomMenosCel', 'mpZoomInicio'].forEach(id => checar(js.includes("'" + id + "'"), 'zoom: botão ' + id));
+  checar(/ev\.key === '\+'/.test(js) && /ev\.key === '-'/.test(js) && /ev\.key === '0'/.test(js), 'zoom: teclas +, - e 0');
+  checar(/\.mp-zoomcel \{ display: flex/.test(css), 'zoom: coluna no celular');
+  checar(/Math\.min\(controls\.maxDistance, Math\.max\(controls\.minDistance/.test(js), 'zoom: respeita os limites da câmera');
+  checar(existsSync(new URL('../.vercelignore', import.meta.url)) && /^powerbi\/$/m.test(ler('.vercelignore')), '.vercelignore tira a pasta powerbi/ do deploy');
+  ['projetos/mapa-pcp.html', 'projetos/mapa-pcp-en.html'].forEach(f => {
+    const lead = (ler(f).match(/<p class="lead">([^<]*)<\/p>/) || [, ''])[1];
+    checar(lead.split(/\s+/).length <= 55, f + ': abertura curta (até 55 palavras)');
+    checar(!lead.includes('\u2014'), f + ': abertura sem travessão');
+  });
+}
+
 console.log((falhas ? 'FALHOU' : 'OK') + ': ' + ok + ' verificações, ' + falhas + ' falhas');
 process.exit(falhas ? 1 : 0);
