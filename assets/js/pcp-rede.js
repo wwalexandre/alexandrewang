@@ -10,7 +10,7 @@ const r1 = v => Math.round(v * 10) / 10;
 const r4 = v => Math.round(v * 10000) / 10000;
 
 export const BUS = [
-  { id: 'farma', nome: t('Farma', 'Pharma'), cor: '#3E8EF7', resumo: t('Comprimidos feitos no Brasil, mais oncológico, biológico refrigerado e antibiótico importados.', 'Tablets made in Brazil plus imported oncology, refrigerated biologic and antibiotic.') },
+  { id: 'farma', nome: t('Farma', 'Pharma'), cor: '#3E8EF7', resumo: t('Comprimidos feitos no Brasil, mais oncológico, vacina da gripe refrigerada e antibiótico importados.', 'Tablets made in Brazil plus imported oncology, refrigerated flu vaccine and antibiotic.') },
   { id: 'medtech', nome: t('MedTech', 'MedTech'), cor: '#8B5CF6', resumo: t('Implantes e instrumentais importados, com estoque consignado nos hospitais.', 'Imported implants and instruments, with consignment stock at hospitals.') },
   { id: 'consumo', nome: t('Consumo', 'Consumer'), cor: '#22B391', resumo: t('Produtos de farmácia feitos no Brasil, vendidos para redes e distribuidores.', 'Pharmacy products made in Brazil, sold to chains and distributors.') }
 ];
@@ -81,7 +81,7 @@ export const SKUS_REDE = [
   sku('FAR-02', 'farma', 'Anti-hipertensivo 50 mg', 'Blood pressure tablet 50 mg', 'br', 'caixa', 300, 780, 3600, 15, 30),
   sku('FAR-03', 'farma', 'Antidiabético 850 mg', 'Diabetes tablet 850 mg', 'br', 'caixa', 250, 610, 3000, 15, 30),
   sku('FAR-04', 'farma', 'Oncológico oral', 'Oral oncology drug', 'fab-europa', 'caixa', 1450, 2900, 420, 30, 75),
-  sku('FAR-05', 'farma', 'Biológico refrigerado (2 a 8 °C)', 'Refrigerated biologic (2 to 8 °C)', 'fab-europa', 'caixa', 760, 1850, 650, 20, 50, { cadeiaFria: true }),
+  sku('FAR-05', 'farma', 'Vacina da gripe (2 a 8 °C)', 'Flu vaccine (2 to 8 °C)', 'fab-europa', 'caixa', 760, 1850, 650, 20, 50, { cadeiaFria: true }),
   sku('FAR-06', 'farma', 'Antibiótico injetável', 'Injectable antibiotic', 'fab-asia', 'caixa', 320, 690, 1400, 25, 70),
   sku('MED-01', 'medtech', 'Kit de prótese de quadril', 'Hip implant kit', 'fab-america', 'kit', 5200, 14500, 210, 30, 90, { consignado: true }),
   sku('MED-02', 'medtech', 'Kit de prótese de joelho', 'Knee implant kit', 'fab-america', 'kit', 4900, 13800, 260, 30, 90, { consignado: true }),
@@ -105,11 +105,11 @@ const IFA_DIAS = 12; // estoque de segurança do IFA na fábrica, em dias
 const rota = (id, de, para, modal, transito, lead, atraso, freteMes, distKm, ativa = true, cargas = []) =>
   ({ id, de, para, modal, transito, lead, atraso, freteMes, distKm, ativa, cargas });
 export const ROTAS = [
-  rota('r-eu-ar', 'fab-europa', 'aero-guarulhos', 'aviao', 2, 14, 0, 410000, 9600, true, ['FAR-04', 'FAR-05', 'MED-03']),
-  rota('r-eu-mar', 'fab-europa', 'porto-santos', 'navio', 21, 45, 3, 65000, 10400, true, ['MED-04']),
-  rota('r-as-mar', 'fab-asia', 'porto-santos', 'navio', 35, 75, 2, 190000, 20500, true, ['IFA', 'FAR-06', 'MED-05']),
+  rota('r-eu-ar', 'fab-europa', 'aero-guarulhos', 'aviao', 2, 14, 0, 80000, 9600, true, ['FAR-04', 'FAR-05', 'MED-03']),
+  rota('r-eu-mar', 'fab-europa', 'porto-santos', 'navio', 21, 45, 3, 14000, 10400, true, ['MED-04']),
+  rota('r-as-mar', 'fab-asia', 'porto-santos', 'navio', 35, 75, 2, 38000, 20500, true, ['IFA', 'FAR-06', 'MED-05']),
   rota('r-as-ar', 'fab-asia', 'aero-guarulhos', 'aviao', 4, 18, 0, 0, 18800, false, ['IFA']),
-  rota('r-na-ar', 'fab-america', 'aero-viracopos', 'aviao', 1, 12, 0, 380000, 7300, true, ['MED-01', 'MED-02']),
+  rota('r-na-ar', 'fab-america', 'aero-viracopos', 'aviao', 1, 12, 0, 180000, 7300, true, ['MED-01', 'MED-02']),
 
   rota('d-santos-cajamar', 'porto-santos', 'cd-nacional', 'rodoviario', 1, 1, 0, 95000, 125),
   rota('d-santos-anapolis', 'porto-santos', 'fabrica-anapolis', 'rodoviario', 2, 3, 0, 60000, 1050),
@@ -127,6 +127,86 @@ export const ROTAS = [
   rota('d-santos-suape', 'porto-santos', 'porto-suape', 'cabotagem', 6, 8, 0, 0, 2600, false),
   rota('d-suape-nordeste', 'porto-suape', 'cd-nordeste', 'rodoviario', 1, 1, 0, 0, 45, false)
 ];
+
+// ---------- avião ou navio: peso, valor e o motivo de cada modal ----------
+// Peso por unidade em kg, já com a embalagem de transporte (a caixa refrigerada da vacina pesa mais que o remédio).
+export const PESO_UN = { 'FAR-04': 0.3, 'FAR-05': 1.2, 'FAR-06': 0.6, 'MED-01': 9, 'MED-02': 8, 'MED-03': 0.1, 'MED-04': 25, 'MED-05': 2.5 };
+MATERIAIS[0].pesoMes = 6500; // kg de IFA por mês
+export const pesoCarga = c => (c === 'IFA' ? MATERIAIS[0].pesoMes : Math.round((PESO_UN[c] || 0) * SKUS_REDE.find(x => x.id === c).demandaMes));
+const MOTIVO_MODAL = {
+  'r-eu-ar': t('Oncológico e stent valem muito por quilo, e a vacina precisa da cadeia fria de 2 a 8 °C: no avião a viagem é de 2 dias e o risco de perder o lote cai.',
+    'The oncology drug and the stent are worth a lot per kilo, and the vaccine needs the 2 to 8 °C cold chain: by air the trip takes 2 days and the risk of losing the batch drops.'),
+  'r-na-ar': t('Os kits de prótese são caros e ficam consignados nos hospitais: uma cirurgia marcada não espera 30 dias de navio.',
+    'The implant kits are expensive and sit on consignment in hospitals: a scheduled surgery does not wait 30 days for a ship.'),
+  'r-eu-mar': t('O instrumental cirúrgico é pesado, gira devagar e tem estoque de 30 a 120 dias: o navio sai muito mais barato e o prazo cabe.',
+    'Surgical instruments are heavy, turn slowly and carry 30 to 120 days of stock: the ship is much cheaper and the lead time fits.'),
+  'r-as-mar': t('IFA, antibiótico e descartáveis vêm em volume e valem pouco por quilo: o frete aéreo comeria a margem.',
+    'API, antibiotic and disposables come in volume and are worth little per kilo: air freight would eat the margin.'),
+  'r-as-ar': t('Rota de contingência: o IFA só vai de avião quando o navio atrasa demais e a fábrica está perto de parar.',
+    'Contingency route: the API only flies when the ship is too late and the plant is close to stopping.')
+};
+
+// Frete de referência por kg, para comparar os modais: navio de contêiner cheio (Ásia) ou fracionado (Europa e EUA),
+// avião normal e avião com contêiner ativo de 2 a 8 °C. Viagem de cada fábrica por modal, em dias.
+export const FRETE_KG = { navio: { 'fab-asia': 2.4, 'fab-europa': 12, 'fab-america': 10 }, aviao: 45, aviaoFrio: 90 };
+export const VIAGEM = { 'fab-europa': { navio: 21, aviao: 2 }, 'fab-asia': { navio: 35, aviao: 4 }, 'fab-america': { navio: 18, aviao: 1 } };
+
+// ---------- Incoterms 2020 das rotas de importação ----------
+// As paradas da viagem seguem o simulador de Incoterms do site: 0 fábrica, 1 transportador, 2 cais de origem, 3 a bordo, 4 destino, 5 descarregado.
+// custo: até qual parada o vendedor paga o transporte | risco: em qual parada o risco passa para o comprador
+export const INCOTERMS = {
+  FCA: { grupo: 'F', nome: 'Free Carrier', custo: 1, risco: 1, seguro: null, soMar: false },
+  FOB: { grupo: 'F', nome: 'Free On Board', custo: 3, risco: 3, seguro: null, soMar: true },
+  CPT: { grupo: 'C', nome: 'Carriage Paid To', custo: 4, risco: 1, seguro: null, soMar: false },
+  CIF: { grupo: 'C', nome: 'Cost, Insurance and Freight', custo: 4, risco: 3, seguro: 'C', soMar: true },
+  DAP: { grupo: 'D', nome: 'Delivered at Place', custo: 4, risco: 4, seguro: null, soMar: false }
+};
+const INCOTERM_ROTA = {
+  'r-eu-ar': ['DAP', t('Aeroporto de Guarulhos', 'Guarulhos Airport')],
+  'r-eu-mar': ['FOB', t('Porto de Antuérpia', 'Port of Antwerp')],
+  'r-as-mar': ['CIF', t('Porto de Santos', 'Port of Santos')],
+  'r-as-ar': ['CPT', t('Aeroporto de Guarulhos', 'Guarulhos Airport')],
+  'r-na-ar': ['FCA', t('Fábrica de Raleigh', 'Raleigh plant')]
+};
+ROTAS.forEach(r => {
+  r.pesoMes = r.cargas.reduce((a, c) => a + pesoCarga(c), 0);
+  if (MOTIVO_MODAL[r.id]) r.motivoModal = MOTIVO_MODAL[r.id];
+  if (INCOTERM_ROTA[r.id]) { r.incoterm = INCOTERM_ROTA[r.id][0]; r.localIncoterm = INCOTERM_ROTA[r.id][1]; }
+});
+
+// ---------- documentos que viajam em cada trecho ----------
+// emite: vendedor (fábrica do grupo), comprador (a filial brasileira), transportador, anvisa, cliente (o hospital)
+const doc = (emite, pt, en, oquePt, oqueEn) => ({ emite, nome: t(pt, en), oque: t(oquePt, oqueEn) });
+export const DOCUMENTOS = {
+  invoice: doc('vendedor', 'Invoice comercial', 'Commercial invoice', 'Preço, quantidade, Incoterm e prazo de pagamento de cada item. É a base do valor aduaneiro.', 'Price, quantity, Incoterm and payment terms of each item. It is the basis of the customs value.'),
+  packing: doc('vendedor', 'Packing list', 'Packing list', 'Volumes, pesos, lotes e validade de cada caixa. Tem que bater com a invoice.', 'Packages, weights, batches and expiry of each box. It has to match the invoice.'),
+  coa: doc('vendedor', 'Certificado de análise (CoA)', 'Certificate of analysis (CoA)', 'O resultado do controle de qualidade de cada lote. Sem ele, o lote não é liberado aqui.', 'The quality control result of each batch. Without it, the batch is not released here.'),
+  bl: doc('transportador', 'Conhecimento marítimo (B/L)', 'Bill of lading (B/L)', 'Recibo da carga a bordo e contrato do frete do navio. Quem tem o original retira a carga.', 'Receipt of the cargo on board and the sea freight contract. Whoever holds the original collects the cargo.'),
+  awb: doc('transportador', 'Conhecimento aéreo (AWB)', 'Air waybill (AWB)', 'Contrato do frete aéreo. Não é título da carga, por isso a retirada é mais rápida que no navio.', 'The air freight contract. It is not a title to the goods, so pickup is faster than by sea.'),
+  mercante: doc('transportador', 'CE Mercante', 'CE Mercante (sea cargo record)', 'Registro do conhecimento marítimo no sistema Mercante, usado para controlar a carga e o adicional de frete (AFRMM).', 'Record of the bill of lading in the Mercante system, used to track the cargo and the freight surcharge (AFRMM).'),
+  temperatura: doc('transportador', 'Registro de temperatura', 'Temperature log', 'O relatório do data logger que viaja com a carga de 2 a 8 °C. Desvio fora da faixa bloqueia o lote.', 'The data logger report that travels with the 2 to 8 °C cargo. Any excursion blocks the batch.'),
+  lpco: doc('anvisa', 'Anuência da Anvisa (LPCO)', 'Anvisa approval (LPCO)', 'A licença de importação de medicamento e produto para saúde no Portal Único. Sem ela a carga não sai do porto ou do aeroporto.', 'The import licence for medicines and medical devices in the Single Window. Without it the cargo does not leave the port or airport.'),
+  duimp: doc('comprador', 'Declaração de importação (DUIMP)', 'Import declaration (DUIMP)', 'Registra a importação na Receita, calcula os impostos e libera a carga.', 'Registers the import with customs, calculates the duties and releases the cargo.'),
+  nfeEntrada: doc('comprador', 'NF-e de entrada da importação', 'Import entry e-invoice (NF-e)', 'A nota que a filial brasileira emite para a mercadoria importada entrar no estoque. Ela acompanha a carga até o CD ou a fábrica.', 'The e-invoice the Brazilian subsidiary issues to bring the imported goods into stock. It travels with the cargo to the DC or plant.'),
+  nfeTransf: doc('comprador', 'NF-e de transferência', 'Transfer e-invoice (NF-e)', 'A nota que acompanha a mercadoria entre a fábrica, os portos e os CDs da própria empresa.', 'The e-invoice that goes with the goods between the company’s own plant, ports and DCs.'),
+  cte: doc('transportador', 'CT-e', 'CT-e (e-waybill)', 'O conhecimento de transporte eletrônico: o documento fiscal do frete, emitido pela transportadora.', 'The electronic waybill: the tax document of the freight, issued by the carrier.'),
+  mdfe: doc('transportador', 'MDF-e', 'MDF-e (e-manifest)', 'O manifesto eletrônico que junta as notas e os CT-e da mesma viagem.', 'The electronic manifest that groups the e-invoices and waybills of one trip.'),
+  nfeConsig: doc('comprador', 'NF-e de remessa em consignação', 'Consignment shipment e-invoice (NF-e)', 'Leva os kits para o hospital sem vender: o estoque continua da empresa até a cirurgia.', 'Takes the kits to the hospital without selling them: the stock stays with the company until surgery.'),
+  usoHospital: doc('cliente', 'Relatório de uso do hospital', 'Hospital usage report', 'Diz quais kits foram usados em cada cirurgia. É o gatilho da venda e da reposição.', 'States which kits were used in each surgery. It triggers the sale and the refill.'),
+  nfeVenda: doc('comprador', 'NF-e de venda do que foi usado', 'Sales e-invoice for what was used', 'Fatura só o que saiu do estoque consignado. O resto continua no hospital.', 'Bills only what left the consignment stock. The rest stays at the hospital.')
+};
+export const DOCS_CONSIGNACAO = ['nfeConsig', 'usoHospital', 'nfeVenda'];
+export function documentosDaRota(id) {
+  const r = ROTAS.find(x => x.id === id), de = LOCAIS.find(l => l.id === r.de);
+  if (de.tipo === 'fabrica-exterior') {
+    const frio = r.cargas.some(c => c !== 'IFA' && SKUS_REDE.find(x => x.id === c).cadeiaFria);
+    return ['invoice', 'packing', 'coa', ...(r.modal === 'navio' ? ['bl', 'mercante'] : ['awb']), ...(frio ? ['temperatura'] : []), 'lpco', 'duimp', 'nfeEntrada'];
+  }
+  const nota = de.tipo === 'porto' || de.tipo === 'aeroporto' ? (r.modal === 'cabotagem' ? 'nfeTransf' : 'nfeEntrada') : 'nfeTransf';
+  if (r.modal === 'cabotagem') return [nota, 'cte', 'mercante'];
+  if (r.modal === 'aviao') return [nota, 'cte'];
+  return [nota, 'cte', 'mdfe'];
+}
 const ROTA_CD = { S: 'd-cajamar-sul', NE: 'd-cajamar-nordeste', CO: 'd-cajamar-centrooeste', N: 'd-santos-manaus' };
 
 // ---------- estoques ----------

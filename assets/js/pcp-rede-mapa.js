@@ -1,8 +1,9 @@
 // O que o mapa 3D mostra em cada nível (mundo, Brasil e planta): KPIs com o filtro de BU, status e etiqueta de cada
 // local e de cada rota, os textos de S&OP e de SAP de cada tipo, os alertas da fábrica e da rede juntos e os textos
 // da interface dos níveis. Lê os dados de pcp-dados.js e pcp-rede.js. Sem DOM: roda no navegador e no teste.
-import { statusKpi, alertas, acharKpi, KPIS_TOPO, HIST, LINKS_SITE as L } from './pcp-dados.js';
-import { BUS, LOCAIS, ROTAS, SKUS_REDE, MATERIAIS, ESTOQUES, CONSIGNADO, CANAL, KPI_DEF, KPI_MENSAL, alertasRede, REGIOES, ROTULOS } from './pcp-rede.js';
+import { statusKpi, alertas, acharKpi, KPIS_TOPO, HIST, ETAPAS, LINKS_SITE as L } from './pcp-dados.js';
+import { BUS, LOCAIS, ROTAS, SKUS_REDE, MATERIAIS, ESTOQUES, CONSIGNADO, CANAL, KPI_DEF, KPI_MENSAL, alertasRede, REGIOES, ROTULOS,
+  INCOTERMS, DOCUMENTOS, DOCS_CONSIGNACAO, documentosDaRota as idsDocs, FRETE_KG, VIAGEM, pesoCarga } from './pcp-rede.js';
 
 const t = (pt, en) => ({ pt, en });
 const soma = (l, f) => l.reduce((s, x) => s + f(x), 0);
@@ -236,6 +237,13 @@ export function rotuloDaRota(id, lg) {
   const r = ROTA[id], U = UI_REDE[lg];
   return { titulo: ROTULOS[lg][r.modal] + ' · ' + r.transito + ' ' + U.diasCurto, linha: r.atraso ? '+' + r.atraso + ' ' + U.diasAtraso : U.semAtraso };
 }
+// a etiqueta da rota no mundo muda com o modo: avião x navio mostra o valor por quilo; Incoterm mostra o termo e onde o risco passa
+export function rotuloDaRotaModo(id, lg, modo) {
+  const r = ROTA[id], U = UI_REDE[lg];
+  if (modo === 'modal' && r.pesoMes) { const m = modalDaRota(id, lg); return { titulo: ROTULOS[lg][r.modal] + ' · ' + m.valorKgTxt, linha: U.freteSobre + ' ' + m.freteValorTxt }; }
+  if (modo === 'incoterm' && r.incoterm) { const i = incotermDaRota(id, lg); return { titulo: i.codigo + ' ' + i.local.replace(/^(Aeroporto|Porto|Fábrica) de |^Port of /, '').replace(/ (Airport|plant)$/, ''), linha: U.riscoPassa + ' ' + i.paradas[i.risco].toLowerCase() }; }
+  return rotuloDaRota(id, lg);
+}
 
 // ---------- o que cada tipo de local e de rota é, o que muda no S&OP e onde fica no SAP ----------
 const s = (cod, pt, en) => ({ cod, pt, en });
@@ -252,9 +260,9 @@ export const TEXTO_LOCAL = {
     { oque: 'Arrival port for sea imports. Cargo clears customs and goes by truck to the national DC or to the plant.',
       sop: 'Port and customs time is part of the lead time. A strike or a queue at the port delays every vessel at once, so the plan keeps an alternative route agreed in advance.' }),
   aeroporto: t(
-    { oque: 'Chegada da carga aérea: itens caros, refrigerados ou urgentes, como o oncológico, o biológico e as próteses.',
+    { oque: 'Chegada da carga aérea: itens caros, refrigerados ou urgentes, como o oncológico, a vacina e as próteses.',
       sop: 'O avião custa várias vezes o navio, mas corta semanas de lead time. No S&OP é a alavanca para salvar a venda quando o navio atrasa, e o custo extra vai para a reconciliação financeira.' },
-    { oque: 'Air cargo arrival: expensive, refrigerated or urgent items, such as the oncology drug, the biologic and the implants.',
+    { oque: 'Air cargo arrival: expensive, refrigerated or urgent items, such as the oncology drug, the vaccine and the implants.',
       sop: 'Air costs several times the sea freight but cuts weeks of lead time. In S&OP it is the lever to save sales when the vessel is late, and the extra cost goes to the financial reconciliation.' }),
   fabrica: t(
     { oque: 'A fábrica local, em Anápolis: compressão, blister e embalagem dos comprimidos da Farma e dos produtos da Consumo.',
@@ -353,11 +361,11 @@ export const SAP_ROTA = {
   emergencia: { erp: ERP_TRANSF, ibp: [IBP_REDE[1]] }
 };
 export const LINKS_LOCAL = {
-  'fabrica-exterior': [L.importacao, L.incoterms, L.invoices], porto: [L.importacao, L.validador, L.invoices], aeroporto: [L.importacao, L.incoterms],
+  'fabrica-exterior': [L.incoterms, L.importacao, L.lideres], porto: [L.importacao, L.validador, L.invoices], aeroporto: [L.importacao, L.incoterms],
   fabrica: [L.fabrica, L.mps], 'cd-nacional': [L.cobertura, L.ruptura, L.vencimentos], 'cd-regional': [L.cobertura, L.ruptura],
   distribuidor: [L.forecast, L.comercial], rede: [L.forecast, L.comercial, L.ruptura], hospital: [L.vencimentos, L.cobertura]
 };
-export const LINKS_ROTA = { importacao: [L.importacao, L.incoterms, L.invoices], transferencia: [L.ruptura, L.cobertura], cabotagem: [L.cobertura, L.ruptura], abastecimento: [L.pedido, L.importacao], emergencia: [L.ruptura] };
+export const LINKS_ROTA = { importacao: [L.incoterms, L.importacao, L.validador, L.invoices], transferencia: [L.ruptura, L.cobertura], cabotagem: [L.cobertura, L.ruptura], abastecimento: [L.pedido, L.importacao], emergencia: [L.ruptura] };
 export function tipoDaRota(id) {
   const r = ROTA[id];
   if (!r.ativa) return 'emergencia';
@@ -365,6 +373,99 @@ export function tipoDaRota(id) {
   if (r.para === 'fabrica-anapolis') return 'abastecimento';
   return r.modal === 'cabotagem' ? 'cabotagem' : 'transferencia';
 }
+// ---------- avião ou navio: por que cada rota usa o modal que usa ----------
+export const CORES_MODAL = { aviao: '#0EA5C6', navio: '#334E68' };
+export function modalDaRota(id, lg) {
+  const r = ROTA[id];
+  if (!r.pesoMes) return null;
+  const valor = soma(r.cargas, valorMes), kg = valor / r.pesoMes, fv = r.freteMes / valor * 100;
+  return { modal: r.modal, motivo: r.motivoModal ? r.motivoModal[lg] : '', valor, peso: r.pesoMes, valorKg: kg, freteValor: fv,
+    valorKgTxt: 'R$ ' + numero(kg, lg, 0) + '/kg', pesoTxt: numero(r.pesoMes, lg, 0) + ' kg', freteValorTxt: numero(fv, lg, 1) + '%' };
+}
+
+// E se a rota trocasse de modal? Frete do mês, dias de viagem e o dinheiro parado em trânsito.
+const frio = c => c !== 'IFA' && SKU[c].cadeiaFria;
+function freteRef(r, modal) {
+  if (modal === 'navio') return soma(r.cargas, c => pesoCarga(c)) * FRETE_KG.navio[r.de];
+  return soma(r.cargas, c => pesoCarga(c) * (frio(c) ? FRETE_KG.aviaoFrio : FRETE_KG.aviao));
+}
+export function trocaModal(id, lg) {
+  const r = ROTA[id];
+  if (!r.pesoMes) return null;
+  const alt = r.modal === 'navio' ? 'aviao' : 'navio', U = UI_REDE[lg], valor = soma(r.cargas, valorMes);
+  const frete = r.ativa ? r.freteMes : freteRef(r, r.modal), freteAlt = freteRef(r, alt);
+  const dias = VIAGEM[r.de][alt] - VIAGEM[r.de][r.modal];
+  const temFrio = r.cargas.some(frio);
+  const nota = alt === 'navio' ? (temFrio ? U.trocaFrio : r.cargas.some(c => c !== 'IFA' && SKU[c].consignado) ? U.trocaConsig : U.trocaNavio) : U.trocaAviao;
+  return { alt, frete, freteAlt, dFrete: freteAlt - frete, dias, nota, valor, transito: r.transito, transitoAlt: r.transito + dias,
+    parado: valor / 30 * r.transito, paradoAlt: valor / 30 * (r.transito + dias), freteValor: frete / valor * 100, freteValorAlt: freteAlt / valor * 100 };
+}
+
+// ---------- Incoterms 2020: quem paga o quê e onde o risco muda de lado ----------
+export const CORES_INCOTERM = { F: '#D946EF', C: '#F97316', D: '#0891B2' };
+const PARADAS = {
+  navio: t(['Fábrica', 'Transportador', 'Cais de origem', 'A bordo', 'Porto de destino', 'Descarregado'], ['Plant', 'Carrier', 'Origin quay', 'On board', 'Destination port', 'Unloaded']),
+  aviao: t(['Fábrica', 'Transportador', 'Aeroporto de origem', 'No avião', 'Aeroporto de destino', 'Descarregado'], ['Plant', 'Carrier', 'Origin airport', 'On the plane', 'Destination airport', 'Unloaded'])
+};
+const TXT_INCOTERM = {
+  FCA: t({ resumo: 'A fábrica entrega a carga ao transportador que a Meridara Brasil contratou. Dali em diante, frete, seguro e risco são do comprador.',
+    sop: 'Quem contrata o voo é a Meridara Brasil, então a data de embarque entra no plano com o lead time dela. Em troca, qualquer dano desde a fábrica é problema do Brasil: o seguro tem que estar no custo landed.' },
+  { resumo: 'The plant hands the cargo to the carrier Meridara Brazil hired. From there on, freight, insurance and risk belong to the buyer.',
+    sop: 'Meridara Brazil books the flight, so the shipping date enters the plan with its own lead time. In return, any damage from the plant onwards is Brazil’s problem: insurance has to be in the landed cost.' }),
+  FOB: t({ resumo: 'A fábrica paga até a carga subir no navio em Antuérpia. O frete marítimo, o seguro e o risco da viagem são da Meridara Brasil.',
+    sop: 'A Meridara Brasil escolhe o armador e o navio, então controla a data de saída e negocia o frete. O FOB só vale para navio: no avião, o termo equivalente é o FCA.' },
+  { resumo: 'The plant pays until the cargo is loaded on the vessel in Antwerp. Sea freight, insurance and the voyage risk belong to Meridara Brazil.',
+    sop: 'Meridara Brazil picks the carrier and the vessel, so it controls the sailing date and negotiates the freight. FOB only works for sea: for air, the matching term is FCA.' }),
+  CIF: t({ resumo: 'A fábrica da Ásia paga o frete e o seguro mínimo até Santos, mas o risco passa para a Meridara Brasil assim que a carga sobe a bordo na China.',
+    sop: 'O custo vai até Santos, o risco não. Quem escolheu o navio foi a fábrica, e os 2 dias de atraso desta rota vêm de uma escolha que o comprador não fez. O seguro do CIF é o mínimo (cláusula C): para o IFA, vale contratar cobertura extra.' },
+  { resumo: 'The Asian plant pays the freight and minimum insurance to Santos, but the risk passes to Meridara Brazil as soon as the cargo is loaded in China.',
+    sop: 'The cost goes to Santos, the risk does not. The plant chose the vessel, and this route’s 2 days of delay come from a choice the buyer did not make. CIF insurance is the minimum (clause C): for the API, extra cover is worth buying.' }),
+  DAP: t({ resumo: 'A fábrica da Europa paga o voo até Guarulhos e carrega o risco até o avião pousar. Descarregar, desembaraçar e pagar os impostos fica com a Meridara Brasil.',
+    sop: 'Para a vacina e o oncológico, o DAP tira do Brasil o risco da viagem. Mas a anuência da Anvisa e a DUIMP continuam do lado de cá: é no aeroporto que o lead time costuma estourar.' },
+  { resumo: 'The European plant pays the flight to Guarulhos and carries the risk until the plane lands. Unloading, clearance and duties stay with Meridara Brazil.',
+    sop: 'For the vaccine and the oncology drug, DAP takes the voyage risk off Brazil. But the Anvisa approval and the import declaration stay on this side: the airport is where the lead time usually blows up.' }),
+  CPT: t({ resumo: 'Contingência: a fábrica paga o voo até Guarulhos, mas o risco passa na entrega ao transportador, ainda na China.',
+    sop: 'Funciona como o CFR do navio, mas vale para o avião: o custo vai até o destino e o risco fica na origem. Só é usado quando o IFA precisa voar porque o navio atrasou demais.' },
+  { resumo: 'Contingency: the plant pays the flight to Guarulhos, but the risk passes when the cargo is handed to the carrier, still in China.',
+    sop: 'It works like CFR for sea, but for air: the cost goes to the destination and the risk stays at the origin. Used only when the API has to fly because the vessel is far too late.' })
+};
+export function incotermDaRota(id, lg) {
+  const r = ROTA[id];
+  if (!r.incoterm) return null;
+  const I = INCOTERMS[r.incoterm], x = TXT_INCOTERM[r.incoterm][lg];
+  return { codigo: r.incoterm, grupo: I.grupo, nome: I.nome, local: r.localIncoterm[lg], custo: I.custo, risco: I.risco, seguro: I.seguro, soMar: I.soMar,
+    paradas: PARADAS[r.modal === 'navio' ? 'navio' : 'aviao'][lg], resumo: x.resumo, sop: x.sop };
+}
+// onde o risco passa, como fração da curva da rota (0 = fábrica, 1 = descarregado)
+export const U_PARADA = [0, 0.04, 0.08, 0.12, 0.96, 1];
+export const INCOTERMS_DEF = INCOTERMS;
+
+// ---------- documentos de cada trecho ----------
+const EMITE = { pt: { vendedor: 'Fábrica do grupo', comprador: 'Meridara Brasil', transportador: 'Transportador', anvisa: 'Anvisa', cliente: 'Hospital' },
+  en: { vendedor: 'Group plant', comprador: 'Meridara Brazil', transportador: 'Carrier', anvisa: 'Anvisa', cliente: 'Hospital' } };
+const docTxt = (id, lg) => ({ id, nome: DOCUMENTOS[id].nome[lg], oque: DOCUMENTOS[id].oque[lg], emite: DOCUMENTOS[id].emite, quem: EMITE[lg][DOCUMENTOS[id].emite] });
+export const documentosDaRota = (id, lg) => idsDocs(id).map(d => docTxt(d, lg));
+export const documentosConsignacao = lg => DOCS_CONSIGNACAO.map(d => docTxt(d, lg));
+
+// ---------- onde cada publicação e cada projeto do site aparece no mapa ----------
+const NOME_TIPO_ROTA = { pt: { importacao: 'Rota de importação', transferencia: 'Transferência entre CDs', cabotagem: 'Cabotagem', abastecimento: 'Abastecimento da fábrica', emergencia: 'Envio de emergência' },
+  en: { importacao: 'Import route', transferencia: 'Transfer between DCs', cabotagem: 'Coastal shipping', abastecimento: 'Plant supply', emergencia: 'Emergency shipment' } };
+export function ondeNoMapa(lg) {
+  const mapa = new Map(Object.values(L).filter(l => l.tipo !== 'trajetoria').map(l => [l.u, { link: l, lugares: [] }]));
+  const add = (l, x) => { const e = mapa.get(l.u); if (e && !e.lugares.some(y => y.tipo === x.tipo && y.id === x.id)) e.lugares.push(x); };
+  Object.entries(LINKS_ROTA).forEach(([tipo, ls]) => {
+    const r = ROTAS.find(x => x.ativa && tipoDaRota(x.id) === tipo);
+    if (r) ls.forEach(l => add(l, { nivel: nivelDaRota(r.id), tipo: 'rota', id: r.id, nome: NOME_TIPO_ROTA[lg][tipo] }));
+  });
+  Object.entries(LINKS_LOCAL).forEach(([tipo, ls]) => {
+    const loc = LOCAIS.find(x => x.tipo === tipo);
+    ls.forEach(l => add(l, { nivel: nivelDoLocal(loc.id), tipo: 'local', id: loc.id, nome: ROTULOS[lg][tipo] }));
+  });
+  ETAPAS.forEach(e => e.links.forEach(l => add(l, { nivel: 'planta', tipo: 'etapa', id: e.id, nome: e.txt[lg].nome })));
+  const ord = { mundo: 0, brasil: 1, planta: 2 };
+  return [...mapa.values()].map(e => ({ ...e, lugares: e.lugares.sort((a, b) => ord[a.nivel] - ord[b.nivel]) }));
+}
+
 // o que vem em cada rota: SKU (ou o IFA), BU e valor por mês
 export function cargasDaRota(id, lg) {
   return ROTA[id].cargas.map(c => ({ id: c, bu: buDe(c), nome: c === 'IFA' ? MATERIAIS[0].nome[lg] : SKU[c].nome[lg], valor: valorMes(c) }));
@@ -420,7 +521,22 @@ export const UI_REDE = {
     cenCob: { IFA: 'Cobertura do IFA na fábrica', 'cd-norte': 'Cobertura do CD Norte', 'MED-02': 'Kits de joelho no hospital', sku: 'Cobertura do analgésico' },
     cenNivel: 'O mapa mostra este cenário no nível', alertasNivel: { mundo: 'Mundo', brasil: 'Brasil', planta: 'Fábrica' },
     botNivel: { mundo: 'Clique no Brasil para entrar.', brasil: 'Clique na fábrica de Anápolis para entrar.', planta: 'Esta é a fábrica por dentro.' },
-    anuncio: 'Nível', stKpi: { ok: 'Na meta', atencao: 'Atenção', critico: 'Crítico' }
+    anuncio: 'Nível', stKpi: { ok: 'Na meta', atencao: 'Atenção', critico: 'Crítico' },
+    modosMundo: { status: 'Status', modal: 'Avião x navio', incoterm: 'Incoterm' },
+    legModal: { aviao: 'Avião: caro por kg, urgente ou refrigerado', navio: 'Navio: volume e pouco valor por kg' },
+    legIncoterm: { F: 'Grupo F: o comprador paga o frete principal', C: 'Grupo C: o vendedor paga o frete, o risco passa na origem', D: 'Grupo D: o vendedor leva até o destino', bandeira: 'Onde o risco passa' },
+    porqueModal: { aviao: 'Por que avião', navio: 'Por que navio' }, valorKg: 'Valor por kg', pesoMes: 'Peso no mês', freteSobre: 'frete =', freteValor: 'Frete sobre o valor',
+    incoterm: 'Incoterm', incFrete: 'Frete', incRisco: 'Risco', incVendedor: 'Vendedor', incComprador: 'Comprador', riscoPassa: 'risco passa:', custoAte: 'O vendedor paga o transporte até', riscoEm: 'O risco passa para o comprador em',
+    seguroC: 'O vendedor contrata o seguro mínimo (cláusula C).', seguroNao: 'Ninguém é obrigado a contratar seguro: quem fica com o risco decide.', soMar: 'Termo só para navio.',
+    incSap: 'No SAP, o Incoterm e o local ficam no cabeçalho do pedido de compra (ME21N, aba Remessa/fatura) e vêm do cadastro de compras do fornecedor no BP.',
+    trocaTitulo: { navio: 'E se viesse de navio?', aviao: 'E se viesse de avião?' }, trocaFreteMes: 'Frete no mês', trocaViagem: 'Viagem', trocaParado: 'Dinheiro parado em trânsito', trocaFreteValor: 'Frete sobre o valor',
+    trocaFrio: 'A vacina iria em contêiner refrigerado por semanas: qualquer falha de temperatura perde o lote inteiro, e o estoque de segurança teria que cobrir a viagem mais longa.',
+    trocaConsig: 'Os kits ficam consignados nos hospitais: com semanas a mais de viagem, a rede precisaria de muito mais kits parados para não desmarcar cirurgia.',
+    trocaNavio: 'O frete cai, mas o lead time sobe e o estoque de segurança tem que cobrir a viagem mais longa.',
+    trocaAviao: 'O frete por quilo sobe muitas vezes. Só compensa como contingência, quando a falta custa mais que o voo.',
+    documentos: 'Documentos do trecho', docsConsig: 'Documentos da consignação', emite: 'Quem emite',
+    portfolio: 'Portfólio', tituloPortfolio: 'Onde cada publicação e cada projeto aparece no mapa', portfolioIntro: 'O mapa junta tudo o que está no site. Clique num lugar para ir até ele no mapa, ou no título para abrir o texto.',
+    publicacoes: 'Publicações', projetos: 'Projetos'
   },
   en: {
     niveis: { mundo: 'World', brasil: 'Brazil', planta: 'Plant' }, nivelAria: 'Map level', buAria: 'Filter by BU', todas: 'All',
@@ -447,7 +563,22 @@ export const UI_REDE = {
     cenCob: { IFA: 'API cover at the plant', 'cd-norte': 'North DC cover', 'MED-02': 'Knee kits at the hospital', sku: 'Painkiller cover' },
     cenNivel: 'The map shows this scenario at the level', alertasNivel: { mundo: 'World', brasil: 'Brazil', planta: 'Plant' },
     botNivel: { mundo: 'Click Brazil to go in.', brasil: 'Click the Anápolis plant to go in.', planta: 'This is the plant inside.' },
-    anuncio: 'Level', stKpi: { ok: 'On target', atencao: 'Attention', critico: 'Critical' }
+    anuncio: 'Level', stKpi: { ok: 'On target', atencao: 'Attention', critico: 'Critical' },
+    modosMundo: { status: 'Status', modal: 'Air x sea', incoterm: 'Incoterm' },
+    legModal: { aviao: 'Air: costly per kg, urgent or refrigerated', navio: 'Sea: volume and low value per kg' },
+    legIncoterm: { F: 'F group: the buyer pays the main freight', C: 'C group: the seller pays freight, risk passes at origin', D: 'D group: the seller delivers to destination', bandeira: 'Where the risk passes' },
+    porqueModal: { aviao: 'Why air', navio: 'Why sea' }, valorKg: 'Value per kg', pesoMes: 'Weight this month', freteSobre: 'freight =', freteValor: 'Freight over value',
+    incoterm: 'Incoterm', incFrete: 'Freight', incRisco: 'Risk', incVendedor: 'Seller', incComprador: 'Buyer', riscoPassa: 'risk passes:', custoAte: 'The seller pays transport up to', riscoEm: 'The risk passes to the buyer at',
+    seguroC: 'The seller buys the minimum insurance (clause C).', seguroNao: 'Nobody is required to buy insurance: whoever holds the risk decides.', soMar: 'Sea-only term.',
+    incSap: 'In SAP, the Incoterm and its place sit in the purchase order header (ME21N, Delivery/Invoice tab) and come from the supplier purchasing data in the BP.',
+    trocaTitulo: { navio: 'What if it came by sea?', aviao: 'What if it came by air?' }, trocaFreteMes: 'Freight this month', trocaViagem: 'Voyage', trocaParado: 'Money sitting in transit', trocaFreteValor: 'Freight over value',
+    trocaFrio: 'The vaccine would travel for weeks in a reefer container: any temperature failure loses the whole batch, and safety stock would have to cover the longer voyage.',
+    trocaConsig: 'The kits sit on consignment in hospitals: with weeks more at sea, the network would need far more idle kits to avoid cancelling surgeries.',
+    trocaNavio: 'Freight drops, but lead time goes up and safety stock has to cover the longer voyage.',
+    trocaAviao: 'Freight per kilo goes up many times. It only pays off as a contingency, when the shortage costs more than the flight.',
+    documentos: 'Documents on this leg', docsConsig: 'Consignment documents', emite: 'Issued by',
+    portfolio: 'Portfolio', tituloPortfolio: 'Where each post and each project shows up on the map', portfolioIntro: 'The map brings together everything on the site. Click a place to fly to it, or the title to open the text.',
+    publicacoes: 'Posts', projetos: 'Projects'
   }
 };
 export const nomeRegiao = (r, lg) => REGIOES[r][lg];

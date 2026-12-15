@@ -3,7 +3,7 @@
 // Formato brasileiro: separador ; , vírgula decimal, UTF-8 com BOM e CRLF (abre certo no Excel e no Power BI em pt-BR).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { BUS, LOCAIS, ROTAS, SKUS_REDE, ESTOQUES, CONSIGNADO, KPI_DEF, KPI_MENSAL, CENARIOS_REDE, simularRede, financeiro } from '../assets/js/pcp-rede.js';
+import { BUS, LOCAIS, ROTAS, SKUS_REDE, ESTOQUES, CONSIGNADO, KPI_DEF, KPI_MENSAL, CENARIOS_REDE, simularRede, financeiro, INCOTERMS, DOCUMENTOS, documentosDaRota } from '../assets/js/pcp-rede.js';
 
 export const PASTA = new URL('../dados/mapa-sop/', import.meta.url);
 
@@ -42,8 +42,14 @@ export function gerarCsvs() {
   return {
     'locais.csv': csv(['local_id', 'tipo', 'nome_pt', 'nome_en', 'cidade', 'pais', 'regiao', 'lat', 'lon', 'cd_id'],
       LOCAIS.map(l => [l.id, l.tipo, l.nome.pt, l.nome.en, l.cidade, l.pais, l.regiao, l.lat, l.lon, l.cd])),
-    'rotas.csv': csv(['rota_id', 'de_id', 'para_id', 'modal', 'transito_dias', 'lead_time_dias', 'atraso_dias', 'frete_mes_reais', 'distancia_km', 'ativa', 'cargas'],
-      ROTAS.map(r => [r.id, r.de, r.para, r.modal, r.transito, r.lead, r.atraso, r.freteMes, r.distKm, r.ativa, r.cargas.join(', ')])),
+    'rotas.csv': csv(['rota_id', 'de_id', 'para_id', 'modal', 'transito_dias', 'lead_time_dias', 'atraso_dias', 'frete_mes_reais', 'distancia_km', 'ativa', 'cargas', 'peso_mes_kg', 'incoterm', 'local_incoterm'],
+      ROTAS.map(r => [r.id, r.de, r.para, r.modal, r.transito, r.lead, r.atraso, r.freteMes, r.distKm, r.ativa, r.cargas.join(', '), r.pesoMes || '', r.incoterm || '', r.localIncoterm ? r.localIncoterm.pt : ''])),
+    'incoterms.csv': csv(['incoterm', 'grupo', 'nome', 'vendedor_paga_ate_parada', 'risco_passa_na_parada', 'seguro_obrigatorio', 'so_navio'],
+      Object.entries(INCOTERMS).map(([k, i]) => [k, i.grupo, i.nome, i.custo, i.risco, i.seguro || '', i.soMar])),
+    'documentos.csv': csv(['documento_id', 'nome_pt', 'nome_en', 'quem_emite', 'o_que_e_pt', 'o_que_e_en'],
+      Object.entries(DOCUMENTOS).map(([k, d]) => [k, d.nome.pt, d.nome.en, d.emite, d.oque.pt, d.oque.en])),
+    'rotas_documentos.csv': csv(['rota_id', 'ordem', 'documento_id'],
+      ROTAS.flatMap(r => documentosDaRota(r.id).map((d, i) => [r.id, i + 1, d]))),
     'bus.csv': csv(['bu_id', 'nome_pt', 'nome_en', 'cor', 'receita_mes_reais', 'custo_mes_reais', 'orcamento_mes_reais'],
       BUS.map(b => [b.id, b.nome.pt, b.nome.en, b.cor, fin[b.id].receita, fin[b.id].custo, fin[b.id].orcamento])),
     'skus.csv': csv(['sku_id', 'bu_id', 'nome_pt', 'nome_en', 'origem_id', 'unidade', 'custo_reais', 'preco_reais', 'demanda_mes', 'cobertura_min_dias', 'cobertura_max_dias', 'consignado', 'cadeia_fria'],

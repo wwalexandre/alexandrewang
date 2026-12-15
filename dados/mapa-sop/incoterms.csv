@@ -1,0 +1,6 @@
+﻿incoterm;grupo;nome;vendedor_paga_ate_parada;risco_passa_na_parada;seguro_obrigatorio;so_navio
+FCA;F;Free Carrier;1;1;;0
+FOB;F;Free On Board;3;3;;1
+CPT;C;Carriage Paid To;4;1;;0
+CIF;C;Cost, Insurance and Freight;4;3;C;1
+DAP;D;Delivered at Place;4;4;;0

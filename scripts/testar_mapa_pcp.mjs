@@ -1,6 +1,6 @@
 // Confere os dados do mapa 3D do S&OP e IBP (assets/js/pcp-dados.js e pcp-rede.js) e os CSVs do Power BI.
 // Rodar com: node scripts/testar_mapa_pcp.mjs
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { EMPRESA, ETAPAS, LINHAS, LINHA_GARGALO, SKUS, SKU_FOCO, PRECO_CAIXA, TOUR, KPIS_TOPO, UI, statusKpi, statusEtapa, acharKpi, HIST, DEF_KPI, simular, CENARIO_BASE, alertas, IBP } from '../assets/js/pcp-dados.js';
 import { BUS, LOCAIS, ROTAS, SKUS_REDE, MATERIAIS, ESTOQUES, CONSIGNADO, CANAL, ORCAMENTO, KPI_DEF, KPI_MENSAL, CENARIOS_REDE, simularRede, cobertura, financeiro, alertasRede, ROTULOS } from '../assets/js/pcp-rede.js';
 import { gerarCsvs, PASTA } from './gerar_csv_mapa.mjs';
@@ -305,7 +305,7 @@ checar(Object.keys(ROTULOS.pt).sort().join() === Object.keys(ROTULOS.en).sort().
 
 // 10. CSVs do Power BI: iguais aos dados e com chaves que se encontram
 const csvs = gerarCsvs();
-const NOMES = ['locais.csv', 'rotas.csv', 'bus.csv', 'skus.csv', 'estoques.csv', 'kpis.csv', 'kpis_mensais.csv', 'cenarios.csv', 'cenarios_impacto.csv'];
+const NOMES = ['locais.csv', 'rotas.csv', 'incoterms.csv', 'documentos.csv', 'rotas_documentos.csv', 'bus.csv', 'skus.csv', 'estoques.csv', 'kpis.csv', 'kpis_mensais.csv', 'cenarios.csv', 'cenarios_impacto.csv'];
 checar(Object.keys(csvs).sort().join() === [...NOMES].sort().join(), 'os CSVs esperados são gerados');
 const ler = nome => {
   // o ';' a mais no fim garante que o último campo conte mesmo quando está vazio
@@ -325,6 +325,8 @@ const col = (nome, c) => new Set(tab[nome].map(l => l[c]));
 const dentro = (nome, c, alvo, extra = []) => checar([...col(nome, c)].every(v => alvo.has(v) || extra.includes(v)), nome + '.' + c + ': toda chave existe');
 dentro('rotas.csv', 'de_id', col('locais.csv', 'local_id')); dentro('rotas.csv', 'para_id', col('locais.csv', 'local_id'));
 dentro('skus.csv', 'bu_id', col('bus.csv', 'bu_id'));
+dentro('rotas_documentos.csv', 'rota_id', col('rotas.csv', 'rota_id')); dentro('rotas_documentos.csv', 'documento_id', col('documentos.csv', 'documento_id'));
+dentro('rotas.csv', 'incoterm', col('incoterms.csv', 'incoterm'), ['']);
 dentro('estoques.csv', 'local_id', col('locais.csv', 'local_id')); dentro('estoques.csv', 'sku_id', col('skus.csv', 'sku_id'));
 dentro('kpis_mensais.csv', 'kpi_id', col('kpis.csv', 'kpi_id')); dentro('kpis_mensais.csv', 'local_id', col('locais.csv', 'local_id'), ['rede']); dentro('kpis_mensais.csv', 'bu_id', col('bus.csv', 'bu_id'), ['todas']);
 dentro('cenarios_impacto.csv', 'chave', col('cenarios.csv', 'chave'));
@@ -378,6 +380,33 @@ checar(am.length > 0 && am.length === amEn.length, 'alertas do mapa iguais nas d
 checar(am.every(a => RM.NIVEIS_MAPA.includes(a.nivel) && STATUS.includes(a.status) && a.texto), 'todo alerta tem nível, status e texto');
 checar(am.filter(a => a.tipo === 'local').every(a => RM.LOC[a.id]) && am.filter(a => a.tipo === 'rota').every(a => RM.ROTA[a.id]), 'todo alerta da rede aponta para um local ou uma rota que existe');
 varrer({ UI_REDE: RM.UI_REDE, TEXTO_LOCAL: RM.TEXTO_LOCAL, TEXTO_ROTA: RM.TEXTO_ROTA, SAP_LOCAL: RM.SAP_LOCAL, SAP_ROTA: RM.SAP_ROTA, am, amEn }, 'mapa');
+
+// 13. Importação: Incoterm, avião x navio, documentos e o portfólio do site dentro do mapa
+const importa = ROTAS.filter(r => RM.LOC[r.de].tipo === 'fabrica-exterior');
+for (const r of importa) {
+  const i = RM.incotermDaRota(r.id, 'pt'), ie = RM.incotermDaRota(r.id, 'en');
+  checar(i && ie && i.resumo && i.sop && ie.resumo && ie.sop && i.local && ie.local, r.id + ': Incoterm com textos em PT e EN');
+  checar(!i.soMar || r.modal === 'navio', r.id + ': FOB e CIF só em rota de navio');
+  checar(i.risco <= i.custo && i.paradas.length === 6, r.id + ': o risco passa antes ou junto do fim do custo do vendedor');
+  checar(i.grupo !== 'C' || i.risco < i.custo, r.id + ': no grupo C o risco passa antes do custo');
+  const m = RM.modalDaRota(r.id, 'pt');
+  checar(m && m.valorKg > 0 && m.peso > 0 && m.motivo && RM.modalDaRota(r.id, 'en').motivo, r.id + ': valor por kg e motivo do modal');
+  const docs = RM.documentosDaRota(r.id, 'pt').map(d => d.id);
+  checar(['invoice', 'packing', 'coa', 'lpco', 'duimp'].every(d => docs.includes(d)) && docs.includes(r.modal === 'navio' ? 'bl' : 'awb') && !docs.includes(r.modal === 'navio' ? 'awb' : 'bl'), r.id + ': documentos de importação certos para o modal');
+  if (r.ativa) { const x = RM.trocaModal(r.id, 'pt'); checar(x && x.nota && (r.modal === 'aviao' ? x.freteAlt < x.frete && x.transitoAlt > x.transito : x.freteAlt > x.frete && x.transitoAlt < x.transito), r.id + ': trocar o modal troca frete por prazo'); }
+}
+const kgAr = importa.filter(r => r.ativa && r.modal === 'aviao').map(r => RM.modalDaRota(r.id, 'pt').valorKg), kgMar = importa.filter(r => r.modal === 'navio').map(r => RM.modalDaRota(r.id, 'pt').valorKg);
+checar(Math.min(...kgAr) > Math.max(...kgMar), 'o que vem de avião vale mais por kg do que o que vem de navio');
+checar(RM.documentosDaRota('r-eu-ar', 'pt').some(d => d.id === 'temperatura'), 'a vacina viaja com o registro de temperatura');
+for (const r of ROTAS.filter(r => RM.LOC[r.de].tipo !== 'fabrica-exterior')) checar(RM.documentosDaRota(r.id, 'pt').some(d => d.id === 'cte') && RM.documentosDaRota(r.id, 'en').every(d => d.nome && d.oque && d.quem), r.id + ': transporte no Brasil com CT-e e textos em PT e EN');
+checar(RM.documentosConsignacao('pt').length === 3 && RM.documentosConsignacao('en').every(d => d.nome && d.oque), 'documentos da consignação em PT e EN');
+// cada publicação e cada projeto do site aparece em algum lugar do mapa
+const paginas = ['projetos', 'publicacoes'].flatMap(d => readdirSync(new URL('../' + d + '/', import.meta.url)).filter(f => f.endsWith('.html') && !f.endsWith('-en.html') && f !== 'mapa-pcp.html').map(f => d + '/' + f));
+const onde = RM.ondeNoMapa('pt'), ondeEn = RM.ondeNoMapa('en');
+for (const pg of paginas) { const e = onde.find(x => x.link.u === pg); checar(e && e.lugares.length > 0, pg + ': aparece no mapa'); }
+checar(onde.every(e => e.lugares.every(l => (l.tipo === 'etapa' ? ETAPAS.some(x => x.id === l.id) : l.tipo === 'rota' ? RM.ROTA[l.id] && RM.ROTA[l.id].ativa : RM.LOC[l.id]) && l.nome)), 'o portfólio aponta para lugares que existem e aparecem');
+checar(ondeEn.every((e, i) => e.lugares.length === onde[i].lugares.length), 'portfólio igual em PT e EN');
+varrer({ inc: importa.map(r => [RM.incotermDaRota(r.id, 'pt'), RM.incotermDaRota(r.id, 'en'), RM.modalDaRota(r.id, 'pt'), RM.modalDaRota(r.id, 'en')]), docs: ROTAS.map(r => [RM.documentosDaRota(r.id, 'pt'), RM.documentosDaRota(r.id, 'en')]), onde, ondeEn }, 'importacao');
 
 console.log((falhas ? 'FALHOU' : 'OK') + ': ' + ok + ' verificações, ' + falhas + ' falhas');
 process.exit(falhas ? 1 : 0);

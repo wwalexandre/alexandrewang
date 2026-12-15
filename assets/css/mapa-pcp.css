@@ -436,3 +436,60 @@
 .mp-cen-chip[aria-pressed="true"] { background: var(--forte); color: var(--forte-tinta); border-color: transparent; }
 .mp-cen-perg { font-weight: 600; }
 .mp-cen-sel { font: 600 13.5px var(--font); color: var(--tinta); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--chip-borda); background: var(--chip); }
+
+/* ---------- avião x navio, Incoterm, documentos e portfólio (fase 3) ---------- */
+.mp-ic-portfolio { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z'/%3E%3Cpath d='M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'/%3E%3C/svg%3E"); }
+.mp-c-nota { font-size: 12.5px; color: var(--tinta-2); margin: -4px 0 12px; line-height: 1.45; }
+.mp-troca { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; margin: 0 0 10px; background: var(--chip); border: 1px solid var(--chip-borda); border-radius: 12px; overflow: hidden; }
+.mp-troca th, .mp-troca td { padding: 6px 9px; text-align: right; border-bottom: 1px solid var(--chip-borda); }
+.mp-troca tr:last-child th, .mp-troca tr:last-child td { border-bottom: 0; }
+.mp-troca th:first-child { text-align: left; font-weight: 600; color: var(--tinta-2); }
+.mp-troca tr:first-child th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-2); }
+.mp-troca td:nth-child(2) { font-weight: 700; }
+.mp-inc { --inc: #0891B2; border: 1px solid var(--chip-borda); background: var(--chip); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
+.mp-inc-topo { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.mp-inc-topo b { font-size: 18px; letter-spacing: .02em; color: var(--inc); }
+.mp-inc-topo span { font-size: 12.5px; color: var(--tinta-2); }
+.mp-inc-faixa { display: grid; gap: 4px; }
+.mp-inc-linha, .mp-inc-paradas { display: grid; grid-template-columns: 44px repeat(5, 1fr); gap: 3px; align-items: center; }
+.mp-inc-nome { font-size: 11px; font-weight: 700; color: var(--tinta-2); text-transform: uppercase; letter-spacing: .03em; }
+.mp-inc-linha i { height: 12px; border-radius: 3px; position: relative; }
+.mp-inc-linha i[data-lado="vendedor"] { background: var(--inc); }
+.mp-inc-linha i[data-lado="comprador"] { background: repeating-linear-gradient(135deg, #CBD5E1 0 4px, #E2E8F0 4px 8px); }
+.mp-inc-linha i[data-bandeira]::before { content: ""; position: absolute; left: -3px; top: -7px; width: 3px; height: 26px; background: #0F172A; border-radius: 2px; }
+.mp-inc-paradas { grid-template-columns: 44px 1fr; margin-top: 2px; }
+.mp-inc-pts { position: relative; height: 26px; }
+.mp-inc-pts span { position: absolute; top: 0; width: 15%; transform: translateX(-50%); font-size: 9.5px; line-height: 1.15; color: var(--tinta-2); text-align: center; }
+.mp-inc-pts span[data-k="0"] { transform: none; text-align: left; }
+.mp-inc-pts span[data-k="5"] { transform: translateX(-100%); text-align: right; }
+.mp-inc-pts span[data-risco] { color: var(--tinta); font-weight: 700; }
+.mp-inc-leg { display: flex; gap: 12px; font-size: 11px; color: var(--tinta-2); margin-top: 6px; }
+.mp-inc-leg span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.mp-inc-v::before { background: var(--inc); }
+.mp-inc-c::before { background: repeating-linear-gradient(135deg, #CBD5E1 0 3px, #E2E8F0 3px 6px); }
+.mp-docs { border: 1px solid var(--chip-borda); background: var(--chip); border-radius: 12px; margin: 0 0 14px; }
+.mp-docs summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; font-weight: 700; font-size: 13.5px; list-style: none; }
+.mp-docs summary::-webkit-details-marker { display: none; }
+.mp-docs summary::after { content: "+"; font-weight: 700; margin-left: 8px; color: var(--tinta-2); }
+.mp-docs[open] summary::after { content: "−"; }
+.mp-docs summary b { margin-left: auto; font-size: 12px; background: var(--chip-borda); border-radius: 999px; padding: 1px 8px; }
+.mp-docs ul { list-style: none; margin: 0; padding: 0 12px 10px; display: grid; gap: 8px; }
+.mp-docs li { display: grid; gap: 1px; padding-left: 10px; border-left: 3px solid #94A3B8; font-size: 12.5px; line-height: 1.4; }
+.mp-docs li[data-emite="vendedor"] { border-color: #D946EF; }
+.mp-docs li[data-emite="comprador"] { border-color: #3E8EF7; }
+.mp-docs li[data-emite="transportador"] { border-color: #F97316; }
+.mp-docs li[data-emite="anvisa"] { border-color: #1FA971; }
+.mp-docs li[data-emite="cliente"] { border-color: #8B5CF6; }
+.mp-docs li b { font-size: 13px; }
+.mp-docs li small { color: var(--tinta-2); font-size: 11.5px; }
+.mp-port { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.mp-port li { display: grid; gap: 6px; padding: 9px 11px; border-radius: 11px; background: var(--chip); border: 1px solid var(--chip-borda); }
+.mp-port-t { font-weight: 700; font-size: 13.5px; color: var(--tinta); text-decoration: none; }
+.mp-port-t:hover { text-decoration: underline; }
+.mp-port-lug { display: flex; flex-wrap: wrap; gap: 5px; }
+.mp-port-b { display: inline-flex; gap: 5px; align-items: baseline; border: 1px solid var(--chip-borda); background: transparent; border-radius: 999px; padding: 3px 9px; font-size: 11.5px; cursor: pointer; color: var(--tinta); }
+.mp-port-b small { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--tinta-2); }
+.mp-port-b[data-nivel="mundo"] small { color: #0891B2; }
+.mp-port-b[data-nivel="brasil"] small { color: #1FA971; }
+.mp-port-b[data-nivel="planta"] small { color: #F08A24; }
+.mp-port-b:hover { border-color: #F08A24; }

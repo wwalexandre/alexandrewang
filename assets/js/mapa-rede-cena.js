@@ -399,7 +399,7 @@ export function criarRede({ dados, lg }) {
     });
   }
   function corRota(R) {
-    const c = corStatus(R.status), forte = R.hover || R.sel;
+    const c = R.cor || corStatus(R.status), forte = R.hover || R.sel;
     R.trilhoMat.color.set(c); R.tracoMat.color.set(c);
     R.trilhoMat.opacity = R.apagado ? 0.06 : forte ? 0.75 : 0.32;
     R.tracoMat.opacity = R.apagado ? 0.12 : 0.95;
@@ -407,7 +407,23 @@ export function criarRede({ dados, lg }) {
   }
   function pintarLocal(id, status) { const L = locais.get(id); if (!L) return; L.status = status || 'neutro'; corLocal(L); }
   function apagarLocal(id, sim) { const L = locais.get(id); if (!L) return; L.apagado = !!sim; corLocal(L); }
-  function pintarRota(id, status, mostrar) { const R = rotas.get(id); if (!R) return; R.status = status || 'neutro'; R.grupo.visible = mostrar == null ? R.ativa : mostrar; corRota(R); }
+  function pintarRota(id, status, mostrar, cor) { const R = rotas.get(id); if (!R) return; R.status = status || 'neutro'; R.cor = cor || null; R.grupo.visible = mostrar == null ? R.ativa : mostrar; corRota(R); if (R.bandeira) R.bandeira.visible = bandeirasOn && R.grupo.visible; }
+  // bandeira do Incoterm: o ponto da viagem em que o risco passa do vendedor para o comprador
+  let bandeirasOn = false;
+  ROTAS.filter(r => r.incoterm && dados.INCOTERMS).forEach(r => {
+    const R = rotas.get(r.id); if (!R) return;
+    const I = dados.INCOTERMS[r.incoterm], p = R.curva.getPointAt(dados.U_PARADA[I.risco]);
+    const b = new THREE.Group();
+    const preto = new THREE.MeshBasicMaterial({ color: '#0F172A', toneMapped: false });
+    const mastro = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 8), preto); mastro.position.y = 1.3;
+    const pano = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.85), new THREE.MeshBasicMaterial({ color: dados.CORES_INCOTERM[I.grupo], side: THREE.DoubleSide, toneMapped: false }));
+    pano.position.set(0.72, 2.15, 0);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 16), preto);
+    b.add(mastro, pano, base); b.position.copy(p); b.visible = false; b.renderOrder = 6;
+    b.userData.mats = [preto, pano.material];
+    R.grupo.parent.add(b); R.bandeira = b;
+  });
+  function bandeiras(on) { bandeirasOn = !!on; rotas.forEach(R => { if (R.bandeira) R.bandeira.visible = bandeirasOn && R.grupo.visible; }); }
   function apagarRota(id, sim) { const R = rotas.get(id); if (!R) return; R.apagado = !!sim; corRota(R); }
   let hover = null;
   function destacar(tipo, id, ligado) {
@@ -444,7 +460,7 @@ export function criarRede({ dados, lg }) {
     mundo: { grupo: mundo, entrada: locais.get('hub-brasil').pos.clone() },
     brasil: { grupo: brasil, entrada: locais.get('fabrica-anapolis').pos.clone(), caixa: caixaDe(brasil) },
     locais, rotas, pBrasil, pMundo, TOPO_BR,
-    pintarLocal, apagarLocal, pintarRota, apagarRota, destacar, marcar,
+    pintarLocal, apagarLocal, pintarRota, apagarRota, destacar, marcar, bandeiras,
     anim(dt, t) { animadores.forEach(f => f(dt, t)); }
   };
 }

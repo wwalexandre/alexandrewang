@@ -81,7 +81,7 @@ async function iniciar() {
   const scene = cena.scene;
   const consignadoValor = {};
   CONSIGNADO.forEach(x => { consignadoValor[x.local] = (consignadoValor[x.local] || 0) + x.valor; });
-  const rede = criarRede({ dados: { LOCAIS, ROTAS, CORES, consignadoValor }, lg: LANG });
+  const rede = criarRede({ dados: { LOCAIS, ROTAS, CORES, consignadoValor, U_PARADA: R.U_PARADA, INCOTERMS: R.INCOTERMS_DEF, CORES_INCOTERM: R.CORES_INCOTERM }, lg: LANG });
   scene.add(rede.mundo.grupo, rede.brasil.grupo);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
@@ -110,7 +110,7 @@ async function iniciar() {
     planta: { lim: [V3(-36, 0, -26), V3(36, 16, 26)], cantos: caixaPts(-35, 35, 0, 9, -25, 25), sombra: [50, 46, 140], minD: 10, maxD: 280,
       vistas: { geral: { dir: V3(0.5, 0.52, 1), alvo: V3(-1.5, 1, 0.5), fov: 30 }, iso: { dir: V3(1, 0.8, 1), alvo: V3(-1.5, 2, 0.5), fov: 18 }, cima: { dir: V3(0.0001, 1, 0.045), alvo: V3(-0.5, 0, 0), fov: 30 } } }
   };
-  let nivel = 'mundo', bu = 'todas', modoRede = 'status', trocando = false, selRede = null, hoverRede = null, cenRede = null;
+  let nivel = 'mundo', bu = 'todas', modoRede = 'status', modoMundo = 'status', trocando = false, selRede = null, hoverRede = null, cenRede = null;
   const LIM_A = NIV.mundo.lim[0].clone(), LIM_B = NIV.mundo.lim[1].clone();
 
   const tam = { w: 1, h: 1 };
@@ -242,7 +242,7 @@ async function iniciar() {
       b.setAttribute('aria-label', (id === 'hub-brasil' ? U.entrarBrasil : R.LOC[id].nome[LANG]) + ', ' + t.linha);
     });
     rede.rotas.forEach((Rt, id) => {
-      const r = rotRede.get('rota:' + id), t = R.rotuloDaRota(id, LANG), o = R.LOC[R.ROTA[id].de];
+      const r = rotRede.get('rota:' + id), t = Rt.nivel === 'mundo' && !cenRede ? R.rotuloDaRotaModo(id, LANG, modoMundo) : R.rotuloDaRota(id, LANG), o = R.LOC[R.ROTA[id].de];
       r.el.dataset.status = Rt.status;
       r.el.children[1].textContent = (Rt.nivel === 'mundo' ? o.cidade + ' · ' : '') + t.titulo; r.el.children[2].textContent = t.linha;
       r.el.setAttribute('aria-label', o.cidade + ' → ' + R.LOC[R.ROTA[id].para].cidade + ', ' + t.titulo + ', ' + t.linha);
@@ -338,6 +338,7 @@ async function iniciar() {
   const nAl = el('b', 'mp-badge', String(nCrit || ALERTAS.length));
   acao('alertas', T.alertas, nAl).addEventListener('click', abrirAlertas);
   acao('cenarios', T.cenarios).addEventListener('click', abrirCenarios);
+  acao('portfolio', U.portfolio).addEventListener('click', abrirPortfolio);
   acao('tutorial', T.tutorial).addEventListener('click', () => comecarTutorial(0));
   vistasEl.parentNode.insertBefore(acoesEl, vistasEl);
 
@@ -385,9 +386,10 @@ async function iniciar() {
   }
   function aplicarModo(m) {
     if (nivel !== 'planta') {
-      modoRede = m;
+      if (nivel === 'mundo') modoMundo = m; else modoRede = m;
       modosEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
       pintarRede();
+      if (nivel === 'mundo') montarLegenda();
       return;
     }
     modo = m;
@@ -412,13 +414,16 @@ async function iniciar() {
   const nomeModos = $('.mp-modos-nome', palco);
   const MODOS_PLANTA = [...modosEl.querySelectorAll('button')].map(b => [b.dataset.modo, b.textContent]);
   function montarLegenda() {
-    const lista = nivel === 'planta' ? MODOS_PLANTA : nivel === 'brasil' ? Object.entries(U.modos) : [];
-    const atual = nivel === 'planta' ? modo : modoRede;
+    const lista = nivel === 'planta' ? MODOS_PLANTA : Object.entries(nivel === 'brasil' ? U.modos : U.modosMundo);
+    const atual = nivel === 'planta' ? modo : nivel === 'brasil' ? modoRede : modoMundo;
     modosEl.replaceChildren(...lista.map(([m, txt]) => { const b = el('button', null, txt); b.type = 'button'; b.dataset.modo = m; b.setAttribute('aria-pressed', String(m === atual)); return b; }));
     modosEl.hidden = !lista.length; nomeModos.hidden = !lista.length;
     if (nivel === 'planta') { aplicarModo(modo); return; }
-    itensEl.replaceChildren(item(CORES.ok, T.ok), item(CORES.atencao, T.atencao), item(CORES.critico, T.critico));
-    if (nivel === 'mundo') itensEl.append(item('#7C8A99', U.legenda.navio, true), item('#7C8A99', U.legenda.aviao, true));
+    if (nivel === 'mundo' && modoMundo === 'modal') itensEl.replaceChildren(item(R.CORES_MODAL.aviao, U.legModal.aviao), item(R.CORES_MODAL.navio, U.legModal.navio));
+    else if (nivel === 'mundo' && modoMundo === 'incoterm') itensEl.replaceChildren(...['F', 'C', 'D'].map(g => item(R.CORES_INCOTERM[g], U.legIncoterm[g])), item('#0F172A', U.legIncoterm.bandeira, true));
+    else itensEl.replaceChildren(item(CORES.ok, T.ok), item(CORES.atencao, T.atencao), item(CORES.critico, T.critico));
+    if (nivel === 'mundo' && modoMundo !== 'status') { /* as cores do modo já dizem tudo */ }
+    else if (nivel === 'mundo') itensEl.append(item('#7C8A99', U.legenda.navio, true), item('#7C8A99', U.legenda.aviao, true));
     else itensEl.append(item('#7C8A99', U.legenda.caminhao, true), item('#7C8A99', U.legenda.cabotagem, true));
     if (bu !== 'todas') itensEl.append(item(CORES.neutro, U.legenda.foraBu));
     requestAnimationFrame(() => { medirRotulos(); medirObstaculos(); });
@@ -742,8 +747,14 @@ async function iniciar() {
       rede.pintarLocal(id, cl[id] || R.statusDoLocal(id, bu, L.nivel === 'brasil' ? modoRede : 'status'));
       rede.apagarLocal(id, !R.atendeBu(R.busDoLocal(id), bu));
     });
+    const corModo = id => {
+      if (cenRede || R.nivelDaRota(id) !== 'mundo' || modoMundo === 'status') return null;
+      if (modoMundo === 'modal') return R.CORES_MODAL[R.ROTA[id].modal];
+      const i = R.incotermDaRota(id, LANG); return i ? R.CORES_INCOTERM[i.grupo] : null;
+    };
+    rede.bandeiras(modoMundo === 'incoterm' && !cenRede);
     rede.rotas.forEach((Rt, id) => {
-      rede.pintarRota(id, cr[id] || R.statusDaRota(id), cr[id] ? true : undefined);
+      rede.pintarRota(id, cr[id] || R.statusDaRota(id), cr[id] ? true : undefined, corModo(id));
       rede.apagarRota(id, !R.atendeBu(R.busDaRota(id), bu));
     });
     textosRede();
@@ -864,6 +875,7 @@ async function iniciar() {
     if (l.tipo === 'hospital') {
       partes.push(el('h4', 'mp-c-h', U.consignado));
       partes.push(listaC(R.consignadoDoHospital(id, LANG).map(x => [CORES[x.status], x.nome, fmt(x.quantidade) + ' ' + U.qtd, fmt(x.cobertura) + ' ' + U.usoDias + (x.vence90d ? ' · ' + x.vence90d + ' ' + U.vence : '') + ' · ' + R.reaisCurto(x.valor, LANG)])));
+      partes.push(blocoDocs(U.docsConsig, R.documentosConsignacao(LANG)));
     }
     if (l.tipo === 'distribuidor' || l.tipo === 'rede') {
       const c = R.canalDoCliente(id);
@@ -880,6 +892,47 @@ async function iniciar() {
     }
     cartao.replaceChildren(...partes);
   }
+  // avião x navio: o mesmo mês com o outro modal
+  function blocoTroca(r, x) {
+    const tb = el('table', 'mp-troca'), cab = el('tr');
+    cab.append(el('th'), el('th', null, ROTULOS[LANG][r.modal]), el('th', null, ROTULOS[LANG][x.alt]));
+    const pct = v => R.numero(v, LANG, 1) + '%', dia = v => v + ' ' + (v === 1 ? T.dia : T.dias);
+    const linhas = [[U.trocaFreteMes, R.reaisCurto(x.frete, LANG), R.reaisCurto(x.freteAlt, LANG)], [U.trocaFreteValor, pct(x.freteValor), pct(x.freteValorAlt)],
+      [U.trocaViagem, dia(x.transito), dia(x.transitoAlt)], [U.trocaParado, R.reaisCurto(x.parado, LANG), R.reaisCurto(x.paradoAlt, LANG)]];
+    tb.append(cab, ...linhas.map(([a, b, c]) => { const tr = el('tr'); tr.append(el('th', null, a), el('td', null, b), el('td', null, c)); return tr; }));
+    return [el('h4', 'mp-c-h', U.trocaTitulo[x.alt]), tb, el('p', 'mp-c-nota', x.nota)];
+  }
+  // Incoterm: até onde o vendedor paga e onde o risco passa, parada por parada
+  function blocoIncoterm(i) {
+    const box = el('div', 'mp-inc'); box.dataset.grupo = i.grupo;
+    box.style.setProperty('--inc', R.CORES_INCOTERM[i.grupo]);
+    const topo = el('div', 'mp-inc-topo');
+    topo.append(el('b', null, i.codigo), el('span', null, i.nome + ' · ' + i.local));
+    const faixa = el('div', 'mp-inc-faixa');
+    [[U.incFrete, i.custo], [U.incRisco, i.risco]].forEach(([nome, ate], k) => {
+      const linha = el('div', 'mp-inc-linha');
+      linha.append(el('span', 'mp-inc-nome', nome));
+      for (let sg = 0; sg < 5; sg++) { const c = el('i'); c.dataset.lado = sg < ate ? 'vendedor' : 'comprador'; if (k === 1 && sg === ate) c.dataset.bandeira = ''; linha.append(c); }
+      faixa.append(linha);
+    });
+    const paradas = el('div', 'mp-inc-paradas'), pts = el('div', 'mp-inc-pts'); paradas.append(el('span'), pts);
+    i.paradas.forEach((p, k) => { const sp = el('span', null, p); sp.style.left = (k * 20) + '%'; sp.dataset.k = k; if (k === i.risco) sp.dataset.risco = ''; pts.append(sp); });
+    const leg = el('div', 'mp-inc-leg');
+    leg.append(el('span', 'mp-inc-v', U.incVendedor), el('span', 'mp-inc-c', U.incComprador));
+    faixa.append(paradas, leg);
+    box.append(topo, faixa);
+    const extra = [i.seguro === 'C' ? U.seguroC : U.seguroNao, i.soMar ? U.soMar : ''].filter(Boolean).join(' ');
+    return [el('h4', 'mp-c-h', U.incoterm), box, el('p', 'mp-c-oque', i.resumo), el('p', 'mp-c-oque', i.sop), el('p', 'mp-c-nota', extra + ' ' + U.incSap)];
+  }
+  // documentos: fecha numa lista que abre com um clique, para o cartão não ficar comprido
+  function blocoDocs(titulo, docs) {
+    const d = el('details', 'mp-docs'), sm = el('summary');
+    sm.append(el('span', null, titulo), el('b', null, String(docs.length)));
+    const ul = el('ul');
+    docs.forEach(x => { const li = el('li'); li.dataset.emite = x.emite; li.append(el('b', null, x.nome), el('small', null, U.emite + ': ' + x.quem), el('span', null, x.oque)); ul.append(li); });
+    d.append(sm, ul);
+    return d;
+  }
   function cartaoRota(id) {
     const r = R.ROTA[id], tipo = R.tipoDaRota(id), tx = R.TEXTO_ROTA[tipo][LANG], Rt = rede.rotas.get(id), st = Rt.status, rot = R.rotuloDaRota(id, LANG);
     cartao.className = 'mp-cartao mp-cartao-rede'; cartao.dataset.status = st;
@@ -893,7 +946,17 @@ async function iniciar() {
     partes.push(dl);
     const cargas = R.cargasDaRota(id, LANG);
     if (cargas.length) partes.push(el('h4', 'mp-c-h', U.cargas), listaC(cargas.map(c => [corBu(c.bu), c.nome, R.reaisCurto(c.valor, LANG) + U.porMes])));
-    partes.push(el('h4', 'mp-c-h', U.oQueMuda), el('p', 'mp-c-oque', tx.sop), ...sapBlocos(R.SAP_ROTA[tipo]), ...linksBloco(R.LINKS_ROTA[tipo]));
+    const mod = R.modalDaRota(id, LANG);
+    if (mod) {
+      partes.push(el('h4', 'mp-c-h', U.porqueModal[r.modal]), el('p', 'mp-c-oque', mod.motivo));
+      const dm = el('dl', 'mp-c-ritmo');
+      [[U.valorKg, mod.valorKgTxt], [U.pesoMes, mod.pesoTxt], [U.freteValor, r.ativa ? mod.freteValorTxt : '']].forEach(([a, b]) => { if (b) dm.append(el('dt', null, a), el('dd', null, b)); });
+      partes.push(dm);
+      if (r.ativa) partes.push(...blocoTroca(r, R.trocaModal(id, LANG)));
+    }
+    const inc = R.incotermDaRota(id, LANG);
+    if (inc) partes.push(...blocoIncoterm(inc));
+    partes.push(el('h4', 'mp-c-h', U.oQueMuda), el('p', 'mp-c-oque', tx.sop), blocoDocs(U.documentos, R.documentosDaRota(id, LANG)), ...sapBlocos(R.SAP_ROTA[tipo]), ...linksBloco(R.LINKS_ROTA[tipo]));
     const nav = el('div', 'mp-tour-nav');
     [r.de, r.para].forEach((lid, i) => {
       const b = el('button', i ? 'mp-btn mp-btn-forte' : 'mp-btn', (i ? '' : '← ') + R.LOC[lid].nome[LANG].split(' · ')[0] + (i ? ' →' : '')); b.type = 'button';
@@ -1019,6 +1082,33 @@ async function iniciar() {
     sel = null; cena.marcar(null); selRede = null; rede.marcar(null);
     abrirCartao();
     vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); marcarFluxo();
+  }
+
+  // ------------------------------------------------ portfólio: cada publicação e cada projeto do site, e onde aparece no mapa
+  function abrirPortfolio() {
+    const partes = painelBase('mp-cartao-port', U.portfolio, U.tituloPortfolio);
+    partes.push(el('p', 'mp-c-oque', U.portfolioIntro));
+    const todos = R.ondeNoMapa(LANG);
+    [['publicacao', U.publicacoes], ['projeto', U.projetos]].forEach(([tipo, nome]) => {
+      const lista = todos.filter(e => e.link.tipo === tipo && e.lugares.length);
+      partes.push(el('h4', 'mp-c-h', nome + ' · ' + lista.length));
+      const ul = el('ul', 'mp-port');
+      lista.forEach(e => {
+        const li = el('li'), a = el('a', 'mp-port-t', e.link[LANG]); a.href = hrefLink(e.link.u);
+        const lug = el('div', 'mp-port-lug');
+        e.lugares.forEach(x => {
+          const b = el('button', 'mp-port-b'); b.type = 'button'; b.dataset.nivel = x.nivel;
+          b.append(el('small', null, U.alertasNivel[x.nivel]), el('span', null, x.nome));
+          b.addEventListener('click', () => (x.tipo === 'etapa' ? (nivel === 'planta' ? selecionar(x.id) : irNivel('planta', { depois: () => selecionar(x.id) })) : selecionarRede(x.tipo, x.id)));
+          lug.append(b);
+        });
+        li.append(a, lug); ul.append(li);
+      });
+      partes.push(ul);
+    });
+    cartao.replaceChildren(...partes);
+    sel = null; cena.marcar(null); selRede = null; rede.marcar(null);
+    abrirCartao();
   }
 
   // ------------------------------------------------ cenários "E se?" da rede: cada um repinta o nível onde acontece
