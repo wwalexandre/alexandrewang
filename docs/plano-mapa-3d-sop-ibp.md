@@ -124,4 +124,5 @@ Ainda em aberto:
 
 - 14/12/2026: fases 1 e 2 feitas e aprovadas. Da fase 3, os pedidos novos do Alexandre (Incoterm, documentos, canais e consignado, estados, filtro, IBP com RACI) e o realismo (contornos do Natural Earth e do IBGE, modelos da Kenney) estão na branch `mapa-3d-pcp`. Falta o card na página inicial e a fase do Power BI.
 - 14/12/2026: página em inglês `projetos/mapa-pcp-en.html` feita, com o mesmo texto da página em português. O nome de cidade que muda em inglês (Antuérpia, Antwerp) e os nomes de registro e de app do SAP que tinham palavras em português agora seguem a língua da página.
+- 14/12/2026: card do mapa na página inicial, em português e em inglês, como primeiro projeto da lista, com a prévia de 1280x800 (o nível Mundo, gerada pelo Edge sem janela). Falta a fase do Power BI.
 
