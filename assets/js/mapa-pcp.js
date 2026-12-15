@@ -9,6 +9,7 @@ import * as G from './pcp-regioes.js';
 import * as F from './pcp-filtro.js';
 import * as I from './pcp-ibp.js';
 import * as R from './pcp-rede-mapa.js';
+import * as P from './pcp-planta.js';
 import { criarCena } from './mapa-pcp-cena.js';
 import { criarRede } from './mapa-rede-cena.js';
 
@@ -17,6 +18,7 @@ const T = UI[LANG];
 const U = R.UI_REDE[LANG];
 const UF = F.UI_FILTRO[LANG];
 const UB = I.UI_IBP[LANG];
+const UP = P.UI_PLANTA[LANG];
 const LOC = LANG === 'en' ? 'en-US' : 'pt-BR';
 const cid = l => cidadeDe(l, LANG);
 const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -200,7 +202,7 @@ async function iniciar() {
   const camada = $('#mpRotulos', palco);
   const rotulos = [];
   function novoRotulo(tipo, id, ancora, montar, nivelR) {
-    const botao = tipo === 'etapa' || tipo === 'local' || tipo === 'rota';
+    const botao = tipo === 'etapa' || tipo === 'local' || tipo === 'rota' || tipo === 'posto' || tipo === 'linha';
     const b = el(botao ? 'button' : 'div', 'mp-rot mp-rot-' + tipo);
     if (botao) { b.type = 'button'; b.tabIndex = -1; }
     if (tipo === 'etapa') b.dataset.etapa = id; else if (botao) b.dataset.id = id;
@@ -221,6 +223,12 @@ async function iniciar() {
   Object.keys(LINHAS).forEach(l => novoRotulo('linha', l, cena.ancorasLinha[l], b => {
     b.dataset.status = statusLinha(l);
     b.append(el('i'), el('b', null, l + ' · ' + LINHAS[l][LANG]), el('span', null, fmt(LINHAS[l].ocupacao) + '% ' + T.ocupacao));
+  }));
+  // postos da fábrica: matéria-prima, produção e embalagem (modo Processo)
+  P.POSTOS.forEach(p => novoRotulo('posto', p.id, new THREE.Vector3(...p.pos), b => {
+    b.dataset.status = P.statusPosto(p); b.dataset.area = p.area;
+    b.append(el('i'), el('b', null, p[LANG].curto));
+    b.setAttribute('aria-label', P.AREAS[p.area][LANG] + ': ' + p[LANG].nome);
   }));
   SKUS.forEach(s => novoRotulo('sku', s.id, cena.centrosSku.get(s.id), b => {
     b.dataset.classe = classeCobertura(s);
@@ -281,7 +289,7 @@ async function iniciar() {
     const perto = nivel !== 'planta' && camera.position.distanceTo(controls.target) < NIV[nivel].perto;
     rotulos.forEach(r => {
       const daRede = r.nivel !== 'planta';
-      r.eSel = daRede ? !!selRede && selRede.tipo === r.tipo && selRede.id === r.id : r.id === sel;
+      r.eSel = daRede ? !!selRede && selRede.tipo === r.tipo && selRede.id === r.id : r.id === sel || r.id === selPlanta;
       r.eHover = daRede ? !!hoverRede && hoverRede.tipo === r.tipo && hoverRede.id === r.id : r.id === hoverEtapa;
       const ativo = r.nivel === nivel && (daRede ? r.visivel !== false && (!r.menor || perto || r.eSel || r.eHover) : r.ativo);
       if (!ativo) { r.mostrar = false; return; }
@@ -298,12 +306,24 @@ async function iniciar() {
       // a etiqueta do andar fica à esquerda da torre; as outras, centradas em cima do ponto
       const esq = r.tipo === 'andar';
       // perto da borda, a etiqueta encosta no canto em vez de ser cortada
-      const x0 = Math.max(4, Math.min(tam.w - r.w - 4, esq ? r.x - r.w - 10 : r.x - r.w / 2)), y0 = esq ? r.y - r.h / 2 : r.y - r.h - 9;
-      const caixa = { x0: x0 - 3, x1: x0 + r.w + 3, y0: y0 - 3, y1: esq ? y0 + r.h + 3 : r.y - 6 };
+      const x0 = Math.max(4, Math.min(tam.w - r.w - 4, esq ? r.x - r.w - 10 : r.x - r.w / 2));
       const dentro = r.z < 1 && r.x > 2 && r.x < tam.w - 2 && r.y > 8 && r.y < tam.h - 4;
-      const bate = postos.some(p => caixa.x0 < p.x1 && caixa.x1 > p.x0 && caixa.y0 < p.y1 && caixa.y1 > p.y0);
-      r.mostrar = dentro && (!bate || r.prio === 0);
-      if (r.mostrar) { postos.push(caixa); r.el.style.transform = 'translate3d(' + Math.round(x0) + 'px,' + Math.round(y0) + 'px,0)'; }
+      // os postos da fábrica ficam juntos: se bater, a etiqueta sobe numa haste em vez de sumir
+      const subidas = r.tipo === 'posto' ? [0, 1, 2, 3] : [0];
+      let y0 = 0, caixa = null, haste = 0;
+      const bate = c => postos.some(p => c.x0 < p.x1 && c.x1 > p.x0 && c.y0 < p.y1 && c.y1 > p.y0);
+      for (const k of subidas) {
+        haste = k * (r.h + 5);
+        y0 = esq ? r.y - r.h / 2 : r.y - r.h - 9 - haste;
+        caixa = { x0: x0 - 3, x1: x0 + r.w + 3, y0: y0 - 3, y1: esq ? y0 + r.h + 3 : y0 + r.h + 3 };
+        if (!bate(caixa) || r.prio === 0) break;
+        caixa = null;
+      }
+      r.mostrar = dentro && !!caixa;
+      if (r.mostrar) {
+        postos.push(caixa); r.el.style.transform = 'translate3d(' + Math.round(x0) + 'px,' + Math.round(y0) + 'px,0)';
+        r.el.classList.toggle('haste', haste > 0); if (haste) r.el.style.setProperty('--haste', (haste + 5) + 'px');
+      }
     });
     rotulos.forEach(r => {
       if (r.el.classList.contains('on') !== r.mostrar) r.el.classList.toggle('on', r.mostrar);
@@ -452,12 +472,16 @@ async function iniciar() {
     ETAPAS.forEach(e => cena.pintarZona(e.zona, m === 'status' ? CORES[statusEtapa(e)] : null));
     Object.keys(LINHAS).forEach(l => { cena.pintarLinha(l, m === 'ocupacao' ? CORES[statusLinha(l)] : null); cena.luzLinha(l, statusLinha(l)); });
     cena.pintarPaletes(m === 'cobertura' ? (s => CORES[classeCobertura(s)]) : (s => s.cor));
-    const vis = { status: ['etapa', 'andar'], ocupacao: ['linha'], cobertura: ['sku'] }[m];
+    const vis = { status: ['etapa', 'andar'], ocupacao: ['linha'], cobertura: ['sku'], processo: ['posto'] }[m];
     const extra = { ocupacao: ['capacidade', 'producao', 'programacao'], cobertura: ['estoque', 'expedicao'] }[m] || [];
     rotulos.forEach(r => { if (r.nivel === 'planta') r.ativo = vis.includes(r.tipo) || (r.tipo === 'etapa' && (extra.includes(r.id) || r.id === sel)); });
     itensEl.replaceChildren();
     if (m === 'status') {
       itensEl.append(item(CORES.ok, T.ok), item(CORES.atencao, T.atencao), item(CORES.critico, T.critico), item(CORES.plano, T.plano, true), item(CORES.real, T.real, true));
+    } else if (m === 'processo') {
+      itensEl.append(...Object.values(P.AREAS).map(a => item(a.cor, a[LANG])));
+      // perto o bastante para cada posto ter a própria etiqueta
+      if (!sel && !selPlanta && !voo) { vistaAtual = null; marcarVista(); voar(poseProcesso()); }
     } else if (m === 'ocupacao') {
       itensEl.append(item(CORES.ok, '≤ 85%'), item(CORES.atencao, '85 ' + T.faixaAte + ' 90%'), item(CORES.critico, '> 90%'));
     } else {
@@ -550,6 +574,8 @@ async function iniciar() {
   const rotDaRede = t => t && t.closest('.mp-rot-local, .mp-rot-rota');
   camada.addEventListener('click', ev => {
     const b = ev.target.closest('.mp-rot-etapa'); if (b) { selecionar(b.dataset.etapa); return; }
+    const pp = ev.target.closest('.mp-rot-posto'); if (pp) { abrirPlanta('posto', pp.dataset.id); return; }
+    const ln = ev.target.closest('.mp-rot-linha'); if (ln) { abrirPlanta('linha', ln.dataset.id); return; }
     const u = ev.target.closest('.mp-rot-uf'); if (u) { abrirUf(u.dataset.id); return; }
     const c = rotDaRede(ev.target); if (c) clicarRede(c.classList.contains('mp-rot-rota') ? 'rota' : 'local', c.dataset.id);
   });
@@ -595,6 +621,75 @@ async function iniciar() {
     const d = Math.max(z.distMin || 14, distAjuste(z.dir, z.alvo, fov, pts, off.ax, off.ay));
     return { pos: z.dir.clone().normalize().multiplyScalar(d).add(z.alvo), alvo: z.alvo.clone(), fov };
   }
+  // postos e linhas da fábrica: cartão próprio, câmera perto da máquina
+  let selPlanta = null;
+  const poseProcesso = () => poseEm(V3(-1.5, 1, -4), caixaPts(-13, 13, 0, 2, -18, 10));
+  function abrirPlanta(tipo, id) {
+    if (nivel !== 'planta') { irNivel('planta', { depois: () => abrirPlanta(tipo, id) }); return; }
+    if (tourI >= 0) sairTour();
+    if (cenAtivo) limparCenario();
+    if (sel) { sel = null; cena.marcar(null); }
+    selPlanta = id;
+    if (tipo === 'posto') cartaoPosto(P.POSTO[id]); else cartaoLinha(id);
+    abrirCartao();
+    vistaAtual = null; marcarVista();
+    const a = tipo === 'posto' ? new THREE.Vector3(...P.POSTO[id].pos).setY(1) : cena.ancorasLinha[id].clone().setX(5.5).setY(1);
+    const s = tipo === 'posto' ? 3.2 : 7.5;
+    voar(poseEm(a, caixaPts(a.x - s, a.x + s, 0, 3, a.z - 2.2, a.z + 2.2)));
+    rotulos.forEach(r => { if (r.id === id) r.ativo = true; });
+    marcarFluxo();
+  }
+  const unP = u => (u === '%' ? '%' : !u ? '' : ' ' + ({ dias: T.dias, lotes: LANG === 'en' ? 'batches' : 'lotes', 'cx/h': LANG === 'en' ? 'cases/h' : 'cx/h' }[u] || u));
+  function kpiPlanta(k) {
+    const st = k.sentido ? k.status : 'neutro', d = el('div', 'mp-c-kpi'); d.dataset.status = st;
+    const l = el('div', 'mp-c-kpi-l'); l.append(el('span', null, k[LANG]), el('b', null, fmt(k.valor) + unP(k.un)));
+    d.append(l);
+    if (k.sentido) {
+      d.append(barra(k, st));
+      const alvo = k.sentido === 'faixa' ? T.faixaMeta + ' ' + fmt(k.min) + ' ' + T.faixaAte + ' ' + fmt(k.max) + unP(k.un) : (k.sentido === 'menor' ? (k.un === '%' ? T.teto : T.meta + ' ≤') : T.meta + ' ≥') + ' ' + fmt(k.meta) + unP(k.un);
+      d.append(el('small', null, alvo + ' · ' + T[st]));
+    }
+    return d;
+  }
+  function topoPlanta(kicker, cor, num) {
+    const topo = el('div', 'mp-c-topo');
+    const nv = el('span', 'mp-nivel', kicker); nv.dataset.nivel = 'planta'; nv.style.setProperty('--area', cor);
+    const fx = el('button', 'mp-fechar'); fx.type = 'button'; fx.setAttribute('aria-label', T.fechar); fx.append(el('span', null, '×'));
+    fx.addEventListener('click', () => fechar());
+    topo.append(nv, el('span', 'mp-c-num', num), fx);
+    return topo;
+  }
+  function cartaoPosto(p) {
+    const t = p[LANG], st = P.statusPosto(p), a = P.AREAS[p.area], i = P.CAMINHO.indexOf(p.id);
+    cartao.className = 'mp-cartao mp-cartao-posto'; cartao.dataset.status = st;
+    const partes = [topoPlanta(UP.kicker + ' · ' + a[LANG], a.cor, (i + 1) + '/' + P.CAMINHO.length), titulo(t.nome),
+      linhaStatus(st, T[st]), el('p', 'mp-c-oque', t.oque), el('h4', 'mp-c-h', T.kpis), ...p.kpis.map(kpiPlanta),
+      ...sapBlocos({ erp: p.sap, ibp: p.ibp }), ...linksBloco(p.links)];
+    // caminho do produto: anterior e próximo
+    const nav = el('div', 'mp-c-caminho'); nav.setAttribute('aria-label', UP.caminho);
+    [[i - 1, '← '], [i + 1, '']].forEach(([j, seta]) => {
+      if (j < 0 || j >= P.CAMINHO.length) return;
+      const q = P.POSTO[P.CAMINHO[j]], bt = el('button', 'mp-prox'); bt.type = 'button';
+      bt.append(el('small', null, P.AREAS[q.area][LANG]), el('span', null, seta + q[LANG].curto + (seta ? '' : ' →')));
+      bt.addEventListener('click', () => abrirPlanta('posto', q.id));
+      nav.append(bt);
+    });
+    partes.push(el('h4', 'mp-c-h', UP.caminho), nav);
+    cartao.replaceChildren(...partes);
+  }
+  function cartaoLinha(id) {
+    const info = P.LINHAS_INFO[id], st = statusLinha(id);
+    cartao.className = 'mp-cartao mp-cartao-posto'; cartao.dataset.status = st;
+    const partes = [topoPlanta(UP.linhaKicker, P.AREAS.embalagem.cor, LINHAS[id].turnos + ' ' + UP.turnos), titulo(T.linha + ' ' + id.slice(1) + ' · ' + LINHAS[id][LANG]),
+      linhaStatus(st, T[st]), el('p', 'mp-c-oque', info[LANG]), el('h4', 'mp-c-h', T.kpis), ...P.kpisDaLinha(id).map(kpiPlanta),
+      el('h4', 'mp-c-h', UP.produtos), listaC(P.skusDaLinha(id).map(x => [CORES[classeCobertura(x)], x[LANG], fmt(x.cobertura) + ' ' + T.dias, UP.faixa + ' ' + fmt(x.min) + ' ' + T.faixaAte + ' ' + fmt(x.max)])),
+      ...sapBlocos({ erp: P.SAP_LINHA, ibp: P.IBP_LINHA }), ...linksBloco(P.LINKS_LINHA)];
+    const bt = el('button', 'mp-prox'); bt.type = 'button';
+    bt.append(el('small', null, UP.caminho), el('span', null, P.POSTO.blister[LANG].curto + ' →'));
+    bt.addEventListener('click', () => abrirPlanta('posto', 'blister'));
+    partes.push(bt);
+    cartao.replaceChildren(...partes);
+  }
   function selecionar(id, deTour) {
     if (nivel !== 'planta') { irNivel('planta', { depois: () => selecionar(id, deTour) }); return; }
     if (selRede) { selRede = null; rede.marcar(null); }
@@ -602,7 +697,7 @@ async function iniciar() {
     if (cenAtivo) limparCenario();
     kpisEl.querySelectorAll('.mp-kpi[aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     const e = ETAPA[id];
-    sel = id;
+    sel = id; selPlanta = null;
     cena.marcar(e.zona);
     if (deTour) cartaoTour(); else cartaoEtapa(e);
     abrirCartao();
@@ -622,14 +717,15 @@ async function iniciar() {
   function fechar(voltar) {
     if (!sel && !selRede && cartao.hidden) return;
     if (cenAtivo) limparCenario();
-    sel = null; cena.marcar(null);
+    sel = null; cena.marcar(null); selPlanta = null;
     selRede = null; rede.marcar(null);
     cartao.classList.remove('aberto');
     cartao.hidden = true;
     off.ax = 0; off.ay = 0;
     if (nivel === 'planta') aplicarModo(modo); else pintarRede();
     marcarFluxo();
-    if (voltar !== false && !voo) { vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); }
+    if (voltar !== false && !voo && nivel === 'planta' && modo === 'processo') { vistaAtual = null; voar(poseProcesso()); marcarVista(); }
+    else if (voltar !== false && !voo) { vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); }
   }
   function cabecalho(e, extra) {
     const t = e.txt[LANG], st = statusEtapa(e);
@@ -909,6 +1005,7 @@ async function iniciar() {
     sairTour();
     if (cenAtivo) limparCenario();
     if (sel) { sel = null; cena.marcar(null); }
+    selPlanta = null;
     kpisEl.querySelectorAll('.mp-kpi[aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     selRede = { tipo, id };
     rede.marcar(tipo, id);

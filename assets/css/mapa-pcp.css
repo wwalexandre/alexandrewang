@@ -625,3 +625,20 @@
   .mp-passo { min-height: 36px; }
   .mp-bu, .mp-nivel-b, .mp-modos button { min-height: 34px; }
 }
+
+/* postos da fábrica (modo Processo): a cor da área fica na borda esquerda, o ponto mostra o status */
+.mp-rot-posto, .mp-rot-linha { cursor: pointer; }
+.mp .mp-rot-posto { border-left: 4px solid var(--area, #3E8EF7); padding-left: 7px; }
+.mp-rot-posto[data-area="mp"] { --area: #C98A2B; }
+.mp-rot-posto[data-area="producao"] { --area: #3E8EF7; }
+.mp-rot-posto[data-area="embalagem"] { --area: #1FA971; }
+.mp-rot-posto[data-status="atencao"] i, .mp-rot-linha[data-status="atencao"] i { background: var(--atencao); box-shadow: 0 0 0 3px rgba(245, 183, 31, .22); }
+.mp-rot-posto[data-status="critico"] i, .mp-rot-linha[data-status="critico"] i { background: var(--critico); box-shadow: 0 0 0 3px rgba(229, 72, 77, .2); }
+.mp-cartao-posto .mp-nivel[data-nivel="planta"] { box-shadow: inset 3px 0 0 var(--area); padding-left: 9px; }
+.mp-c-caminho { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mp-c-caminho .mp-prox { margin-top: 0; }
+.mp-c-caminho .mp-prox:only-child { grid-column: 1 / -1; }
+.mp .mp-rot-posto { font-size: 11.5px; padding: 4px 9px 4px 6px; gap: 5px; }
+.mp-rot-posto i { width: 7px; height: 7px; }
+.mp-rot.haste::before { content: ''; position: absolute; left: calc(50% - .5px); top: 100%; width: 1px; height: var(--haste); background: rgba(20, 32, 48, .45); }
+.mp-rot.haste::after { bottom: calc(-1 * var(--haste) - 2px); width: 5px; height: 5px; border-radius: 50%; background: #142030; border: 0; }

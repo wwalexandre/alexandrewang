@@ -262,22 +262,6 @@ function planta(b, x, z) {
   b.cil(0.22, 0.17, 0.42, 'branco', x, 0, z, 16);
   b.add(esfG(0.34, 12, 8), 'gramaEsc', x, 0.72, z, 0, 1, 1.15, 1);
 }
-function tacho(b, x, z, larg) {
-  const r = larg ? 1.25 : 1.0;
-  [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]].forEach(([a, c]) => b.cx(0.14, 0.8, 0.14, 'acoEsc', x + a * r, 0, z + c * r, 0.04));
-  b.cil(r, r * 0.92, 0.5, 'aco', x, 0.6, z, 28);
-  b.cil(r, r, 1.6, 'aco', x, 1.1, z, 28);
-  b.add(esfG(r, 28, 10, Math.PI / 2), 'aco', x, 2.7, z, 0, 1, 0.45, 1);
-  b.add(torG(r, 0.06), 'acoEsc', x, 1.85, z, 0, 1, 1, 1, Math.PI / 2);
-  b.add(torG(r, 0.06), 'acoEsc', x, 2.6, z, 0, 1, 1, 1, Math.PI / 2);
-  b.cx(0.55, 0.45, 0.55, 'azulEsc', x, 3.05, z, 0.08);
-  b.cil(0.16, 0.16, 0.4, 'acoEsc', x, 3.5, z, 14);
-  // escada e painel
-  b.cx(0.08, 2.6, 0.08, 'amarelo', x + r + 0.15, 0, z - 0.25, 0.03); b.cx(0.08, 2.6, 0.08, 'amarelo', x + r + 0.15, 0, z + 0.25, 0.03);
-  for (let i = 0; i < 7; i++) b.cx(0.06, 0.05, 0.5, 'amarelo', x + r + 0.15, 0.35 + i * 0.33, z, 0.02);
-  b.cx(0.5, 1.2, 0.4, 'branco', x - r - 0.55, 0, z + 0.6, 0.06);
-  b.cx(0.36, 0.26, 0.03, 'tela', x - r - 0.55, 0.85, z + 0.82, 0.01);
-}
 function esteira(b, x0, x1, z, mats) {
   const L = x1 - x0, cx = (x0 + x1) / 2;
   b.cx(L, 0.18, 0.12, 'aco', cx, 0.72, z - 0.55, 0.04); b.cx(L, 0.18, 0.12, 'aco', cx, 0.72, z + 0.55, 0.04);
@@ -603,13 +587,14 @@ export async function criarCena(o) {
     // dois porta-paletes de matéria-prima
     rackLinha(b, -5, -15.8, 8, 1.3, 2, true);
     rackLinha(b, -5, -11.6, 8, 1.3, 2, true);
+    // fundo: IFA importado em tambores (2 vãos) e excipientes em sacos; frente: o que já foi liberado, misturado
     const conteudo = [
-      ['saco', 'saco', 'leite', 'kraft', 'tambor', 'saco', 'kraft', 'leite'],
-      ['tambor', 'saco', 'kraft', 'leite', 'kraft', 'saco', 'tambor', 'kraft']
+      ['tambor', 'tambor', 'saco'],
+      ['saco', 'kraft', 'leite']
     ];
     [-15.8, -11.6].forEach((z, r) => {
       for (let n = 0; n < 3; n++) for (let i = 0; i < 3; i++) {
-        const tipo = conteudo[(r + n) % 2][(i + n * 3) % 8];
+        const tipo = r === 0 ? conteudo[0][i] === 'saco' && n === 1 ? 'leite' : conteudo[0][i] : conteudo[1][(i + n) % 3];
         if ((r * 7 + n * 3 + i) % 6 === 5) continue;
         const x = -7.65 + i * 2.67, y = n === 0 ? 0.15 : n * 1.8 - 0.03;
         b.cx(1.15, 0.14, 1.05, 'madeira', x, y, z, 0.03);
@@ -624,76 +609,146 @@ export async function criarCena(o) {
     b.cx(0.14, 0.02, 3.5, 'amarelo', qx - 1.9, 0.15, qz, 0.01); b.cx(0.14, 0.02, 3.5, 'amarelo', qx + 1.9, 0.15, qz, 0.01);
     [[qx - 0.8, qz - 0.7], [qx + 0.8, qz - 0.7], [qx - 0.8, qz + 0.75]].forEach(([x, z]) => { b.cx(1.15, 0.14, 1.05, 'madeira', x, 0.15, z, 0.03); [-0.28, 0.28].forEach(dx => [-0.25, 0.25].forEach(dz => b.cil(0.24, 0.24, 0.8, 'tambor', x + dx, 0.3, z + dz, 16))); });
     b.cx(0.08, 1.5, 0.08, 'acoEsc', qx + 1.6, 0.15, qz + 1.5, 0.03); b.cx(0.9, 0.5, 0.06, 'amarelo', qx + 1.6, 1.4, qz + 1.5, 0.03);
-    pessoa(b, 1.1, -10.4, 2.6, { capacete: 'amarelo', roupa: 'laranja', pele: 'pele3' });
-    pessoa(b, 4.0, -12.2, -1.2, { capacete: 'branco', roupa: 'roupaAzul', pele: 'pele1' });
+    // faixa verde: estoque liberado pela qualidade
+    b.cx(8.6, 0.02, 0.14, 'verde', -5, 0.15, -10.55, 0.01); b.cx(8.6, 0.02, 0.14, 'verde', -5, 0.15, -12.65, 0.01);
+    b.cx(0.14, 0.02, 2.1, 'verde', -9.3, 0.15, -11.6, 0.01); b.cx(0.14, 0.02, 2.1, 'verde', -0.7, 0.15, -11.6, 0.01);
+    // embalagem primária: bobinas de filme (claras) e de alumínio (metálicas) em pé no palete
+    [[0.75, 'gelo'], [2.05, 'aco']].forEach(([x, mat]) => {
+      b.cx(1.15, 0.14, 1.05, 'madeira', x, 0.15, -9.8, 0.03);
+      [-0.27, 0.27].forEach(dz => b.cil(0.26, 0.26, 0.55, mat, x, 0.29, -9.8 + dz, 22));
+      b.cil(0.26, 0.26, 0.55, mat, x, 0.84, -9.8, 22);
+    });
+    // embalagem secundária: fardos de cartucho (brancos) e de bula (azul-claro) e caixas de embarque
+    b.cx(1.15, 0.14, 1.05, 'madeira', 3.4, 0.15, -9.8, 0.03);
+    for (let k = 0; k < 3; k++) b.cx(1.0, 0.28, 0.9, k === 1 ? 'gelo' : 'branco', 3.4, 0.29 + k * 0.28, -9.8, 0.05);
+    pilhaCaixas(b, 4.5, -12.2, 'kraft');
+    pessoa(b, 1.2, -12.4, -1.2, { capacete: 'branco', roupa: 'roupaAzul', pele: 'pele1' });
     fecharZona(ALM, b);
     sombra(cx, cz, x1 - x0, z1 - z0, 0.22);
     ALM.ancora.set(-2.5, 5.6, -13); ALM.alvo.set(-2.5, 1.2, -13); ALM.dir.set(0.45, 0.8, 1).normalize();
   }
 
-  // ------------------------------------------------ galpão de produção, 3 linhas
+  // ------------------------------------------------ galpão de produção: área limpa (processo) e 3 linhas de embalagem
   const FAB = novaZona('fabrica');
   const linhas = {};
   {
     const b = new Montador();
-    const x0 = -13, x1 = 13, z0 = -4, z1 = 10, cx = 0, cz = 3;
+    const x0 = -13, x1 = 13, z0 = -4, z1 = 10, cx = 0, cz = 3, xLimpa = -1.2;
     pad(FAB, cx, cz, x1 - x0 + 2, z1 - z0 + 2);
     b.cx(x1 - x0, 0.15, z1 - z0, 'piso', cx, 0, cz, 0.05);
+    b.cx(xLimpa - x0, 0.02, z1 - z0 - 0.4, 'gelo', (x0 + xLimpa) / 2, 0.15, cz, 0.01);
     b.cx(x1 - x0, 4.0, 0.35, 'branco', cx, 0, z0, 0.06); b.cx(x1 - x0, 0.9, 0.12, 'vidro', cx, 2.6, z0 + 0.2, 0.02); b.cx(x1 - x0, 0.9, 0.38, 'azulEsc', cx, 0, z0, 0.05);
     b.cx(0.35, 4.0, z1 - z0, 'branco', x0, 0, cz, 0.06); b.cx(0.38, 0.9, z1 - z0, 'azulEsc', x0, 0, cz, 0.05);
     b.cx(10, 1.0, 0.3, 'branco', x0 + 5, 0, z1, 0.06); b.cx(10, 1.0, 0.3, 'branco', x1 - 5, 0, z1, 0.06);
     b.cx(0.3, 1.0, 4.2, 'branco', x1, 0, z0 + 2.1, 0.06); b.cx(0.3, 1.0, 6.4, 'branco', x1, 0, z1 - 3.2, 0.06);
-    // pilares e treliças do telhado (sem telha, para ver dentro)
     [-13, -6.5, 0, 6.5, 13].forEach(x => { b.cx(0.32, 4.6, 0.32, 'acoEsc', x, 0, z0, 0.05); b.cx(0.32, 4.6, 0.32, 'acoEsc', x, 0, z1, 0.05); });
     [-6.5, 0, 6.5].forEach(x => {
       b.cx(0.16, 0.18, z1 - z0, 'acoEsc', x, 4.6, cz, 0.04); b.cx(0.14, 0.14, z1 - z0, 'acoEsc', x, 5.6, cz, 0.04);
       for (let z = z0 + 1; z < z1; z += 2) b.add(rbox(0.08, 1.15, 0.08, 0.02), 'acoEsc', x, 5.15, z, 0, 1, 1, 1, z % 4 ? 0.5 : -0.5);
     });
-    // faixas amarelas de circulação
-    [-3.1, 1.1, 5.3, 9.3].forEach(z => b.cx(x1 - x0 - 1, 0.02, 0.12, 'amarelo', cx, 0.15, z, 0.01));
+    // divisória de vidro da área limpa, com passagem dos contentores
+    [[z0 + 0.2, 4.6], [5.8, z1 - 0.2]].forEach(([a, c]) => {
+      const m = (a + c) / 2, L = c - a;
+      b.cx(0.2, 0.9, L, 'branco', xLimpa, 0.15, m, 0.04); b.cx(0.1, 1.6, L, 'vidro', xLimpa, 1.05, m, 0.02); b.cx(0.22, 0.12, L, 'teal', xLimpa, 2.65, m, 0.03);
+    });
+    b.cx(0.3, 2.8, 0.3, 'acoEsc', xLimpa, 0.15, 4.6, 0.04); b.cx(0.3, 2.8, 0.3, 'acoEsc', xLimpa, 0.15, 5.8, 0.04);
+    // pesagem e dispensação: sala de vidro com fluxo de ar por cima
+    {
+      const px0 = x0 + 0.2, px1 = -9.8, pz0 = z0 + 0.2, pz1 = -0.8;
+      b.cx(px1 - px0, 0.03, pz1 - pz0, 'branco', (px0 + px1) / 2, 0.17, (pz0 + pz1) / 2, 0.01);
+      b.cx(0.1, 2.4, pz1 - pz0, 'vidro', px1, 0.15, (pz0 + pz1) / 2, 0.02); b.cx(px1 - px0 - 1.2, 2.4, 0.1, 'vidro', (px0 + px1) / 2 + 0.6, 0.15, pz1, 0.02);
+      b.cx(px1 - px0, 0.35, pz1 - pz0, 'branco', (px0 + px1) / 2, 2.55, (pz0 + pz1) / 2, 0.06);
+      b.cx(2.2, 0.06, 1.6, 'gelo', (px0 + px1) / 2, 2.5, (pz0 + pz1) / 2, 0.02);
+      b.cx(1.0, 0.12, 1.0, 'aco', -11.9, 0.17, -2.0, 0.03); b.cx(0.3, 1.0, 0.2, 'grafite', -11.9, 0.17, -2.6, 0.03); b.cx(0.36, 0.26, 0.04, 'tela', -11.9, 1.0, -2.48, 0.01);
+      b.cil(0.3, 0.3, 0.7, 'tambor', -11.9, 0.29, -2.0, 16);
+      b.cx(1.4, 0.85, 0.6, 'aco', -10.6, 0.17, -3.3, 0.04); b.cx(0.5, 0.1, 0.4, 'grafite', -10.9, 1.02, -3.3, 0.02); b.cx(0.3, 0.22, 0.3, 'saco', -10.3, 1.02, -3.3, 0.04);
+      pessoa(b, -10.9, -2.2, -1.2, { roupa: 'roupaBranca', pele: 'pele2', capacete: 'branco' });
+    }
+    // trem de processo em linha: granulação, secagem, mistura, compressão e revestimento
+    const zp = 3;
+    // granulador de alto cisalhamento
+    b.cx(1.6, 0.8, 1.3, 'branco', -11.5, 0.15, zp, 0.1); b.cil(0.62, 0.55, 0.8, 'aco', -11.5, 0.95, zp, 28);
+    b.add(esfG(0.62, 28, 10, Math.PI / 2), 'aco', -11.5, 1.75, zp, 0, 1, 0.35, 1); b.cx(0.5, 0.45, 0.5, 'azulEsc', -12.15, 1.6, zp, 0.08);
+    b.cx(0.45, 1.3, 0.35, 'branco', -10.5, 0.15, zp + 0.8, 0.05); b.cx(0.32, 0.24, 0.03, 'tela', -10.5, 1.05, zp + 0.98, 0.01);
+    // secador de leito fluidizado
+    b.cx(1.4, 0.4, 1.4, 'grafite', -9.2, 0.15, zp, 0.06); b.add(coneG(0.55, 0.6, 24), 'aco', -9.2, 0.85, zp, 0, 1, 1, 1, Math.PI);
+    b.cil(0.55, 0.55, 1.2, 'aco', -9.2, 1.15, zp, 28); b.cil(0.68, 0.68, 0.9, 'gelo', -9.2, 2.35, zp, 28); b.cil(0.15, 0.15, 1.6, 'acoEsc', -9.2, 3.25, zp, 12);
+    b.add(torG(0.56, 0.05), 'acoEsc', -9.2, 1.75, zp, 0, 1, 1, 1, Math.PI / 2);
+    // misturador de contentor (bin) girando entre dois pilares
+    b.cx(0.3, 2.3, 0.5, 'branco', -7.75, 0.15, zp, 0.06); b.cx(0.3, 2.3, 0.5, 'branco', -6.05, 0.15, zp, 0.06); b.cx(2.0, 0.25, 0.6, 'grafite', -6.9, 0.15, zp, 0.04);
+    const bin = new THREE.Group(); bin.position.set(-6.9, 1.7, zp); FAB.grupo.add(bin);
+    {
+      const mb = new THREE.MeshStandardMaterial({ color: '#D2D9E0', roughness: 0.3, metalness: 0.55 });
+      const corpo = new THREE.Mesh(rbox(1.0, 1.0, 1.0, 0.12), mb); corpo.castShadow = true;
+      const cone = new THREE.Mesh(coneG(0.55, 0.55, 4), mb); cone.position.y = -0.75; cone.rotation.set(Math.PI, Math.PI / 4, 0);
+      const eixo = new THREE.Mesh(cilG(0.08, 0.08, 1.7, 12), new THREE.MeshStandardMaterial({ color: '#8F9AA6', metalness: 0.5, roughness: 0.4 })); eixo.rotation.z = Math.PI / 2;
+      bin.add(corpo, cone, eixo);
+      animadores.push(dt => { bin.rotation.x += dt * 0.8; });
+    }
+    // compressora rotativa
+    b.cx(1.6, 1.0, 1.3, 'branco', -4.6, 0.15, zp, 0.1); b.cx(1.4, 0.8, 1.1, 'vidro', -4.6, 1.15, zp, 0.06); b.cil(0.45, 0.45, 0.12, 'aco', -4.6, 1.2, zp, 28);
+    b.cx(1.6, 0.15, 1.3, 'laranja', -4.6, 1.95, zp, 0.04); b.add(coneG(0.35, 0.6, 20), 'aco', -4.6, 2.5, zp, 0, 1, 1, 1, Math.PI); b.cil(0.35, 0.35, 0.25, 'aco', -4.6, 2.8, zp, 20);
+    b.cx(0.5, 0.4, 0.05, 'tela', -4.0, 0.7, zp + 0.68, 0.02);
+    // revestidora: tambor perfurado atrás de uma janela redonda
+    b.cx(1.7, 1.7, 1.4, 'branco', -2.4, 0.15, zp, 0.12); b.add(cilG(0.55, 0.55, 0.06, 28), 'vidro', -2.4, 1.0, zp + 0.72, 0, 1, 1, 1, Math.PI / 2);
+    b.add(cilG(0.5, 0.5, 0.9, 28), 'aco', -2.4, 1.0, zp + 0.2, 0, 1, 1, 1, Math.PI / 2); b.add(torG(0.56, 0.05), 'acoEsc', -2.4, 1.0, zp + 0.74, 0, 1, 1, 1, 0);
+    b.cil(0.12, 0.12, 1.4, 'acoEsc', -2.4, 1.85, zp - 0.4, 12);
+    // contentores de granel esperando a embalagem
+    [-11, -9.2, -7.4, -5.6, -3.8].forEach((x, i) => { if (i === 3) return; b.cx(0.9, 0.12, 0.9, 'acoEsc', x, 0.15, 7.6, 0.03); b.cx(0.8, 0.9, 0.8, 'aco', x, 0.3, 7.6, 0.08); b.add(coneG(0.45, 0.4, 4), 'aco', x, 0.15 + 0.12, 7.6, Math.PI / 4, 1, 1, 1, Math.PI); });
+    b.cx(xLimpa - x0 - 1, 0.02, 0.12, 'amarelo', (x0 + xLimpa) / 2, 0.17, 1.6, 0.01); b.cx(xLimpa - x0 - 1, 0.02, 0.12, 'amarelo', (x0 + xLimpa) / 2, 0.17, 4.6, 0.01);
+    pessoa(b, -8.1, 4.1, 0.6, { capacete: 'branco', roupa: 'roupaBranca', pele: 'pele1' });
+    pessoa(b, -3.6, 1.9, 2.6, { capacete: 'branco', roupa: 'roupaBranca', pele: 'pele3' });
+    // linhas de embalagem
     const L = [{ id: 'L1', z: -1.0 }, { id: 'L2', z: 3.2 }, { id: 'L3', z: 7.4 }];
     const matsLinha = { correia: BASE.correia };
+    const xe0 = -0.6;
+    [-3.1, 1.1, 5.3, 9.3].forEach(z => b.cx(x1 - xe0 - 0.6, 0.02, 0.12, 'amarelo', (xe0 + x1) / 2, 0.15, z, 0.01));
     L.forEach((l, i) => {
-      // faixa de piso da linha: usada no modo "Ocupação"
       const m = BASE.pad.clone();
-      const faixa = new THREE.Mesh(placaG(24.2, 3.0, 0.02, 0.5), m);
-      faixa.position.set(0, 0.15, l.z); faixa.receiveShadow = true; FAB.grupo.add(faixa); FAB.malhas.push(faixa);
-      tacho(b, -10.6, l.z, i === 2);
-      if (i === 0) { b.cx(2.6, 1.0, 1.4, 'branco', -6.7, 0.15, l.z, 0.12); b.cx(2.2, 0.06, 1.2, 'aco', -6.7, 1.15, l.z, 0.02); b.cx(1.6, 0.9, 1.25, 'vidro', 1.2, 0.95, l.z, 0.08); b.cx(1.7, 0.12, 1.3, 'laranja', 1.2, 1.85, l.z, 0.04); }
-      if (i === 1) { b.cx(4.6, 0.3, 1.6, 'grafite', -2.4, 0.15, l.z, 0.06); b.cx(4.4, 1.0, 1.5, 'branco', -2.4, 0.95, l.z, 0.12); b.add(coneG(0.6, 0.7, 4), 'aco', -3.6, 2.35, l.z, Math.PI / 4, 1, 1, 1, Math.PI); b.cx(1.0, 0.4, 0.06, 'tela', -1.0, 1.3, l.z + 0.76, 0.02); }
-      if (i === 2) {
-        b.cx(2.0, 1.2, 1.5, 'branco', -6.9, 0.15, l.z, 0.14); b.add(coneG(0.55, 0.7, 20), 'aco', -6.9, 1.95, l.z, 0, 1, 1, 1, Math.PI);
-        // túnel de resfriamento: meio cilindro sobre a esteira
-        b.add(memo('tunel', () => new THREE.CylinderGeometry(0.85, 0.85, 7.0, 24, 1, false, 0, Math.PI)), 'branco', 0.5, 0.95, l.z, 0, 1, 1, 1, 0, Math.PI / 2);
-        for (let x = -2.6; x <= 3.6; x += 1.55) b.add(torG(0.86, 0.05), 'azulEsc', x, 0.95, l.z, Math.PI / 2, 1, 1, 1);
-        b.cx(7.0, 0.1, 1.8, 'acoEsc', 0.5, 0.88, l.z, 0.03);
-        b.cx(1.0, 0.8, 0.8, 'cinza', 4.6, 1.8, l.z - 0.3, 0.1);
-      }
-      const correia = esteira(b, -5.2, 8.2, l.z, matsLinha);
+      const faixa = new THREE.Mesh(placaG(x1 - xe0 - 0.6, 3.0, 0.02, 0.5), m);
+      faixa.position.set((xe0 + x1) / 2, 0.15, l.z); faixa.receiveShadow = true; FAB.grupo.add(faixa); FAB.malhas.push(faixa);
+      // alimentador do granel
+      [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]].forEach(([a, c]) => b.cx(0.1, 1.3, 0.1, 'acoEsc', 0 + a, 0.15, l.z + c, 0.03));
+      b.cx(0.9, 0.5, 0.9, 'aco', 0, 1.45, l.z, 0.06); b.add(coneG(0.5, 0.45, 4), 'aco', 0, 1.25, l.z, Math.PI / 4, 1, 1, 1, Math.PI);
+      // blisteradeira: bobina de filme, forma, sela com alumínio e corta
+      b.cx(2.6, 0.75, 1.3, 'branco', 1.4, 0.15, l.z, 0.1); b.cx(2.6, 0.1, 1.3, 'aco', 1.4, 0.9, l.z, 0.02); b.cx(2.4, 0.6, 1.1, 'vidro', 1.4, 1.0, l.z, 0.05);
+      b.cx(2.6, 0.12, 1.3, i === 1 ? 'laranja' : 'teal', 1.4, 1.6, l.z, 0.03);
+      b.add(cilG(0.32, 0.32, 0.7, 24), 'gelo', 0.35, 1.25, l.z - 0.2, 0, 1, 1, 1, Math.PI / 2); b.add(cilG(0.26, 0.26, 0.7, 24), 'aco', 2.4, 1.95, l.z, 0, 1, 1, 1, Math.PI / 2);
+      b.cx(0.45, 0.35, 0.05, 'tela', 2.3, 0.45, l.z + 0.67, 0.02);
+      // encartuchadeira (cartucho e bula)
+      embaladora(b, 4.0, l.z);
+      // balança de checagem com o cesto de rejeito
+      b.cx(1.2, 0.8, 0.8, 'aco', 6.3, 0.15, l.z, 0.04); b.cx(0.5, 0.15, 0.7, 'grafite', 6.3, 0.95, l.z, 0.03); b.cx(0.5, 0.5, 0.45, 'vermelho', 6.3, 0.15, l.z + 0.75, 0.04);
+      b.cx(0.3, 0.6, 0.15, 'branco', 6.8, 0.95, l.z - 0.5, 0.03); b.cx(0.24, 0.18, 0.02, 'tela', 6.8, 1.3, l.z - 0.42, 0.01);
+      // serialização: impressora e câmera sobre a esteira
+      b.cx(1.4, 0.8, 0.9, 'grafite', 8.1, 0.15, l.z, 0.06); b.cx(0.1, 1.2, 0.1, 'acoEsc', 8.1, 0.95, l.z - 0.55, 0.03);
+      b.cx(0.9, 0.12, 0.12, 'acoEsc', 8.1, 2.1, l.z - 0.15, 0.03); b.cx(0.3, 0.3, 0.35, 'preto', 7.85, 1.75, l.z, 0.05); b.cx(0.3, 0.35, 0.3, 'azulEsc', 8.4, 1.7, l.z, 0.05);
+      b.cx(0.5, 0.35, 0.05, 'tela', 8.6, 0.55, l.z + 0.48, 0.02);
+      // encaixotadora e paletização
+      b.cx(1.5, 1.4, 1.4, 'branco', 10.1, 0.15, l.z, 0.1); b.cx(1.52, 0.12, 1.42, 'laranja', 10.1, 1.55, l.z, 0.03); b.cx(0.9, 0.5, 0.05, 'vidro', 10.1, 0.8, l.z + 0.72, 0.02);
+      pilhaCaixas(b, 12.0, l.z, 'kraft');
+      const correia = esteira(b, 2.7, 9.4, l.z, matsLinha);
       FAB.grupo.add(correia);
-      embaladora(b, 9.6, l.z);
-      pilhaCaixas(b, 11.9, l.z, 'kraft');
-      pessoa(b, -8.6, l.z + 1.15, 0.4, { capacete: 'branco', roupa: 'roupaBranca', pele: peles[i] });
-      pessoa(b, 8.0, l.z + 1.2, -0.6, { capacete: 'branco', roupa: 'roupaBranca', pele: peles[(i + 1) % 3] });
-      // produto andando na esteira (quantidade e velocidade acompanham a ocupação da linha)
+      pessoa(b, 1.6, l.z + 1.15, 0.4, { capacete: 'branco', roupa: 'roupaBranca', pele: peles[i] });
+      pessoa(b, 11.0, l.z + 1.2, -0.6, { capacete: 'branco', roupa: 'roupaAzul', pele: peles[(i + 1) % 3] });
       const ocup = dados.linhas[l.id].ocupacao;
-      const nItens = Math.round(ocup / 6);
-      // comprimidos na compressão, cartelas de blister e cartuchos na embalagem
-      const geo = i === 0 ? new THREE.CylinderGeometry(0.12, 0.12, 0.07, 16) : i === 1 ? rbox(0.34, 0.04, 0.22, 0.015) : rbox(0.38, 0.2, 0.26, 0.03);
+      const nItens = Math.round(ocup / 8);
+      // tubos de efervescente na L1, cartelas de blister na L2, cartuchos na L3
+      const geo = i === 0 ? new THREE.CylinderGeometry(0.1, 0.1, 0.36, 14) : i === 1 ? rbox(0.34, 0.04, 0.22, 0.015) : rbox(0.38, 0.2, 0.26, 0.03);
       const itens = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.45 }), nItens);
-      const coresProd = [['#FFFFFF', '#F3F6F9', '#FCEFE3'], ['#C9D2DA', '#B4BEC8', '#D9E0E6'], ['#FFFFFF', '#DCE8F6', '#E3F3EC']][i];
+      const coresProd = [['#FFFFFF', '#FCEFE3', '#E3F3EC'], ['#C9D2DA', '#B4BEC8', '#D9E0E6'], ['#FFFFFF', '#DCE8F6', '#FDE7EC']][i];
       for (let k = 0; k < nItens; k++) itens.setColorAt(k, cv.set(coresProd[k % coresProd.length]));
       itens.castShadow = true; FAB.grupo.add(itens);
-      const velocidade = 0.35 + ocup / 100;
+      const velocidade = 0.3 + ocup / 120;
       animadores.push((dt, t) => {
-        const ini = -5.0, comp = 13.0;
+        const ini = 2.8, comp = 6.4;
         for (let k = 0; k < nItens; k++) {
           const x = ini + ((t * velocidade + k * comp / nItens) % comp);
-          dm.position.set(x, i === 0 ? 0.94 : i === 1 ? 0.92 : 1.0, l.z + ((k % 3) - 1) * 0.22); dm.rotation.set(0, k, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); itens.setMatrixAt(k, dm.matrix);
+          dm.position.set(x, i === 0 ? 1.08 : i === 1 ? 0.92 : 1.0, l.z + ((k % 3) - 1) * 0.22); dm.rotation.set(0, i === 0 ? 0 : k, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); itens.setMatrixAt(k, dm.matrix);
         }
         itens.instanceMatrix.needsUpdate = true;
       });
-      linhas[l.id] = { faixa, faixaMat: m, luzes: torreLuz(FAB.grupo, 10.4, l.z - 0.55, 2.25), z: l.z };
+      linhas[l.id] = { faixa, faixaMat: m, luzes: torreLuz(FAB.grupo, 11.0, l.z - 0.6, 1.55), z: l.z };
     });
     fecharZona(FAB, b);
     animadores.push(dt => { BASE.correia.map.offset.x -= dt * 0.5; });
@@ -893,7 +948,7 @@ export async function criarCena(o) {
   });
   // onde ficam as etiquetas das linhas e de cada item no armazém
   const ancorasLinha = {};
-  Object.entries(linhas).forEach(([l, v]) => { ancorasLinha[l] = new THREE.Vector3(-1.5, 3.4, v.z); });
+  Object.entries(linhas).forEach(([l, v]) => { ancorasLinha[l] = new THREE.Vector3(12.0, 3.2, v.z); });
   const centrosSku = new Map();
   ocupados.forEach((pi, i) => {
     const k = skuDoPalete[i], p = paletes[pi];

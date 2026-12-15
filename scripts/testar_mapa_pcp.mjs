@@ -5,6 +5,7 @@ import { EMPRESA, ETAPAS, LINHAS, LINHA_GARGALO, SKUS, SKU_FOCO, PRECO_CAIXA, TO
 import { BUS, LOCAIS, ROTAS, SKUS_REDE, MATERIAIS, ESTOQUES, CONSIGNADO, CANAL, ORCAMENTO, KPI_DEF, KPI_MENSAL, CENARIOS_REDE, simularRede, cobertura, financeiro, alertasRede, ROTULOS } from '../assets/js/pcp-rede.js';
 import { gerarCsvs, PASTA } from './gerar_csv_mapa.mjs';
 import * as RM from '../assets/js/pcp-rede-mapa.js';
+import * as PL from '../assets/js/pcp-planta.js';
 
 let falhas = 0, ok = 0;
 const checar = (cond, msg) => { if (cond) ok++; else { falhas++; console.error('FALHOU: ' + msg); } };
@@ -570,6 +571,47 @@ checar(readFileSync(new URL('../assets/js/pcp-modelos.js', import.meta.url)).len
   const en = ler('projetos/mapa-pcp-en.html');
   checar(en.includes('href="/whatsapp/en"') && !en.includes('href="/whatsapp"'), 'página em inglês: WhatsApp com a mensagem em inglês');
   checar(!/href="\.\.\/(index\.html|assistente\.html|(projetos|publicacoes)\/[a-z0-9-]+(?<!-en)\.html)/.test(en), 'página em inglês: links internos para as versões em inglês');
+}
+
+// ------------------------------------------------ fábrica detalhada: matéria-prima, produção e embalagem
+{
+  const ler = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const areas = new Set(PL.POSTOS.map(p => p.area));
+  checar(['mp', 'producao', 'embalagem'].every(a => areas.has(a)), 'fábrica: postos nas 3 áreas');
+  const ids = PL.POSTOS.map(p => p.id);
+  checar(new Set(ids).size === ids.length, 'fábrica: ids dos postos únicos');
+  checar(ids.every(id => !ETAPAS.some(e => e.id === id)), 'fábrica: id de posto não repete id de etapa');
+  ['doca', 'ifa', 'excipientes', 'quarentena', 'liberado', 'embPrimaria', 'embSecundaria', 'pesagem', 'granulacao', 'secagem', 'mistura', 'compressao', 'revestimento',
+    'blister', 'encartuchamento', 'checkweigher', 'serializacao', 'paletizacao'].forEach(id => checar(id in PL.POSTO, 'fábrica: tem o posto ' + id));
+  const sapTodos = new Set(PL.POSTOS.flatMap(p => p.sap.map(x => x.cod)).concat(PL.SAP_LINHA.map(x => x.cod)));
+  ['C201', 'CS01', 'COR1', 'COR6N', 'MIGO', 'MB1B', 'QA32', 'QA11'].forEach(c => checar(sapTodos.has(c), 'fábrica: transação ' + c + ' aparece'));
+  PL.POSTOS.forEach(p => {
+    ['pt', 'en'].forEach(lg => {
+      checar(p[lg].nome && p[lg].curto && p[lg].oque, p.id + ': textos ' + lg);
+      checar(!/—/.test(p[lg].nome + p[lg].oque), p.id + ': sem travessão (' + lg + ')');
+      checar(!/DHL/i.test(p[lg].oque), p.id + ': sem empresa real');
+    });
+    checar(p.kpis.length >= 2 && p.kpis.every(k => k.pt && k.en && typeof k.valor === 'number'), p.id + ': ao menos 2 KPIs com nome PT e EN');
+    checar(p.kpis.every(k => !k.sentido || ['ok', 'atencao', 'critico'].includes(k.status)), p.id + ': status dos KPIs');
+    checar(p.sap.length >= 1 && p.sap.every(x => x.cod && x.pt && x.en), p.id + ': transações SAP com texto PT e EN');
+    checar(p.links.length >= 1 && p.links.every(l => l && existsSync(new URL('../' + l.u.split('#')[0], import.meta.url))), p.id + ': links do portfólio existem');
+    checar(p.pos.length === 3 && p.pos[0] > -14 && p.pos[0] < 14 && p.pos[2] > -19 && p.pos[2] < 11, p.id + ': etiqueta dentro da fábrica');
+  });
+  checar(PL.POSTOS.some(p => /OEE/.test(p.kpis.map(k => k.pt).join())) && PL.POSTOS.some(p => /liberação/.test(p.kpis.map(k => k.pt).join())) && PL.POSTOS.some(p => /RFT/.test(p.kpis.map(k => k.pt).join())), 'fábrica: OEE, tempo de liberação e RFT aparecem');
+  checar(PL.statusPosto(PL.POSTO.blister) === 'critico', 'fábrica: o blister (gargalo) aparece crítico');
+  checar(PL.POSTO.blister.kpis.some(k => k.valor === LINHAS[LINHA_GARGALO].ocupacao), 'fábrica: ocupação do blister bate com a linha gargalo');
+  ['L1', 'L2', 'L3'].forEach(l => {
+    checar(PL.skusDaLinha(l).length >= 1, l + ': tem produtos');
+    checar(PL.kpisDaLinha(l).length === 4 && PL.LINHAS_INFO[l].pt && PL.LINHAS_INFO[l].en, l + ': KPIs e texto');
+  });
+  checar(new Set(['L1', 'L2', 'L3'].flatMap(l => PL.LINHAS_INFO[l].produtos)).size === SKUS.length, 'fábrica: cada SKU da fábrica tem uma linha');
+  checar(PL.CAMINHO.length === PL.POSTOS.length, 'fábrica: caminho passa por todos os postos');
+  const js = ler('assets/js/mapa-pcp.js'), cena = ler('assets/js/mapa-pcp-cena.js');
+  checar(/novoRotulo\('posto'/.test(js) && /function cartaoPosto/.test(js) && /function cartaoLinha/.test(js), 'fábrica: etiquetas e cartões dos postos e das linhas');
+  checar(/processo: \['posto'\]/.test(js), 'fábrica: modo Processo mostra os postos');
+  ['projetos/mapa-pcp.html', 'projetos/mapa-pcp-en.html'].forEach(f => checar(ler(f).includes('data-modo="processo"'), f + ': botão do modo Processo'));
+  ['pesagem e dispensação', 'granulador', 'secador de leito fluidizado', 'misturador de contentor', 'compressora rotativa', 'revestidora', 'blisteradeira', 'encartuchadeira', 'balança de checagem', 'serialização', 'paletização', 'embalagem primária', 'embalagem secundária', 'quarentena', 'liberado pela qualidade']
+    .forEach(t => checar(cena.toLowerCase().includes(t), 'maquete: tem ' + t));
 }
 
 console.log((falhas ? 'FALHOU' : 'OK') + ': ' + ok + ' verificações, ' + falhas + ' falhas');

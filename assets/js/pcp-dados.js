@@ -424,9 +424,9 @@ export const ETAPAS = [
 
 // As três linhas da fábrica, na ordem do processo. A ocupação segue a mesma regra da capacidade (teto de 85%, tolerância de 5).
 export const LINHAS = {
-  L1: { ocupacao: 78, turnos: 3, pt: 'Compressão', en: 'Tablet pressing' },
+  L1: { ocupacao: 78, turnos: 3, pt: 'Tubo e blister', en: 'Tube and blister' },
   L2: { ocupacao: 96, turnos: 3, pt: 'Blister', en: 'Blistering' },
-  L3: { ocupacao: 88, turnos: 2, pt: 'Embalagem', en: 'Packaging' }
+  L3: { ocupacao: 88, turnos: 2, pt: 'Pastilhas', en: 'Lozenges' }
 };
 export const statusLinha = l => statusKpi({ valor: LINHAS[l].ocupacao, meta: 85, sentido: 'menor', tol: 5 });
 
