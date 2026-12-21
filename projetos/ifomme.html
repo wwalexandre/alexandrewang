@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alexandre Wang">
+<meta name="copyright" content="© 2026 Alexandre Wang. Todos os direitos reservados.">
+<title>IFOMME, finalista do Hack Brasil 2026 | Alexandre Wang</title>
+<meta name="description" content="IFOMME: aplicativo que liga quem tem o que doar a ONGs do bairro, feito em dupla e finalista do Hack Brasil 2026. O problema, a solução, a arquitetura e o que aprendi na final.">
+<link rel="canonical" href="https://alexandrewang.vercel.app/projetos/ifomme.html">
+<link rel="alternate" hreflang="pt-BR" href="https://alexandrewang.vercel.app/projetos/ifomme.html">
+<link rel="alternate" hreflang="en" href="https://alexandrewang.vercel.app/projetos/ifomme-en.html">
+<link rel="alternate" hreflang="x-default" href="https://alexandrewang.vercel.app/projetos/ifomme.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="IFOMME: finalista do Hack Brasil 2026">
+<meta property="og:description" content="IFOMME: aplicativo que liga quem tem o que doar a ONGs do bairro, feito em dupla e finalista do Hack Brasil 2026. O problema, a solução, a arquitetura e o que aprendi na final.">
+<meta property="og:image" content="https://alexandrewang.vercel.app/assets/img/previews/ifomme.png">
+<meta property="og:url" content="https://alexandrewang.vercel.app/projetos/ifomme.html">
+<meta property="og:site_name" content="Alexandre Wang">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image:alt" content="Tela inicial do aplicativo IFOMME">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F1C2C">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="../assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/style.css">
+<script src="../assets/js/main.js" defer></script>
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"IFOMME","description":"IFOMME: aplicativo que liga quem tem o que doar a ONGs do bairro, feito em dupla e finalista do Hack Brasil 2026. O problema, a solução, a arquitetura e o que aprendi na final.","image":"https://alexandrewang.vercel.app/assets/img/previews/ifomme.png","url":"https://alexandrewang.vercel.app/projetos/ifomme.html","sameAs":["https://ifomme.pages.dev/","https://hackbrasil.com/projetos/ifomme"],"inLanguage":"pt-BR","author":[{"@id":"https://alexandrewang.vercel.app/#alexandre"},{"@type":"Person","name":"Diego Muniz"}],"award":"Hack Brasil 2026, finalista","applicationCategory":"LifestyleApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://alexandrewang.vercel.app/"},{"@type":"ListItem","position":2,"name":"Projetos","item":"https://alexandrewang.vercel.app/#projetos"},{"@type":"ListItem","position":3,"name":"IFOMME"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<nav class="nav" aria-label="Principal">
+  <div class="wrap nav-inner">
+    <a href="../index.html" class="brand"><span class="brand-mark">AW</span><span>Alexandre Wang</span></a>
+    <div class="nav-links">
+      <a href="../index.html#trajetoria">Trajetória</a>
+      <a href="../index.html#projetos">Projetos</a>
+      <a href="../index.html#publicacoes">Publicações</a>
+      <a href="../index.html#contato">Contato</a>
+    </div>
+    <div class="nav-tools">
+      <div class="lang" aria-label="Idioma"><a href="ifomme.html" class="on" aria-current="true">PT</a><a href="ifomme-en.html" hreflang="en">EN</a></div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Alternar tema claro ou escuro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="crumb"><a href="../index.html#projetos">← Projetos</a><span>Hackathon</span></div>
+    <h1>IFOMME: doar o que sobra para quem precisa, perto de casa</h1>
+    <p class="lead">Um aplicativo que liga quem tem o que doar a ONGs do bairro, com cada etapa da doação confirmada pela instituição. Feito em dupla com Diego Muniz, foi um dos 23 finalistas do Hack Brasil 2026.</p>
+    <div class="meta"><span>Finalista, Hack Brasil 2026</span><span>Cloudflare Pages · D1</span><span>JavaScript</span><span>IA no desenvolvimento</span></div>
+    <div class="btn-row" style="margin-top:22px"><a class="btn btn-primary" href="https://ifomme.pages.dev/" target="_blank" rel="noopener" data-umami-event="ifomme-app">Abrir o aplicativo</a><a class="btn btn-ghost" href="https://hackbrasil.com/projetos/ifomme" target="_blank" rel="noopener" data-umami-event="ifomme-hackbrasil">Ver no site do Hack Brasil</a></div>
+  </div>
+</header>
+
+<main id="conteudo" class="article">
+
+  <figure>
+    <img src="../assets/img/previews/ifomme.png" width="1280" height="800" style="width:100%;height:auto" alt="Tela inicial do IFOMME no computador, com o mural de ações e as opções Quero doar, Represento uma ONG e Sou inspetor">
+    <figcaption>O aplicativo no ar. As instituições e os números da tela são dados de demonstração.</figcaption>
+  </figure>
+
+  <h2>O problema</h2>
+  <p>Falta vontade de doar? Quase nunca. O que trava são três coisas:</p>
+  <ul>
+    <li><strong>Não saber para quem.</strong> Quem quer doar não conhece a ONG do lado nem sabe do que ela precisa hoje.</li>
+    <li><strong>Medo de responder por um problema.</strong> Mercado, padaria e restaurante têm receio da responsabilidade sanitária e jurídica.</li>
+    <li><strong>A parte chata.</strong> Combinar coleta, entrega e horário é onde muita doação morre.</li>
+  </ul>
+
+  <h2>A solução</h2>
+  <ul>
+    <li><strong>A ONG diz do que precisa:</strong> o quê, quanto, com que urgência e em que horário recebe.</li>
+    <li><strong>Busca por bairro,</strong> para a doação ficar perto de casa.</li>
+    <li><strong>Regras na hora de doar,</strong> com a Lei 15.224/2025 explicada em linguagem simples.</li>
+    <li><strong>Cinco etapas acompanhadas,</strong> da doação registrada ao impacto relatado, e a ONG confirma cada uma.</li>
+    <li><strong>Selo de verificação,</strong> que só sai depois de uma lista de critérios e de uma visita.</li>
+  </ul>
+
+  <h2>Meu papel</h2>
+  <p>Construção do aplicativo com apoio de IA e cuidado com os dados: a interface, a API, o banco e as regras de quem pode ler e gravar cada informação. A ideia nasceu com o Diego, em 2018, e virou aplicativo no hackathon.</p>
+
+  <h2>Como foi construído</h2>
+  <ul>
+    <li><strong>Interface:</strong> HTML, CSS e JavaScript, sem framework.</li>
+    <li><strong>Hospedagem e API:</strong> Cloudflare Pages e Pages Functions.</li>
+    <li><strong>Banco:</strong> Cloudflare D1.</li>
+    <li><strong>Segurança:</strong> quem decide o acesso é o servidor, com limite de tamanho e de quantidade de pedidos. O aplicativo não processa pagamentos.</li>
+    <li><strong>Código aberto:</strong> licença MIT, <a href="https://github.com/ifomme-app/IFOME" target="_blank" rel="noopener">no GitHub</a>.</li>
+  </ul>
+
+  <h2>A final</h2>
+  <p>A final presencial foi em 12 de dezembro de 2026, em São Paulo, com 23 projetos finalistas e um desafio de programação no dia. O IFOMME concorreu na trilha Cultura e economia criativa.</p>
+  <figure>
+    <div style="display:flex;flex-wrap:wrap;gap:12px">
+      <img src="../assets/img/conquistas/hack-brasil-2026-final.jpg" width="900" height="1400" loading="lazy" style="flex:643 1 170px;min-width:0;height:auto" alt="Alexandre Wang ao lado do banner da final presencial do Hack Brasil, 12/12/2026, FMUSP, São Paulo">
+      <img src="../assets/img/conquistas/hack-brasil-2026-mural.jpg" width="900" height="860" loading="lazy" style="flex:1047 1 277px;min-width:0;height:auto" alt="Alexandre Wang e outro participante diante do mural da final do Hack Brasil, com o mapa do Brasil">
+    </div>
+    <figcaption>Final presencial do Hack Brasil, na FMUSP, em São Paulo, 12/12/2026.</figcaption>
+  </figure>
+
+  <h2>O que aprendi</h2>
+  <ul>
+    <li><strong>Comece pela pessoa, não pelo produto.</strong> Os melhores projetos abriram com alguém de verdade e só depois mostraram a tela.</li>
+    <li><strong>Resolva uma dor para um comprador.</strong> Nosso escopo era largo: comida, roupa, Pix e voluntariado. Estreitar teria deixado a proposta mais forte.</li>
+    <li><strong>Pesquisa contada convence.</strong> "14 de 20 pessoas disseram" vale mais que um adjetivo.</li>
+  </ul>
+
+  <div class="callout green">
+    <p><strong>Situação hoje:</strong> versão beta, no ar para testar, com dados de demonstração.</p>
+  </div>
+
+
+    <aside class="cta-card" aria-label="Contato">
+    <div><h2>Quer conversar sobre esse projeto?</h2><p>Estou aberto a vagas em Demand Planning, IBP, Supply Chain Analytics e PCP.</p></div>
+    <div class="btn-row">
+      <a class="btn btn-wa btn-sm" href="/whatsapp" target="_blank" rel="noopener" data-umami-event="whatsapp" data-umami-event-origem="cta-ifomme">WhatsApp</a>
+      <a class="btn btn-primary btn-sm" href="#" data-cv data-umami-event="curriculo-clique" data-umami-event-origem="cta-ifomme">Baixar currículo</a>
+      <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/alexandrewwang/" target="_blank" rel="noopener" data-umami-event="linkedin" data-umami-event-origem="cta-ifomme">LinkedIn</a>
+    </div>
+  </aside>
+
+  <div class="next-links">
+    <a href="automacoes.html"><small>Outro projeto</small>Automações com Power Automate, fluxo a fluxo</a>
+    <a href="mapa-pcp.html"><small>Outro projeto</small>Mapa 3D do IBP: do mundo ao caminhão</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Alexandre Wang</span>
+    <a href="../index.html">Voltar ao portfólio</a>
+    <a href="../privacidade.html">Privacidade</a>
+  </div>
+</footer>
+</body>
+</html>

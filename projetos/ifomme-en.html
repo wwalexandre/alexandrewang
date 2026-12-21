@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alexandre Wang">
+<meta name="copyright" content="© 2026 Alexandre Wang. All rights reserved.">
+<title>IFOMME, Hack Brasil 2026 finalist | Alexandre Wang</title>
+<meta name="description" content="IFOMME: an app that connects people with something to donate to neighborhood nonprofits, built by a team of two and a finalist at Hack Brasil 2026. The problem, the solution, the architecture and what I learned.">
+<link rel="canonical" href="https://alexandrewang.vercel.app/projetos/ifomme-en.html">
+<link rel="alternate" hreflang="pt-BR" href="https://alexandrewang.vercel.app/projetos/ifomme.html">
+<link rel="alternate" hreflang="en" href="https://alexandrewang.vercel.app/projetos/ifomme-en.html">
+<link rel="alternate" hreflang="x-default" href="https://alexandrewang.vercel.app/projetos/ifomme.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="IFOMME: Hack Brasil 2026 finalist">
+<meta property="og:description" content="IFOMME: an app that connects people with something to donate to neighborhood nonprofits, built by a team of two and a finalist at Hack Brasil 2026. The problem, the solution, the architecture and what I learned.">
+<meta property="og:image" content="https://alexandrewang.vercel.app/assets/img/previews/ifomme.png">
+<meta property="og:url" content="https://alexandrewang.vercel.app/projetos/ifomme-en.html">
+<meta property="og:site_name" content="Alexandre Wang">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:image:alt" content="Home screen of the IFOMME app">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F1C2C">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="../assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/style.css">
+<script src="../assets/js/main.js" defer></script>
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"IFOMME","description":"IFOMME: an app that connects people with something to donate to neighborhood nonprofits, built by a team of two and a finalist at Hack Brasil 2026. The problem, the solution, the architecture and what I learned.","image":"https://alexandrewang.vercel.app/assets/img/previews/ifomme.png","url":"https://alexandrewang.vercel.app/projetos/ifomme-en.html","sameAs":["https://ifomme.pages.dev/","https://hackbrasil.com/projetos/ifomme"],"inLanguage":"en","author":[{"@id":"https://alexandrewang.vercel.app/#alexandre"},{"@type":"Person","name":"Diego Muniz"}],"award":"Hack Brasil 2026, finalist","applicationCategory":"LifestyleApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://alexandrewang.vercel.app/en.html"},{"@type":"ListItem","position":2,"name":"Projects","item":"https://alexandrewang.vercel.app/en.html#projects"},{"@type":"ListItem","position":3,"name":"IFOMME"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="nav" aria-label="Main">
+  <div class="wrap nav-inner">
+    <a href="../en.html" class="brand"><span class="brand-mark">AW</span><span>Alexandre Wang</span></a>
+    <div class="nav-links">
+      <a href="../en.html#experience">Experience</a>
+      <a href="../en.html#projects">Projects</a>
+      <a href="../en.html#publications">Publications</a>
+      <a href="../en.html#contact">Contact</a>
+    </div>
+    <div class="nav-tools">
+      <div class="lang" aria-label="Language"><a href="ifomme.html" hreflang="pt-BR">PT</a><a href="ifomme-en.html" class="on" aria-current="true">EN</a></div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="crumb"><a href="../en.html#projects">← Projects</a><span>Hackathon</span></div>
+    <h1>IFOMME: give what you have left to people who need it, close to home</h1>
+    <p class="lead">An app that connects people with something to donate to nonprofits in their neighborhood, with every step of the donation confirmed by the nonprofit. Built in a team of two with Diego Muniz, it was one of the 23 finalists at Hack Brasil 2026.</p>
+    <div class="meta"><span>Finalist, Hack Brasil 2026</span><span>Cloudflare Pages · D1</span><span>JavaScript</span><span>AI-assisted development</span></div>
+    <div class="btn-row" style="margin-top:22px"><a class="btn btn-primary" href="https://ifomme.pages.dev/" target="_blank" rel="noopener" data-umami-event="ifomme-app">Open the app</a><a class="btn btn-ghost" href="https://hackbrasil.com/en/projetos/ifomme" target="_blank" rel="noopener" data-umami-event="ifomme-hackbrasil">See it on the Hack Brasil website</a></div>
+  </div>
+</header>
+
+<main id="content" class="article">
+
+  <figure>
+    <img src="../assets/img/previews/ifomme.png" width="1280" height="800" style="width:100%;height:auto" alt="IFOMME home screen on a computer, with the activity board and the options to donate, represent a nonprofit or act as an inspector">
+    <figcaption>The live app, in Portuguese. The nonprofits and numbers on screen are demo data.</figcaption>
+  </figure>
+
+  <h2>The problem</h2>
+  <p>Do people lack the will to donate? Rarely. Three things get in the way:</p>
+  <ul>
+    <li><strong>Not knowing who to give to.</strong> Donors do not know the nonprofit next door or what it needs today.</li>
+    <li><strong>Fear of being held liable.</strong> Grocery stores, bakeries and restaurants worry about health and legal responsibility.</li>
+    <li><strong>The boring part.</strong> Agreeing on pickup, delivery and time is where many donations die.</li>
+  </ul>
+
+  <h2>The solution</h2>
+  <ul>
+    <li><strong>The nonprofit says what it needs:</strong> what, how much, how urgently and when it can receive it.</li>
+    <li><strong>Search by neighborhood,</strong> so the donation stays close to home.</li>
+    <li><strong>Rules shown when donating,</strong> with the Brazilian food donation law (15.224/2025) explained in plain language.</li>
+    <li><strong>Five tracked steps,</strong> from the registered donation to the reported impact, each confirmed by the nonprofit.</li>
+    <li><strong>A verification seal,</strong> granted only after a list of criteria and an on-site visit.</li>
+  </ul>
+
+  <h2>My role</h2>
+  <p>Building the app with AI assistance and looking after the data: the interface, the API, the database and the rules for who can read and write each piece of information. The idea started with Diego in 2018 and became an app at the hackathon.</p>
+
+  <h2>How it was built</h2>
+  <ul>
+    <li><strong>Interface:</strong> HTML, CSS and JavaScript, no framework.</li>
+    <li><strong>Hosting and API:</strong> Cloudflare Pages and Pages Functions.</li>
+    <li><strong>Database:</strong> Cloudflare D1.</li>
+    <li><strong>Security:</strong> the server decides who has access, with limits on request size and frequency. The app does not process payments.</li>
+    <li><strong>Open source:</strong> MIT license, <a href="https://github.com/ifomme-app/IFOME" target="_blank" rel="noopener">on GitHub</a>.</li>
+  </ul>
+
+  <h2>The final</h2>
+  <p>The in-person final took place on December 12, 2026, in São Paulo, with 23 finalist projects and a coding challenge on the day. IFOMME competed in the Culture and creative economy track.</p>
+  <figure>
+    <div style="display:flex;flex-wrap:wrap;gap:12px">
+      <img src="../assets/img/conquistas/hack-brasil-2026-final.jpg" width="900" height="1400" loading="lazy" style="flex:643 1 170px;min-width:0;height:auto" alt="Alexandre Wang next to the banner of the Hack Brasil in-person final, December 12, 2026, FMUSP, São Paulo">
+      <img src="../assets/img/conquistas/hack-brasil-2026-mural.jpg" width="900" height="860" loading="lazy" style="flex:1047 1 277px;min-width:0;height:auto" alt="Alexandre Wang and another participant in front of the Hack Brasil final backdrop, with a map of Brazil">
+    </div>
+    <figcaption>Hack Brasil in-person final at FMUSP, São Paulo, December 12, 2026.</figcaption>
+  </figure>
+
+  <h2>What I learned</h2>
+  <ul>
+    <li><strong>Start with the person, not the product.</strong> The best projects opened with a real person and only then showed the screen.</li>
+    <li><strong>Solve one pain for one buyer.</strong> Our scope was wide: food, clothes, instant payments and volunteering. Narrowing it would have made the case stronger.</li>
+    <li><strong>Counted research convinces.</strong> "14 out of 20 people said so" is worth more than an adjective.</li>
+  </ul>
+
+  <div class="callout green">
+    <p><strong>Where it stands today:</strong> beta version, live for testing, with demo data.</p>
+  </div>
+
+
+  <aside class="cta-card" aria-label="Contact">
+    <div><h2>Want to talk about this project?</h2><p>I am open to roles in Demand Planning, IBP, Supply Chain Analytics and Production Planning.</p></div>
+    <div class="btn-row">
+      <a class="btn btn-wa btn-sm" href="/whatsapp/en" target="_blank" rel="noopener" data-umami-event="whatsapp" data-umami-event-origem="cta-ifomme-en">WhatsApp</a>
+      <a class="btn btn-primary btn-sm" href="#" data-cv data-umami-event="curriculo-clique" data-umami-event-origem="cta-ifomme-en">Download resume</a>
+      <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/alexandrewwang/" target="_blank" rel="noopener" data-umami-event="linkedin" data-umami-event-origem="cta-ifomme-en">LinkedIn</a>
+    </div>
+  </aside>
+
+  <div class="next-links">
+    <a href="automacoes-en.html"><small>Another project</small>Power Automate flows, one by one</a>
+    <a href="mapa-pcp-en.html"><small>Another project</small>3D map of the IBP: from the world to the truck</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Alexandre Wang</span>
+    <a href="../en.html">Back to portfolio</a>
+    <a href="../privacy.html">Privacy</a>
+  </div>
+</footer>
+</body>
+</html>

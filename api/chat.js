@@ -29,7 +29,7 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OR_PADRAO = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 const OR_RESERVA = 'z-ai/glm-5.3:free';
 const OR_LIMITE_MS = 15000;          // o OpenRouter tem até isso para responder
-const ESPERA_RESERVA_MS = 6000;      // sem resposta até aqui, o Gemini começa em paralelo
+const ESPERA_RESERVA_MS = 2000;      // sem resposta até aqui, o Gemini começa em paralelo
 const GEMINI_LIMITE_MS = 12000;
 const LIMITE_TOTAL_MS = 20000;       // depois disso, o visitante recebe o aviso de demora
 

@@ -16,6 +16,7 @@ Este arquivo é um guia curto para assistentes de busca com IA. O conteúdo do s
 - [Boletim de Ruptura](https://alexandrewang.vercel.app/projetos/boletim-ruptura.html)
 - [Caçador de Vencimentos](https://alexandrewang.vercel.app/projetos/cacador-vencimentos.html)
 - [Capacidade e cobertura de uma fábrica de confeitos](https://alexandrewang.vercel.app/projetos/painel-fabrica.html)
+- [IFOMME, finalista do Hack Brasil 2026](https://alexandrewang.vercel.app/projetos/ifomme.html)
 - [Painel de invoices de importação](https://alexandrewang.vercel.app/projetos/painel-invoices.html)
 - [S&OP mensal slide a slide](https://alexandrewang.vercel.app/projetos/sop-mensal.html)
 - [Validador de Documentos](https://alexandrewang.vercel.app/projetos/validador-documentos.html)

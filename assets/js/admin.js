@@ -408,6 +408,8 @@
     '/projetos/planejamento-comercial-en.html': 'Projeto: Planejamento comercial (inglês)',
     '/projetos/automacoes.html': 'Projeto: Automações com Power Automate',
     '/projetos/automacoes-en.html': 'Projeto: Automações (inglês)',
+    '/projetos/ifomme.html': 'Projeto: IFOMME',
+    '/projetos/ifomme-en.html': 'Projeto: IFOMME (inglês)',
     '/projetos/mapa-pcp.html': 'Projeto: Mapa 3D do IBP',
     '/projetos/mapa-pcp-en.html': 'Projeto: Mapa 3D do IBP (inglês)',
     '/publicacoes/sanofi-x-lilly.html': 'Artigo: Lilly ou Sanofi (aquisições)',
