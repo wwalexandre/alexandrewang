@@ -1,0 +1,39 @@
+# Vigia de segurança do site. Se algo falhar, o GitHub manda e-mail para o dono do repositório.
+name: Seguranca do site
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 10 * * *'   # todo dia às 7h de Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  codigo:
+    name: Codigo (segredos, CSP, chat, linha de base)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node tests/seguranca/checar_codigo.mjs
+
+  ao-vivo:
+    name: Site publicado (cabecalhos, ataques ao chat e ao banco)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Espera a Vercel publicar
+        if: github.event_name == 'push'
+        run: sleep 150
+      - run: node tests/seguranca/checar_ao_vivo.mjs

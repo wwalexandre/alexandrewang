@@ -23,6 +23,7 @@ Segurança (detalhes em `docs/SUPABASE.md`):
 - Mudança no banco sempre numa migração nova em `supabase/migrations/`.
 - Texto de visitante e resposta da IA sempre como texto (`textContent`), nunca `innerHTML`.
 - Depois de mexer no banco ou em `api/`, repita o teste de ataque com a chave pública descrito em `docs/SUPABASE.md`.
+- Vigia de segurança (`tests/seguranca/`): antes de pedir o OK para publicar, rode `node tests/seguranca/checar_codigo.mjs`; depois de publicar, `node tests/seguranca/checar_ao_vivo.mjs`. O GitHub Actions roda os dois sozinho (a cada push e todo dia às 7h). Conteúdo novo não pode piorar a linha de base (`linha_de_base.json`). Só grave uma nova linha de base (`--gravar`) com o aumento revisado e explicado ao Alexandre, e nunca afrouxe um teste para ele passar. Página, função ou tabela nova entra também no `checar_ao_vivo.mjs`.
 
 Assistente do site (`api/chat.js`, balão em `assets/js/balao.js`):
 

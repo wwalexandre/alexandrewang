@@ -1,0 +1,32 @@
+{
+  "contagens": {
+    "innerHTML": 45,
+    "scriptEmbutido": 45,
+    "blankSemNoopener": 0,
+    "evalOuFunction": 5,
+    "documentWrite": 0,
+    "onEmbutido": 0
+  },
+  "hostsExternos": [
+    "https://alexandrewang.vercel.app"
+  ],
+  "hostsConexao": [
+    "https://apezjjrpvlglaawvhqoo.supabase.co",
+    "https://formsubmit.co"
+  ],
+  "ondeInnerHTML": {
+    "assets/js/atlas-bi-2d.js": 1,
+    "assets/js/atlas-bi-3d.js": 4,
+    "assets/js/atlas-bi-app.js": 7,
+    "assets/js/atlas-bi-holo.js": 1,
+    "assets/js/automacoes.js": 2,
+    "assets/js/avatar.js": 2,
+    "assets/js/main.js": 15,
+    "assets/js/mapa-pcp.js": 2,
+    "assets/js/mapa.js": 1,
+    "assets/js/ruptura.js": 4,
+    "assets/js/simulador.js": 1,
+    "assets/js/sop.js": 1,
+    "assets/js/validador.js": 4
+  }
+}

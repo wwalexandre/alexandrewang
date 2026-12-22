@@ -1,2 +1,4 @@
 # Fora do deploy da Vercel (continua no GitHub)
 powerbi/
+tests/
+.github/
