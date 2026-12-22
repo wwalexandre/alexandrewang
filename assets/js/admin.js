@@ -412,6 +412,8 @@
     '/projetos/ifomme-en.html': 'Projeto: IFOMME (inglês)',
     '/projetos/mapa-pcp.html': 'Projeto: Mapa 3D do IBP',
     '/projetos/mapa-pcp-en.html': 'Projeto: Mapa 3D do IBP (inglês)',
+    '/projetos/atlas-bi.html': 'Projeto: Atlas de BI',
+    '/projetos/atlas-bi-en.html': 'Projeto: Atlas de BI (inglês)',
     '/publicacoes/sanofi-x-lilly.html': 'Artigo: Lilly ou Sanofi (aquisições)',
     '/publicacoes/sanofi-x-lilly-en.html': 'Artigo: Lilly ou Sanofi (inglês)',
     '/publicacoes/lilly-x-novo.html': 'Artigo: Ozempic ou Mounjaro (Lilly x Novo)',

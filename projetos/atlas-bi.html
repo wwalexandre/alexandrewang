@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alexandre Wang">
+<meta name="copyright" content="© 2026 Alexandre Wang. Todos os direitos reservados.">
+<title>Atlas de BI de uma farmacêutica | Alexandre Wang</title>
+<meta name="description" content="Atlas interativo do BI de uma farmacêutica fictícia: 108 itens (pessoas, etapas do S&amp;OP, KPIs, painéis, sistemas e tabelas) e as ligações entre eles em três vistas, um anel 2D, uma árvore de partículas 3D e caixas por área. Dados fictícios.">
+<link rel="canonical" href="https://alexandrewang.vercel.app/projetos/atlas-bi.html">
+<link rel="alternate" hreflang="pt-BR" href="https://alexandrewang.vercel.app/projetos/atlas-bi.html">
+<link rel="alternate" hreflang="en" href="https://alexandrewang.vercel.app/projetos/atlas-bi-en.html">
+<link rel="alternate" hreflang="x-default" href="https://alexandrewang.vercel.app/projetos/atlas-bi.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Atlas de BI de uma farmacêutica">
+<meta property="og:description" content="O BI de uma farmacêutica inventada em três vistas: quem usa qual painel, qual KPI vem de qual tabela e o que ninguém usa mais. Dados fictícios.">
+<meta property="og:image" content="https://alexandrewang.vercel.app/assets/img/previews/atlas-bi.png">
+<meta property="og:url" content="https://alexandrewang.vercel.app/projetos/atlas-bi.html">
+<meta property="og:site_name" content="Alexandre Wang">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image:alt" content="Anel com as áreas do BI de uma farmacêutica fictícia, barras por item e curvas coloridas ligando painéis, KPIs, tabelas e sistemas">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F1C2C">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="../assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/atlas-bi.css?v=5">
+<script src="../assets/js/main.js" defer></script>
+<script src="../assets/js/vendor/three-r128.min.js" defer></script>
+<script src="../assets/js/atlas-bi-dados.js?v=5" defer></script>
+<script src="../assets/js/atlas-bi-app.js?v=5" defer></script>
+<script src="../assets/js/atlas-bi-2d.js?v=5" defer></script>
+<script src="../assets/js/atlas-bi-3d.js?v=5" defer></script>
+<script src="../assets/js/atlas-bi-classico.js?v=5" defer></script>
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Atlas de BI de uma farmacêutica", "description": "Atlas interativo do BI de uma farmacêutica fictícia: 108 itens (pessoas, etapas do S&OP, KPIs, painéis, sistemas e tabelas) e as ligações entre eles em três vistas, um anel 2D, uma árvore de partículas 3D e caixas por área. Dados fictícios.", "url": "https://alexandrewang.vercel.app/projetos/atlas-bi.html", "applicationCategory": "EducationalApplication", "operatingSystem": "Web", "inLanguage": "pt-BR", "author": {"@type": "Person", "name": "Alexandre Wang", "url": "https://alexandrewang.vercel.app/"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Alexandre Wang", "item": "https://alexandrewang.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "Projetos", "item": "https://alexandrewang.vercel.app/index.html#projetos"}, {"@type": "ListItem", "position": 3, "name": "Atlas de BI de uma farmacêutica", "item": "https://alexandrewang.vercel.app/projetos/atlas-bi.html"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<nav class="nav" aria-label="Principal">
+  <div class="wrap nav-inner">
+    <a href="../index.html" class="brand"><span class="brand-mark">AW</span><span>Alexandre Wang</span></a>
+    <div class="nav-links">
+      <a href="../index.html#trajetoria">Trajetória</a>
+      <a href="../index.html#projetos">Projetos</a>
+      <a href="../index.html#publicacoes">Publicações</a>
+      <a href="../index.html#contato">Contato</a>
+    </div>
+    <div class="nav-tools">
+      <div class="lang" aria-label="Idioma"><a href="atlas-bi.html" class="on" aria-current="true">PT</a><a href="atlas-bi-en.html" hreflang="en">EN</a></div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Alternar tema claro ou escuro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="crumb"><a href="../index.html#projetos">← Projetos</a><span>BI e dados</span></div>
+    <h1>Atlas de BI de uma farmacêutica</h1>
+    <p class="lead">O BI de uma farmacêutica inventada como um mapa de ligações: quem usa qual painel, qual KPI vem de qual tabela, de qual sistema sai cada dado e quais relatórios ninguém abre mais. Três vistas do mesmo grafo, com busca e filtro por área.</p>
+    <div class="meta"><span>JavaScript · Canvas · Three.js</span><span>108 itens · 9 áreas</span><span>Dados fictícios</span></div>
+  </div>
+</header>
+<main id="conteudo">
+  <section class="ab-secao" data-lead-demo="atlas de bi" aria-label="Atlas interativo do BI de uma farmacêutica">
+    <div class="ab" id="ab">
+      <div class="ab-view" id="ab-v-atlas" data-view="atlas"></div>
+      <div class="ab-view" id="ab-v-arvore" data-view="arvore" hidden></div>
+      <div class="ab-view" id="ab-v-classico" data-view="classico" hidden></div>
+      <div class="ab-top">
+        <span class="ab-pill"><i></i>ATLAS DE BI</span>
+        <span class="ab-sub" id="ab-pill-sub"></span>
+        <div class="ab-tabs" role="group" aria-label="Vistas">
+          <button type="button" data-tab="atlas" aria-pressed="true"><b>01</b>Atlas 2D</button>
+          <button type="button" data-tab="arvore" aria-pressed="false"><b>02</b>Árvore 3D</button>
+          <button type="button" data-tab="classico" aria-pressed="false"><b>03</b>Clássico</button>
+          <button type="button" class="ab-resumo" id="ab-resumo" aria-pressed="false">Resumo</button>
+          <button type="button" class="ab-filtros" id="ab-filtros">Filtros</button>
+        </div>
+      </div>
+      <aside class="ab-left">
+        <div class="ab-search">
+          <input id="ab-q" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar item, KPI, sistema..." aria-label="Buscar no atlas">
+          <kbd>/</kbd>
+          <div class="ab-sug" id="ab-sug" role="listbox" hidden></div>
+        </div>
+        <div class="ab-k">Áreas <button type="button" class="ab-lnk" id="ab-todas">todas</button></div>
+        <div class="ab-pastas" id="ab-pastas"></div>
+        <div class="ab-k">Destaques</div>
+        <div class="ab-achados" id="ab-achados"></div>
+        <div class="ab-k">Como ler</div>
+        <div class="ab-legend" id="ab-legend"></div>
+      </aside>
+      <aside class="ab-side" id="ab-side" hidden aria-live="polite"></aside>
+      <div class="ab-caption" id="ab-caption"></div>
+      <div class="ab-credit">Efeitos adaptados do Archify (Apache-2.0) · Three.js (MIT)</div>
+      <div class="ab-veu" id="ab-veu">
+        <div class="ab-veu-anel" aria-hidden="true"></div>
+        <div class="ab-veu-card">
+          <span class="ab-pill"><i></i>Atlas de BI · dados fictícios</span>
+          <h2>O BI de uma farmacêutica, num mapa só</h2>
+          <p>Pessoas, etapas do S&amp;OP, KPIs, painéis, sistemas e tabelas da Meridara, ligados por quem usa o quê. Clique num setor para abrir a área, num item para ver de onde vem e quem depende dele, e troque entre o anel, a árvore 3D e as caixas.</p>
+          <button type="button" class="btn btn-primary" id="ab-explorar">Explorar o atlas</button>
+          <small>Arraste para girar ou mover, use a roda para aproximar.</small>
+        </div>
+      </div>
+    </div>
+    <div class="ab-tip" id="ab-tip" hidden></div>
+    <div class="wrap">
+      <p class="ab-dica">Clique numa área para abrir o setor e num item para ver as ligações. Tecla / busca, Esc limpa. Clique duplo numa área da lista mostra só ela.</p>
+    </div>
+  </section>
+  <article class="article" style="padding-top:8px">
+    <h2>O problema</h2>
+    <p>Em toda área de planejamento chega o dia em que alguém pergunta: se a tabela de vendas atrasar hoje, quais painéis saem errados amanhã? E quem usa o relatório de 2019 que ainda roda toda segunda? A resposta costuma estar na cabeça de duas pessoas. O BI cresce painel por painel, cada um com a sua planilha e a sua regra, e ninguém enxerga o conjunto.</p>
+    <p>O atlas mostra o BI da Meridara, a mesma farmacêutica inventada do Mapa 3D do IBP, como um grafo: 108 itens em 9 áreas e as ligações de quem usa o quê. Uma ligação vai do painel para o KPI que ele mostra, do KPI para a tabela de onde ele sai e da tabela para o sistema que a alimenta.</p>
+    <h2>Como ler o atlas</h2>
+    <ul>
+      <li><strong>Atlas 2D.</strong> Cada área é um setor do anel e cada item é uma barra. A altura é o volume de dados por mês e a cor cheia marca o que é usado por 5 itens ou mais. As curvas ligam quem usa a quem é usado. Clique numa área para abrir o setor sem apertar as outras.</li>
+      <li><strong>Árvore 3D.</strong> O mesmo grafo em camadas. O tronco é a área de que as outras mais dependem (aqui, Dados e tabelas), e cada área cresce sobre a sua ligação mais forte. Quem está no alto depende de quem está embaixo. Arraste para girar.</li>
+      <li><strong>Clássico.</strong> Uma caixa por área, com os itens mais usados no meio e faixas entre as áreas que conversam. Os destaques aparecem por cima.</li>
+      <li><strong>Destaques.</strong> Os mais usados (as tabelas de vendas, estoque e pedidos), o que teve carga de dados hoje, o maior volume e os painéis sem ligação: ninguém usa e eles não usam nada. Na vida real, são os primeiros candidatos a desligar.</li>
+      <li><strong>Busca e filtro.</strong> A busca acha pelo nome e pela descrição (tente "OTIF" ou "vencimento"). Na lista de áreas, um clique esconde a área e o clique duplo mostra só ela.</li>
+    </ul>
+    <h2>O que dá para perguntar ao atlas</h2>
+    <ul>
+      <li><strong>Impacto de uma falha.</strong> Selecione "Posição de estoque por lote" e veja quantos KPIs e painéis dependem dela. É a lista de quem avisar se a carga do dia falhar.</li>
+      <li><strong>De onde vem um número.</strong> Selecione "Painel executivo do S&amp;OP" e siga as ligações: KPI, tabela, data warehouse, data lake e SAP. É a linhagem do número que a diretoria vê.</li>
+      <li><strong>Quem é dono do quê.</strong> As pessoas do organograma ligam para as etapas e os painéis que usam. O Coordenador de BI liga para o que decide manter ou desligar.</li>
+      <li><strong>O que limpar.</strong> Os três painéis legados não têm nenhuma ligação e estão há mais de um ano sem uso.</li>
+    </ul>
+    <h2>Como foi feito</h2>
+    <p>O atlas é desenhado em Canvas 2D e Three.js, sem nenhum serviço de fora. Os efeitos e a lógica das três vistas foram adaptados do Archify, um projeto de código aberto que desenha a arquitetura de um software do mesmo jeito: o anel com setores e curvas agrupadas, a árvore de partículas em camadas montada pelos componentes fortemente conexos (algoritmo de Tarjan) e o brilho somado das partículas. Aqui, no lugar de arquivos de código, entram itens de BI. Os dados ficam num arquivo separado, com nome e descrição em português e inglês.</p>
+    <p>A mesma ferramenta nasceu como um visualizador das minhas próprias notas de estudo e trabalho, que ficou só no meu computador. Esta versão usa apenas dados inventados.</p>
+    <h2>Limites</h2>
+    <ul>
+      <li>É um mapa para entender como um BI se encaixa, não um catálogo de dados de verdade. Os volumes e as datas são fixos.</li>
+      <li>Uma ligação diz que um item usa outro, mas não diz quanto. Na vida real, a linhagem vem do próprio data warehouse e do Power BI.</li>
+      <li>No celular, a vista 3D fica mais lenta. O atlas funciona melhor numa tela grande.</li>
+    </ul>
+    <div class="callout green">
+      <p><strong>Sobre esta página:</strong> é uma demonstração feita em HTML e JavaScript, com uma empresa, pessoas, sistemas, painéis e números inventados. Nenhum dado de empresa real foi usado. Os efeitos vêm do <a href="https://github.com/tt-a1i/archify" target="_blank" rel="noopener">Archify</a> (licença Apache-2.0, <a href="../assets/js/vendor/licencas/archify-NOTICE.txt">aviso</a>) e o 3D usa o <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> (licença MIT).</p>
+    </div>
+    <aside class="cta-card" aria-label="Contato">
+      <div><h2>Quer conversar sobre esse projeto?</h2><p>Para quem trabalha com BI, dados de supply chain ou S&amp;OP e quer trocar experiências.</p></div>
+      <div class="btn-row">
+        <a class="btn btn-wa btn-sm" href="/whatsapp" target="_blank" rel="noopener" data-umami-event="whatsapp" data-umami-event-origem="cta-atlas-bi">WhatsApp</a>
+        <a class="btn btn-primary btn-sm" href="#" data-cv data-umami-event="curriculo-clique" data-umami-event-origem="cta-atlas-bi">Baixar currículo</a>
+        <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/alexandrewwang/" target="_blank" rel="noopener" data-umami-event="linkedin" data-umami-event-origem="cta-atlas-bi">LinkedIn</a>
+      </div>
+    </aside>
+    <div class="next-links">
+      <a href="mapa-pcp.html"><small>Projeto relacionado</small>Mapa 3D do IBP: do mundo ao caminhão</a>
+      <a href="../publicacoes/forecast-erro.html"><small>Publicação relacionada</small>Seu forecast erra? Meça antes de culpar o comercial</a>
+    </div>
+  </article>
+</main>
+<footer>
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Alexandre Wang</span>
+    <a href="../index.html">Voltar ao portfólio</a>
+    <a href="../privacidade.html">Privacidade</a>
+  </div>
+</footer>
+</body>
+</html>
