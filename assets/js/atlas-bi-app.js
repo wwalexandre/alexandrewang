@@ -84,6 +84,8 @@
     raiz.querySelectorAll('.ab-view').forEach((v) => { v.hidden = v.dataset.view !== id; });
     Object.entries(views).forEach(([k, v]) => { if (k !== id && v.hide) v.hide(); });
     if (views[id]) views[id].show();
+    if (typeof marcarZoom === 'function') marcarZoom();
+    if (APP.ligado && typeof guiarVista === 'function') guiarVista(id);
     APP.tip(0, 0, '');
   }
   APP.mostrar = mostrar;
@@ -198,6 +200,119 @@
   $('ab-resumo').addEventListener('click', () => { if (!APP.ligado) return; state.resumo = !state.resumo; if (state.resumo) { state.sel = -1; state.pasta = -1; } APP.emit({}); });
   $('ab-filtros').addEventListener('click', () => raiz.classList.toggle('ab-esq-aberta'));
 
+  // ---------------------------------------------------------------- toque (celular e tablet)
+  // Fora da tela cheia, um dedo rola a página e o toque só escolhe itens.
+  // Na tela cheia, um dedo gira ou arrasta, dois dedos dão zoom (pinça), e há botões de zoom.
+  const toque = matchMedia('(pointer: coarse)');
+  let cheia = false;
+  APP.toque = () => toque.matches;
+  APP.cheia = () => cheia;
+  function telaCheia(ligar, doHistorico) {
+    if (ligar === cheia) return;
+    cheia = ligar;
+    raiz.classList.toggle('ab-cheia', cheia);
+    document.documentElement.classList.toggle('ab-trava', cheia);
+    btnCheia.setAttribute('aria-pressed', String(cheia));
+    btnCheiaTxt.textContent = cheia ? tr('Sair', 'Exit') : tr('Tela cheia', 'Full screen');
+    if (cheia) { try { history.pushState({ abCheia: 1 }, ''); } catch (e) { /* sem histórico */ } }
+    else if (!doHistorico && history.state && history.state.abCheia) history.back();
+    requestAnimationFrame(() => { const v = views[state.view]; if (v && v.resize) v.resize(); });
+  }
+  window.addEventListener('popstate', () => { if (cheia) telaCheia(false, true); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cheia) telaCheia(false); });
+  const ctl = document.createElement('div'); ctl.className = 'ab-ctl';
+  const btnCheia = document.createElement('button'); btnCheia.type = 'button'; btnCheia.className = 'ab-ctl-cheia'; btnCheia.setAttribute('aria-pressed', 'false');
+  const btnCheiaTxt = document.createElement('span'); btnCheiaTxt.textContent = tr('Tela cheia', 'Full screen');
+  btnCheia.append(btnCheiaTxt);
+  btnCheia.addEventListener('click', () => telaCheia(!cheia));
+  const zoomBtn = (txt, rotulo, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ab-ctl-z'; b.textContent = txt; b.setAttribute('aria-label', rotulo); b.addEventListener('click', fn); return b; };
+  const comVista = (f) => () => { const v = views[state.view]; if (v) f(v); };
+  const zooms = document.createElement('div'); zooms.className = 'ab-ctl-zooms';
+  zooms.append(
+    zoomBtn('+', tr('Aproximar', 'Zoom in'), comVista((v) => v.zoom && v.zoom(0.8))),
+    zoomBtn('−', tr('Afastar', 'Zoom out'), comVista((v) => v.zoom && v.zoom(1.25))),
+    zoomBtn('⟲', tr('Voltar ao início', 'Reset view'), comVista((v) => v.casa && v.casa())));
+  ctl.append(btnCheia, zooms);
+  raiz.append(ctl);
+  const dicaToque = document.createElement('p'); dicaToque.className = 'ab-dica-toque'; dicaToque.hidden = true;
+  dicaToque.textContent = tr('Um dedo rola a página. Para girar e dar zoom, toque em Tela cheia.', 'One finger scrolls the page. To rotate and zoom, tap Full screen.');
+  raiz.append(dicaToque);
+  function marcarZoom() { const v = views[state.view]; raiz.classList.toggle('ab-sem-zoom', !(v && v.zoom)); }
+
+  // Gestos de um canvas: mouse e caneta sempre; dedo só na tela cheia (fora dela, só o toque curto).
+  APP.gestos = function (cv, h) {
+    const pts = new Map(); let mov = 0, pinca = 0, meio = null;
+    const rel = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const medida = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    const livre = (e) => e.pointerType !== 'touch' || cheia;
+    cv.addEventListener('pointerdown', (e) => {
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) { mov = 0; if (h.inicio) h.inicio(); } else { mov = 99; const m = medida(); pinca = m.d; meio = m; }
+      if (livre(e)) { try { cv.setPointerCapture(e.pointerId); } catch (er) { /* já solto */ } }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) { if (e.pointerType === 'mouse' && h.passar) { const [x, y] = rel(e); h.passar(x, y, e); } return; }
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; mov += Math.abs(dx) + Math.abs(dy);
+      if (!livre(e)) return;
+      if (pts.size === 1) { if (h.arrastar) h.arrastar(dx, dy, e); return; }
+      if (pts.size === 2) {
+        const m = medida(), b = cv.getBoundingClientRect();
+        if (h.zoom && pinca) h.zoom(pinca / m.d, m.x - b.left, m.y - b.top);
+        if (h.mover && meio) h.mover(m.x - meio.x, m.y - meio.y);
+        pinca = m.d; meio = m;
+      }
+    });
+    const soltar = (e, valeToque) => {
+      if (!pts.delete(e.pointerId)) return;
+      if (pts.size === 1) { pinca = 0; meio = null; }
+      if (pts.size) return;
+      if (h.fim) h.fim();
+      if (valeToque && mov <= (e.pointerType === 'mouse' ? 5 : 10) && h.toque) { const [x, y] = rel(e); h.toque(x, y, e); }
+      else if (!valeToque || (e.pointerType === 'touch' && !cheia && mov > 10)) { if (!cheia && e.pointerType === 'touch' && toque.matches) mostrarDica(); }
+    };
+    cv.addEventListener('pointerup', (e) => soltar(e, true));
+    cv.addEventListener('pointercancel', (e) => soltar(e, false));
+  };
+  let dicaTempo = 0, dicaVezes = 0;
+  function mostrarDica() {
+    if (dicaVezes >= 3) return; dicaVezes++;
+    dicaToque.hidden = false; clearTimeout(dicaTempo); dicaTempo = setTimeout(() => { dicaToque.hidden = true; }, 3200);
+  }
+
+  // ---------------------------------------------------------------- guia: o mascote sugere por onde começar
+  // Uma dica por vista (só na primeira vez), uma depois da primeira escolha e uma se o visitante ficar parado.
+  const estreita = matchMedia('(max-width: 760px)');
+  const t = (pt, en) => tr(toque.matches ? pt : pt.replace(/\btoque\b/g, 'clique').replace(/\bToque\b/g, 'Clique'), toque.matches ? en : en.replace(/\btap\b/g, 'click').replace(/\bTap\b/g, 'Click'));
+  const DICAS = {
+    atlas: t('Comece por aqui: toque num setor colorido do anel. A área abre e mostra os itens dela.', 'Start here: tap a colored sector of the ring. The area opens and shows its items.'),
+    arvore: t('Cada tronco é uma área. Arraste para girar e toque num ponto para ver quem usa o quê.', 'Each trunk is an area. Drag to rotate and tap a dot to see who uses what.'),
+    classico: t('Toque no título de uma caixa para focar a área. As faixas mostram quem conversa com quem.', 'Tap a box title to focus that area. The bands show which areas talk to each other.'),
+    holo: t('Toque num ponto brilhante: o retículo âmbar mostra todas as ligações dele.', 'Tap a bright dot: the amber reticle shows all of its links.'),
+  };
+  const jaDisse = new Set(); let parado = 0, escolheu = false;
+  function guiar(txt) {
+    if (!txt) return;
+    if (!cheia && window.AvatarGuia && window.AvatarGuia.dizer) { window.AvatarGuia.dizer(txt); return; }
+    dicaToque.textContent = txt; dicaToque.hidden = false; clearTimeout(dicaTempo); dicaTempo = setTimeout(() => { dicaToque.hidden = true; }, 6000);
+  }
+  function guiarVista(id) {
+    if (jaDisse.has(id)) return; jaDisse.add(id);
+    setTimeout(() => { if (state.view === id) guiar(DICAS[id]); }, id === 'atlas' ? 900 : 500);
+    clearTimeout(parado);
+    parado = setTimeout(() => {
+      if (escolheu || state.sel !== -1) return;
+      guiar(estreita.matches
+        ? tr('Sem ideia? Toque em Filtros e depois em "Sem ligação": são painéis que ninguém usa.', 'No idea where to go? Tap Filters, then "Unconnected": dashboards nobody uses.')
+        : tr('Sem ideia? Busque "MAPE" à esquerda ou clique em "Sem ligação": são painéis que ninguém usa.', 'No idea where to go? Search "MAPE" on the left or click "Unconnected": dashboards nobody uses.'));
+    }, 16000);
+  }
+  APP.on(() => {
+    if (escolheu || state.sel === -1) return;
+    escolheu = true; clearTimeout(parado);
+    setTimeout(() => guiar(t('Boa! No painel, toque num nome em "Quem usa" para seguir a ligação.', 'Nice! In the panel, tap a name under "Used by" to follow the link.')), 700);
+  });
+
   APP.ligado = false;
   APP.start = function () {
     if (APP.ligado) return;
@@ -205,6 +320,7 @@
     raiz.classList.add('ab-ligado');
     renderPastas(); renderAchados(); renderSide();
     mostrar('atlas');
+    if (toque.matches) setTimeout(mostrarDica, 7000);
     let pendente = 0;
     window.addEventListener('resize', () => { cancelAnimationFrame(pendente); pendente = requestAnimationFrame(() => { const v = views[state.view]; if (v && v.resize) v.resize(); }); });
   };

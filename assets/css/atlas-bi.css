@@ -144,3 +144,23 @@
 .ab-holo-scan::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 4, 12, .65) 100%); }
 @keyframes ab-holo-tremor { 0%, 100% { opacity: 1; } 47% { opacity: .82; } 48% { opacity: 1; } 83% { opacity: .9; } 84% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ab-holo-scan { animation: none; } }
+
+/* Toque: fora da tela cheia o dedo rola a página; na tela cheia, gira e dá zoom */
+.ab-view canvas { touch-action: pan-y; }
+.ab.ab-cheia .ab-view canvas { touch-action: none; }
+.ab-ctl { display: none; position: absolute; right: 10px; top: 92px; z-index: 9; flex-direction: column; align-items: flex-end; gap: 8px; }
+.ab-ligado .ab-ctl { display: flex; }
+.ab-ctl button { border: 1px solid var(--ab-line); background: rgba(10, 16, 28, .92); color: var(--ab-text); cursor: pointer; }
+.ab-ctl-cheia { border-radius: 999px; padding: 8px 14px; font: 600 12px var(--ab-mono) !important; letter-spacing: .04em; border-color: rgba(52, 211, 153, .55) !important; box-shadow: 0 0 14px rgba(52, 211, 153, .18); }
+.ab-ctl-cheia::before { content: "⛶"; margin-right: 6px; color: var(--ab-accent); }
+.ab-ctl-cheia[aria-pressed="true"]::before { content: "✕"; }
+.ab-ctl-zooms { display: none; flex-direction: column; gap: 4px; }
+.ab-ctl-z { width: 44px; height: 44px; border-radius: 12px; font: 600 20px/1 system-ui, sans-serif !important; }
+.ab-cheia .ab-ctl-zooms { display: flex; }
+.ab-sem-zoom .ab-ctl-zooms { display: none !important; }
+.ab-dica-toque { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9; margin: 0; max-width: calc(100% - 32px); padding: 9px 14px; border-radius: 12px; background: rgba(10, 16, 28, .95); border: 1px solid rgba(52, 211, 153, .5); color: var(--ab-text); font-size: 13px; text-align: center; pointer-events: none; }
+.ab-dica-toque[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) { .ab:not(.ab-cheia) .ab-ctl-cheia { display: none; } }
+.ab.ab-cheia { position: fixed; inset: 0; z-index: 2147483000; height: 100vh; height: 100dvh; min-height: 0; border: 0; }
+html.ab-trava, html.ab-trava body { overflow: hidden; overscroll-behavior: none; }
+@media (min-width: 761px) { .ab-ctl { top: 52px; right: 16px; } .ab-cheia .ab-ctl { top: 52px; } }

@@ -132,30 +132,30 @@
     return melhor;
   }
   function caixaEm(x, y) { return P.findIndex((_, p) => { if (A.state.ocultas.has(p)) return false; const c = caixas[p]; return x >= sx(c.x) && x <= sx(c.x + c.w) && y >= sy(c.y) && y <= sy(c.y) + 30 * view.k; }); }
-  let arr = null;
-  cv.addEventListener('pointerdown', (e) => { arr = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, mov: 0 }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', (e) => {
-    const b = root.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-    if (arr) { arr.mov = Math.abs(e.clientX - arr.x) + Math.abs(e.clientY - arr.y); view.x = arr.vx + e.clientX - arr.x; view.y = arr.vy + e.clientY - arr.y; A.tip(0, 0, ''); pedir(); return; }
-    const i = notaEm(x, y), c = i === -1 ? caixaEm(x, y) : -1;
-    if (i !== hover || c !== hoverCaixa) { hover = i; hoverCaixa = c; pedir(); }
-    cv.style.cursor = i !== -1 || c !== -1 ? 'pointer' : 'grab';
-    if (i !== -1) A.tip(e.clientX, e.clientY, A.tipNota(i));
-    else if (c !== -1) A.tip(e.clientX, e.clientY, `<b style="color:${A.cor(c)}">${A.esc(P[c])}</b><span>${A.porPasta[c].length} ${A.tr('itens · clique para focar', 'items · click to focus')}</span>`);
-    else A.tip(0, 0, '');
-  });
-  cv.addEventListener('pointerup', (e) => {
-    const a = arr; arr = null; if (!a || a.mov > 5) return;
-    const b = root.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, i = notaEm(x, y);
-    if (i !== -1) return A.select(A.state.sel === i ? -1 : i);
-    const c = caixaEm(x, y);
-    if (c !== -1) { A.state.sel = -1; const abrir = A.state.pasta !== c; A.focarPasta(c); if (abrir) enquadrar([c]); else enquadrar(); pedir(); return; }
-    if (A.state.sel !== -1 || A.state.achado || A.state.pasta !== -1) { A.state.pasta = -1; A.state.achado = null; A.select(-1); }
+  function zoomEm(f, x, y) { const k = Math.min(12, Math.max(0.15, view.k * f)), r = k / view.k; view.x = x - (x - view.x) * r; view.y = y - (y - view.y) * r; view.k = k; pedir(); }
+  A.gestos(cv, {
+    arrastar(dx, dy) { view.x += dx; view.y += dy; A.tip(0, 0, ''); pedir(); },
+    mover(dx, dy) { view.x += dx; view.y += dy; pedir(); },
+    zoom(f, x, y) { zoomEm(1 / f, x, y); },
+    passar(x, y, e) {
+      const i = notaEm(x, y), c = i === -1 ? caixaEm(x, y) : -1;
+      if (i !== hover || c !== hoverCaixa) { hover = i; hoverCaixa = c; pedir(); }
+      cv.style.cursor = i !== -1 || c !== -1 ? 'pointer' : 'grab';
+      if (i !== -1) A.tip(e.clientX, e.clientY, A.tipNota(i));
+      else if (c !== -1) A.tip(e.clientX, e.clientY, `<b style="color:${A.cor(c)}">${A.esc(P[c])}</b><span>${A.porPasta[c].length} ${A.tr('itens · clique para focar', 'items · click to focus')}</span>`);
+      else A.tip(0, 0, '');
+    },
+    toque(x, y) {
+      const i = notaEm(x, y);
+      if (i !== -1) return A.select(A.state.sel === i ? -1 : i);
+      const c = caixaEm(x, y);
+      if (c !== -1) { A.state.sel = -1; const abrir = A.state.pasta !== c; A.focarPasta(c); if (abrir) enquadrar([c]); else enquadrar(); pedir(); return; }
+      if (A.state.sel !== -1 || A.state.achado || A.state.pasta !== -1) { A.state.pasta = -1; A.state.achado = null; A.select(-1); }
+    },
   });
   cv.addEventListener('dblclick', (e) => { const b = root.getBoundingClientRect(), i = notaEm(e.clientX - b.left, e.clientY - b.top); if (i !== -1) A.abrir(i); else { enquadrar(); pedir(); } });
   cv.addEventListener('wheel', (e) => {
-    e.preventDefault(); const b = root.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, f = Math.exp(-e.deltaY * 0.0015);
-    const k = Math.min(12, Math.max(0.15, view.k * f)), r = k / view.k; view.x = x - (x - view.x) * r; view.y = y - (y - view.y) * r; view.k = k; pedir();
+    e.preventDefault(); const b = root.getBoundingClientRect(); zoomEm(Math.exp(-e.deltaY * 0.0015), e.clientX - b.left, e.clientY - b.top);
   }, { passive: false });
   cv.addEventListener('mouseleave', () => { hover = -1; hoverCaixa = -1; A.tip(0, 0, ''); pedir(); });
 
@@ -170,6 +170,8 @@
     },
     hide() { ligado = false; },
     resize() { medir(); enquadrar(); pedir(); },
+    zoom(f) { zoomEm(1 / f, W / 2, H / 2); },
+    casa() { enquadrar(); pedir(); },
     focar(i) { const k = Math.max(view.k, 2.2); view.k = k; const u = areaUtil(); view.x = (u.x0 + u.x1) / 2 - k * pos[i][0]; view.y = (u.y0 + u.y1) / 2 - k * pos[i][1]; pedir(); },
   });
 })();

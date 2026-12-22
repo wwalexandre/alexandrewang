@@ -642,3 +642,21 @@
 .mp-rot-posto i { width: 7px; height: 7px; }
 .mp-rot.haste::before { content: ''; position: absolute; left: calc(50% - .5px); top: 100%; width: 1px; height: var(--haste); background: rgba(20, 32, 48, .45); }
 .mp-rot.haste::after { bottom: calc(-1 * var(--haste) - 2px); width: 5px; height: 5px; border-radius: 50%; background: #142030; border: 0; }
+
+/* ---------- toque (22/12): fora da tela cheia o dedo rola a página; na tela cheia gira e dá zoom ---------- */
+.mp-cheia-btn { display: none; }
+@media (pointer: coarse) {
+  .mp-palco.ativo .mp-cheia-btn { display: inline-flex; align-items: center; gap: 6px; position: absolute; right: 8px; top: calc(50% - 96px); transform: translateY(-50%); z-index: 7; border: 1px solid var(--vidro-borda); background: var(--vidro); box-shadow: var(--vidro-sombra); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--tinta); font: 700 12.5px var(--font); padding: 9px 12px; border-radius: 999px; }
+  .mp-cheia-btn::before { content: "⛶"; font-size: 14px; color: #3E8EF7; }
+  .mp-cheia-btn[aria-pressed="true"]::before { content: "✕"; }
+  .mp-palco:has(.mp-cartao:not([hidden])) .mp-cheia-btn { display: none; }
+  .mp-zoomcel { display: flex; flex-direction: column; gap: 2px; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 6; padding: 3px; border-radius: 13px;
+    background: var(--vidro); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-sombra); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .mp-zoomcel button { width: 40px; height: 40px; border: 0; background: transparent; border-radius: 10px; display: grid; place-items: center; color: var(--tinta); }
+  .mp-zoomcel svg { width: 18px; height: 18px; }
+  .mp-palco:has(.mp-cartao:not([hidden])) .mp-zoomcel { display: none; }
+}
+.mp-palco.mp-cheia { position: fixed; inset: 0; z-index: 2147483000; width: 100%; height: 100vh; height: 100dvh; min-height: 0; margin: 0; border-radius: 0; }
+html.mp-trava, html.mp-trava body { overflow: hidden; overscroll-behavior: none; }
+.mp-dica-toque { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; margin: 0; width: max-content; max-width: calc(100% - 48px); padding: 10px 14px; border-radius: 14px; background: var(--vidro); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-sombra); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--tinta); font: 600 13.5px/1.35 var(--font); text-align: center; pointer-events: none; }
+.mp-dica-toque[hidden] { display: none; }

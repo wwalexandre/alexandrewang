@@ -337,23 +337,22 @@
     return melhor;
   }
   function ligarMouse() {
-    const cv = renderer.domElement; let x0 = 0, y0 = 0, mov = 0;
-    cv.addEventListener('pointerdown', (e) => { arrastando = true; x0 = e.clientX; y0 = e.clientY; mov = 0; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', (e) => {
-      const b = root.getBoundingClientRect();
-      if (arrastando) {
-        const dx = e.clientX - x0, dy = e.clientY - y0; mov += Math.abs(dx) + Math.abs(dy); x0 = e.clientX; y0 = e.clientY;
-        cam.theta += dx * 0.006; cam.phi -= dy * 0.006; ultimo = performance.now(); sujo = true; pedir(); A.tip(0, 0, ''); return;
-      }
-      const i = notaPerto(e.clientX - b.left, e.clientY - b.top, 12);
-      if (i !== hover) { hover = i; cv.style.cursor = i !== -1 ? 'pointer' : 'grab'; }
-      A.tip(e.clientX, e.clientY, i !== -1 ? A.tipNota(i) : '');
-    });
-    cv.addEventListener('pointerup', (e) => {
-      arrastando = false; ultimo = performance.now();
-      if (mov > 5) return;
-      const b = root.getBoundingClientRect(), i = notaPerto(e.clientX - b.left, e.clientY - b.top, 14);
+    const cv = renderer.domElement;
+    const escolher = (x, y, e) => {
+      const i = notaPerto(x, y, e.pointerType === 'mouse' ? 14 : 26);
       if (i !== -1) A.select(A.state.sel === i ? -1 : i); else if (A.state.sel !== -1 || A.state.pasta !== -1 || A.state.achado) { A.state.pasta = -1; A.state.achado = null; A.select(-1); }
+    };
+    A.gestos(cv, {
+      inicio() { arrastando = true; },
+      fim() { arrastando = false; ultimo = performance.now(); },
+      arrastar(dx, dy) { cam.theta += dx * 0.006; cam.phi -= dy * 0.006; ultimo = performance.now(); sujo = true; A.tip(0, 0, ''); pedir(); },
+      zoom(f) { cam.dist *= f; ultimo = performance.now(); sujo = true; pedir(); },
+      passar(x, y, e) {
+        const i = notaPerto(x, y, 12);
+        if (i !== hover) { hover = i; cv.style.cursor = i !== -1 ? 'pointer' : 'grab'; }
+        A.tip(e.clientX, e.clientY, i !== -1 ? A.tipNota(i) : '');
+      },
+      toque: escolher,
     });
     cv.addEventListener('mouseleave', () => A.tip(0, 0, ''));
     cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0012); ultimo = performance.now(); sujo = true; pedir(); }, { passive: false });
@@ -378,6 +377,8 @@
     },
     hide() { ligado = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
     resize() { if (montado) { medir(); pedir(); } },
+    zoom(f) { if (montado) { cam.dist *= f; ultimo = performance.now(); sujo = true; pedir(); } },
+    casa() { if (montado) { Object.assign(cam, { theta: casa.theta, phi: casa.phi, dist: casa.dist }); cam.target.copy(casa.target); sujo = true; pedir(); } },
     focar(i) { if (notePos[i]) { cam.target.copy(notePos[i]); cam.dist = casa.dist * 0.55; sujo = true; pedir(); } },
   });
 })();

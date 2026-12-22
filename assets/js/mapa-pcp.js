@@ -418,8 +418,39 @@ async function iniciar() {
   // no celular a barra de câmera some: fica uma coluna com +, - e voltar ao início, no canto direito
   const zoomCel = el('div', 'mp-zoomcel'); zoomCel.setAttribute('role', 'group'); zoomCel.setAttribute('aria-label', 'Zoom');
   const inicioCel = zoomBtn('mpZoomInicio', LANG === 'en' ? 'Back to the overview' : 'Voltar à visão geral', 'M3 11l9-7 9 7M5 10v10h14V10');
+  // toque: fora da tela cheia um dedo rola a página; na tela cheia um dedo gira, dois dedos dão zoom e movem
+  const cheiaBtn = el('button', 'mp-cheia-btn'); cheiaBtn.type = 'button'; cheiaBtn.id = 'mpCheia'; cheiaBtn.setAttribute('aria-pressed', 'false');
+  const cheiaTxt = el('span'); cheiaBtn.append(cheiaTxt);
   zoomCel.append(zoomBtn('mpZoomMaisCel', ZT.mais, 'M12 5v14M5 12h14'), zoomBtn('mpZoomMenosCel', ZT.menos, 'M5 12h14'), inicioCel);
-  palco.append(zoomCel);
+  palco.append(zoomCel, cheiaBtn);
+  const dedo = matchMedia('(pointer: coarse)');
+  const dicaToque = el('p', 'mp-dica-toque'); dicaToque.hidden = true;
+  dicaToque.textContent = LANG === 'en' ? 'One finger scrolls the page. To rotate and zoom the model, tap Full screen.' : 'Um dedo rola a página. Para girar e dar zoom na maquete, toque em Tela cheia.';
+  palco.append(dicaToque);
+  let cheia = false, dicaT = 0, dicaN = 0;
+  function mostrarDicaToque() { if (!dedo.matches || cheia || dicaN >= 3) return; dicaN++; dicaToque.hidden = false; clearTimeout(dicaT); dicaT = setTimeout(() => { dicaToque.hidden = true; }, 3400); }
+  function aplicarToque() {
+    const preso = dedo.matches && !cheia;
+    canvas.style.touchAction = preso ? 'pan-y' : 'none';
+    Object.assign(controls, { enableRotate: !preso, enableZoom: !preso, enablePan: !preso });
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+    cheiaTxt.textContent = cheia ? (LANG === 'en' ? 'Exit' : 'Sair') : (LANG === 'en' ? 'Full screen' : 'Tela cheia');
+    cheiaBtn.setAttribute('aria-pressed', String(cheia));
+  }
+  function telaCheia(ligar, doHistorico) {
+    if (ligar === cheia) return;
+    cheia = ligar; dicaToque.hidden = true;
+    palco.classList.toggle('mp-cheia', cheia);
+    document.documentElement.classList.toggle('mp-trava', cheia);
+    if (cheia) { try { history.pushState({ mpCheia: 1 }, ''); } catch (e) { /* sem histórico */ } }
+    else if (!doHistorico && history.state && history.state.mpCheia) history.back();
+    aplicarToque();
+  }
+  cheiaBtn.addEventListener('click', () => telaCheia(!cheia));
+  window.addEventListener('popstate', () => { if (cheia) telaCheia(false, true); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && cheia) telaCheia(false); });
+  if (dedo.addEventListener) dedo.addEventListener('change', aplicarToque);
+  canvas.addEventListener('pointercancel', ev => { if (ev.pointerType === 'touch') mostrarDicaToque(); });
   function zoom(fator) {
     if (trocando) return;
     const dir = camera.position.clone().sub(controls.target);
@@ -1917,6 +1948,8 @@ async function iniciar() {
     if (controls.enabled) return;
     controls.enabled = true;
     controls.autoRotate = false;
+    aplicarToque();
+    setTimeout(mostrarDicaToque, 1200);
     marcarVista();
     veu.classList.add('fora');
     palco.classList.add('ativo');

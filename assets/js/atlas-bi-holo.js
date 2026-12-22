@@ -251,21 +251,22 @@
     c.globalAlpha = on;
     c.lineWidth = 1; c.font = `600 10px ${FONTE}`; c.textBaseline = 'middle';
     const ciano = (a) => `rgba(98,240,255,${a})`, ambar = (a) => `rgba(255,181,71,${a})`;
-    // Cantos.
-    const cantos = [[x0, 56], [x1, 56], [x0, H - 40], [x1, H - 40]];
+    // Cantos. No celular a régua desce para não ficar sob as abas.
+    const oy = W < 761 ? 84 : 0;
+    const cantos = [[x0, 56 + oy], [x1, 56 + oy], [x0, H - 40], [x1, H - 40]];
     c.strokeStyle = ciano(0.55);
     cantos.forEach(([x, y], k) => { const sx = k % 2 ? -1 : 1, sy = k > 1 ? -1 : 1; c.beginPath(); c.moveTo(x, y + sy * 18); c.lineTo(x, y); c.lineTo(x + sx * 18, y); c.stroke(); });
     // Régua de direção no topo, que corre com a câmera.
-    const graus = ((cam.theta * 180 / Math.PI) % 360 + 360) % 360, larg = Math.min(360, x1 - x0 - 80);
-    c.save(); c.beginPath(); c.rect(cx - larg / 2, 50, larg, 30); c.clip();
+    const graus = ((cam.theta * 180 / Math.PI) % 360 + 360) % 360, larg = Math.min(360, x1 - x0 - 80, W < 761 ? W - 150 : 999);
+    c.save(); c.beginPath(); c.rect(cx - larg / 2, 50 + oy, larg, 30); c.clip();
     for (let g = Math.floor(graus - 60); g <= graus + 60; g += 1) {
       const x = cx + (g - graus) * (larg / 120), alto = g % 10 === 0 ? 8 : g % 5 === 0 ? 5 : 2;
-      c.strokeStyle = ciano(g % 10 === 0 ? 0.7 : 0.35); c.beginPath(); c.moveTo(x, 62); c.lineTo(x, 62 + alto); c.stroke();
-      if (g % 30 === 0) { c.fillStyle = ciano(0.75); c.textAlign = 'center'; c.fillText(String(((g % 360) + 360) % 360).padStart(3, '0'), x, 77); }
+      c.strokeStyle = ciano(g % 10 === 0 ? 0.7 : 0.35); c.beginPath(); c.moveTo(x, 62 + oy); c.lineTo(x, 62 + oy + alto); c.stroke();
+      if (g % 30 === 0) { c.fillStyle = ciano(0.75); c.textAlign = 'center'; c.fillText(String(((g % 360) + 360) % 360).padStart(3, '0'), x, 77 + oy); }
     }
     c.restore();
-    c.fillStyle = ambar(0.95); c.beginPath(); c.moveTo(cx, 60); c.lineTo(cx - 5, 53); c.lineTo(cx + 5, 53); c.fill();
-    c.textAlign = 'left'; c.fillStyle = ciano(0.8); c.fillText(`HDG ${String(Math.round(graus)).padStart(3, '0')}°  ·  ELV ${String(Math.round(90 - cam.phi * 180 / Math.PI)).padStart(2, '0')}°  ·  ZOOM ${(casa.dist / cam.dist).toFixed(2)}x`, cx - larg / 2, 92);
+    c.fillStyle = ambar(0.95); c.beginPath(); c.moveTo(cx, 60 + oy); c.lineTo(cx - 5, 53 + oy); c.lineTo(cx + 5, 53 + oy); c.fill();
+    c.textAlign = 'left'; c.fillStyle = ciano(0.8); c.fillText(`HDG ${String(Math.round(graus)).padStart(3, '0')}°  ·  ELV ${String(Math.round(90 - cam.phi * 180 / Math.PI)).padStart(2, '0')}°  ·  ZOOM ${(casa.dist / cam.dist).toFixed(2)}x`, cx - larg / 2, 92 + oy);
     // Anéis do retículo central.
     const Rr = Math.min(x1 - x0, H) * 0.44;
     c.strokeStyle = ciano(0.16); c.beginPath(); c.arc(cx, cy, Rr, 0, Math.PI * 2); c.stroke();
@@ -348,20 +349,22 @@
     return melhor;
   }
   function ligarMouse() {
-    const cv = renderer.domElement; let x0 = 0, y0 = 0, mov = 0;
-    cv.addEventListener('pointerdown', (e) => { arrastando = true; x0 = e.clientX; y0 = e.clientY; mov = 0; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', (e) => {
-      const b = root.getBoundingClientRect();
-      if (arrastando) { const dx = e.clientX - x0, dy = e.clientY - y0; mov += Math.abs(dx) + Math.abs(dy); x0 = e.clientX; y0 = e.clientY; cam.theta += dx * 0.006; cam.phi -= dy * 0.006; ultimo = performance.now(); A.tip(0, 0, ''); pedir(); return; }
-      const i = notaPerto(e.clientX - b.left, e.clientY - b.top, 12);
-      if (i !== hover) { hover = i; cv.style.cursor = i !== -1 ? 'pointer' : 'grab'; }
-      A.tip(e.clientX, e.clientY, i !== -1 ? A.tipNota(i) : '');
-    });
-    cv.addEventListener('pointerup', (e) => {
-      arrastando = false; ultimo = performance.now();
-      if (mov > 5) return;
-      const b = root.getBoundingClientRect(), i = notaPerto(e.clientX - b.left, e.clientY - b.top, 14);
+    const cv = renderer.domElement;
+    const escolher = (x, y, e) => {
+      const i = notaPerto(x, y, e.pointerType === 'mouse' ? 14 : 26);
       if (i !== -1) A.select(A.state.sel === i ? -1 : i); else if (A.state.sel !== -1 || A.state.pasta !== -1 || A.state.achado) { A.state.pasta = -1; A.state.achado = null; A.select(-1); }
+    };
+    A.gestos(cv, {
+      inicio() { arrastando = true; },
+      fim() { arrastando = false; ultimo = performance.now(); },
+      arrastar(dx, dy) { cam.theta += dx * 0.006; cam.phi -= dy * 0.006; ultimo = performance.now(); A.tip(0, 0, ''); pedir(); },
+      zoom(f) { cam.dist *= f; ultimo = performance.now(); pedir(); },
+      passar(x, y, e) {
+        const i = notaPerto(x, y, 12);
+        if (i !== hover) { hover = i; cv.style.cursor = i !== -1 ? 'pointer' : 'grab'; }
+        A.tip(e.clientX, e.clientY, i !== -1 ? A.tipNota(i) : '');
+      },
+      toque: escolher,
     });
     cv.addEventListener('mouseleave', () => A.tip(0, 0, ''));
     cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0012); ultimo = performance.now(); pedir(); }, { passive: false });
@@ -386,6 +389,8 @@
     },
     hide() { ligado = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
     resize() { if (montado) { medir(); pedir(); } },
+    zoom(f) { if (montado) { cam.dist *= f; ultimo = performance.now(); pedir(); } },
+    casa() { if (montado) { Object.assign(cam, { theta: casa.theta, phi: casa.phi, dist: casa.dist }); cam.target.set(0, 0, 0); pedir(); } },
     focar(i) { if (notePos[i]) { cam.target.copy(notePos[i]); cam.dist = casa.dist * 0.45; pedir(); } },
   });
 })();
