@@ -136,3 +136,11 @@
 }
 .ab-secao { margin: 8px 0 18px; }
 .ab-dica { color: var(--muted, #64748b); font-size: 14px; margin: 10px 0 0; }
+
+/* Vista 04 Holograma */
+#ab-v-holo, #v-holo { background: radial-gradient(ellipse at 50% 55%, rgba(20, 110, 200, .22), transparent 62%), radial-gradient(ellipse at 50% 100%, rgba(30, 160, 255, .12), transparent 55%), #02060f; }
+.ab-holo-hud { pointer-events: none; }
+.ab-holo-scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(98, 240, 255, .035) 0 1px, transparent 1px 3px); mix-blend-mode: screen; animation: ab-holo-tremor 6s steps(1) infinite; }
+.ab-holo-scan::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 4, 12, .65) 100%); }
+@keyframes ab-holo-tremor { 0%, 100% { opacity: 1; } 47% { opacity: .82; } 48% { opacity: 1; } 83% { opacity: .9; } 84% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ab-holo-scan { animation: none; } }
