@@ -170,7 +170,7 @@
       else if (id.startsWith('tr_') && v.ok) { const [, k, i] = id.split('_'), x = (D.trilha || []).find(y => y.k === k); if (x && x.ps[i]) o.push({ d: v.at, t: 'Já sei: ' + x.ps[i], k: 'bd' }); }
       else if (id.startsWith('rev_')) o.push({ d: v.at, t: 'Fechou a semana', k: '' });
     }
-    for (const [k, a] of Object.entries(A)) for (const [d, t] of Object.entries(a.dias || {})) o.push({ d, t: ((D.acomp || []).find(x => x.k === k) || { n: k }).n + ': ' + t, k });
+    for (const [k, a] of Object.entries(A)) { const x = (D.acomp || []).find(y => y.k === k); if (x) for (const [d, t] of Object.entries(a.dias || {})) o.push({ d, t: x.n + ': ' + t, k }); }
     return o.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
   }
   const daAtiv = (ev, a) => ev.filter(e => e.k === a.k || (!['r_', 'c_'].some(x => (e.id || '').startsWith(x)) && a.re && new RegExp(a.re, 'i').test(e.t)));
@@ -200,7 +200,7 @@
         h('p', null, h('label', { for: 'rt' }, 'O que você fez'), h('input', { type: 'text', id: 'rt', maxlength: 200 })),
         h('p', null, h('label', { for: 'rd' }, 'Dia'), h('input', { type: 'date', id: 'rd', max: d, value: d }))), h('button', null, 'Anotar'))),
       det('hist', 'Histórico dia a dia (' + dias.length + ')', dias.length ? [bt('Copiar tudo', e => copia(e.currentTarget, texto()), 'q'), dias.slice(0, 60).map(grupo)] : h('p', null, 'Marque uma tarefa ou toque em "Fiz hoje" para começar.')),
-      det('ligar', 'Ligar os treinos', h('p', null, 'Joule, Raciocínio lógico, Cubo mágico e Desafios Talentos salvam aqui sozinhos depois de ligados uma vez em cada aparelho. Ligou o Raciocínio, os outros dois ligam juntos no mesmo navegador.'),
+      det('ligar', 'Ligar os treinos', h('p', null, 'Joule, Raciocínio lógico (com os Desafios Talentos) e Cubo mágico salvam aqui sozinhos depois de ligados uma vez em cada aparelho. Ligou o Raciocínio, o Cubo liga junto no mesmo navegador.'),
         h('ol', null, h('li', null, 'Copie o código.'), h('li', null, 'Abra o treino pelo ícone que você usa.'), h('li', null, 'Em "Salvar na Minha Central", toque em Colar código e em Ligar.')),
         h('div.row', null, bt('Copiar código', e => copia(e.currentTarget, pegaCodigo(), 'Código copiado'), '', { id: 'bcod' }),
           M.codigo && bt('Trocar código', e => { const b = e.currentTarget; if (!b.dataset.s) { b.dataset.s = 1; b.textContent = 'Trocar e desligar todos os aparelhos'; return; } copia(b, pegaCodigo(true), 'Código novo copiado'); }, 'lk')),
