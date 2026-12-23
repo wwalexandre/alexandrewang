@@ -25,7 +25,7 @@ const h = require(process.argv[2]);
 let rede = 0;
 const pedir = (pergunta, idioma, pagina) => new Promise(res => {
   visto = {}; const t0 = Date.now(); let st = 200;
-  h({ method: 'POST', headers: { origin: 'https://alexandrewang.vercel.app', 'x-forwarded-for': '10.1.0.' + (++rede) },
+  h({ method: 'POST', headers: { origin: 'https://alexandrewang.com.br', 'x-forwarded-for': '10.1.0.' + (++rede) },
       body: { pergunta, historico: [], idioma, pagina } },
     { setHeader() {}, status(s) { st = s; return this; }, json(j) { res({ st, j, ms: Date.now() - t0, ia: logs[logs.length - 1] }); } });
 });
@@ -70,7 +70,7 @@ const PT = 'Ele trabalha com planejamento de demanda, S&OP e analytics na indús
   cena = { or: { texto: PT, ms: 50 }, g: { texto: PT } };
   r = await pedir('Resuma este projeto em 3 linhas', 'pt', { caminho: '/projetos/automacoes.html', titulo: 'Automações com Power Automate', tipo: 'projeto' });
   const mat = visto.or.messages[0].content.split('MATERIAL:')[1];
-  conferir('página atual entra no material', /Automações com Power Automate\nEndereço: https:\/\/alexandrewang.vercel.app\/projetos\/automacoes.html/.test(mat));
+  conferir('página atual entra no material', /Automações com Power Automate\nEndereço: https:\/\/alexandrewang.com.br\/projetos\/automacoes.html/.test(mat));
 
   cena = { or: { texto: EN, ms: 50 }, g: { texto: EN } };
   r = await pedir('Summarize this project', 'en', { caminho: '/projetos/automacoes-en.html', titulo: 'Power Automate Flows', tipo: 'projeto' });

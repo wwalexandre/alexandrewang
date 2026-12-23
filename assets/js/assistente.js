@@ -38,8 +38,8 @@
       if (i % 2 === 1) {
         const a = document.createElement('a');
         a.href = parte.replace(/[.,;:]+$/, '');
-        const curto = a.href.replace('https://alexandrewang.vercel.app/', '/');
-        a.textContent = curto === '/' ? 'alexandrewang.vercel.app' : curto;
+        const curto = a.href.replace('https://alexandrewang.com.br/', '/');
+        a.textContent = curto === '/' ? 'alexandrewang.com.br' : curto;
         no.appendChild(a);
         const sobra = parte.slice(a.href.length);
         if (sobra) no.appendChild(document.createTextNode(sobra));

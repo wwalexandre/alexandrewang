@@ -1778,7 +1778,7 @@
         "name": "BaseDados",
         "kind": "m",
         "expression": [
-          "\"https://alexandrewang.vercel.app/dados/mapa-sop/\" meta [IsParameterQuery = true, Type = \"Text\", IsParameterQueryRequired = true]"
+          "\"https://alexandrewang.com.br/dados/mapa-sop/\" meta [IsParameterQuery = true, Type = \"Text\", IsParameterQueryRequired = true]"
         ]
       }
     ],

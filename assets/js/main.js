@@ -1,6 +1,6 @@
 // Alexandre Wang | portfólio: comportamento compartilhado entre as páginas
 
-const SITE_URL = 'https://alexandrewang.vercel.app';
+const SITE_URL = 'https://alexandrewang.com.br';
 const LANG = document.documentElement.lang.startsWith('en') ? 'en' : 'pt';
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
 const svgIcon = (d, extra) => '<svg viewBox="0 0 24 24" aria-hidden="true"' + (extra || '') + '><path d="' + d + '"/></svg>';
@@ -14,7 +14,7 @@ if (UMAMI_ID) {
   s.defer = true;
   s.src = 'https://cloud.umami.is/script.js';
   s.dataset.websiteId = UMAMI_ID;
-  s.dataset.domains = 'alexandrewang.vercel.app';
+  s.dataset.domains = 'alexandrewang.com.br';
   document.head.appendChild(s);
 }
 function track(name, data) {
@@ -1343,7 +1343,7 @@ const DEMO_TXT = {
 // Usa text/plain de propósito, para o navegador tratar como pedido simples e não exigir
 // a negociação de CORS, que o servidor do copiador não teria como responder.
 (function marcaDeCopia() {
-  const MEU = 'alexandrewang.vercel.app';
+  const MEU = 'alexandrewang.com.br';
   const aqui = String(location.hostname || '').replace(/^www\./, '').toLowerCase();
   if (!aqui || aqui === MEU || aqui.endsWith('.vercel.app')
       || aqui === 'localhost' || aqui === '127.0.0.1' || aqui === '[::1]') return;

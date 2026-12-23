@@ -6,7 +6,7 @@
         "visualClassName": "Visual",
         "version": "1.0.0.0",
         "description": "Brasil e mundo em 3D: uma barra por local (latitude e longitude) ou cada estado levantado pelo valor (sigla da UF). Clique para filtrar o relatório.",
-        "supportUrl": "https://alexandrewang.vercel.app/projetos/mapa-pcp.html",
+        "supportUrl": "https://alexandrewang.com.br/projetos/mapa-pcp.html",
         "gitHubUrl": ""
     },
     "apiVersion": "5.11.1",

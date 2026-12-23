@@ -47,7 +47,7 @@ def texto_da_pagina(caminho, idioma='pt'):
     s = re.sub(r'[ \t]+', ' ', s)
     s = re.sub(r'\n\s*\n+', '\n', s)
     nome = html.unescape(titulo.group(1)).strip() if titulo else caminho
-    url = 'https://alexandrewang.vercel.app/' + ('' if caminho == 'index.html' else caminho)
+    url = 'https://alexandrewang.com.br/' + ('' if caminho == 'index.html' else caminho)
     return '### Página: ' + nome + '\nIdioma: ' + idioma + '\nEndereço: ' + url + '\n' + s.strip()
 
 
@@ -101,7 +101,7 @@ def main():
         t = re.search(r'<title>(.*?)</title>', ler(p), re.S)
         nome = html.unescape(t.group(1)).split(' | ')[0].strip() if t else p
         tipo = 'Projeto' if p.startswith('projetos/') else 'Publicação'
-        itens.append((data_da_pagina(p), tipo, nome, 'https://alexandrewang.vercel.app/' + p))
+        itens.append((data_da_pagina(p), tipo, nome, 'https://alexandrewang.com.br/' + p))
     criado = data_repo('conferencia-caixa')
     itens.append((criado, 'Projeto', 'Conferência do Caixa (ferramenta no GitHub)',
                   'https://wwalexandre.github.io/conferencia-caixa/'))

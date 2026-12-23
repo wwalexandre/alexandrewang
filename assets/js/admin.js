@@ -1183,7 +1183,7 @@
     ['/publicacoes/forecast-erro.html', 'Publicação: erro de forecast'],
     ['/publicacoes/importacao-jogo.html', 'Publicação: importação']
   ];
-  const SITE = 'https://alexandrewang.vercel.app';
+  const SITE = 'https://alexandrewang.com.br';
   const etiqueta = v => String(v || '').toLowerCase().normalize('NFD')
     .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '').slice(0, 40);

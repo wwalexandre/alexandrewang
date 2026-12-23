@@ -12,7 +12,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DADOS = os.path.join(RAIZ, 'dados', 'mapa-sop')
 SAIDA = os.path.join(RAIZ, 'powerbi')
 NOME = 'Meridara IBP'
-BASE_URL = 'https://alexandrewang.vercel.app/dados/mapa-sop/'
+BASE_URL = 'https://alexandrewang.com.br/dados/mapa-sop/'
 
 # Tabela do modelo -> arquivo CSV
 TABELAS = [

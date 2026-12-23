@@ -65,4 +65,4 @@ Allow: /
 Disallow: /admin/
 Disallow: /api/
 
-Sitemap: https://alexandrewang.vercel.app/sitemap.xml
+Sitemap: https://alexandrewang.com.br/sitemap.xml

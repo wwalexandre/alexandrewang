@@ -107,7 +107,8 @@ function texto(v, max) {
 function origemPermitida(origem) {
   try {
     const host = new URL(origem).hostname;
-    return host === 'alexandrewang.vercel.app'
+    return host === 'alexandrewang.com.br' || host === 'www.alexandrewang.com.br'
+      || host === 'alexandrewang.vercel.app'
       || /^alexandrewang-[a-z0-9-]+\.vercel\.app$/.test(host)
       || host === 'localhost' || host === '127.0.0.1';
   } catch (e) {
@@ -137,7 +138,7 @@ function montarPagina(p) {
   const caminho = texto(p.caminho, 120);
   const titulo = texto(p.titulo, 140).replace(/[()\n]/g, ' ');
   if (!/^\/[A-Za-z0-9._\/-]*$/.test(caminho)) return '';
-  const url = 'https://alexandrewang.vercel.app' + caminho;
+  const url = 'https://alexandrewang.com.br' + caminho;
   if (p.tipo === 'projeto' || p.tipo === 'publicacao') {
     return '(O visitante está lendo ' + (p.tipo === 'projeto' ? 'o projeto' : 'a publicação') + ' "' + titulo + '" (' + url
       + '). "Este", "esse", "aqui" e perguntas sem assunto se referem a essa página. Priorize o conteúdo dela.)\n';
@@ -351,7 +352,7 @@ module.exports = async function handler(req, res) {
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer ' + chaveOR,
-          'HTTP-Referer': 'https://alexandrewang.vercel.app',
+          'HTTP-Referer': 'https://alexandrewang.com.br',
           'X-Title': 'Alexandre Wang'
         },
         body: JSON.stringify({

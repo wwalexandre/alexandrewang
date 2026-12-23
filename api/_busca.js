@@ -12,7 +12,7 @@ const CONHECIMENTO = require('./_conhecimento.js');
 
 const TAM_TRECHO = 1200;     // caracteres por trecho, cortando em fim de linha
 const ORCAMENTO = 12000;     // caracteres de trechos por pergunta, fora o índice
-const SITE = 'https://alexandrewang.vercel.app';
+const SITE = 'https://alexandrewang.com.br';
 
 const normalizar = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 

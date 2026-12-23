@@ -50,7 +50,7 @@ A coluna `classe` de `kpis.csv` diz o que ele é. Só é **KPI** o que tem meta,
 
 ## Relatório pronto (pasta `powerbi/` do repositório)
 
-`powerbi/Meridara IBP.pbip` é um projeto do Power BI Desktop em texto, gerado por `scripts/gerar_powerbi.py` a partir destas tabelas. Abra o `.pbip` no Power BI Desktop, clique em **Atualizar** e escolha **Anônimo** para `https://alexandrewang.vercel.app/`: os dados vêm deste site, sem arquivo local. Para ler de uma pasta do computador, troque o parâmetro `BaseDados` em Transformar dados.
+`powerbi/Meridara IBP.pbip` é um projeto do Power BI Desktop em texto, gerado por `scripts/gerar_powerbi.py` a partir destas tabelas. Abra o `.pbip` no Power BI Desktop, clique em **Atualizar** e escolha **Anônimo** para `https://alexandrewang.com.br/`: os dados vêm deste site, sem arquivo local. Para ler de uma pasta do computador, troque o parâmetro `BaseDados` em Transformar dados.
 
 São 17 tabelas, 40 medidas DAX em pastas (1 Ciclo de IBP a 6 RACI) e 6 páginas: Ciclo de IBP, Importação, Rede no Brasil, Estoque e consignado, Brasil por estado e RACI do IBP. O que deixa o relatório com a cara de quem o assina: revisar e reescrever as medidas, trocar o layout e o tema e gravar a explicação com a própria voz.
 

@@ -13,7 +13,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SITE = (process.env.SITE_URL || 'https://alexandrewang.vercel.app').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://alexandrewang.com.br').replace(/\/$/, '');
 const mid = readFileSync(join(RAIZ, 'middleware.js'), 'utf8');
 const SB_URL = (mid.match(/SB_URL\s*=\s*'([^']+)'/) || [])[1];
 const SB_KEY = (mid.match(/SB_KEY\s*=\s*'([^']+)'/) || [])[1];
