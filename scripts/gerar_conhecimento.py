@@ -40,6 +40,8 @@ def texto_da_pagina(caminho, idioma='pt'):
     s = ler(caminho)
     titulo = re.search(r'<title>(.*?)</title>', s, re.S)
     s = re.sub(r'<!--.*?-->', ' ', s, flags=re.S)
+    # Trechos marcados com data-fora-do-assistente aparecem na página, mas o assistente não aprende.
+    s = re.sub(r'<span data-fora-do-assistente>.*?</span>', ' ', s, flags=re.S)
     s = re.sub(r'<(script|style|svg|nav|footer|template|noscript)\b.*?</\1>', ' ', s, flags=re.S | re.I)
     s = re.sub(r'<(br|p|li|h[1-6]|div|section|tr)\b[^>]*>', '\n', s, flags=re.I)
     s = re.sub(r'<[^>]+>', ' ', s)
