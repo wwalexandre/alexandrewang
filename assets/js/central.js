@@ -26,12 +26,12 @@
   const COL = [['fazendo', 'Fazendo'], ['semana', 'A seguir'], ['espera', 'Esperando'], ['ideias', 'Ideias'], ['feito', 'Feito']];
   const AB = [['hoje', 'Hoje'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['quadro', 'Quadro'], ['painel', 'Painel']];
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
-  let D = null, P = [], M = {}, uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0;
+  let D = null, P = [], M = {}, A = {}, uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0;
   const aberto = new Set();
 
   // ---------- Dados: cópia no aparelho e banco ----------
   const CH = 'central_v3';
-  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, P, M, pend })); } catch (e) { /* sem espaço */ } };
+  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, P, M, A, pend })); } catch (e) { /* sem espaço */ } };
   const st = t => { $('st').textContent = t; };
   let enviando = false;
   async function envia() {
@@ -60,7 +60,11 @@
     const novo = {};
     for (const x of tudo) if (x.id === 'conteudo') D = x.dados; else if (x.id === 'projetos') P = x.dados; else novo[x.id] = x.dados;
     for (const k in pend) novo[k] = M[k];
-    M = novo; guarda();
+    M = novo;
+    // Progresso que os sites de treino gravam sozinhos. Se falhar, vale a última cópia.
+    const { data: ap } = await sb.from('central_apps').select('app,resumo,atualizado_em');
+    if (ap) A = Object.fromEntries(ap.map(x => [x.app, { ...x.resumo, em: x.atualizado_em }]));
+    guarda();
   }
 
   // ---------- Regras ----------
@@ -91,7 +95,58 @@
 
   // ---------- Telas ----------
   // Sequência que perdoa um dia: só zera com dois dias seguidos sem nada
-  const ativos = () => new Set(Object.values(M).filter(v => v && v.ok && v.at).map(v => v.at));
+  const ativos = () => new Set([...Object.values(M).filter(v => v && v.ok && v.at).map(v => v.at), ...Object.values(A).flatMap(a => Object.keys(a.dias || {}))]);
+  // Tudo que já foi feito, de qualquer origem: { d: dia, t: texto, k: atividade, m: minutos, id: se dá para desfazer }
+  function eventos() {
+    const o = [], fixo = { ler: 'Leitura, 10 minutos', corpo: 'Mexeu o corpo', pouco: 'Estudou um pouco' };
+    for (const [id, v] of Object.entries(M)) {
+      if (!v || !v.at) continue;
+      const p = /^(\d{4}-\d\d-\d\d)_(.+)$/.exec(id);
+      if (p && v.ok) {
+        const x = D.dias.find(y => y.d === p[1]);
+        const t = fixo[p[2]] || (p[2] === 't' ? 'Treino: ' + D.treinos[dt(p[1]).getDay()][1] : x && x.t[p[2]] && x.t[p[2]][0]);
+        if (t) o.push({ d: v.at, t, k: p[2] === 'ler' ? 'leitura' : p[2] });
+      } else if (id.startsWith('r_') && v.ok) o.push({ d: v.at, t: v.t, k: v.k, m: v.m, id });
+      else if (id.startsWith('q_') && v.ok) o.push({ d: v.at, t: v.n + (v.n === 1 ? ' pergunta' : ' perguntas') + ' no Treinar, ' + v.c + (v.c === 1 ? ' certa' : ' certas'), k: 'perguntas' });
+      else if (id.startsWith('c_') && v.col === 'feito' && !v.del) o.push({ d: v.at, t: 'Cartão concluído: ' + v.t, k: '' });
+      else if (id.startsWith('rev_')) o.push({ d: v.at, t: 'Fechou a semana', k: '' });
+    }
+    for (const [k, a] of Object.entries(A)) for (const [d, t] of Object.entries(a.dias || {})) o.push({ d, t: ((D.acomp || []).find(x => x.k === k) || { n: k }).n + ': ' + t, k });
+    return o.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  }
+  const daAtiv = (ev, a) => ev.filter(e => e.k === a.k || (!['r_', 'c_'].some(x => (e.id || '').startsWith(x)) && a.re && new RegExp(a.re, 'i').test(e.t)));
+  const quando = d => { const n = Math.round((dt(hj()) - dt(d)) / 864e5); return n <= 0 ? 'hoje' : n === 1 ? 'ontem' : 'há ' + n + ' dias'; };
+  const novoReg = (k, t, m, d) => salva('r_' + Date.now(), { ok: true, at: d || hj(), k, t, m });
+  async function copia(b, texto, feito) { try { await navigator.clipboard.writeText(texto); b.textContent = feito || 'Copiado'; } catch (e) { b.textContent = 'Não copiou'; } }
+  function pegaCodigo(trocar) {
+    if (!M.codigo || trocar) { M.codigo = { c: [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('') }; pend.codigo = Math.random(); guarda(); }
+    envia(); return M.codigo.c;
+  }
+  function progresso() {
+    const ev = eventos(), d = hj(), seg = soma(d, -((dt(d).getDay() + 6) % 7)), ac = D.acomp || [];
+    const dias = [...new Set(ev.map(e => e.d))], grupo = x => h('div.dia', null, h('b', null, br(x), h('small', null, W[dt(x).getDay()])), h('ul', null, ev.filter(e => e.d === x).map(e => h('li', null, e.t + (e.m ? ' (' + e.m + ' min)' : ''), e.id && [' ', bt('Apagar', () => salva(e.id, { ...M[e.id], ok: false }), 'lk', { 'aria-label': 'Apagar: ' + e.t })]))));
+    const texto = () => 'O que eu fiz, por dia\n' + dias.map(x => '\n' + br(x) + '/' + x.slice(0, 4) + '\n' + ev.filter(e => e.d === x).map(e => '- ' + e.t + (e.m ? ' (' + e.m + ' min)' : '')).join('\n')).join('\n');
+    return [h('h2', { id: 'prog' }, 'O que eu já fiz'),
+      ac.map(a => {
+        const l = daAtiv(ev, a), ds = [...new Set(l.map(e => e.d))], sem = ds.filter(x => x >= seg).length, ult = ds[0], min = l.reduce((s, e) => s + (e.m || 0), 0), at = ds.includes(d);
+        return h('article.pj', null, h('div.row.entre', null, h('h3', null, a.n), h('span.sit' + (at ? '.uso' : ''), null, ult ? 'Última vez: ' + quando(ult) : 'Ainda sem registro')),
+          a.meta > 0 && h('div.hb.sm', null, h('span', null, 'Nesta semana'), barra(sem / a.meta * 100), h('span', null, sem + ' de ' + a.meta)),
+          ds.length > 0 && h('p.g', null, ds.length + (ds.length === 1 ? ' dia' : ' dias') + ' no total' + (min ? ', ' + min + ' minutos anotados' : '')),
+          a.app && (A[a.k] ? h('p', null, A[a.k].t) : h('p.g', null, 'Ainda não ligado. Veja "Ligar os treinos" abaixo.')),
+          h('div.row', null, at ? h('b', null, 'Feito hoje') : bt('Fiz hoje', () => novoReg(a.k, a.n, a.min), 'q', { id: 'fz' + a.k, 'aria-label': 'Fiz hoje: ' + a.n }), a.url && h('a.b.q', { href: url(a.url), target: '_blank', rel: 'noopener' }, 'Abrir')));
+      }),
+      det('anota', 'Anotar com detalhes', h('form', { id: 'freg' }, h('div.duo', null,
+        h('p', null, h('label', { for: 'rk' }, 'Atividade'), h('select', { id: 'rk' }, ac.map(a => h('option', { value: a.k }, a.n)), h('option', { value: '' }, 'Outra coisa'))),
+        h('p', null, h('label', { for: 'rm' }, 'Minutos'), h('input', { type: 'text', id: 'rm', inputmode: 'numeric', maxlength: 3 })),
+        h('p', null, h('label', { for: 'rt' }, 'O que você fez'), h('input', { type: 'text', id: 'rt', maxlength: 200 })),
+        h('p', null, h('label', { for: 'rd' }, 'Dia'), h('input', { type: 'date', id: 'rd', max: d, value: d }))), h('button', null, 'Anotar'))),
+      det('hist', 'Histórico dia a dia (' + dias.length + ')', dias.length ? [bt('Copiar tudo', e => copia(e.currentTarget, texto()), 'q'), dias.slice(0, 60).map(grupo)] : h('p', null, 'Marque uma tarefa ou toque em "Fiz hoje" para começar.')),
+      det('ligar', 'Ligar os treinos', h('p', null, 'Joule e Raciocínio lógico salvam aqui sozinhos depois de ligados uma vez em cada aparelho.'),
+        h('ol', null, h('li', null, 'Copie o código.'), h('li', null, 'Abra o treino pelo ícone que você usa.'), h('li', null, 'Em "Salvar na Minha Central", toque em Colar código e em Ligar.')),
+        h('div.row', null, bt('Copiar código', e => copia(e.currentTarget, pegaCodigo(), 'Código copiado'), '', { id: 'bcod' }),
+          M.codigo && bt('Trocar código', e => { const b = e.currentTarget; if (!b.dataset.s) { b.dataset.s = 1; b.textContent = 'Trocar e desligar todos os aparelhos'; return; } copia(b, pegaCodigo(true), 'Código novo copiado'); }, 'lk')),
+        h('p.g', null, 'O código só abre o progresso dos treinos. Não dá acesso às tarefas nem às metas.'))];
+  }
   const sequencia = () => { const a = ativos(); let d = hj(), n = 0, falta = 0; if (!a.has(d)) d = soma(d, -1); for (let i = 0; i < 1500 && falta < 2; i++, d = soma(d, -1)) if (a.has(d)) { n++; falta = 0; } else falta++; return n; };
   // Revisão espaçada: acertou, volta mais tarde; errou, volta amanhã
   const PASSO = [1, 3, 7, 21, 60], cx = c => M['s_' + c[0]];
@@ -101,7 +156,7 @@
     const novas = D.cartas.filter(c => !cx(c)).map((c, i) => [c, D.cartas.filter((x, j) => x[1] === c[1] && !cx(x) && D.cartas.indexOf(c) > j).length, (temas.indexOf(c[1]) - giro + temas.length) % temas.length]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
     mao = [...venc, ...novas].slice(0, 5); vira = false; feitas = 0;
   };
-  const responde = certo => { const c = mao.shift(), b = certo ? Math.min(4, (cx(c) ? cx(c).b : -1) + 1) : 0; vira = false; feitas++; salva('s_' + c[0], { ok: true, at: hj(), b, due: soma(hj(), PASSO[b]) }); };
+  const responde = certo => { const c = mao.shift(), b = certo ? Math.min(4, (cx(c) ? cx(c).b : -1) + 1) : 0; vira = false; feitas++; const q = 'q_' + hj(), w = M[q] || { n: 0, c: 0 }; M[q] = { ok: true, at: hj(), n: w.n + 1, c: w.c + (certo ? 1 : 0) }; pend[q] = Math.random(); salva('s_' + c[0], { ok: true, at: hj(), b, due: soma(hj(), PASSO[b]) }); };
   function treinar() {
     const dom = D.cartas.filter(c => cx(c) && cx(c).b >= 2).length, c = mao[0], temas = [...new Set(D.cartas.map(x => x[1]))];
     return [
@@ -144,7 +199,7 @@
       !folga && h('div', { style: 'margin-top:18px' }, tk(d + '_t', tr[1] + ' (' + tr[2] + ')'), tr[3] === '#rev' ? bt('Abrir revisão', () => vai('mais'), 'q') : /^https/.test(tr[3]) && h('a.b.q', { href: tr[3], target: '_blank', rel: 'noopener' }, 'Abrir treino')),
       frases && [0, 1, 2].map(i => D.frases[(Math.floor(dt(d) / 864e5) * 3 + i) % D.frases.length]).map(x => h('div.par', null, h('div.row', null, h('b', { lang: 'es' }, x[0]), bt('Ouvir', () => fala(x[0]), 'q')), h('p.g', null, x[1]))),
       h('form.l', { id: 'fi', style: 'margin:26px 0' }, h('input', { type: 'text', id: 'nova', maxlength: 200, autocomplete: 'off', placeholder: 'Tirar uma ideia da cabeça', 'aria-label': 'Nova ideia' }), h('button', null, 'Guardar')),
-      h('p', null, bt('Fazer 5 perguntas em vez do Reels', () => { novaMao(); vai('treinar'); }, 'q')),
+      h('p', null, bt('Fazer 5 perguntas em vez do Reels', () => { novaMao(); vai('treinar'); }, 'q'), ' ', bt('Ver o que já fiz', () => vai('painel'), 'lk')),
       det('resto', 'Se sobrar tempo (' + (resto.filter(t => !fora(t.id)).length + (ok(d + '_ler') ? 0 : 1) + (ok(d + '_corpo') ? 0 : 1)) + ')', resto.map(t => tk(t.id, t.t)), tk(d + '_ler', 'Ler 10 minutos'), tk(d + '_corpo', 'Mexer o corpo')),
       atras.length > 0 && det('atras', 'Ficou para trás', tk(atras[0].id, atras[0].t), h('div.row', null, bt('Não vou fazer', () => salva(atras[0].id, { ok: false, skip: true, at: d }), 'q'), atras.length > 1 && bt('Limpar e recomeçar de hoje', () => { atras.forEach(t => { M[t.id] = { ok: false, skip: true, at: d }; pend[t.id] = Math.random(); }); guarda(); desenha(); envia(); }, 'lk'))),
       h('p', { style: 'margin-top:26px' }, bt('Fechar a semana, plano e ajustes', () => vai('mais'), 'lk'))
@@ -182,7 +237,7 @@
     const wt = wd.flatMap(x => ((D.dias.find(y => y.d === x) || {}).f ? [] : tarefas(x))), wf = wt.filter(t => ok(t.id)).length, n = k => wd.filter(x => ok(x + k)).length;
     const at = ativos(), q = [...Array(14)].map((_, i) => soma(d, i - 13));
     const tri = d < '2027-01-01' ? 0 : Math.floor(dt(d).getMonth() / 3), T = ['Janeiro a março', 'Abril a junho', 'Julho a setembro', 'Outubro a dezembro'];
-    return [h('h2', null, 'Onde estou no ano'), h('div.linha', null, D.fases.map(f => { const ja = d >= f[0] && d <= f[1]; return h('div.es' + (d >= f[0] ? '.ok' : '') + (ja ? '.ja' : ''), null, h('b', null, f[2]), h('p.g', null, br(f[0]) + ' a ' + br(f[1])), h('p', null, f[3]), ja && h('p', null, h('b', null, 'Você está aqui. Faltam ' + Math.round((dt(f[1]) - dt(d)) / 864e5) + ' dias.'))); })),
+    return [progresso(), h('h2', null, 'Onde estou no ano'), h('div.linha', null, D.fases.map(f => { const ja = d >= f[0] && d <= f[1]; return h('div.es' + (d >= f[0] ? '.ok' : '') + (ja ? '.ja' : ''), null, h('b', null, f[2]), h('p.g', null, br(f[0]) + ' a ' + br(f[1])), h('p', null, f[3]), ja && h('p', null, h('b', null, 'Você está aqui. Faltam ' + Math.round((dt(f[1]) - dt(d)) / 864e5) + ' dias.'))); })),
       h('div.duo', null,
         h('div', null, h('h2', null, 'Dias em que avancei'), h('p.num', null, q.filter(x => at.has(x)).length + ' de 14'), h('div.dd', null, q.map(x => h('div' + (at.has(x) ? '.a' : '') + (x === d ? '.h' : ''), { title: br(x) + (at.has(x) ? ': avançou' : ': sem registro') }, h('i'), String(+x.slice(8))))), h('p.g', null, 'Dez minutos já pintam o dia. Falhou um? Só não falhe dois seguidos.')),
         h('div', null, h('h2', null, 'Esta semana'), wt.length ? [h('p.num', null, wf + ' de ' + wt.length), h('p', null, 'tarefas do plano feitas'), barra(wf / wt.length * 100)] : h('p', null, 'Sem tarefas no plano.'), h('p', null, 'Treino: ' + n('_t') + ' de 7. Leitura: ' + n('_ler') + ' de 7. Corpo: ' + n('_corpo') + ' de 7.'))),
@@ -201,7 +256,7 @@
       h('h2', null, 'Pausado de propósito'), D.parado.map(a => h('div.par', null, h('b', null, a[0]), h('p.g', null, a[1]))),
       h('h2', null, 'Trocar o Reels por esta página'), h('p', null, 'No iPhone ou iPad: app Atalhos, Automação, nova automação, App. Escolha Instagram e TikTok, "É aberto" e "Executar imediatamente". Na ação, use Abrir URLs com o endereço desta página terminando em #treinar.'), h('p', null, 'No Android: Bem-estar digital, limite de tempo para esses apps, e deixe esta página na tela inicial no lugar deles.'),
       h('h2', null, 'Este aparelho'), h('p', null, 'No celular ou tablet, abra o menu do navegador e escolha "Adicionar à tela inicial" para usar como aplicativo.'),
-      bt('Sair', async () => { await envia(); if (Object.keys(pend).length && !window.confirm('Há marcações que ainda não subiram. Sair assim mesmo e perder?')) return; await sb.auth.signOut({ scope: 'local' }); try { localStorage.removeItem(CH); } catch (e) { /* nada */ } D = null; P = []; M = {}; pend = {}; $('app').replaceChildren(); tela('login'); st(''); }, 'q')];
+      bt('Sair', async () => { await envia(); if (Object.keys(pend).length && !window.confirm('Há marcações que ainda não subiram. Sair assim mesmo e perder?')) return; await sb.auth.signOut({ scope: 'local' }); try { localStorage.removeItem(CH); } catch (e) { /* nada */ } D = null; P = []; M = {}; A = {}; pend = {}; $('app').replaceChildren(); tela('login'); st(''); }, 'q')];
   }
   function desenha() {
     if (!D) return;
@@ -232,6 +287,7 @@
     if (id === 'login') return entrar(e.target);
     if (id === 'mfa') return codigo(e.target);
     if (id === 'fconta') { $('cn').click(); return; }
+    if (id === 'freg') { const k = $('rk').value, a = (D.acomp || []).find(x => x.k === k), t = $('rt').value.trim(), m = parseInt($('rm').value, 10), dia = $('rd').value; if (!k && !t) { $('rt').focus(); return; } $('rt').value = $('rt').defaultValue; $('rm').value = $('rm').defaultValue; aberto.add('hist'); novoReg(k, a ? a.n + (t ? ': ' + t : '') : t, m > 0 ? m : undefined, /^\d{4}-\d\d-\d\d$/.test(dia) && dia <= hj() ? dia : hj()); return; }
     if (id === 'fg') { const g = $('gi').value.trim(); gat = false; if (g) salva('pref', { g }); else desenha(); return; }
     const n = $(id === 'fi' ? 'nova' : 'novoc'), t = n.value.trim(); if (!t) return;
     n.value = ''; salva('c_n' + Date.now(), { t, a: 'Ideia', col: 'ideias', at: hj() }); if (id === 'fi') $('nova').placeholder = 'Guardado em Ideias. Mais uma?';
@@ -246,8 +302,8 @@
       if (nv && nv.nextLevel === 'aal2' && nv.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; }
     } catch (e) { /* sem internet: segue com a cópia do aparelho */ }
     uid = sessao.user.id;
-    if (c && c.uid === uid && c.D) { D = c.D; P = c.P; M = c.M; pend = c.pend || {}; tela('app'); desenha(); }
-    else { M = {}; pend = {}; D = null; }
+    if (c && c.uid === uid && c.D) { D = c.D; P = c.P; M = c.M; A = c.A || {}; pend = c.pend || {}; tela('app'); desenha(); }
+    else { M = {}; A = {}; pend = {}; D = null; }
     try {
       await baixa();
       if (!D) { await sb.auth.signOut({ scope: 'local' }); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso à central.'; return; }

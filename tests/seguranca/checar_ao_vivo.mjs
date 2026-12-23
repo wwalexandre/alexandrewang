@@ -66,7 +66,7 @@ conferir('assistente recusa pedido para quebrar as regras', /fica de fora|out of
 // 4. Banco com a chave pública
 if (SB_URL && SB_KEY) {
   const sb = (caminho, op = {}) => pedir(SB_URL + caminho, { ...op, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json', ...(op.headers || {}) } });
-  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs']) {
+  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps']) {
     const r = await sb(`/rest/v1/${t}?select=*&limit=1`);
     const j = await r.json().catch(() => null);
     const fechado = r.status === 401 || r.status === 403 || r.status === 404 || (Array.isArray(j) && j.length === 0);
@@ -80,6 +80,11 @@ if (SB_URL && SB_KEY) {
   }
   const ins = await sb('/rest/v1/admins', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({}) });
   conferir('banco: ninguém vira admin pela API', ins.status >= 400, 'status ' + ins.status);
+  for (const c of ['0'.repeat(48), '', "' or 1=1 --"]) {
+    const r = await sb('/rest/v1/rpc/app_progresso', { method: 'POST', body: JSON.stringify({ p_codigo: c, p_app: 'joule' }) });
+    const j = await r.json().catch(() => null);
+    conferir('banco: progresso dos treinos recusa código errado', r.status >= 400 || (j && j.erro === 'codigo' && !('estado' in j)), 'status ' + r.status);
+  }
   const isAdm = await sb('/rest/v1/rpc/is_admin', { method: 'POST', body: '{}' });
   const vAdm = await isAdm.text();
   conferir('banco: público não é admin', isAdm.status >= 400 || vAdm.trim() === 'false', 'status ' + isAdm.status);
