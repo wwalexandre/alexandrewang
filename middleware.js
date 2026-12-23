@@ -21,7 +21,7 @@ const SB_KEY = 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J';
 const ROBO_LIBERADO = /googlebot|google-inspectiontool|googleother|adsbot-google|mediapartners-google|apis-google|feedfetcher-google|bingbot|bingpreview|duckduckbot|applebot|yandex|linkedinbot|facebookexternalhit|facebookcatalog|meta-externalagent|twitterbot|slackbot|whatsapp|telegrambot|discordbot|skypeuripreview|pinterestbot|embedly/i;
 
 export const config = {
-  matcher: ['/((?!assets/|api/|admin|robots\\.txt|sitemap\\.xml|llms\\.txt|\\.well-known/|favicon|og-).*)']
+  matcher: ['/((?!assets/|api/|admin|central|robots\\.txt|sitemap\\.xml|llms\\.txt|\\.well-known/|favicon|og-).*)']
 };
 
 // Resposta do banco guardada por alguns minutos para cada endereço, para não consultar a

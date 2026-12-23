@@ -101,10 +101,10 @@ for (const f of scripts) {
 }
 
 // ---------- 4. Painel fora do Google ----------
-for (const f of paginas.filter(f => f.startsWith('admin/'))) {
+for (const f of paginas.filter(f => /^(admin|central)\//.test(f))) {
   if (!/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(ler(f))) falha(`Página do painel sem noindex: ${f}`);
 }
-if (existsSync(join(RAIZ, 'sitemap.xml')) && /\/admin/.test(ler('sitemap.xml'))) falha('O sitemap lista o painel');
+if (existsSync(join(RAIZ, 'sitemap.xml')) && /\/(admin|central)/.test(ler('sitemap.xml'))) falha('O sitemap lista o painel');
 
 // ---------- 5. Base do assistente só com texto público ----------
 if (existsSync(join(RAIZ, 'api/_conhecimento.js'))) {

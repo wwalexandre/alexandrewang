@@ -25,7 +25,7 @@ Este README serve para duas coisas: explicar o site e permitir que **qualquer pe
 
 ## Estado atual (leia primeiro)
 
-Atualizado em 09/12/2026.
+Atualizado em 23/12/2026.
 
 | Item | Situação |
 |---|---|
@@ -33,6 +33,7 @@ Atualizado em 09/12/2026.
 | Acesso | Português só no estado de São Paulo; de fora, o `middleware.js` leva para a mesma página em inglês (chave no painel, em Visitantes, "Acesso e bloqueios"). Redes bloqueadas veem acesso indisponível. Painel, robôs de busca e de prévia de link sempre liberados |
 | Assistente (balão e aba Pergunte) | Balão flutuante em todas as páginas (`assets/js/balao.js`, carregado pelo `main.js`; o link Pergunte/Ask do menu abre o balão). Versão em tela cheia em `assistente.html` e `assistente-en.html`. Função `api/chat.js` com Google Gemini no plano gratuito (`GEMINI_API_KEY` na Vercel). Responde só com o texto público das páginas e o README do repositório `conferencia-caixa`, mais um índice com datas. Não explica como o site foi construído (o README do site fica fora da base, a pedido do Alexandre). Filtro de saída troca por recusa qualquer resposta que repita as regras ou tenha cara de chave, token ou variável secreta; o gerador para se a base tiver algo assim (`api/_conhecimento.js`, gerado por `scripts/gerar_conhecimento.py`). Limite de 20 perguntas por rede e 200 no total por dia (`registrar_pergunta`) |
 | Segurança | Revisão de 24/11/2026 contra os 10 ataques mais comuns e teste de ataque de 26/11/2026 com a chave pública, tudo barrado (`docs/SUPABASE.md`). Tabelas de loja (`produtos`, `vendas`, `itens_venda`, vazias e sem uso) só para o admin. Cadastro de contas novas desligado no Supabase. `.env`, `.git` e arquivos de configuração dão 404 no site. Painel com verificação em duas etapas pronta, **ainda não ativada** |
+| Minha Central | Desde 23/12/2026. Página privada em `/central/`, com o mesmo login do painel. O repositório só tem a casca: os dados ficam na tabela `central_docs`, que só o admin lê e grava (`docs/SUPABASE.md`). Fora do Google e sem cache |
 | Vigia de segurança | Desde 22/12/2026. `tests/seguranca/checar_codigo.mjs` (segredos, cabeçalhos, CSP, scripts de fora, base do assistente, ataques ao chat com IA simulada e linha de base que não pode piorar) e `checar_ao_vivo.mjs` (57 ataques ao site publicado: cabeçalhos, arquivos proibidos, chat e banco com a chave pública). Rodam no GitHub Actions a cada push e todo dia às 7h (`.github/workflows/seguranca.yml`, falha vira e-mail do GitHub). Toda segunda às 10h a tarefa agendada `red-team-site` faz a revisão crítica do que mudou e escreve o relatório na nota "Segurança do Site" do vault |
 | Proteção do conteúdo | Texto não selecionável, cópia bloqueada, marca d'água (opacidade 3% desde 09/12/2026) e impressão desativada (`style.css` e `main.js`). Desencoraja, não impede |
 | Topo e Trajetória | Rede de supply chain em 3D atrás da foto do hero (`assets/js/topo-vivo.js`, canvas sem biblioteca, para quando sai da tela e fica parada com menos movimento). Na Trajetória, formato Tópicos, cada empresa mostra 3 tópicos e um botão abre o resto (`topicosResumidos` em `main.js`); a ordem dos `<li>` decide quais aparecem |
@@ -168,6 +169,7 @@ Toda página tem versão em português (`nome.html`) e em inglês (`nome-en.html
 | `publicacoes/cobertura-que-engana.html` | Cobertura de estoque: o mesmo estoque, duas leituras (`assets/js/cobertura.js`) |
 | `publicacoes/mps-que-cabe-na-linha.html` | MPS e teto de ocupação da linha, com simulador (`assets/js/mps.js`) |
 | `admin/index.html` | Painel privado: mensagens, leads, visitantes, cópias, aba Conteúdo (mostrar ou ocultar cards) e modo de edição ao vivo. Fora do Google |
+| `central/index.html` | Minha Central, privada (`assets/js/central.js`, `assets/css/central.css`). Nunca escrever dado pessoal nos arquivos dela, porque o repositório é público |
 | `privacidade.html`, `privacy.html` | O que é registrado nas visitas e o que não é |
 | `404.html` | Página de erro |
 

@@ -22,6 +22,7 @@ O site continua sendo HTML estático na Vercel. O Supabase entra só para **guar
 
 - `mensagens_contato`: nome, e-mail, assunto (opcional), mensagem, idioma (`pt` ou `en`), `lida`, data.
 - `leads`: e-mail, origem (`curriculo`, `arquivo` ou `demo`), detalhe (nome da demonstração ou do arquivo), idioma, data. Sem IP e sem user agent.
+- `central_docs` (23/12/2026): conteúdo e progresso da Minha Central (`/central/`), um documento JSON por linha, por usuário. RLS exige ser o dono da linha e `is_admin()`. Anônimo sem nenhuma permissão. Migração `20261223160000_minha_central_privada.sql`.
 - `admins`: `user_id` de quem pode usar o painel. A função `is_admin()` consulta essa tabela.
 
 ## Segurança (o que protege os dados)

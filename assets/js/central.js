@@ -1,0 +1,286 @@
+// Minha Central (/central): rotina, projetos e metas do dono do site.
+// Este arquivo é público e não tem nenhum dado pessoal. Tudo vem da tabela central_docs,
+// que só abre para o admin logado (RLS com is_admin()). Todo texto entra como texto, nunca como HTML.
+(function () {
+  'use strict';
+  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
+  const $ = i => document.getElementById(i);
+  const h = (t, p, ...c) => {
+    const [tag, ...cl] = t.split('.'), n = document.createElement(tag);
+    if (cl.length) n.className = cl.join(' ');
+    for (const [k, v] of Object.entries(p || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'click') n.addEventListener('click', v);
+      else if (k === 'value' || k === 'checked') n[k] = v;
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+    n.append(...c.flat(9).filter(x => x != null && x !== false));
+    return n;
+  };
+  const bt = (txt, fn, cls, p) => h('button' + (cls ? '.' + cls : ''), { type: 'button', click: fn, ...p }, txt);
+  const W = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], p2 = n => String(n).padStart(2, '0');
+  const iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  const dt = s => { const [a, b, c] = s.split('-'); return new Date(+a, b - 1, +c); };
+  const soma = (s, n) => { const d = dt(s); d.setDate(d.getDate() + n); return iso(d); };
+  const br = s => s.slice(8) + '/' + s.slice(5, 7), hj = () => iso(new Date());
+  const COL = [['fazendo', 'Fazendo'], ['semana', 'A seguir'], ['espera', 'Esperando'], ['ideias', 'Ideias'], ['feito', 'Feito']];
+  const AB = [['hoje', 'Hoje'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['quadro', 'Quadro'], ['painel', 'Painel']];
+  const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
+  let D = null, P = [], M = {}, uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0;
+  const aberto = new Set();
+
+  // ---------- Dados: cópia no aparelho e banco ----------
+  const CH = 'central_v3';
+  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, P, M, pend })); } catch (e) { /* sem espaço */ } };
+  const st = t => { $('st').textContent = t; };
+  let enviando = false;
+  async function envia() {
+    if (enviando || !Object.keys(pend).length) return;
+    enviando = true;
+    const lote = { ...pend };
+    let error = true;
+    try {
+      ({ error } = await sb.from('central_docs').upsert(Object.keys(lote).map(id => ({ user_id: uid, id, dados: M[id], atualizado_em: new Date().toISOString() })), { onConflict: 'user_id,id' }));
+    } catch (e) { /* sem internet */ }
+    enviando = false;
+    if (error) { st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); return; }
+    for (const k in lote) if (pend[k] === lote[k]) delete pend[k];
+    guarda(); st('Salvo em todos os aparelhos.');
+    if (Object.keys(pend).length) envia();
+  }
+  const salva = (id, v) => { M[id] = v; pend[id] = Date.now() + Math.random(); guarda(); desenha(); envia(); };
+  async function baixa() {
+    const tudo = [];
+    for (let i = 0; ; i += 1000) {
+      const { data, error } = await sb.from('central_docs').select('id,dados').order('id').range(i, i + 999);
+      if (error) throw error;
+      tudo.push(...data);
+      if (data.length < 1000) break;
+    }
+    const novo = {};
+    for (const x of tudo) if (x.id === 'conteudo') D = x.dados; else if (x.id === 'projetos') P = x.dados; else novo[x.id] = x.dados;
+    for (const k in pend) novo[k] = M[k];
+    M = novo; guarda();
+  }
+
+  // ---------- Regras ----------
+  const ok = id => !!(M[id] && M[id].ok), fora = id => ok(id) || !!(M[id] && M[id].skip);
+  const marca = (id, v) => salva(id, { ok: v, at: hj() });
+  const tarefas = d => ((D.dias.find(x => x.d === d) || {}).t || []).map((t, i) => ({ id: d + '_' + i, t: t[0] }));
+  const cartoes = () => {
+    const o = {};
+    D.cartoes.forEach(([i, col, a, t], n) => { o['c_' + i] = { id: 'c_' + i, col, a, t, n }; });
+    for (const [k, v] of Object.entries(M)) if (k.startsWith('c_')) o[k] = { id: k, n: 99, ...o[k], ...v };
+    return Object.values(o).filter(c => !c.del).sort((a, b) => a.n - b.n || (a.id < b.id ? -1 : 1));
+  };
+  const muda = (c, col) => {
+    if (col === 'fazendo' && c.col !== 'fazendo' && cartoes().filter(x => x.col === 'fazendo').length > 1) { avisoQ = 'Fazendo já tem 2. Termine ou devolva um antes.'; desenha(); return; }
+    avisoQ = ''; salva(c.id, { t: c.t, a: c.a || '', col, at: hj() });
+  };
+  const url = r => {
+    if (r.startsWith('v:')) return 'https://github.com/wwalexandre/segundo-cerebro/blob/main/' + r.slice(2).split('/').map(encodeURIComponent).join('/') + '.md';
+    if (r.startsWith('s:')) return '/' + r.slice(2);
+    if (r.startsWith('a:')) return 'https://claude.ai/artifact/' + r.slice(2);
+    return /^https:\/\//.test(r) ? r : '#';
+  };
+  const tk = (id, t) => h('label.t', null, h('input', { type: 'checkbox', id: 'k' + id, checked: ok(id), 'data-k': id }), h('span', null, t));
+  const det = (id, titulo, ...c) => { const d = h('details', { open: aberto.has(id) }, h('summary', { id: 'su' + id }, titulo), ...c); d.addEventListener('toggle', () => { d.open ? aberto.add(id) : aberto.delete(id); }); return d; };
+  const barra = p => h('div.bar', null, h('i', { style: 'width:' + Math.max(0, Math.min(100, p)) + '%' }));
+  const val = g => +((M['g_' + g.id] || {}).v ?? g.de);
+  const gatilho = () => (M.pref && M.pref.g) || 'terminar o jantar';
+
+  // ---------- Telas ----------
+  // Sequência que perdoa um dia: só zera com dois dias seguidos sem nada
+  const ativos = () => new Set(Object.values(M).filter(v => v && v.ok && v.at).map(v => v.at));
+  const sequencia = () => { const a = ativos(); let d = hj(), n = 0, falta = 0; if (!a.has(d)) d = soma(d, -1); for (let i = 0; i < 1500 && falta < 2; i++, d = soma(d, -1)) if (a.has(d)) { n++; falta = 0; } else falta++; return n; };
+  // Revisão espaçada: acertou, volta mais tarde; errou, volta amanhã
+  const PASSO = [1, 3, 7, 21, 60], cx = c => M['s_' + c[0]];
+  const novaMao = () => {
+    const d = hj(), venc = D.cartas.filter(c => cx(c) && cx(c).due <= d).sort((a, b) => (cx(a).due < cx(b).due ? -1 : 1));
+    const temas = [...new Set(D.cartas.map(c => c[1]))], giro = Math.floor(dt(d).getTime() / 864e5) % temas.length;
+    const novas = D.cartas.filter(c => !cx(c)).map((c, i) => [c, D.cartas.filter((x, j) => x[1] === c[1] && !cx(x) && D.cartas.indexOf(c) > j).length, (temas.indexOf(c[1]) - giro + temas.length) % temas.length]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+    mao = [...venc, ...novas].slice(0, 5); vira = false; feitas = 0;
+  };
+  const responde = certo => { const c = mao.shift(), b = certo ? Math.min(4, (cx(c) ? cx(c).b : -1) + 1) : 0; vira = false; feitas++; salva('s_' + c[0], { ok: true, at: hj(), b, due: soma(hj(), PASSO[b]) }); };
+  function treinar() {
+    const dom = D.cartas.filter(c => cx(c) && cx(c).b >= 2).length, c = mao[0], temas = [...new Set(D.cartas.map(x => x[1]))];
+    return [
+      h('section.agora', null, c ? [h('p', null, c[1] + '. Faltam ' + mao.length), h('h1', { id: 'tit' }, c[2]),
+        vira ? [h('p.resp', { role: 'status' }, c[3]), h('div.row', null, bt('Lembrei', () => responde(true), 'p', { id: 'bsim' }), bt('Errei', () => responde(false), 'o', { id: 'bnao' }), c[1] === 'Espanhol' && bt('Ouvir', () => fala(c[3]), 'o'))]
+          : [h('p', null, 'Responda em voz alta antes de ver.'), bt('Ver resposta', () => { vira = true; desenha(); $('bsim').focus(); }, 'p', { id: 'bver' })]]
+        : feitas ? [h('h1', { id: 'tit' }, 'Pronto. Pode fechar o celular'), h('p', null, 'O que você errou volta amanhã.'), h('div.row', null, bt('Mais 5', () => { novaMao(); desenha(); }, 'p'), bt('Ver a tarefa de hoje', () => vai('hoje'), 'o'))]
+          : [h('h1', { id: 'tit' }, 'Vontade de abrir o Reels?'), h('p', null, 'Faça 5 perguntas antes. Leva uns 3 minutos e tem fim.'), bt('Começar', () => { novaMao(); desenha(); }, 'p', { id: 'bini' })]),
+      h('h2', null, 'O que já ficou na memória'), h('p.num', null, dom + ' de ' + D.cartas.length), h('p.g', null, 'Conta quando você acerta em três dias diferentes, cada vez mais espaçados.'),
+      temas.map(t => { const l = D.cartas.filter(x => x[1] === t), f = l.filter(x => cx(x) && cx(x).b >= 2).length; return h('div.hb', null, h('span', null, t), barra(f / l.length * 100), h('span', null, f + '/' + l.length)); })];
+  }
+  function futuro() {
+    const q = M.conta || {}, dois = h('p', { id: 'cr', role: 'status' }), n = id => parseFloat(String($(id).value).replace(/\./g, '').replace(',', '.')) || 0;
+    const calc = (p, a, t, anos) => { const i = Math.pow(1 + t / 100, 1 / 12) - 1, m = anos * 12; return i ? p * Math.pow(1 + i, m) + a * (Math.pow(1 + i, m) - 1) / i : p + a * m; };
+    const rs = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+    const mostra = x => { dois.textContent = 'Em 5 anos: ' + rs(calc(x.p, x.a, x.t, 5)) + '. Em 10 anos: ' + rs(calc(x.p, x.a, x.t, 10)) + ', em dinheiro de hoje.'; };
+    if (q.at) mostra(q);
+    const cp = (id, r, v) => h('p', null, h('label', { for: id }, r), h('input', { type: 'text', id, inputmode: 'decimal', value: v == null ? '' : String(v).replace('.', ',') }));
+    return [h('h2', null, 'Daqui a 5 e 10 anos'), h('p.g', null, 'Os 5 anos vêm da sua Visão de 5 Anos. Os 10 anos são uma proposta para você mudar.'),
+      D.futuro.map(f => h('article.meta', null, h('h3', null, f[0]), h('p', null, h('b', null, '5 anos: '), f[1]), h('p', null, h('b', null, '10 anos: '), f[2]), h('p', null, h('b', null, 'O que atrapalha: '), f[3]), h('p', null, h('b', null, 'O passo de agora: '), f[4]))),
+      h('h3', null, 'A conta do patrimônio'), h('form', { id: 'fconta' }, h('div.duo', null, cp('cp', 'Quanto tenho hoje (R$)', q.p), cp('ca', 'Quanto guardo por mês (R$)', q.a), cp('ct', 'Rendimento por ano acima da inflação (%)', q.t)), h('button', null, 'Calcular')), dois, h('p.g', null, 'É só uma conta com os números que você digitar, não uma recomendação de investimento.'),
+      h('span', { hidden: true, id: 'cn', click: () => { const x = { p: n('cp'), a: n('ca'), t: n('ct'), at: hj() }; salva('conta', x); } })];
+  }
+  function hoje() {
+    const d = hj(), H = new Date(), dia = D.dias.find(x => x.d === d), folga = dia && dia.f, ts = tarefas(d), tr = D.treinos[H.getDay()];
+    const ab = ts.filter(t => !fora(t.id)), a = !folga && ab[0], card = !a && !folga && !ts.length && cartoes().find(c => c.col === 'fazendo');
+    const tit = folga ? (ts[0] ? ts[0].t : 'Descanso') : a ? a.t : card ? card.t : ts.length ? 'O principal de hoje acabou' : 'Dia livre';
+    const at = (D.atalhos || []).find(x => new RegExp(x[0], 'i').test(tit));
+    const acao = h('div', { id: 'acao' });
+    if (a || card) {
+      acao.append(h('div.row', null, bt('Começar 25 min', () => poeFim(Date.now() + 15e5), 'p'), bt('Só 10 min', () => poeFim(Date.now() + 6e5), 'o'), a && bt('Já fiz', () => marca(a.id, true), 'o'), at && h('a.b.o', { href: url(at[2]), target: '_blank', rel: 'noopener' }, 'Abrir ' + at[1])));
+      if (gat) acao.append(h('form.l', { id: 'fg' }, h('input', { type: 'text', id: 'gi', maxlength: 80, 'aria-label': 'Momento do dia que inicia o estudo', value: gatilho() }), h('button.p', null, 'Salvar')));
+      else acao.append(h('p', null, 'Quando eu ', bt(gatilho(), () => { gat = true; desenha(); $('gi').focus(); }, 'lk'), ', abro esta página e começo.'));
+    } else if (!folga) acao.append(h('p', null, 'Pode parar por aqui. Amanhã tem mais.'));
+    const cron = h('div', { id: 'cron', hidden: true }, h('div', { id: 'tempo', role: 'timer' }), h('p', { id: 'cronMsg' }), h('div.row', null, a && bt('Terminei', () => { poeFim(0); marca(a.id, true); }, 'p'), bt('Fiz um pouco', () => { poeFim(0); marca(d + '_pouco', true); }, 'o'), bt('Parar', () => poeFim(0), 'lk')));
+    const resto = ts.filter(t => t !== a && !folga), frases = tr[3] === '#es' && !folga;
+    const atras = D.dias.filter(x => x.d < d && !x.f).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
+    return [
+      h('section.agora', null, h('p', null, W[H.getDay()] + ', ' + br(d) + (sequencia() ? '. Sequência: ' + sequencia() + (sequencia() === 1 ? ' dia' : ' dias') : '')), h('h1', { id: 'tit' }, tit), acao, cron),
+      !folga && h('div', { style: 'margin-top:18px' }, tk(d + '_t', tr[1] + ' (' + tr[2] + ')'), tr[3] === '#rev' ? bt('Abrir revisão', () => vai('mais'), 'q') : /^https/.test(tr[3]) && h('a.b.q', { href: tr[3], target: '_blank', rel: 'noopener' }, 'Abrir treino')),
+      frases && [0, 1, 2].map(i => D.frases[(Math.floor(dt(d) / 864e5) * 3 + i) % D.frases.length]).map(x => h('div.par', null, h('div.row', null, h('b', { lang: 'es' }, x[0]), bt('Ouvir', () => fala(x[0]), 'q')), h('p.g', null, x[1]))),
+      h('form.l', { id: 'fi', style: 'margin:26px 0' }, h('input', { type: 'text', id: 'nova', maxlength: 200, autocomplete: 'off', placeholder: 'Tirar uma ideia da cabeça', 'aria-label': 'Nova ideia' }), h('button', null, 'Guardar')),
+      h('p', null, bt('Fazer 5 perguntas em vez do Reels', () => { novaMao(); vai('treinar'); }, 'q')),
+      det('resto', 'Se sobrar tempo (' + (resto.filter(t => !fora(t.id)).length + (ok(d + '_ler') ? 0 : 1) + (ok(d + '_corpo') ? 0 : 1)) + ')', resto.map(t => tk(t.id, t.t)), tk(d + '_ler', 'Ler 10 minutos'), tk(d + '_corpo', 'Mexer o corpo')),
+      atras.length > 0 && det('atras', 'Ficou para trás', tk(atras[0].id, atras[0].t), h('div.row', null, bt('Não vou fazer', () => salva(atras[0].id, { ok: false, skip: true, at: d }), 'q'), atras.length > 1 && bt('Limpar e recomeçar de hoje', () => { atras.forEach(t => { M[t.id] = { ok: false, skip: true, at: d }; pend[t.id] = Math.random(); }); guarda(); desenha(); envia(); }, 'lk'))),
+      h('p', { style: 'margin-top:26px' }, bt('Fechar a semana, plano e ajustes', () => vai('mais'), 'lk'))
+    ];
+  }
+  const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function listaP() {
+    const b = semAcento(busca).split(/\s+/).filter(Boolean);
+    const l = P.filter(p => (!filtro || p[2] === filtro) && b.every(x => semAcento([p[0], p[1], p[3], p[5]].join(' ')).includes(x)));
+    const gs = [...new Set(l.map(p => p[1]))];
+    return [h('p.g', { role: 'status' }, l.length + (l.length === 1 ? ' projeto' : ' projetos')), gs.map(g => [h('h2', null, g), l.filter(p => p[1] === g).map(p => h('article.pj', null,
+      h('div.row.entre', null, h('h3', null, p[0]), h('span.sit.' + p[2], null, SIT[p[2]])), h('p', null, p[3]),
+      p[4].length > 0 && h('div.row', null, p[4].map((x, i) => h('a.b' + (i ? '.q' : ''), { href: url(x[1]), target: '_blank', rel: 'noopener' }, x[0]))),
+      p[5] && h('p', null, h('span.g', null, 'No computador: '), h('code', null, p[5]), ' ', bt('Copiar', e => { const b2 = e.currentTarget; navigator.clipboard.writeText(p[5]).then(() => { b2.textContent = 'Copiado'; }, () => { b2.textContent = 'Não copiou'; }); }, 'lk'))))])];
+  }
+  function projetos() {
+    const i = h('input', { type: 'search', id: 'bp', placeholder: 'Buscar projeto', 'aria-label': 'Buscar projeto', value: busca });
+    i.addEventListener('input', () => { busca = i.value; $('lp').replaceChildren(...listaP().flat(9)); });
+    return [h('h2', null, 'Meus projetos'), i, h('div.filtro', null, [['', 'Todos'], ...Object.entries(SIT)].map(([k, n]) => bt(n, () => { filtro = k; desenha(); }, 'q', { id: 'f' + k, 'aria-pressed': String(filtro === k) }))), h('div', { id: 'lp' }, listaP())];
+  }
+  function quadro() {
+    const cs = cartoes();
+    return [h('h2', null, 'Quadro'), h('p', null, 'No máximo 2 em Fazendo. Para começar outro, termine ou devolva um.'), avisoQ && h('p.erro', { role: 'alert' }, avisoQ),
+      h('form.l', { id: 'fc' }, h('input', { type: 'text', id: 'novoc', maxlength: 200, autocomplete: 'off', 'aria-label': 'Novo cartão' }), h('button', null, 'Criar cartão')),
+      h('div.quadro', null, COL.map(([k, n]) => {
+        let l = cs.filter(c => c.col === k); const tot = l.length;
+        if (k === 'feito') l = l.sort((a, b) => ((b.at || '') < (a.at || '') ? -1 : 1)).slice(0, 8);
+        return h('div.col' + (k === 'fazendo' ? '.f' : ''), null, h('h3', null, h('span', null, n), h('span', null, tot + (k === 'fazendo' ? ' de 2' : ''))), tot ? l.map(c => h('div.cd', null, edit === c.id
+          ? [h('input', { type: 'text', id: 'ed', maxlength: 200, 'aria-label': 'Editar cartão', value: c.t }), bt('Salvar', () => { const t = $('ed').value.trim(); edit = ''; t ? salva(c.id, { t, a: c.a || '', col: c.col, at: c.at || hj() }) : desenha(); })]
+          : [h('p', null, c.t), h('small', null, c.a), h('select', { id: 's' + c.id, 'data-c': c.id, 'aria-label': 'Mover ' + c.t }, COL.map(x => h('option', { value: x[0], selected: x[0] === k }, x[1]))), bt('Editar', () => { edit = c.id; desenha(); $('ed').focus(); }, 'lk'), bt('Excluir', e => { const b = e.currentTarget; if (b.dataset.s) salva(c.id, { t: c.t, a: c.a || '', col: c.col, del: true }); else { b.dataset.s = 1; b.textContent = 'Confirmar exclusão'; } }, 'lk')])) : h('p.g', null, 'Vazio'));
+      }))];
+  }
+  function painel() {
+    const d = hj(), s = soma(d, -((dt(d).getDay() + 6) % 7)), wd = [0, 1, 2, 3, 4, 5, 6].map(i => soma(s, i));
+    const wt = wd.flatMap(x => ((D.dias.find(y => y.d === x) || {}).f ? [] : tarefas(x))), wf = wt.filter(t => ok(t.id)).length, n = k => wd.filter(x => ok(x + k)).length;
+    const at = ativos(), q = [...Array(14)].map((_, i) => soma(d, i - 13));
+    const tri = d < '2027-01-01' ? 0 : Math.floor(dt(d).getMonth() / 3), T = ['Janeiro a março', 'Abril a junho', 'Julho a setembro', 'Outubro a dezembro'];
+    return [h('h2', null, 'Onde estou no ano'), h('div.linha', null, D.fases.map(f => { const ja = d >= f[0] && d <= f[1]; return h('div.es' + (d >= f[0] ? '.ok' : '') + (ja ? '.ja' : ''), null, h('b', null, f[2]), h('p.g', null, br(f[0]) + ' a ' + br(f[1])), h('p', null, f[3]), ja && h('p', null, h('b', null, 'Você está aqui. Faltam ' + Math.round((dt(f[1]) - dt(d)) / 864e5) + ' dias.'))); })),
+      h('div.duo', null,
+        h('div', null, h('h2', null, 'Dias em que avancei'), h('p.num', null, q.filter(x => at.has(x)).length + ' de 14'), h('div.dd', null, q.map(x => h('div' + (at.has(x) ? '.a' : '') + (x === d ? '.h' : ''), { title: br(x) + (at.has(x) ? ': avançou' : ': sem registro') }, h('i'), String(+x.slice(8))))), h('p.g', null, 'Dez minutos já pintam o dia. Falhou um? Só não falhe dois seguidos.')),
+        h('div', null, h('h2', null, 'Esta semana'), wt.length ? [h('p.num', null, wf + ' de ' + wt.length), h('p', null, 'tarefas do plano feitas'), barra(wf / wt.length * 100)] : h('p', null, 'Sem tarefas no plano.'), h('p', null, 'Treino: ' + n('_t') + ' de 7. Leitura: ' + n('_ler') + ' de 7. Corpo: ' + n('_corpo') + ' de 7.'))),
+      h('h2', null, 'Metas de 2027'), D.metas.map(g => h('article.meta', null, h('div.row.entre', null, h('h3', null, g.n), h('div.row', null, bt('\u22121', () => salva('g_' + g.id, { v: Math.max(g.de, val(g) - 1), at: d }), 'q', { id: 'gm' + g.id, 'aria-label': 'Diminuir: ' + g.n }), h('b', null, val(g) + ' de ' + g.ate + g.u), bt('+1', () => salva('g_' + g.id, { v: Math.min(g.ate, val(g) + 1), at: d }), '', { id: 'gp' + g.id, 'aria-label': 'Aumentar: ' + g.n }))), h('p', null, 'Medida: ' + g.m), barra(val(g) / g.ate * 100), h('p', null, h('b', null, T[tri] + ': '), g.q[tri]), det('m' + g.id, 'Ver o ano e o porquê', h('p', null, g.por), h('div.tri', null, g.q.map((t, i) => h('div', null, h('b', null, T[i]), h('br'), t)))))),
+      futuro(),
+      h('h2', null, 'Pronto para a BD?'), h('p.g', null, 'Tarefas do plano concluídas em cada assunto.'), D.habilidades.map(([k, nome]) => { const t = D.dias.flatMap(x => x.t.map((y, i) => [x.d + '_' + i, y[1]])).filter(x => x[1] === k), f = t.filter(x => ok(x[0])).length; return h('div.hb', null, h('span', null, nome), barra(t.length ? f / t.length * 100 : 0), h('span', null, f + '/' + t.length)); })];
+  }
+  const semana = () => { const d = hj(), g = dt(d).getDay(); return 'rev_' + soma(d, g === 0 ? 0 : g === 1 ? -1 : 7 - g); };
+  function mais() {
+    const r = M[semana()] || {}, d = hj(), px = D.dias.filter(x => x.d > d);
+    const li = x => h('div.dia', null, h('b', null, br(x.d), h('small', null, W[dt(x.d).getDay()])), h('div', null, h('b', null, x.n), x.f ? h('p', null, x.t[0][0]) : tarefas(x.d).map(t => tk(t.id, t.t))));
+    return [h('h2', null, 'Fechar a semana'), h('p', null, '20 minutos no domingo. Depois diga "fecha minha semana" ao Claude: ele lê o que você marcou aqui e ajusta o plano.'),
+      [['r1', 'O que andou?'], ['r2', 'O que travou, e por quê?'], ['r3', 'O que muda na próxima semana?']].map(([k, n]) => h('p', null, h('label', { for: k }, n), h('textarea', { id: k, rows: 2 }, r[k] || ''))),
+      bt('Salvar revisão', () => { salva(semana(), { r1: $('r1').value, r2: $('r2').value, r3: $('r3').value, at: d }); }),
+      px.length > 0 && [h('h2', null, 'Próximos dias'), px.slice(0, 3).map(li), px.length > 3 && det('plano', 'Ver o plano inteiro', px.slice(3).map(li))],
+      h('h2', null, 'Pausado de propósito'), D.parado.map(a => h('div.par', null, h('b', null, a[0]), h('p.g', null, a[1]))),
+      h('h2', null, 'Trocar o Reels por esta página'), h('p', null, 'No iPhone ou iPad: app Atalhos, Automação, nova automação, App. Escolha Instagram e TikTok, "É aberto" e "Executar imediatamente". Na ação, use Abrir URLs com o endereço desta página terminando em #treinar.'), h('p', null, 'No Android: Bem-estar digital, limite de tempo para esses apps, e deixe esta página na tela inicial no lugar deles.'),
+      h('h2', null, 'Este aparelho'), h('p', null, 'No celular ou tablet, abra o menu do navegador e escolha "Adicionar à tela inicial" para usar como aplicativo.'),
+      bt('Sair', async () => { await envia(); if (Object.keys(pend).length && !window.confirm('Há marcações que ainda não subiram. Sair assim mesmo e perder?')) return; await sb.auth.signOut({ scope: 'local' }); try { localStorage.removeItem(CH); } catch (e) { /* nada */ } D = null; P = []; M = {}; pend = {}; $('app').replaceChildren(); tela('login'); st(''); }, 'q')];
+  }
+  function desenha() {
+    if (!D) return;
+    const f = document.activeElement && document.activeElement.id, y = scrollY, txt = {};
+    document.querySelectorAll('#app input[type=text],#app textarea').forEach(x => { txt[x.id] = [x.value, x.defaultValue]; });
+    $('nav').replaceChildren(...AB.map(([k, n]) => bt(n, () => vai(k), '', { role: 'tab', id: 'tab-' + k, 'aria-selected': String(k === aba) })));
+    $('app').replaceChildren(...[{ hoje, treinar, projetos, quadro, painel, mais }[aba]()].flat(9).filter(Boolean));
+    for (const id in txt) if ($(id) && txt[id][0] !== txt[id][1] && id !== 'gi') $(id).value = txt[id][0];
+    if (f && $(f) && document.activeElement !== $(f)) $(f).focus({ preventScroll: true });
+    scrollTo(0, y); tic();
+  }
+  const vai = k => { aba = k; edit = ''; avisoQ = ''; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } desenha(); scrollTo(0, 0); };
+  const fala = t => { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-419'; u.rate = 0.9; const v = speechSynthesis.getVoices().find(x => x.lang.startsWith('es')); if (v) u.voice = v; speechSynthesis.speak(u); };
+  let fim = 0; try { fim = +localStorage.getItem('central_fim') || 0; } catch (e) { /* nada */ } if (fim < Date.now() - 36e5) fim = 0;
+  const poeFim = v => { fim = v; try { localStorage.setItem('central_fim', v); } catch (e) { /* nada */ } tic(); };
+  function tic() {
+    if (!$('cron')) return;
+    $('cron').hidden = !fim; $('acao').hidden = !!fim; if (!fim) return;
+    const r = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+    $('tempo').textContent = p2(Math.floor(r / 60)) + ':' + p2(r % 60);
+    $('cronMsg').textContent = r ? 'Só esta tarefa. O resto espera.' : 'Acabou o tempo. Terminou ou fez um pouco? Os dois contam.';
+  }
+  setInterval(tic, 1000);
+
+  document.addEventListener('change', e => { const x = e.target.dataset; if (x.k) marca(x.k, e.target.checked); else if (x.c) muda(cartoes().find(c => c.id === x.c), e.target.value); });
+  document.addEventListener('submit', async e => {
+    e.preventDefault(); const id = e.target.id;
+    if (id === 'login') return entrar(e.target);
+    if (id === 'mfa') return codigo(e.target);
+    if (id === 'fconta') { $('cn').click(); return; }
+    if (id === 'fg') { const g = $('gi').value.trim(); gat = false; if (g) salva('pref', { g }); else desenha(); return; }
+    const n = $(id === 'fi' ? 'nova' : 'novoc'), t = n.value.trim(); if (!t) return;
+    n.value = ''; salva('c_n' + Date.now(), { t, a: 'Ideia', col: 'ideias', at: hj() }); if (id === 'fi') $('nova').placeholder = 'Guardado em Ideias. Mais uma?';
+  });
+
+  // ---------- Entrada ----------
+  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; };
+  async function abre(sessao) {
+    let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* nada */ }
+    try {
+      const { data: nv } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (nv && nv.nextLevel === 'aal2' && nv.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; }
+    } catch (e) { /* sem internet: segue com a cópia do aparelho */ }
+    uid = sessao.user.id;
+    if (c && c.uid === uid && c.D) { D = c.D; P = c.P; M = c.M; pend = c.pend || {}; tela('app'); desenha(); }
+    else { M = {}; pend = {}; D = null; }
+    try {
+      await baixa();
+      if (!D) { await sb.auth.signOut({ scope: 'local' }); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso à central.'; return; }
+      tela('app'); desenha(); st('Sincronizado.'); envia();
+    } catch (e) {
+      if (D) st('Sem conexão. Mostrando a cópia deste aparelho.');
+      else { tela('boot'); $('boot').textContent = 'Não consegui carregar. Confira a internet e abra de novo.'; }
+    }
+  }
+  async function entrar(f) {
+    const b = f.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true;
+    const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value });
+    b.disabled = false;
+    if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; }
+    $('se').value = ''; abre(data.session);
+  }
+  async function codigo(f) {
+    const b = f.querySelector('button'), er = $('mfaErr'), code = $('cod').value.replace(/\D/g, ''); er.textContent = '';
+    if (code.length !== 6) { er.textContent = 'Digite os 6 números do app.'; return; }
+    b.disabled = true;
+    const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0];
+    const { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true };
+    b.disabled = false;
+    if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; }
+    $('cod').value = ''; const { data: s } = await sb.auth.getSession(); if (s.session) abre(s.session);
+  }
+  const h0 = location.hash.slice(1); if (h0 === 'mais' || AB.some(a => a[0] === h0)) aba = h0;
+  addEventListener('hashchange', () => { const k = location.hash.slice(1); if (D && k !== aba && AB.some(a => a[0] === k)) vai(k); });
+  let ult = Date.now();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return;
+    ult = Date.now(); try { await envia(); await baixa(); desenha(); st('Sincronizado.'); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); }
+  });
+  addEventListener('online', envia);
+  sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else tela('login'); }, () => tela('login'));
+})();
