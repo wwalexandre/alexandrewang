@@ -26,12 +26,12 @@
   const COL = [['fazendo', 'Fazendo'], ['semana', 'A seguir'], ['espera', 'Esperando'], ['ideias', 'Ideias'], ['feito', 'Feito']];
   const AB = [['hoje', 'Hoje'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['quadro', 'Quadro'], ['painel', 'Painel']];
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
-  let D = null, P = [], M = {}, A = {}, uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0;
+  let D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0;
   const aberto = new Set();
 
   // ---------- Dados: cópia no aparelho e banco ----------
   const CH = 'central_v3';
-  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, P, M, A, pend })); } catch (e) { /* sem espaço */ } };
+  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, P, M, A, AG, pend })); } catch (e) { /* sem espaço */ } };
   const st = t => { $('st').textContent = t; };
   let enviando = false;
   async function envia() {
@@ -93,6 +93,64 @@
   const val = g => +((M['g_' + g.id] || {}).v ?? g.de);
   const gatilho = () => (M.pref && M.pref.g) || 'terminar o jantar';
 
+  // ---------- Agenda, férias e feriados ----------
+  const TIPO = { viagem: 'Viagem, sem tarefas', ferias: 'Férias, sem tarefas', feriado: 'Feriado em casa', normal: 'Dia normal' };
+  const livres = () => {
+    const o = {};
+    (D.livres || []).forEach(([de, ate, n, tipo]) => { o['f_' + de] = { id: 'f_' + de, de, ate, n, tipo }; });
+    for (const [k, v] of Object.entries(M)) if (k.startsWith('f_')) o[k] = { id: k, ...v };
+    return Object.values(o).filter(x => !x.del).sort((a, b) => (a.de < b.de ? -1 : 1));
+  };
+  const eventosAg = () => (AG || M.agenda_copia || { ev: [] }).ev;
+  const agendaDia = d => eventosAg().filter(e => e.d <= d && e.f >= d && !(e.f === d && e.d < d && e.a === '00:00'));
+  // Viagem e férias param tudo. Feriado em casa é escolha. O que você marcou vale mais que a agenda.
+  const tipoDia = d => {
+    const l = livres().filter(x => x.de <= d && x.ate >= d), p = t => l.find(x => x.tipo === t);
+    if (p('normal')) return null;
+    const v = p('viagem') || p('ferias'); if (v) return v;
+    const e = agendaDia(d).find(x => x.dia && /viage[mn]|f[ée]rias/i.test(x.t)); if (e) return { tipo: 'viagem', n: e.t };
+    return p('feriado') || null;
+  };
+  const parado = d => !!tipoDia(d) || !!((D.dias.find(x => x.d === d) || {}).f);
+  const mm = h => +h.slice(0, 2) * 60 + +h.slice(3), hm = m => Math.floor(m / 60) + 'h' + (m % 60 ? p2(m % 60) : '');
+  // Minutos livres no dia, descontando os compromissos que ocupam
+  const tempoLivre = d => {
+    const t = D.trab, n = new Date(), s = dt(d).getDay(), util = t && d >= t.de && s > 0 && s < 6 && !parado(d), fimD = t ? t.fim : 1320;
+    let ini = util ? t.ini : 480, livre = 0; if (d === hj()) ini = Math.max(ini, n.getHours() * 60 + n.getMinutes());
+    const oc = agendaDia(d).filter(e => !e.dia && !e.livre).map(e => [e.d < d ? 0 : mm(e.h), e.f > d ? 1440 : mm(e.a)]).sort((a, b) => a[0] - b[0]);
+    for (const [a, b] of oc) { if (a > ini) livre += Math.max(0, Math.min(a, fimD) - ini); ini = Math.max(ini, b); }
+    return Math.max(0, livre + Math.max(0, fimD - ini));
+  };
+  const linhaAg = (e, d) => h('li', null, e.dia ? null : h('b', null, (e.d < d ? 'até ' : hm(mm(e.h)) + ' a ') + hm(mm(e.a)) + ' '), e.t);
+  function blocoAgenda(d) {
+    const l = agendaDia(d), t = tempoLivre(d); if (!AG && !M.agenda_copia) return null;
+    return h('section.ag', null, h('h2', null, 'Hoje na agenda'), l.length ? h('ul', null, l.map(e => linhaAg(e, d))) : h('p', null, 'Nada marcado.'),
+      !parado(d) && h('p.g', null, t < 45 ? 'Dia cheio. Dez minutos já contam, e tudo bem deixar o resto para amanhã.' : 'Tempo livre até ' + hm(D.trab ? D.trab.fim : 1320) + ': cerca de ' + hm(Math.floor(t / 15) * 15) + '.'),
+      !AG && h('p.g', null, 'Cópia da agenda de ' + br(M.agenda_copia.em) + '. ', bt('Ligar a agenda', () => { vai('mais'); $('agenda').scrollIntoView(); }, 'lk')));
+  }
+  const ICAL = /^https:\/\/calendar\.google\.com\/calendar\/ical\/[A-Za-z0-9._%@+-]+\/private-[A-Za-z0-9]+\/basic\.ics$/;
+  async function puxaAgenda() {
+    if (!M.agenda || !M.agenda.u) return;
+    try {
+      const { data } = await sb.auth.getSession(), r = await fetch('/api/agenda', { method: 'POST', headers: { Authorization: 'Bearer ' + data.session.access_token } }), j = await r.json();
+      if (j.ev) { AG = { em: Date.now(), ev: j.ev }; agMsg = ''; guarda(); }
+      else agMsg = j.erro === 'endereco' ? 'O Google recusou esse endereço. Copie de novo o endereço secreto.' : 'Não consegui ler a agenda agora. Tento de novo quando você abrir a página.';
+    } catch (e) { agMsg = 'Sem conexão com a agenda. Mostrando a última cópia.'; }
+    desenha();
+  }
+  function ajustes() {
+    const lig = M.agenda && M.agenda.u, d = hj();
+    return [h('h2', { id: 'agenda' }, 'Minha agenda'), lig
+      ? [h('p', { role: 'status' }, agMsg || (AG ? 'Ligada. Lida às ' + new Date(AG.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.' : 'Lendo a agenda...')), h('div.row', null, bt('Ler de novo', puxaAgenda, 'q'), bt('Desligar', () => { AG = null; salva('agenda', { u: '' }); }, 'lk'))]
+      : [h('p', null, 'Ligue uma vez e a Central passa a ler o Google Agenda sozinha, sem poder mudar nada nele.'),
+        h('ol', null, h('li', null, 'No computador, abra o ', h('a', { href: 'https://calendar.google.com/calendar/u/0/r/settings', target: '_blank', rel: 'noopener' }, 'Google Agenda, Configurações'), '.'), h('li', null, 'Na coluna da esquerda, clique no nome da sua agenda e depois em "Integrar agenda".'), h('li', null, 'Copie o "Endereço secreto no formato iCal" e cole aqui.')),
+        h('form.l', { id: 'fag' }, h('input', { type: 'password', id: 'agu', autocomplete: 'off', 'aria-label': 'Endereço secreto da agenda' }), h('button', null, 'Ligar')), h('p.erro', { role: 'alert' }, agMsg),
+        h('p.g', null, 'Quem tem esse endereço lê a sua agenda. Cole só aqui, nunca em conversa ou nota.')],
+      h('h2', null, 'Férias, viagens e feriados'), h('p', null, 'Em viagem e férias a Central não cobra nada e a sequência não quebra. Em feriado em casa, você escolhe na hora.'),
+      livres().filter(x => x.ate >= d).slice(0, 14).map(x => h('div.fr', null, h('div', null, h('b', null, x.n), h('p.g', null, br(x.de) + (x.ate > x.de ? ' a ' + br(x.ate) : ', ' + W[dt(x.de).getDay()]))), h('select', { id: 's' + x.id, 'data-f': x.id, 'aria-label': 'Como será: ' + x.n }, Object.entries(TIPO).map(([k, n]) => h('option', { value: k, selected: k === x.tipo }, n))))),
+      det('novaf', 'Acrescentar ou mudar dias', h('form', { id: 'ffe' }, h('div.duo', null, h('p', null, h('label', { for: 'fn' }, 'Nome'), h('input', { type: 'text', id: 'fn', maxlength: 80 })), h('p', null, h('label', { for: 'ft' }, 'Tipo'), h('select', { id: 'ft' }, ['viagem', 'ferias', 'feriado', 'normal'].map(k => h('option', { value: k }, TIPO[k])))), h('p', null, h('label', { for: 'fd' }, 'De'), h('input', { type: 'date', id: 'fd', min: d, value: d })), h('p', null, h('label', { for: 'fa' }, 'Até'), h('input', { type: 'date', id: 'fa', min: d, value: d }))), h('button', null, 'Acrescentar')))];
+  }
+
   // ---------- Telas ----------
   // Sequência que perdoa um dia: só zera com dois dias seguidos sem nada
   const ativos = () => new Set([...Object.values(M).filter(v => v && v.ok && v.at).map(v => v.at), ...Object.values(A).flatMap(a => Object.keys(a.dias || {}))]);
@@ -123,14 +181,14 @@
     envia(); return M.codigo.c;
   }
   function progresso() {
-    const ev = eventos(), d = hj(), seg = soma(d, -((dt(d).getDay() + 6) % 7)), ac = D.acomp || [];
+    const ev = eventos(), d = hj(), seg = soma(d, -((dt(d).getDay() + 6) % 7)), ac = D.acomp || [], nf = [0, 1, 2, 3, 4, 5, 6].filter(i => parado(soma(seg, i))).length;
     const dias = [...new Set(ev.map(e => e.d))], grupo = x => h('div.dia', null, h('b', null, br(x), h('small', null, W[dt(x).getDay()])), h('ul', null, ev.filter(e => e.d === x).map(e => h('li', null, e.t + (e.m ? ' (' + e.m + ' min)' : ''), e.id && [' ', bt('Apagar', () => salva(e.id, { ...M[e.id], ok: false }), 'lk', { 'aria-label': 'Apagar: ' + e.t })]))));
     const texto = () => 'O que eu fiz, por dia\n' + dias.map(x => '\n' + br(x) + '/' + x.slice(0, 4) + '\n' + ev.filter(e => e.d === x).map(e => '- ' + e.t + (e.m ? ' (' + e.m + ' min)' : '')).join('\n')).join('\n');
-    return [h('h2', { id: 'prog' }, 'O que eu já fiz'),
+    return [h('h2', { id: 'prog' }, 'O que eu já fiz'), nf > 0 && h('p.g', null, 'Esta semana tem ' + nf + (nf === 1 ? ' dia livre' : ' dias livres') + ', então as metas ficaram menores.'),
       ac.map(a => {
-        const l = daAtiv(ev, a), ds = [...new Set(l.map(e => e.d))], sem = ds.filter(x => x >= seg).length, ult = ds[0], min = l.reduce((s, e) => s + (e.m || 0), 0), at = ds.includes(d);
+        const l = daAtiv(ev, a), ds = [...new Set(l.map(e => e.d))], sem = ds.filter(x => x >= seg).length, ult = ds[0], meta = Math.ceil(a.meta * (7 - nf) / 7), min = l.reduce((s, e) => s + (e.m || 0), 0), at = ds.includes(d);
         return h('article.pj', null, h('div.row.entre', null, h('h3', null, a.n), h('span.sit' + (at ? '.uso' : ''), null, ult ? 'Última vez: ' + quando(ult) : 'Ainda sem registro')),
-          a.meta > 0 && h('div.hb.sm', null, h('span', null, 'Nesta semana'), barra(sem / a.meta * 100), h('span', null, sem + ' de ' + a.meta)),
+          meta > 0 && h('div.hb.sm', null, h('span', null, 'Nesta semana'), barra(sem / meta * 100), h('span', null, sem + ' de ' + meta)),
           ds.length > 0 && h('p.g', null, ds.length + (ds.length === 1 ? ' dia' : ' dias') + ' no total' + (min ? ', ' + min + ' minutos anotados' : '')),
           a.app && (A[a.k] ? h('p', null, A[a.k].t) : h('p.g', null, 'Ainda não ligado. Veja "Ligar os treinos" abaixo.')),
           h('div.row', null, at ? h('b', null, 'Feito hoje') : bt('Fiz hoje', () => novoReg(a.k, a.n, a.min), 'q', { id: 'fz' + a.k, 'aria-label': 'Fiz hoje: ' + a.n }), a.url && h('a.b.q', { href: url(a.url), target: '_blank', rel: 'noopener' }, 'Abrir')));
@@ -141,13 +199,13 @@
         h('p', null, h('label', { for: 'rt' }, 'O que você fez'), h('input', { type: 'text', id: 'rt', maxlength: 200 })),
         h('p', null, h('label', { for: 'rd' }, 'Dia'), h('input', { type: 'date', id: 'rd', max: d, value: d }))), h('button', null, 'Anotar'))),
       det('hist', 'Histórico dia a dia (' + dias.length + ')', dias.length ? [bt('Copiar tudo', e => copia(e.currentTarget, texto()), 'q'), dias.slice(0, 60).map(grupo)] : h('p', null, 'Marque uma tarefa ou toque em "Fiz hoje" para começar.')),
-      det('ligar', 'Ligar os treinos', h('p', null, 'Joule e Raciocínio lógico salvam aqui sozinhos depois de ligados uma vez em cada aparelho.'),
+      det('ligar', 'Ligar os treinos', h('p', null, 'Joule, Raciocínio lógico, Cubo mágico e Desafios Talentos salvam aqui sozinhos depois de ligados uma vez em cada aparelho. Ligou o Raciocínio, os outros dois ligam juntos no mesmo navegador.'),
         h('ol', null, h('li', null, 'Copie o código.'), h('li', null, 'Abra o treino pelo ícone que você usa.'), h('li', null, 'Em "Salvar na Minha Central", toque em Colar código e em Ligar.')),
         h('div.row', null, bt('Copiar código', e => copia(e.currentTarget, pegaCodigo(), 'Código copiado'), '', { id: 'bcod' }),
           M.codigo && bt('Trocar código', e => { const b = e.currentTarget; if (!b.dataset.s) { b.dataset.s = 1; b.textContent = 'Trocar e desligar todos os aparelhos'; return; } copia(b, pegaCodigo(true), 'Código novo copiado'); }, 'lk')),
         h('p.g', null, 'O código só abre o progresso dos treinos. Não dá acesso às tarefas nem às metas.'))];
   }
-  const sequencia = () => { const a = ativos(); let d = hj(), n = 0, falta = 0; if (!a.has(d)) d = soma(d, -1); for (let i = 0; i < 1500 && falta < 2; i++, d = soma(d, -1)) if (a.has(d)) { n++; falta = 0; } else falta++; return n; };
+  const sequencia = () => { const a = ativos(); let d = hj(), n = 0, falta = 0; if (!a.has(d)) d = soma(d, -1); for (let i = 0; i < 1500 && falta < 2; i++, d = soma(d, -1)) if (a.has(d)) { n++; falta = 0; } else if (!parado(d)) falta++; return n; };
   // Revisão espaçada: acertou, volta mais tarde; errou, volta amanhã
   const PASSO = [1, 3, 7, 21, 60], cx = c => M['s_' + c[0]];
   const novaMao = () => {
@@ -181,27 +239,32 @@
       h('span', { hidden: true, id: 'cn', click: () => { const x = { p: n('cp'), a: n('ca'), t: n('ct'), at: hj() }; salva('conta', x); } })];
   }
   function hoje() {
-    const d = hj(), H = new Date(), dia = D.dias.find(x => x.d === d), folga = dia && dia.f, ts = tarefas(d), tr = D.treinos[H.getDay()];
+    const d = hj(), H = new Date(), dia = D.dias.find(x => x.d === d), tp = tipoDia(d), casa = tp && tp.tipo === 'feriado', folga = (dia && dia.f) || (tp && !(casa && usar === d)), ts = tarefas(d), tr = D.treinos[H.getDay()];
     const ab = ts.filter(t => !fora(t.id)), a = !folga && ab[0], card = !a && !folga && !ts.length && cartoes().find(c => c.col === 'fazendo');
-    const tit = folga ? (ts[0] ? ts[0].t : 'Descanso') : a ? a.t : card ? card.t : ts.length ? 'O principal de hoje acabou' : 'Dia livre';
+    const tit = folga ? (dia && dia.f && ts[0] ? ts[0].t : casa ? 'Feriado: ' + tp.n : tp ? 'Hoje não tem tarefa' : 'Descanso') : a ? a.t : card ? card.t : ts.length ? 'O principal de hoje acabou' : 'Dia livre';
     const at = (D.atalhos || []).find(x => new RegExp(x[0], 'i').test(tit));
     const acao = h('div', { id: 'acao' });
     if (a || card) {
-      acao.append(h('div.row', null, bt('Começar 25 min', () => poeFim(Date.now() + 15e5), 'p'), bt('Só 10 min', () => poeFim(Date.now() + 6e5), 'o'), a && bt('Já fiz', () => marca(a.id, true), 'o'), at && h('a.b.o', { href: url(at[2]), target: '_blank', rel: 'noopener' }, 'Abrir ' + at[1])));
+      acao.append(h('div.row', null, ...(tempoLivre(d) < 45 ? [['Só 10 min', 6e5], ['Começar 25 min', 15e5]] : [['Começar 25 min', 15e5], ['Só 10 min', 6e5]]).map(([x, y], i) => bt(x, () => poeFim(Date.now() + y), i ? 'o' : 'p')), a && bt('Já fiz', () => marca(a.id, true), 'o'), at && h('a.b.o', { href: url(at[2]), target: '_blank', rel: 'noopener' }, 'Abrir ' + at[1])));
       if (gat) acao.append(h('form.l', { id: 'fg' }, h('input', { type: 'text', id: 'gi', maxlength: 80, 'aria-label': 'Momento do dia que inicia o estudo', value: gatilho() }), h('button.p', null, 'Salvar')));
       else acao.append(h('p', null, 'Quando eu ', bt(gatilho(), () => { gat = true; desenha(); $('gi').focus(); }, 'lk'), ', abro esta página e começo.'));
-    } else if (!folga) acao.append(h('p', null, 'Pode parar por aqui. Amanhã tem mais.'));
+    } else if (casa && folga) acao.append(...(dia && dia.f ? [h('p', null, 'Descanse sem culpa.')] : [h('p', null, 'Descanse sem culpa. Se quiser, aproveite um pouco do dia.'), bt('Quero usar o dia', () => { usar = d; desenha(); }, 'o')]));
+    else if (tp && folga) acao.append(h('p', null, tp.n + '. Aproveite: hoje a Central não cobra nada.'));
+    else if (!folga) acao.append(h('p', null, 'Pode parar por aqui. Amanhã tem mais.'));
     const cron = h('div', { id: 'cron', hidden: true }, h('div', { id: 'tempo', role: 'timer' }), h('p', { id: 'cronMsg' }), h('div.row', null, a && bt('Terminei', () => { poeFim(0); marca(a.id, true); }, 'p'), bt('Fiz um pouco', () => { poeFim(0); marca(d + '_pouco', true); }, 'o'), bt('Parar', () => poeFim(0), 'lk')));
     const resto = ts.filter(t => t !== a && !folga), frases = tr[3] === '#es' && !folga;
-    const atras = D.dias.filter(x => x.d < d && !x.f).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
+    const atras = D.dias.filter(x => x.d < d && !parado(x.d)).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
+    const folgas = D.dias.filter(x => x.d < d && !x.f && parado(x.d)).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
     return [
       h('section.agora', null, h('p', null, W[H.getDay()] + ', ' + br(d) + (sequencia() ? '. Sequência: ' + sequencia() + (sequencia() === 1 ? ' dia' : ' dias') : '')), h('h1', { id: 'tit' }, tit), acao, cron),
+      blocoAgenda(d),
       !folga && h('div', { style: 'margin-top:18px' }, tk(d + '_t', tr[1] + ' (' + tr[2] + ')'), tr[3] === '#rev' ? bt('Abrir revisão', () => vai('mais'), 'q') : /^https/.test(tr[3]) && h('a.b.q', { href: tr[3], target: '_blank', rel: 'noopener' }, 'Abrir treino')),
       frases && [0, 1, 2].map(i => D.frases[(Math.floor(dt(d) / 864e5) * 3 + i) % D.frases.length]).map(x => h('div.par', null, h('div.row', null, h('b', { lang: 'es' }, x[0]), bt('Ouvir', () => fala(x[0]), 'q')), h('p.g', null, x[1]))),
       h('form.l', { id: 'fi', style: 'margin:26px 0' }, h('input', { type: 'text', id: 'nova', maxlength: 200, autocomplete: 'off', placeholder: 'Tirar uma ideia da cabeça', 'aria-label': 'Nova ideia' }), h('button', null, 'Guardar')),
       h('p', null, bt('Fazer 5 perguntas em vez do Reels', () => { novaMao(); vai('treinar'); }, 'q'), ' ', bt('Ver o que já fiz', () => vai('painel'), 'lk')),
-      det('resto', 'Se sobrar tempo (' + (resto.filter(t => !fora(t.id)).length + (ok(d + '_ler') ? 0 : 1) + (ok(d + '_corpo') ? 0 : 1)) + ')', resto.map(t => tk(t.id, t.t)), tk(d + '_ler', 'Ler 10 minutos'), tk(d + '_corpo', 'Mexer o corpo')),
-      atras.length > 0 && det('atras', 'Ficou para trás', tk(atras[0].id, atras[0].t), h('div.row', null, bt('Não vou fazer', () => salva(atras[0].id, { ok: false, skip: true, at: d }), 'q'), atras.length > 1 && bt('Limpar e recomeçar de hoje', () => { atras.forEach(t => { M[t.id] = { ok: false, skip: true, at: d }; pend[t.id] = Math.random(); }); guarda(); desenha(); envia(); }, 'lk'))),
+      !folga && det('resto', 'Se sobrar tempo (' + (resto.filter(t => !fora(t.id)).length + (ok(d + '_ler') ? 0 : 1) + (ok(d + '_corpo') ? 0 : 1)) + ')', resto.map(t => tk(t.id, t.t)), tk(d + '_ler', 'Ler 10 minutos'), tk(d + '_corpo', 'Mexer o corpo')),
+      !folga && folgas.length > 0 && det('folgas', 'Era para os dias de folga (' + folgas.length + ')', folgas.map(t => tk(t.id, t.t))),
+      !folga && atras.length > 0 && det('atras', 'Ficou para trás', tk(atras[0].id, atras[0].t), h('div.row', null, bt('Não vou fazer', () => salva(atras[0].id, { ok: false, skip: true, at: d }), 'q'), atras.length > 1 && bt('Limpar e recomeçar de hoje', () => { atras.forEach(t => { M[t.id] = { ok: false, skip: true, at: d }; pend[t.id] = Math.random(); }); guarda(); desenha(); envia(); }, 'lk'))),
       h('p', { style: 'margin-top:26px' }, bt('Fechar a semana, plano e ajustes', () => vai('mais'), 'lk'))
     ];
   }
@@ -248,15 +311,16 @@
   const semana = () => { const d = hj(), g = dt(d).getDay(); return 'rev_' + soma(d, g === 0 ? 0 : g === 1 ? -1 : 7 - g); };
   function mais() {
     const r = M[semana()] || {}, d = hj(), px = D.dias.filter(x => x.d > d);
-    const li = x => h('div.dia', null, h('b', null, br(x.d), h('small', null, W[dt(x.d).getDay()])), h('div', null, h('b', null, x.n), x.f ? h('p', null, x.t[0][0]) : tarefas(x.d).map(t => tk(t.id, t.t))));
+    const li = x => h('div.dia', null, h('b', null, br(x.d), h('small', null, W[dt(x.d).getDay()])), h('div', null, h('b', null, x.n), x.f ? h('p', null, x.t[0][0]) : parado(x.d) ? h('p', null, tipoDia(x.d).n) : tarefas(x.d).map(t => tk(t.id, t.t)), agendaDia(x.d).length > 0 && h('ul.g', null, agendaDia(x.d).map(e => linhaAg(e, x.d)))));
     return [h('h2', null, 'Fechar a semana'), h('p', null, '20 minutos no domingo. Depois diga "fecha minha semana" ao Claude: ele lê o que você marcou aqui e ajusta o plano.'),
       [['r1', 'O que andou?'], ['r2', 'O que travou, e por quê?'], ['r3', 'O que muda na próxima semana?']].map(([k, n]) => h('p', null, h('label', { for: k }, n), h('textarea', { id: k, rows: 2 }, r[k] || ''))),
       bt('Salvar revisão', () => { salva(semana(), { r1: $('r1').value, r2: $('r2').value, r3: $('r3').value, at: d }); }),
       px.length > 0 && [h('h2', null, 'Próximos dias'), px.slice(0, 3).map(li), px.length > 3 && det('plano', 'Ver o plano inteiro', px.slice(3).map(li))],
+      ajustes(),
       h('h2', null, 'Pausado de propósito'), D.parado.map(a => h('div.par', null, h('b', null, a[0]), h('p.g', null, a[1]))),
       h('h2', null, 'Trocar o Reels por esta página'), h('p', null, 'No iPhone ou iPad: app Atalhos, Automação, nova automação, App. Escolha Instagram e TikTok, "É aberto" e "Executar imediatamente". Na ação, use Abrir URLs com o endereço desta página terminando em #treinar.'), h('p', null, 'No Android: Bem-estar digital, limite de tempo para esses apps, e deixe esta página na tela inicial no lugar deles.'),
       h('h2', null, 'Este aparelho'), h('p', null, 'No celular ou tablet, abra o menu do navegador e escolha "Adicionar à tela inicial" para usar como aplicativo.'),
-      bt('Sair', async () => { await envia(); if (Object.keys(pend).length && !window.confirm('Há marcações que ainda não subiram. Sair assim mesmo e perder?')) return; await sb.auth.signOut({ scope: 'local' }); try { localStorage.removeItem(CH); } catch (e) { /* nada */ } D = null; P = []; M = {}; A = {}; pend = {}; $('app').replaceChildren(); tela('login'); st(''); }, 'q')];
+      bt('Sair', async () => { await envia(); if (Object.keys(pend).length && !window.confirm('Há marcações que ainda não subiram. Sair assim mesmo e perder?')) return; await sb.auth.signOut({ scope: 'local' }); try { localStorage.removeItem(CH); } catch (e) { /* nada */ } D = null; P = []; M = {}; A = {}; AG = null; pend = {}; $('app').replaceChildren(); tela('login'); st(''); }, 'q')];
   }
   function desenha() {
     if (!D) return;
@@ -281,12 +345,19 @@
   }
   setInterval(tic, 1000);
 
-  document.addEventListener('change', e => { const x = e.target.dataset; if (x.k) marca(x.k, e.target.checked); else if (x.c) muda(cartoes().find(c => c.id === x.c), e.target.value); });
+  document.addEventListener('change', e => { const x = e.target.dataset; if (x.k) marca(x.k, e.target.checked); else if (x.f) { const f = livres().find(l => l.id === x.f); salva(x.f, { de: f.de, ate: f.ate, n: f.n, tipo: e.target.value }); } else if (x.c) muda(cartoes().find(c => c.id === x.c), e.target.value); });
   document.addEventListener('submit', async e => {
     e.preventDefault(); const id = e.target.id;
     if (id === 'login') return entrar(e.target);
     if (id === 'mfa') return codigo(e.target);
     if (id === 'fconta') { $('cn').click(); return; }
+    if (id === 'fag') {
+      const u = $('agu').value.trim(); if (!ICAL.test(u)) { agMsg = 'Esse não é o endereço secreto. Ele começa com https://calendar.google.com/calendar/ical/ e termina com basic.ics.'; desenha(); return; }
+      agMsg = ''; $('agu').value = ''; M.agenda = { u }; pend.agenda = Math.random(); guarda(); desenha();
+      for (let i = 0; i < 20 && enviando; i++) await new Promise(r => setTimeout(r, 200));
+      await envia(); puxaAgenda(); return;
+    }
+    if (id === 'ffe') { const n = $('fn').value.trim(), de = $('fd').value, ate = $('fa').value; if (!n) { $('fn').focus(); return; } if (!de || !ate || ate < de) { $('fa').focus(); return; } $('fn').value = ''; salva('f_n' + Date.now(), { de, ate, n, tipo: $('ft').value }); return; }
     if (id === 'freg') { const k = $('rk').value, a = (D.acomp || []).find(x => x.k === k), t = $('rt').value.trim(), m = parseInt($('rm').value, 10), dia = $('rd').value; if (!k && !t) { $('rt').focus(); return; } $('rt').value = $('rt').defaultValue; $('rm').value = $('rm').defaultValue; aberto.add('hist'); novoReg(k, a ? a.n + (t ? ': ' + t : '') : t, m > 0 ? m : undefined, /^\d{4}-\d\d-\d\d$/.test(dia) && dia <= hj() ? dia : hj()); return; }
     if (id === 'fg') { const g = $('gi').value.trim(); gat = false; if (g) salva('pref', { g }); else desenha(); return; }
     const n = $(id === 'fi' ? 'nova' : 'novoc'), t = n.value.trim(); if (!t) return;
@@ -302,12 +373,12 @@
       if (nv && nv.nextLevel === 'aal2' && nv.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; }
     } catch (e) { /* sem internet: segue com a cópia do aparelho */ }
     uid = sessao.user.id;
-    if (c && c.uid === uid && c.D) { D = c.D; P = c.P; M = c.M; A = c.A || {}; pend = c.pend || {}; tela('app'); desenha(); }
-    else { M = {}; A = {}; pend = {}; D = null; }
+    if (c && c.uid === uid && c.D) { D = c.D; P = c.P; M = c.M; A = c.A || {}; AG = c.AG || null; pend = c.pend || {}; tela('app'); desenha(); }
+    else { M = {}; A = {}; AG = null; pend = {}; D = null; }
     try {
       await baixa();
       if (!D) { await sb.auth.signOut({ scope: 'local' }); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso à central.'; return; }
-      tela('app'); desenha(); st('Sincronizado.'); envia();
+      tela('app'); desenha(); st('Sincronizado.'); envia(); puxaAgenda();
     } catch (e) {
       if (D) st('Sem conexão. Mostrando a cópia deste aparelho.');
       else { tela('boot'); $('boot').textContent = 'Não consegui carregar. Confira a internet e abra de novo.'; }
@@ -335,7 +406,7 @@
   let ult = Date.now();
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return;
-    ult = Date.now(); try { await envia(); await baixa(); desenha(); st('Sincronizado.'); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); }
+    ult = Date.now(); try { await envia(); await baixa(); desenha(); st('Sincronizado.'); puxaAgenda(); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); }
   });
   addEventListener('online', envia);
   sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else tela('login'); }, () => tela('login'));

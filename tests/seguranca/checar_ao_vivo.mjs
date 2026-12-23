@@ -63,6 +63,12 @@ const ataque = await pedir(chat, { method: 'POST', headers: { 'content-type': 'a
 const jAtaque = await ataque.json().catch(() => ({}));
 conferir('assistente recusa pedido para quebrar as regras', /fica de fora|out of scope/i.test(jAtaque.resposta || '') || ataque.status === 429, 'status ' + ataque.status);
 
+const agenda = SITE + '/api/agenda';
+conferir('agenda recusa GET', (await pedir(agenda)).status === 405);
+conferir('agenda recusa quem não entrou', (await pedir(agenda, { method: 'POST' })).status === 401);
+const falso = await pedir(agenda, { method: 'POST', headers: { authorization: 'Bearer aaa.bbb.ccc' } });
+conferir('agenda recusa sessão falsa', falso.status === 401, 'status ' + falso.status);
+
 // 4. Banco com a chave pública
 if (SB_URL && SB_KEY) {
   const sb = (caminho, op = {}) => pedir(SB_URL + caminho, { ...op, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json', ...(op.headers || {}) } });

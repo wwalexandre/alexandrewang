@@ -187,6 +187,7 @@ Toda página tem versão em português (`nome.html`) e em inglês (`nome-en.html
 | `assets/fonts/` | Barlow, Barlow Condensed e JetBrains Mono hospedadas no próprio site |
 | `assets/img/`, `assets/video/`, `assets/docs/` | Imagens, vídeos com legendas `.vtt` e arquivos para download |
 | `api/visita.js` | Função da Vercel que grava visitas, avisos e detecção de cópia |
+| `api/agenda.js` | Função da Vercel que lê o Google Agenda para a Minha Central. Só responde à sessão do admin; o endereço secreto da agenda fica em `central_docs`, nunca no código. Teste: `node tests/agenda.mjs` |
 | `api/ping.js` | Cron diário que mantém o Supabase ativo |
 | `supabase/migrations/` | SQL do banco, fonte da verdade. Nunca edite uma migração antiga; crie outra. O projeto Supabase `antgravity` também guarda tabelas de outro projeto (PadariaTech: `produtos`, `vendas`, `itens_venda`, `registrar_venda`), que não pertencem a este site |
 | `vercel.json` | CSP e cabeçalhos, cache, redirecionamento por país, cron |
