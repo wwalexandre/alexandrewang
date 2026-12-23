@@ -24,9 +24,9 @@
   const soma = (s, n) => { const d = dt(s); d.setDate(d.getDate() + n); return iso(d); };
   const br = s => s.slice(8) + '/' + s.slice(5, 7), hj = () => iso(new Date());
   const COL = [['fazendo', 'Fazendo'], ['semana', 'A seguir'], ['espera', 'Esperando'], ['ideias', 'Ideias'], ['feito', 'Feito']];
-  const AB = [['hoje', 'Hoje'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['quadro', 'Quadro'], ['painel', 'Painel']];
+  const AB = [['hoje', 'Hoje'], ['treinar', 'Treinar'], ['bd', 'BD'], ['projetos', 'Projetos'], ['quadro', 'Quadro'], ['painel', 'Painel']];
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
-  let D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0;
+  let D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0, assunto = '', curva = '';
   const aberto = new Set();
 
   // ---------- Dados: cópia no aparelho e banco ----------
@@ -167,6 +167,7 @@
       } else if (id.startsWith('r_') && v.ok) o.push({ d: v.at, t: v.t, k: v.k, m: v.m, id });
       else if (id.startsWith('q_') && v.ok) o.push({ d: v.at, t: v.n + (v.n === 1 ? ' pergunta' : ' perguntas') + ' no Treinar, ' + v.c + (v.c === 1 ? ' certa' : ' certas'), k: 'perguntas' });
       else if (id.startsWith('c_') && v.col === 'feito' && !v.del) o.push({ d: v.at, t: 'Cartão concluído: ' + v.t, k: '' });
+      else if (id.startsWith('tr_') && v.ok) { const [, k, i] = id.split('_'), x = (D.trilha || []).find(y => y.k === k); if (x && x.ps[i]) o.push({ d: v.at, t: 'Já sei: ' + x.ps[i], k: 'bd' }); }
       else if (id.startsWith('rev_')) o.push({ d: v.at, t: 'Fechou a semana', k: '' });
     }
     for (const [k, a] of Object.entries(A)) for (const [d, t] of Object.entries(a.dias || {})) o.push({ d, t: ((D.acomp || []).find(x => x.k === k) || { n: k }).n + ': ' + t, k });
@@ -210,11 +211,11 @@
   const PASSO = [1, 3, 7, 21, 60], cx = c => M['s_' + c[0]];
   const novaMao = () => {
     const d = hj(), venc = D.cartas.filter(c => cx(c) && cx(c).due <= d).sort((a, b) => (cx(a).due < cx(b).due ? -1 : 1));
-    const temas = [...new Set(D.cartas.map(c => c[1]))], giro = Math.floor(dt(d).getTime() / 864e5) % temas.length;
-    const novas = D.cartas.filter(c => !cx(c)).map((c, i) => [c, D.cartas.filter((x, j) => x[1] === c[1] && !cx(x) && D.cartas.indexOf(c) > j).length, (temas.indexOf(c[1]) - giro + temas.length) % temas.length]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
-    mao = [...venc, ...novas].slice(0, 5); vira = false; feitas = 0;
+    const pr = D.prio && d <= D.prio.ate ? D.prio.t : [], foco = c => +!pr.includes(c[1]), temas = [...new Set(D.cartas.map(c => c[1]))], giro = Math.floor(dt(d).getTime() / 864e5) % temas.length;
+    const novas = D.cartas.filter(c => !cx(c)).map((c, i) => [c, D.cartas.filter((x, j) => x[1] === c[1] && !cx(x) && D.cartas.indexOf(c) > j).length, (temas.indexOf(c[1]) - giro + temas.length) % temas.length]).sort((a, b) => foco(a[0]) - foco(b[0]) || a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+    mao = [...venc, ...novas].filter(c => !assunto || c[1] === assunto).slice(0, 5); vira = false; feitas = 0;
   };
-  const responde = certo => { const c = mao.shift(), b = certo ? Math.min(4, (cx(c) ? cx(c).b : -1) + 1) : 0; vira = false; feitas++; const q = 'q_' + hj(), w = M[q] || { n: 0, c: 0 }; M[q] = { ok: true, at: hj(), n: w.n + 1, c: w.c + (certo ? 1 : 0) }; pend[q] = Math.random(); salva('s_' + c[0], { ok: true, at: hj(), b, due: soma(hj(), PASSO[b]) }); };
+  const responde = certo => { const c = mao.shift(), b = certo ? Math.min(4, (cx(c) ? cx(c).b : -1) + 1) : 0; vira = false; feitas++; const q = 'q_' + hj(), w = M[q] || { n: 0, c: 0 }, p = (w.t || {})[c[1]] || [0, 0]; M[q] = { ok: true, at: hj(), n: w.n + 1, c: w.c + (certo ? 1 : 0), t: { ...w.t, [c[1]]: [p[0] + 1, p[1] + (certo ? 1 : 0)] } }; pend[q] = Math.random(); salva('s_' + c[0], { ok: true, at: hj(), b, due: soma(hj(), PASSO[b]) }); };
   function treinar() {
     const dom = D.cartas.filter(c => cx(c) && cx(c).b >= 2).length, c = mao[0], temas = [...new Set(D.cartas.map(x => x[1]))];
     return [
@@ -222,9 +223,93 @@
         vira ? [h('p.resp', { role: 'status' }, c[3]), h('div.row', null, bt('Lembrei', () => responde(true), 'p', { id: 'bsim' }), bt('Errei', () => responde(false), 'o', { id: 'bnao' }), c[1] === 'Espanhol' && bt('Ouvir', () => fala(c[3]), 'o'))]
           : [h('p', null, 'Responda em voz alta antes de ver.'), bt('Ver resposta', () => { vira = true; desenha(); $('bsim').focus(); }, 'p', { id: 'bver' })]]
         : feitas ? [h('h1', { id: 'tit' }, 'Pronto. Pode fechar o celular'), h('p', null, 'O que você errou volta amanhã.'), h('div.row', null, bt('Mais 5', () => { novaMao(); desenha(); }, 'p'), bt('Ver a tarefa de hoje', () => vai('hoje'), 'o'))]
-          : [h('h1', { id: 'tit' }, 'Vontade de abrir o Reels?'), h('p', null, 'Faça 5 perguntas antes. Leva uns 3 minutos e tem fim.'), bt('Começar', () => { novaMao(); desenha(); }, 'p', { id: 'bini' })]),
+          : [h('h1', { id: 'tit' }, 'Vontade de abrir o Reels?'), h('p', null, 'Faça 5 perguntas antes. Leva uns 3 minutos e tem fim.'), bt('Começar', () => { novaMao(); desenha(); if (!mao.length) st('Nada para revisar neste assunto hoje. Volte amanhã ou escolha outro.'); }, 'p', { id: 'bini' })]),
+      h('p', null, h('label', { for: 'ass' }, 'Assunto')), h('select', { id: 'ass', 'data-a': 'assunto' }, [['', 'Misturado (recomendado)'], ...temas.map(x => [x, x])].map(([v, n]) => h('option', { value: v, selected: v === assunto }, n))),
       h('h2', null, 'O que já ficou na memória'), h('p.num', null, dom + ' de ' + D.cartas.length), h('p.g', null, 'Conta quando você acerta em três dias diferentes, cada vez mais espaçados.'),
       temas.map(t => { const l = D.cartas.filter(x => x[1] === t), f = l.filter(x => cx(x) && cx(x).b >= 2).length; return h('div.hb', null, h('span', null, t), barra(f / l.length * 100), h('span', null, f + '/' + l.length)); })];
+  }
+  // ---------- Gráficos: SVG feito à mão, com legenda, dica e tabela ----------
+  const sv = (t, p, ...c) => { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in p) n.setAttribute(k, p[k]); n.append(...c.flat(9).filter(x => x != null && x !== false)); return n; };
+  const nb = (v, c = 1) => v.toLocaleString('pt-BR', { maximumFractionDigits: c });
+  const tabela = (id, cab, l) => det(id, 'Ver os números', h('table', null, h('thead', null, h('tr', null, cab.map(x => h('th', { scope: 'col' }, x)))), h('tbody', null, l.map(x => h('tr', null, x.map((y, i) => h(i ? 'td' : 'th', i ? null : { scope: 'row' }, y)))))));
+  // Dica que acompanha o dedo ou o mouse; "zonas" são as faixas do gráfico, com o texto de cada uma
+  function dica(svg, L, A0, zonas, marcaX) {
+    const cx0 = h('div.dica', { hidden: true }), box = h('div.gf', null, svg, cx0);
+    const mostra = i => { const z = zonas[i]; if (!z) return; cx0.replaceChildren(...z.t.map((x, j) => h(j ? 'span' : 'b', null, x))); cx0.hidden = false; const w = svg.getBoundingClientRect().width / L; cx0.style.left = Math.max(0, Math.min(z.x * w - cx0.offsetWidth / 2, L * w - cx0.offsetWidth)) + 'px'; if (marcaX) { marcaX.setAttribute('x1', z.x); marcaX.setAttribute('x2', z.x); marcaX.style.opacity = 1; } };
+    const some = () => { cx0.hidden = true; if (marcaX) marcaX.style.opacity = 0; };
+    const perto = e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * L; let m = 0; zonas.forEach((z, i) => { if (Math.abs(z.x - x) < Math.abs(zonas[m].x - x)) m = i; }); mostra(m); };
+    svg.addEventListener('pointermove', perto); svg.addEventListener('pointerdown', perto); svg.addEventListener('pointerleave', some);
+    let k = -1; svg.setAttribute('tabindex', '0'); svg.addEventListener('keydown', e => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); k = Math.max(0, Math.min(zonas.length - 1, k + (e.key === 'ArrowRight' ? 1 : -1))); mostra(k); }); svg.addEventListener('blur', some);
+    return box;
+  }
+  const larg = () => Math.min(720, Math.max(300, document.documentElement.clientWidth - 32));
+  // Linhas: series = [{ n, cls, v: [números ou null] }], x = rótulos
+  function linhas(nome, xs, series, max, suf) {
+    const L = larg(), H = 230, e = 38, d = 14, c = 14, b = 30, X = i => e + (xs.length < 2 ? (L - e - d) / 2 : i * (L - e - d) / (xs.length - 1)), Y = v => c + (H - c - b) * (1 - v / max);
+    const eixo = [0, 0.5, 1].map(p => [sv('line', { x1: e, x2: L - d, y1: Y(max * p), y2: Y(max * p), class: 'gr' }), sv('text', { x: e - 6, y: Y(max * p) + 5, 'text-anchor': 'end' }, nb(max * p, 0) + suf)]);
+    const pul = Math.max(1, Math.ceil(xs.length / (L < 480 ? 4 : 7)));
+    const rot = xs.map((x, i) => (i % pul === 0 && (i === xs.length - 1 || X(xs.length - 1) - X(i) > 70)) || i === xs.length - 1 ? sv('text', { x: X(i), y: H - 8, 'text-anchor': i === xs.length - 1 && xs.length > 1 ? 'end' : i ? 'middle' : xs.length > 1 ? 'start' : 'middle' }, x) : null);
+    const risca = series.map(s => { const p = s.v.map((v, i) => (v == null ? null : [X(i), Y(v)])).filter(Boolean), u = p[p.length - 1]; return u ? [p.length > 1 && sv('polyline', { points: p.map(q => q.join()).join(' '), class: 'ln ' + s.cls }), !s.sem && sv('circle', { cx: u[0], cy: u[1], r: 5, class: 'pt ' + s.cls })] : null; });
+    const guia = sv('line', { y1: c, y2: H - b, x1: 0, x2: 0, class: 'guia' });
+    return dica(sv('svg', { viewBox: '0 0 ' + L + ' ' + H, role: 'img', 'aria-label': nome }, eixo, rot, guia, risca), L, H, xs.map((x, i) => ({ x: X(i), t: [x, ...series.filter(s => s.v[i] != null).map(s => s.n + ': ' + nb(s.v[i]) + suf)] })), guia);
+  }
+  // Colunas simples
+  function colunas(nome, l, un) {
+    const L = larg(), H = 200, c = 24, b = 28, m = Math.max(1, ...l.map(x => x[1])), w = L / l.length, bw = Math.min(56, w - 8), Y = v => c + (H - c - b) * (1 - v / m);
+    return dica(sv('svg', { viewBox: '0 0 ' + L + ' ' + H, role: 'img', 'aria-label': nome }, sv('line', { x1: 0, x2: L, y1: H - b, y2: H - b, class: 'gr' }), l.map((x, i) => [x[1] > 0 && sv('path', { class: 'bx feito', d: topo(i * w + (w - bw) / 2, Y(x[1]), bw, H - b) }), sv('text', { x: i * w + w / 2, y: Y(x[1]) - 6, 'text-anchor': 'middle', class: 'vl' }, nb(x[1])), sv('text', { x: i * w + w / 2, y: H - 8, 'text-anchor': 'middle' }, x[0])])), L, H, l.map((x, i) => ({ x: i * w + w / 2, t: ['Semana de ' + x[0], nb(x[1]) + ' ' + un] })));
+  }
+  const topo = (x, y, w, base) => { const r = Math.min(4, base - y); return 'M' + x + ',' + base + 'V' + (y + r) + 'q0,-' + r + ' ' + r + ',-' + r + 'h' + (w - 2 * r) + 'q' + r + ',0 ' + r + ',' + r + 'V' + base + 'z'; };
+  // Cascata deitada: cabe no celular sem cortar os nomes. p = [nome, valor, é total?, classe]
+  function cascata(nome, p, un, casas) {
+    const m = Math.max(...p.map(x => Math.abs(x[1])), 0.1); let ac = 0;
+    const l = p.map(([n, v, tot, cls]) => { const de = tot ? 0 : ac, ate = tot ? v : ac + v; ac = ate; return { n, v, tot, cls, a: Math.min(de, ate), t: Math.abs(ate - de), fim: ate }; });
+    return h('div.cas', { role: 'img', 'aria-label': nome + ': ' + p.map(x => x[0] + ' ' + nb(x[1], casas)).join(', ') }, l.map(x => h('div', { title: x.n + ': ' + nb(x.v, casas) + un }, h('span', null, x.n), h('div.tr', null, h('i.' + (x.cls || (x.tot ? 'tot' : 'sai')), { style: 'left:' + x.a / m * 100 + '%;width:' + x.t / m * 100 + '%' })), h('b', null, (x.v < 0 ? '\u2212' : '') + nb(Math.abs(x.v), casas) + un))));
+  }
+  const leg = l => h('p.leg', null, l.map(([c, n]) => h('span', null, h('i.' + c), n)));
+  // Duração escrita no fim da tarefa: (45 min), (2 h), (1h30)
+  const horas = t => { const m = /\((?:(\d+)\s?h\s?(\d+)?|(\d+) min)\)/.exec(t); return m ? (+(m[1] || 0)) + (+(m[2] || m[3] || 0)) / 60 : 0; };
+  const trOk = x => x.ps.filter((p, i) => ok('tr_' + x.k + '_' + i)).length;
+  function graficos() {
+    const d = hj(), T = D.trilha || [], o = [h('h2', null, 'Meu aprendizado')];
+    // 1. Curva de aprendizagem
+    const qs = Object.entries(M).filter(([k, v]) => k.startsWith('q_') && v.n).sort((a, b) => (a[0] < b[0] ? -1 : 1)), tem = [...new Set(qs.flatMap(x => Object.keys(x[1].t || {})))].sort((a, b) => a.localeCompare(b, 'pt'));
+    if (curva && !tem.includes(curva)) curva = '';
+    const pts = qs.map(([k, v]) => { const x = curva ? (v.t || {})[curva] : [v.n, v.c]; return x ? [k.slice(2), x[0], x[1]] : null; }).filter(Boolean).slice(-30);
+    o.push(h('h3', null, 'Curva de aprendizagem'), h('p.g', null, 'Quanto você acerta nas perguntas, dia a dia. O normal é cair quando entra assunto novo e subir depois.'));
+    if (pts.length) {
+      if (tem.length > 1) o.push(h('select', { id: 'scv', 'data-a': 'curva', 'aria-label': 'Assunto da curva' }, [['', 'Todos os assuntos'], ...tem.map(x => [x, x])].map(([v, n]) => h('option', { value: v, selected: v === curva }, n))));
+      o.push(linhas('Percentual de acerto por dia de treino', pts.map(x => br(x[0])), [{ n: 'Acerto', cls: 'feito', v: pts.map(x => Math.round(x[2] / x[1] * 100)) }], 100, '%'), pts.length < 3 && h('p.g', null, 'Com 3 dias de perguntas a linha começa a dizer alguma coisa.'), tabela('tcv', ['Dia', 'Perguntas', 'Certas', 'Acerto'], pts.map(x => [br(x[0]), x[1], x[2], Math.round(x[2] / x[1] * 100) + '%'])));
+    } else o.push(h('div.vazio', null, h('p', null, 'A curva começa na sua primeira rodada de 5 perguntas.'), bt('Fazer 5 perguntas', () => vai('treinar'))));
+    // 2 e 3. Preparação: planejado contra feito, e cascata de horas
+    const hab = D.habilidades.map(x => x[0]), pf = D.fases[0], tb = D.dias.filter(x => x.d >= pf[0] && x.d <= pf[1]).flatMap(x => x.t.map((y, i) => ({ d: x.d, id: x.d + '_' + i, t: y[0], k: y[1], h: horas(y[0]) }))).filter(x => hab.includes(x.k) && x.h);
+    if (tb.length) {
+      const dd = []; for (let x = pf[0]; x <= pf[1]; x = soma(x, 1)) dd.push(x);
+      const at = x => (M[x.id] && M[x.id].at) || x.d, tot = tb.reduce((s, x) => s + x.h, 0), pl = dd.map(x => tb.filter(y => y.d <= x).reduce((s, y) => s + y.h, 0)), fe = dd.map(x => (x > d ? null : tb.filter(y => ok(y.id) && at(y) <= x).reduce((s, y) => s + y.h, 0)));
+      const feito = tb.filter(x => ok(x.id)).reduce((s, x) => s + x.h, 0), pass = tb.filter(x => !ok(x.id) && (x.d < d || fora(x.id))).reduce((s, x) => s + x.h, 0);
+      o.push(h('h3', null, 'Horas de preparação para a BD'), h('p.g', null, 'O plano soma ' + nb(tot) + ' horas até ' + br(pf[1]) + '. O vermelho é o que você já marcou como feito.'), leg([['feito', 'Feito'], ['plano', 'Plano']]),
+        linhas('Horas de estudo acumuladas, plano e feito', dd.map(br), [{ n: 'Plano', cls: 'plano', v: pl, sem: 1 }, { n: 'Feito', cls: 'feito', v: fe }], Math.ceil(tot / 10) * 10, 'h'), tabela('thp', ['Dia', 'Plano', 'Feito'], dd.map((x, i) => [br(x), nb(pl[i]) + 'h', fe[i] == null ? '' : nb(fe[i]) + 'h'])),
+        h('h3', null, 'O que falta, em cascata'), cascata('Horas do plano', [['Plano', tot, 1], ['Feito', -feito, 0, 'feito'], ['Passou sem fazer', -pass, 0, 'sai'], ['Pela frente', tot - feito - pass, 1]], 'h'), pass > 0 && h('p', null, 'O que passou não some: escolha a tarefa mais importante e leve para um dia livre.'));
+    }
+    // 4. Barras por ferramenta
+    if (T.length) o.push(h('h3', null, 'Pronto por ferramenta'), h('p.g', null, 'Conta o que você já faz sem ajuda, na aba BD.'), T.map(x => h('div.hb', null, h('span', null, x.n), barra(trOk(x) / x.ps.length * 100), h('span', null, trOk(x) + '/' + x.ps.length))));
+    // 5. Colunas por semana
+    const ev = eventos(), s0 = soma(d, -((dt(d).getDay() + 6) % 7)), sm = [...Array(8)].map((_, i) => soma(s0, (i - 7) * 7)).map(s => [br(s), ev.filter(e => e.d >= s && e.d <= soma(s, 6)).length]);
+    const pri = sm.findIndex(x => x[1]);
+    if (pri >= 0) o.push(h('h3', null, 'O que concluí por semana'), colunas('Atividades concluídas por semana', sm.slice(Math.min(pri, 4)), 'concluídas'));
+    return o;
+  }
+  // ---------- Trilha da BD ----------
+  function bd() {
+    const T = D.trilha || [], tot = T.reduce((s, x) => s + x.ps.length, 0), ft = T.reduce((s, x) => s + trOk(x), 0), c = D.cascata, ini = (D.fases[1] || [])[0], f = ini ? Math.round((dt(ini) - dt(hj())) / 864e5) : 0;
+    const tem = new Set(D.cartas.map(x => x[1])), nomeT = { sap: 'SAP', copilot: 'IA', processo: 'Melhoria', negocio: 'Negócio' };
+    const treina = t => bt('Treinar perguntas', () => { assunto = t; novaMao(); vai('treinar'); if (!mao.length) st('Nada para revisar neste assunto hoje.'); }, 'q', { 'aria-label': 'Treinar perguntas de ' + t });
+    return [h('h1.tb', null, 'Trilha da BD'), h('p.num', null, ft + ' de ' + tot), h('p', null, 'coisas que você já faz sem ajuda.' + (f > 0 ? ' Faltam ' + f + (f === 1 ? ' dia' : ' dias') + ' para o primeiro dia.' : '')), h('p.g', null, 'Marque só quando conseguir fazer sem olhar. A tarefa de cada dia continua na aba Hoje.'),
+      T.map(x => { const tn = nomeT[x.k] || x.n; return det('tr' + x.k, x.n + ', ' + trOk(x) + ' de ' + x.ps.length, h('p', null, x.por), h('p.g', null, x.ja), h('h3', null, 'Já sei fazer'), x.ps.map((p, i) => tk('tr_' + x.k + '_' + i, p)), h('p', null, h('b', null, 'Pergunte lá: '), x.pq), h('div.row.fimdet', null, tem.has(tn) && treina(tn), x.url && h('a.b.q', { href: url(x.url), target: '_blank', rel: 'noopener' }, 'Abrir ' + x.n))); }),
+      c && [h('h2', null, 'Leia uma cascata'), h('p.g', null, c.s), cascata(c.n, c.p, ''), h('p', null, c.f)],
+      D.gestao && [h('h2', null, 'O que perguntar para a gestão'), D.gestao.map((x, i) => det('ge' + i, x[0], h('p.g', null, x[1]), h('ol', null, x[2].map(y => h('li', null, y))), h('div.row.fimdet', null, bt('Copiar', e => copia(e.currentTarget, x[0] + '\n' + x[2].map(y => '- ' + y).join('\n')), 'q', { 'aria-label': 'Copiar perguntas: ' + x[0] }))))],
+      D.observar && [h('h2', null, 'O que observar'), h('dl', null, D.observar.map(x => h('div', null, h('dt', null, x[0]), h('dd', null, x[1]))))],
+      D.regras && [h('h2', null, 'Como agir'), h('dl', null, D.regras.map(x => h('div', null, h('dt', null, x[0]), h('dd', null, x[1]))))],
+      D.melhorar && [h('h2', null, 'O que melhorar das entrevistas'), h('p.g', null, 'Um ponto por semana. Grave 2 minutos e ouça.'), D.melhorar.map((x, i) => det('me' + i, x[0], h('p.g', null, x[1]), h('p', null, h('b', null, 'Faça: '), x[2]), h('p', null, h('b', null, 'Treine em voz alta: '), x[3]), h('p', null, h('b', null, 'Na BD: '), x[4]), h('div.row.fimdet', null, bt('Treinei hoje', () => novoReg('video', 'Treino de entrevista: ' + x[0], 10), 'q', { id: 'mt' + i, 'aria-label': 'Treinei hoje: ' + x[0] })))), h('div.row', null, treina('Entrevista'))]];
   }
   function futuro() {
     const q = M.conta || {}, dois = h('p', { id: 'cr', role: 'status' }), n = id => parseFloat(String($(id).value).replace(/\./g, '').replace(',', '.')) || 0;
@@ -300,13 +385,12 @@
     const wt = wd.flatMap(x => ((D.dias.find(y => y.d === x) || {}).f ? [] : tarefas(x))), wf = wt.filter(t => ok(t.id)).length, n = k => wd.filter(x => ok(x + k)).length;
     const at = ativos(), q = [...Array(14)].map((_, i) => soma(d, i - 13));
     const tri = d < '2027-01-01' ? 0 : Math.floor(dt(d).getMonth() / 3), T = ['Janeiro a março', 'Abril a junho', 'Julho a setembro', 'Outubro a dezembro'];
-    return [progresso(), h('h2', null, 'Onde estou no ano'), h('div.linha', null, D.fases.map(f => { const ja = d >= f[0] && d <= f[1]; return h('div.es' + (d >= f[0] ? '.ok' : '') + (ja ? '.ja' : ''), null, h('b', null, f[2]), h('p.g', null, br(f[0]) + ' a ' + br(f[1])), h('p', null, f[3]), ja && h('p', null, h('b', null, 'Você está aqui. Faltam ' + Math.round((dt(f[1]) - dt(d)) / 864e5) + ' dias.'))); })),
+    return [graficos(), progresso(), h('h2', null, 'Onde estou no ano'), h('div.linha', null, D.fases.map(f => { const ja = d >= f[0] && d <= f[1]; return h('div.es' + (d >= f[0] ? '.ok' : '') + (ja ? '.ja' : ''), null, h('b', null, f[2]), h('p.g', null, br(f[0]) + ' a ' + br(f[1])), h('p', null, f[3]), ja && h('p', null, h('b', null, 'Você está aqui. Faltam ' + Math.round((dt(f[1]) - dt(d)) / 864e5) + ' dias.'))); })),
       h('div.duo', null,
         h('div', null, h('h2', null, 'Dias em que avancei'), h('p.num', null, q.filter(x => at.has(x)).length + ' de 14'), h('div.dd', null, q.map(x => h('div' + (at.has(x) ? '.a' : '') + (x === d ? '.h' : ''), { title: br(x) + (at.has(x) ? ': avançou' : ': sem registro') }, h('i'), String(+x.slice(8))))), h('p.g', null, 'Dez minutos já pintam o dia. Falhou um? Só não falhe dois seguidos.')),
         h('div', null, h('h2', null, 'Esta semana'), wt.length ? [h('p.num', null, wf + ' de ' + wt.length), h('p', null, 'tarefas do plano feitas'), barra(wf / wt.length * 100)] : h('p', null, 'Sem tarefas no plano.'), h('p', null, 'Treino: ' + n('_t') + ' de 7. Leitura: ' + n('_ler') + ' de 7. Corpo: ' + n('_corpo') + ' de 7.'))),
       h('h2', null, 'Metas de 2027'), D.metas.map(g => h('article.meta', null, h('div.row.entre', null, h('h3', null, g.n), h('div.row', null, bt('\u22121', () => salva('g_' + g.id, { v: Math.max(g.de, val(g) - 1), at: d }), 'q', { id: 'gm' + g.id, 'aria-label': 'Diminuir: ' + g.n }), h('b', null, val(g) + ' de ' + g.ate + g.u), bt('+1', () => salva('g_' + g.id, { v: Math.min(g.ate, val(g) + 1), at: d }), '', { id: 'gp' + g.id, 'aria-label': 'Aumentar: ' + g.n }))), h('p', null, 'Medida: ' + g.m), barra(val(g) / g.ate * 100), h('p', null, h('b', null, T[tri] + ': '), g.q[tri]), det('m' + g.id, 'Ver o ano e o porquê', h('p', null, g.por), h('div.tri', null, g.q.map((t, i) => h('div', null, h('b', null, T[i]), h('br'), t)))))),
-      futuro(),
-      h('h2', null, 'Pronto para a BD?'), h('p.g', null, 'Tarefas do plano concluídas em cada assunto.'), D.habilidades.map(([k, nome]) => { const t = D.dias.flatMap(x => x.t.map((y, i) => [x.d + '_' + i, y[1]])).filter(x => x[1] === k), f = t.filter(x => ok(x[0])).length; return h('div.hb', null, h('span', null, nome), barra(t.length ? f / t.length * 100 : 0), h('span', null, f + '/' + t.length)); })];
+      futuro()];
   }
   const semana = () => { const d = hj(), g = dt(d).getDay(); return 'rev_' + soma(d, g === 0 ? 0 : g === 1 ? -1 : 7 - g); };
   function mais() {
@@ -327,7 +411,7 @@
     const f = document.activeElement && document.activeElement.id, y = scrollY, txt = {};
     document.querySelectorAll('#app input[type=text],#app textarea').forEach(x => { txt[x.id] = [x.value, x.defaultValue]; });
     $('nav').replaceChildren(...AB.map(([k, n]) => bt(n, () => vai(k), '', { role: 'tab', id: 'tab-' + k, 'aria-selected': String(k === aba) })));
-    $('app').replaceChildren(...[{ hoje, treinar, projetos, quadro, painel, mais }[aba]()].flat(9).filter(Boolean));
+    $('app').replaceChildren(...[{ hoje, treinar, bd, projetos, quadro, painel, mais }[aba]()].flat(9).filter(Boolean));
     for (const id in txt) if ($(id) && txt[id][0] !== txt[id][1] && id !== 'gi') $(id).value = txt[id][0];
     if (f && $(f) && document.activeElement !== $(f)) $(f).focus({ preventScroll: true });
     scrollTo(0, y); tic();
@@ -345,7 +429,7 @@
   }
   setInterval(tic, 1000);
 
-  document.addEventListener('change', e => { const x = e.target.dataset; if (x.k) marca(x.k, e.target.checked); else if (x.f) { const f = livres().find(l => l.id === x.f); salva(x.f, { de: f.de, ate: f.ate, n: f.n, tipo: e.target.value }); } else if (x.c) muda(cartoes().find(c => c.id === x.c), e.target.value); });
+  document.addEventListener('change', e => { const x = e.target.dataset; if (x.a === 'assunto') { assunto = e.target.value; mao = []; vira = false; feitas = 0; desenha(); } else if (x.a === 'curva') { curva = e.target.value; desenha(); } else if (x.k) marca(x.k, e.target.checked); else if (x.f) { const f = livres().find(l => l.id === x.f); salva(x.f, { de: f.de, ate: f.ate, n: f.n, tipo: e.target.value }); } else if (x.c) muda(cartoes().find(c => c.id === x.c), e.target.value); });
   document.addEventListener('submit', async e => {
     e.preventDefault(); const id = e.target.id;
     if (id === 'login') return entrar(e.target);
