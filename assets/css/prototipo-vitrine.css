@@ -1,0 +1,66 @@
+/* PROTÓTIPO, apagar junto com assets/js/prototipo-vitrine.js */
+:is(.pv-item, .pv-seta, .pv-peca, .pv-aba, .pv-mais, .pv-x) { font: inherit; color: inherit; cursor: pointer; }
+.pv .avatar-guia, .pv .to-top { display: none !important; }
+.pv-barra { position: fixed; z-index: 900; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: #0E1A28; border: 1px solid rgba(255, 255, 255, .25); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); white-space: nowrap; }
+.pv-barra a { padding: 10px 13px; border-radius: 999px; color: #fff; font: 600 13px/1 var(--font); text-decoration: none; }
+.pv-barra a.on { background: var(--orange); color: #14202E; }
+.pv-fig { display: block; overflow: hidden; border-radius: 14px; background: #14253A; }
+.pv-fig img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.pv-fig.sem { display: grid; place-content: center; justify-items: center; gap: 12px; padding: 18px; color: #fff; text-align: center; background: linear-gradient(150deg, #1D3550, #0E1A28); }
+.pv-fig.sem svg { width: 34px; height: 34px; fill: none; stroke: var(--orange); stroke-width: 1.8; }
+.pv-fig.sem b { font: 700 18px/1.2 var(--display); }
+.pv-desc { display: grid; gap: 8px; }
+.pv-desc h3 { margin: 0; font: 700 26px/1.12 var(--display); }
+.pv-desc p { margin: 0; font-size: 15px; }
+.pv-meta { font-size: 13px; opacity: .8; }
+.pv-link { justify-self: start; min-height: 40px; display: inline-flex; align-items: center; color: var(--orange-ink); font-weight: 600; text-decoration: none; }
+.pv-link::after { content: "→"; margin-left: 6px; }
+.pv-escuro { color: #fff; } .pv-escuro .pv-link { color: var(--orange); }
+/* 1. vitrine 3D */
+.pv-cf { --w: min(470px, 74vw); }
+.pv-trilho { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 14px calc(50% - var(--w) / 2) 22px; }
+.pv-trilho::-webkit-scrollbar { display: none; }
+.pv-item { position: relative; flex: 0 0 var(--w); padding: 0; border: 0; background: none; scroll-snap-align: center; perspective: 900px; }
+.pv-item .pv-fig { height: calc(var(--w) * .66); box-shadow: 0 14px 30px rgba(0, 0, 0, .35); }
+.pv-nav { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 14px; }
+.pv-seta { width: 44px; height: 44px; border-radius: 50%; border: 1px solid currentColor; background: none; font-size: 22px; line-height: 1; opacity: .85; }
+.pv-conta { min-width: 60px; text-align: center; font: 500 13px/1 var(--mono); }
+.pv-texto { max-width: 620px; min-height: 230px; margin: 0 auto; text-align: center; }
+.pv-texto .pv-link { justify-self: center; }
+/* 2. imagem que vira janela */
+.pv-mos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+@media (min-width: 900px) { .pv-mos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 18px; } }
+.pv-peca { display: grid; gap: 8px; align-content: start; padding: 0; border: 0; background: none; text-align: left; }
+.pv-peca .pv-fig { aspect-ratio: 4 / 3; border: 1px solid rgba(127, 140, 155, .35); transition: transform .25s; }
+.pv-peca .pv-fig.sem b { display: none; }
+.pv-peca:hover .pv-fig { transform: scale(1.025); }
+.pv-nome { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.pv-dlg { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: auto; border: 0; border-radius: 18px; background: var(--surface, #fff); color: var(--ink, #14202E); }
+.pv-dlg::backdrop { background: rgba(8, 15, 24, .78); }
+.pv-dlg > .pv-fig { border-radius: 18px 18px 0 0; aspect-ratio: 16 / 10; }
+.pv-dlg.doc > .pv-fig:not(.sem) { aspect-ratio: auto; background: #fff; }
+.pv-dlg.doc > .pv-fig img { height: auto; max-height: 62dvh; object-fit: contain; }
+.pv-dlg > .pv-fig.sem { aspect-ratio: 16 / 6; } .pv-dlg > .pv-fig.sem b { display: none; }
+.pv-dlg .pv-desc { padding: 20px 22px 22px; }
+.pv-x { position: sticky; z-index: 2; float: right; top: 10px; margin: 10px 10px -54px 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #0E1A28; color: #fff !important; font-size: 24px !important; line-height: 1; }
+/* 3. faixas que abrem */
+.pv-faixas { display: flex; flex-direction: column; gap: 6px; }
+.pv-faixa { position: relative; flex: none; height: 58px; overflow: hidden; border-radius: 14px; color: #fff; transition: height .4s cubic-bezier(.2, .8, .2, 1), flex-grow .4s cubic-bezier(.2, .8, .2, 1); }
+.pv-faixa.on { height: 430px; }
+.pv-faixa .pv-fig { position: absolute; inset: 0; } .pv-faixa .pv-fig.sem > * { display: none; }
+.pv-faixa::after { content: ""; position: absolute; inset: 0; background: rgba(9, 18, 29, .72); transition: background .4s; pointer-events: none; }
+.pv-faixa.on::after { background: linear-gradient(transparent 12%, rgba(9, 18, 29, .95) 58%); }
+.pv-aba { position: absolute; z-index: 1; inset: 0; padding: 0 16px; border: 0; background: none; text-align: left; font-weight: 600 !important; }
+.pv-faixa.on .pv-aba { pointer-events: none; } .pv-faixa.on .pv-aba span { opacity: 0; }
+.pv-dentro { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 18px; display: flex; flex-wrap: wrap; gap: 4px 18px; opacity: 0; visibility: hidden; }
+.pv-faixa.on .pv-dentro { opacity: 1; visibility: visible; transition: opacity .3s .18s; }
+.pv-dentro .pv-desc { flex: 1 0 100%; } .pv-dentro .pv-desc p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: #DCE4EC; }
+.pv-dentro .pv-desc p + p { display: none; } .pv-dentro .pv-link { color: var(--orange); }
+.pv-mais { min-height: 40px; padding: 0; border: 0; background: none; font-weight: 600 !important; text-decoration: underline; }
+@media (min-width: 900px) {
+  .pv-faixas { flex-direction: row; height: 460px; }
+  .pv-faixa, .pv-faixa.on { height: auto; flex: 1 1 0; min-width: 0; } .pv-faixa.on { flex-grow: 9; }
+  .pv-aba { padding: 16px 0; } .pv-aba span { writing-mode: vertical-rl; transform: rotate(180deg); position: absolute; left: 50%; bottom: 16px; translate: -50% 0; max-height: 420px; overflow: hidden; white-space: nowrap; }
+  .pv-dentro { max-width: 540px; }
+}
+@media (prefers-reduced-motion: reduce) { .pv-faixa, .pv-faixa::after, .pv-faixa.on .pv-dentro, .pv-peca .pv-fig { transition: none; } }
