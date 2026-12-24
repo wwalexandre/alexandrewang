@@ -270,3 +270,10 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - 23/12/2026 (Claude): Desafios Talentos e raciocínio lógico viraram uma atividade só na Minha Central, a pedido do Alexandre, porque o treino foi juntado em treino-raciocinio.
 - 24/12/2026 (Claude): bloco para recrutadores, base do assistente e `llms.txt` passam a dizer "Formado em Farmácia pela UFMG" ("Degree in Pharmacy" em inglês), a pedido do Alexandre, como pede a regra 5 do README.
 - 24/12/2026 (Claude), publicado com o OK do Alexandre: a pedido do Alexandre, o mapa da Trajetória acompanha a rolagem, cada empresa começa resumida com botão de expandir e as descrições ficaram sob demanda: cada parte com um jeito diferente (PT e EN): vitrine em profundidade nas Conquistas, imagem que vira janela nos Projetos e faixas em Outros projetos, inspiradas no Originkit e no 21st.dev. O mascote deixou de cobrir o atalho Contato no celular.
+
+## 24/12/2026 (Claude): painel de gestão diária em /central/tv
+
+- Nova tela privada `central/tv.html` com `assets/js/central-tv.js` e `assets/css/central-tv.css`, para TV, computador e celular. Usa o mesmo login e os mesmos dados da Central.
+- Três telas: Hoje (letras S, Q, E, P e C, uma casa por dia do mês, como no quadro de gestão da fábrica), 2027 (rota do ano e metas) e Futuro (cartazes por área, com opção de usar foto própria, guardada só no banco).
+- Central: marcação das cinco letras em um toque e registro de decisões com motivo, prazo, resultado e lição. Cores alinhadas ao site.
+- Documentos novos em `central_docs`: `gd_AAAA-MM-DD`, `dc_...` e `ft_N`. Nenhum dado pessoal no código.

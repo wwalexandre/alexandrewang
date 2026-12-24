@@ -168,6 +168,8 @@
       else if (id.startsWith('q_') && v.ok) o.push({ d: v.at, t: v.n + (v.n === 1 ? ' pergunta' : ' perguntas') + ' no Treinar, ' + v.c + (v.c === 1 ? ' certa' : ' certas'), k: 'perguntas' });
       else if (id.startsWith('c_') && v.col === 'feito' && !v.del) o.push({ d: v.at, t: 'Cartão concluído: ' + v.t, k: '' });
       else if (id.startsWith('tr_') && v.ok) { const [, k, i] = id.split('_'), x = (D.trilha || []).find(y => y.k === k); if (x && x.ps[i]) o.push({ d: v.at, t: 'Já sei: ' + x.ps[i], k: 'bd' }); }
+      else if (id.startsWith('dc_') && v.fim) o.push({ d: v.fim, t: 'Fechou a decisão: ' + v.dec, k: '' });
+      else if (id.startsWith('gd_') && v.ok) { const n = ['S', 'Q', 'E', 'P', 'C'].filter(l => v[l] === 1).length; o.push({ d: v.at, t: 'Gestão diária: ' + n + ' de 5 no verde', k: '' }); }
       else if (id.startsWith('rev_')) o.push({ d: v.at, t: 'Fechou a semana', k: '' });
     }
     for (const [k, a] of Object.entries(A)) { const x = (D.acomp || []).find(y => y.k === k); if (x) for (const [d, t] of Object.entries(a.dias || {})) o.push({ d, t: x.n + ': ' + t, k }); }
@@ -323,6 +325,12 @@
       h('h3', null, 'A conta do patrimônio'), h('form', { id: 'fconta' }, h('div.duo', null, cp('cp', 'Quanto tenho hoje (R$)', q.p), cp('ca', 'Quanto guardo por mês (R$)', q.a), cp('ct', 'Rendimento por ano acima da inflação (%)', q.t)), h('button', null, 'Calcular')), dois, h('p.g', null, 'É só uma conta com os números que você digitar, não uma recomendação de investimento.'),
       h('span', { hidden: true, id: 'cn', click: () => { const x = { p: n('cp'), a: n('ca'), t: n('ct'), at: hj() }; salva('conta', x); } })];
   }
+  // As mesmas cinco letras do painel de TV: um toque marca verde, outro marca vermelho, outro limpa
+  function cinco() {
+    const d = hj(), id = 'gd_' + d, g = M[id] || {};
+    return h('section', { 'aria-label': 'Gestão diária' }, h('h2', null, 'Como foi hoje?'), h('div.cinco', null, [['S', 'Saúde'], ['Q', 'Qualidade'], ['E', 'Entrega'], ['P', 'Pessoas'], ['C', 'Custo']].map(([k, n]) => { const v = g[k], tx = v === 1 ? 'feito' : v === 0 ? 'não deu' : 'marcar';
+      return h('button' + (v === 1 ? '.v' : v === 0 ? '.r' : ''), { type: 'button', id: 'gd' + k, 'aria-label': n + ': ' + tx, click: () => { const x = { ...g, at: d }; if (v === 1) x[k] = 0; else if (v === 0) delete x[k]; else x[k] = 1; x.ok = ['S', 'Q', 'E', 'P', 'C'].some(l => x[l] === 1); salva(id, x); } }, h('b', null, k), h('span', null, n), h('small', null, tx)); })), h('p', null, h('a', { href: '/central/tv' }, 'Ver o mês inteiro no painel')));
+  }
   function hoje() {
     const d = hj(), H = new Date(), dia = D.dias.find(x => x.d === d), tp = tipoDia(d), casa = tp && tp.tipo === 'feriado', folga = (dia && dia.f) || (tp && !(casa && usar === d)), ts = tarefas(d), tr = D.treinos[H.getDay()];
     const ab = ts.filter(t => !fora(t.id)), a = !folga && ab[0], card = !a && !folga && !ts.length && cartoes().find(c => c.col === 'fazendo');
@@ -341,9 +349,10 @@
     const atras = D.dias.filter(x => x.d < d && !parado(x.d)).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
     const folgas = D.dias.filter(x => x.d < d && !x.f && parado(x.d)).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
     return [
-      h('section.agora', null, h('p', null, W[H.getDay()] + ', ' + br(d) + (sequencia() ? '. Sequência: ' + sequencia() + (sequencia() === 1 ? ' dia' : ' dias') : '')), h('h1', { id: 'tit' }, tit), acao, cron),
+      h('section.agora', null, h('p', null, W[H.getDay()] + ', ' + br(d) + (sequencia() ? '. Sequência: ' + sequencia() + (sequencia() === 1 ? ' dia' : ' dias') : '')), h('h1', { id: 'tit' }, tit), acao, cron, D.metas[0] && h('p', { style: 'margin-top:16px' }, 'Meta do ano: ' + D.metas[0].n + '. ', h('a', { href: '/central/tv' }, 'Abrir o painel de 2027'))),
       blocoAgenda(d),
       !folga && h('div', { style: 'margin-top:18px' }, tk(d + '_t', tr[1] + ' (' + tr[2] + ')'), tr[3] === '#rev' ? bt('Abrir revisão', () => vai('mais'), 'q') : /^https/.test(tr[3]) && h('a.b.q', { href: tr[3], target: '_blank', rel: 'noopener' }, 'Abrir treino')),
+      cinco(),
       frases && [0, 1, 2].map(i => D.frases[(Math.floor(dt(d) / 864e5) * 3 + i) % D.frases.length]).map(x => h('div.par', null, h('div.row', null, h('b', { lang: 'es' }, x[0]), bt('Ouvir', () => fala(x[0]), 'q')), h('p.g', null, x[1]))),
       h('form.l', { id: 'fi', style: 'margin:26px 0' }, h('input', { type: 'text', id: 'nova', maxlength: 200, autocomplete: 'off', placeholder: 'Tirar uma ideia da cabeça', 'aria-label': 'Nova ideia' }), h('button', null, 'Guardar')),
       h('p', null, bt('Fazer 5 perguntas em vez do Reels', () => { novaMao(); vai('treinar'); }, 'q'), ' ', bt('Ver o que já fiz', () => vai('painel'), 'lk')),
@@ -368,9 +377,18 @@
     i.addEventListener('input', () => { busca = i.value; $('lp').replaceChildren(...listaP().flat(9)); });
     return [h('h2', null, 'Meus projetos'), i, h('div.filtro', null, [['', 'Todos'], ...Object.entries(SIT)].map(([k, n]) => bt(n, () => { filtro = k; desenha(); }, 'q', { id: 'f' + k, 'aria-pressed': String(filtro === k) }))), h('div', { id: 'lp' }, listaP())];
   }
+  // Decisão com motivo, ação e prazo. No prazo, a pergunta é o que aconteceu e o que ficou de lição.
+  function decisoes() {
+    const l = Object.entries(M).filter(([k, v]) => k.startsWith('dc_') && !v.del).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.ate < b.ate ? -1 : 1)), ab = l.filter(x => !x.res), fe = l.filter(x => x.res).reverse(), d = hj();
+    const c = (i, r, p) => h('p', null, h('label', { for: i }, r), h('input', { type: 'text', id: i, maxlength: 300, autocomplete: 'off', ...p }));
+    return [h('h2', null, 'Decisões e lições'), !l.length && h('p', null, 'Escreva por que decidiu e quando vai conferir. É assim que o próximo plano começa melhor.'),
+      ab.map(x => h('div.par', null, h('b', null, x.dec), h('p.g', null, [x.por && 'Motivo: ' + x.por, x.acao && 'Ação: ' + x.acao, (x.ate < d ? 'Era para conferir em ' : 'Conferir em ') + br(x.ate)].filter(Boolean).join('. ')), det('fe' + x.id, x.ate <= d ? 'Como terminou?' : 'Fechar agora', h('form', { id: 'fdr_' + x.id }, c('res' + x.id, 'O que aconteceu'), c('lic' + x.id, 'O que aprendi'), h('button', null, 'Fechar decisão'))))),
+      det('novadc', 'Registrar uma decisão', h('form', { id: 'fdc' }, c('dcd', 'O que decidi', { placeholder: 'Ex.: estudar só SQL até o dia 10' }), c('dcp', 'Por quê'), c('dca', 'Próxima ação'), h('p', null, h('label', { for: 'dct' }, 'Conferir em'), h('input', { type: 'date', id: 'dct', value: soma(d, 14) })), h('button', null, 'Registrar'))),
+      fe.length > 0 && det('licoes', 'Lições (' + fe.length + ')', fe.map(x => h('div.par', null, h('b', null, x.lic || x.res), h('p.g', null, x.dec + '. Resultado: ' + x.res))))];
+  }
   function quadro() {
     const cs = cartoes();
-    return [h('h2', null, 'Quadro'), h('p', null, 'No máximo 2 em Fazendo. Para começar outro, termine ou devolva um.'), avisoQ && h('p.erro', { role: 'alert' }, avisoQ),
+    return [decisoes(), h('h2', null, 'Quadro'), h('p', null, 'No máximo 2 em Fazendo. Para começar outro, termine ou devolva um.'), avisoQ && h('p.erro', { role: 'alert' }, avisoQ),
       h('form.l', { id: 'fc' }, h('input', { type: 'text', id: 'novoc', maxlength: 200, autocomplete: 'off', 'aria-label': 'Novo cartão' }), h('button', null, 'Criar cartão')),
       h('div.quadro', null, COL.map(([k, n]) => {
         let l = cs.filter(c => c.col === k); const tot = l.length;
@@ -444,6 +462,8 @@
     if (id === 'ffe') { const n = $('fn').value.trim(), de = $('fd').value, ate = $('fa').value; if (!n) { $('fn').focus(); return; } if (!de || !ate || ate < de) { $('fa').focus(); return; } $('fn').value = ''; salva('f_n' + Date.now(), { de, ate, n, tipo: $('ft').value }); return; }
     if (id === 'freg') { const k = $('rk').value, a = (D.acomp || []).find(x => x.k === k), t = $('rt').value.trim(), m = parseInt($('rm').value, 10), dia = $('rd').value; if (!k && !t) { $('rt').focus(); return; } $('rt').value = $('rt').defaultValue; $('rm').value = $('rm').defaultValue; aberto.add('hist'); novoReg(k, a ? a.n + (t ? ': ' + t : '') : t, m > 0 ? m : undefined, /^\d{4}-\d\d-\d\d$/.test(dia) && dia <= hj() ? dia : hj()); return; }
     if (id === 'fg') { const g = $('gi').value.trim(); gat = false; if (g) salva('pref', { g }); else desenha(); return; }
+    if (id === 'fdc') { const g = i => $(i).value.trim(), dec = g('dcd'); if (!dec) { $('dcd').focus(); return; } const v = { dec, por: g('dcp'), acao: g('dca'), ate: $('dct').value || soma(hj(), 14), at: hj() }; ['dcd', 'dcp', 'dca'].forEach(i => { $(i).value = ''; }); aberto.delete('novadc'); salva('dc_' + Date.now(), v); return; }
+    if (id.startsWith('fdr_')) { const k = id.slice(4), res = $('res' + k).value.trim(); if (!res) { $('res' + k).focus(); return; } aberto.add('licoes'); salva(k, { ...M[k], res, lic: $('lic' + k).value.trim(), fim: hj() }); return; }
     const n = $(id === 'fi' ? 'nova' : 'novoc'), t = n.value.trim(); if (!t) return;
     n.value = ''; salva('c_n' + Date.now(), { t, a: 'Ideia', col: 'ideias', at: hj() }); if (id === 'fi') $('nova').placeholder = 'Guardado em Ideias. Mais uma?';
   });
