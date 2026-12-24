@@ -277,3 +277,11 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Três telas: Hoje (letras S, Q, E, P e C, uma casa por dia do mês, como no quadro de gestão da fábrica), 2027 (rota do ano e metas) e Futuro (cartazes por área, com opção de usar foto própria, guardada só no banco).
 - Central: marcação das cinco letras em um toque e registro de decisões com motivo, prazo, resultado e lição. Cores alinhadas ao site.
 - Documentos novos em `central_docs`: `gd_AAAA-MM-DD`, `dc_...` e `ft_N`. Nenhum dado pessoal no código.
+
+## 24/12/2026: Minha Central refeita
+
+- Cinco abas: Hoje, Mural, Treinar, Projetos e Progresso. Os endereços antigos (`#bd`, `#quadro`, `#mais`) continuam funcionando dentro delas.
+- Hoje abre com uma tarefa só e três passos. Um amanhecer em SVG sobe a cada passo concluído.
+- Mural 2027: colagem com foto própria por área, metas quebradas em passos, um carimbo por mês e uma carta que só abre em 20/12/2027.
+- `assets/js/central-cenas.js` guarda os desenhos e a redução de foto usados pela Central e pela TV.
+- Documentos novos em `central_docs`: `ps_META`, `fm_META` e `carta_2027`. Nenhum dado pessoal no código.
