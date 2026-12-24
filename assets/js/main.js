@@ -1437,6 +1437,56 @@ const DEMO_TXT = {
   });
 })();
 
+// Trajetória resumida: cada empresa começa só com nome, cargo e palavras-chave, para quem quer
+// passar rápido. Um botão abre a empresa e outro, no topo, abre todas. Trocar o formato também
+// abre, senão a escolha não apareceria. Sem JavaScript, tudo aparece aberto.
+(function trajetoriaResumida() {
+  const cards = [...document.querySelectorAll('.timeline .tl')];
+  const linha = document.querySelector('.traj-ctrl-linha');
+  if (!cards.length || !linha) return;
+  const txt = LANG === 'en'
+    ? { abrir: 'Expand', fechar: 'Collapse', todos: 'Expand all', nenhum: 'Collapse all' }
+    : { abrir: 'Expandir', fechar: 'Recolher', todos: 'Expandir tudo', nenhum: 'Recolher tudo' };
+  const cria = classe => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = classe;
+    return b;
+  };
+  const geral = cria('btn btn-outline btn-sm tl-todos');
+  const tudoAberto = () => cards.every(c => !c.classList.contains('curto'));
+  const nomear = () => { geral.textContent = tudoAberto() ? txt.nenhum : txt.todos; };
+  const pares = cards.map(card => {
+    const b = cria('tl-abre');
+    const co = card.querySelector('.tl-co');
+    const por = aberto => {
+      card.classList.toggle('curto', !aberto);
+      b.textContent = aberto ? txt.fechar : txt.abrir;
+      b.setAttribute('aria-expanded', String(aberto));
+      b.setAttribute('aria-label', b.textContent + (co ? ': ' + co.textContent.trim() : ''));
+    };
+    b.addEventListener('click', () => {
+      const abrir = card.classList.contains('curto');
+      por(abrir);
+      nomear();
+      if (!abrir && card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'start', behavior: 'instant' });
+      track('trajetoria_cartao', { item: card.dataset.item || '', acao: abrir ? 'abrir' : 'fechar' });
+    });
+    card.appendChild(b);
+    por(false);
+    return por;
+  });
+  const todos = aberto => { pares.forEach(por => por(aberto)); nomear(); };
+  geral.addEventListener('click', () => {
+    const abrir = !tudoAberto();
+    todos(abrir);
+    track('trajetoria_cartao', { item: 'todos', acao: abrir ? 'abrir' : 'fechar' });
+  });
+  linha.appendChild(geral);
+  nomear();
+  document.querySelectorAll('.traj-ctrl [data-modo]').forEach(b => b.addEventListener('click', () => todos(true)));
+})();
+
 // Visibilidade dos cards. O painel /admin marca um item como oculto no Supabase e
 // a página esconde esse card. O que já veio antes fica guardado no navegador, para
 // o card não piscar na tela antes da resposta chegar.
@@ -1629,40 +1679,77 @@ const Textos = (function textos() {
   });
 })();
 
-// Outros projetos: o cartão mostra título e resultado; o botão abre o problema, a solução e o link.
-// Sem JavaScript, o cartão aparece inteiro.
-(function cartoesQueAbrem() {
+// Projetos: o cartão vira e mostra a descrição no verso, sem mudar de tamanho.
+// Com imagem: a frente continua sendo o link do projeto e um botão vira o cartão.
+// Outros projetos: a frente mostra título, resultado e ferramentas; o verso, problema e solução.
+// Sem JavaScript, o cartão aparece inteiro, de um lado só.
+(function cartoesQueViram() {
   const txt = LANG === 'en'
-    ? { abrir: 'See problem and solution', fechar: 'Close' }
-    : { abrir: 'Ver problema e solução', fechar: 'Fechar' };
-  document.querySelectorAll('.proj').forEach((card, i) => {
-    const psi = card.querySelector('.psi');
-    const partes = psi ? [...psi.children].slice(0, -1) : [];
-    if (!partes.length) return;
-    const titulo = card.querySelector('h3');
-    if (!psi.id) psi.id = 'proj-psi-' + (i + 1);
-    if (titulo && !titulo.id) titulo.id = 'proj-t-' + (i + 1);
-    const b = document.createElement('button');
+    ? { desc: 'See description', caso: 'See problem and solution', voltar: 'Flip back' }
+    : { desc: 'Ver descrição', caso: 'Ver problema e solução', voltar: 'Voltar' };
+  const cria = (tag, classe, texto) => {
+    const n = document.createElement(tag);
+    n.className = classe;
+    if (texto) n.textContent = texto;
+    return n;
+  };
+  const botao = (texto, titulo) => {
+    const b = cria('button', 'vira-btn', texto);
     b.type = 'button';
-    b.className = 'proj-mais';
-    b.id = 'proj-b-' + (i + 1);
-    b.textContent = txt.abrir;
-    b.setAttribute('aria-expanded', 'false');
-    b.setAttribute('aria-controls', psi.id);
-    if (titulo) b.setAttribute('aria-describedby', titulo.id);
-    card.classList.add('fechado');
-    card.appendChild(b);
-    b.addEventListener('click', () => {
-      const abrir = card.classList.contains('fechado');
-      card.classList.toggle('fechado', !abrir);
-      card.parentElement.classList.toggle('tem-aberto', !!card.parentElement.querySelector('.proj:not(.fechado)'));
-      b.setAttribute('aria-expanded', String(abrir));
-      b.textContent = abrir ? txt.fechar : txt.abrir;
-      if (abrir && !REDUCE.matches) partes.forEach(p => p.animate(
-        [{ height: '0px', opacity: 0, overflow: 'hidden' }, { height: p.offsetHeight + 'px', opacity: 1, overflow: 'hidden' }],
-        { duration: 260, easing: 'cubic-bezier(.2, .7, .2, 1)' }));
-      track('projeto_cartao', { item: card.dataset.item || '', acao: abrir ? 'abrir' : 'fechar' });
-    });
+    b.setAttribute('aria-label', texto + ': ' + titulo);
+    return b;
+  };
+  function montar(card, frente, verso, titulo, textoFrente) {
+    const giro = cria('div', 'vira-giro');
+    const ida = botao(textoFrente, titulo), volta = botao(txt.voltar, titulo);
+    frente.appendChild(ida);
+    verso.appendChild(volta);
+    verso.inert = true;
+    giro.append(frente, verso);
+    card.classList.add('vira');
+    card.appendChild(giro);
+    const virar = lado => {
+      card.classList.toggle('virado', lado);
+      frente.inert = lado;
+      verso.inert = !lado;
+      (lado ? volta : ida).focus({ preventScroll: true });
+      track('projeto_cartao', { item: card.dataset.item || '', acao: lado ? 'abrir' : 'fechar' });
+    };
+    ida.addEventListener('click', () => virar(true));
+    volta.addEventListener('click', () => virar(false));
+  }
+
+  document.querySelectorAll('.featured > a.feat').forEach(link => {
+    const h = link.querySelector('h3'), p = link.querySelector('.feat-body > p'), mais = link.querySelector('.more');
+    if (!h || !p || !mais) return;
+    // o painel esconde projetos por data-item: a marca passa para o cartão inteiro
+    const card = cria('div', 'feat-vira');
+    card.dataset.item = link.dataset.item || '';
+    card.hidden = link.hidden;
+    link.removeAttribute('data-item');
+    link.hidden = false;
+    link.before(card);
+    const frente = cria('div', 'vira-face'), verso = cria('div', 'vira-face vira-verso');
+    frente.appendChild(link);
+    const abrir = cria('a', 'vira-link', mais.textContent);
+    abrir.href = link.getAttribute('href');
+    ['data-umami-event', 'data-umami-event-projeto'].forEach(k => { if (link.hasAttribute(k)) abrir.setAttribute(k, link.getAttribute(k)); });
+    verso.append(cria('h3', 'vira-titulo', h.textContent), p, abrir);
+    montar(card, frente, verso, h.textContent, txt.desc);
+  });
+
+  document.querySelectorAll('.proj').forEach(card => {
+    const h = card.querySelector('h3'), psi = card.querySelector('.psi');
+    const partes = psi ? [...psi.children].slice(0, -1) : [];
+    if (!h || !partes.length) return;
+    const frente = cria('div', 'vira-face'), verso = cria('div', 'vira-face vira-verso');
+    const caso = card.querySelector('.case-link');
+    const dl = cria('dl', 'psi');
+    dl.append(...partes);
+    verso.append(cria('h3', 'vira-titulo', h.textContent), dl);
+    if (caso) verso.appendChild(caso);
+    frente.append(...card.childNodes);
+    montar(card, frente, verso, h.textContent, txt.caso);
   });
 })();
 

@@ -51,6 +51,10 @@
         const alvo = document.querySelector(item);
         if (!alvo) return;
         e.preventDefault();
+        if (document.querySelector('.traj-palco.ligado')) {
+          document.dispatchEvent(new CustomEvent('traj-ir', { detail: alvo.dataset.item }));
+          return;
+        }
         const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
         alvo.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth', block: 'start' });
       });

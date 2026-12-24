@@ -419,16 +419,23 @@
 
   // ---------- rolagem: a empresa ativa é a última cujo cartão já passou da linha de leitura
   const largo = matchMedia('(min-width: 1000px)');
+  let fixo = false;
   function rolarAte(i) {
     const c = cartoes[i];
     if (!c || c.hidden) return;
     if (caixa.hidden) { vai(i); return; }
+    fixo = true; // com cartões curtos, o vizinho também passaria da linha: vale a escolha da pessoa
+    if (i !== atual) vai(i);
     c.scrollIntoView({ behavior: REDUCE.matches ? 'instant' : 'smooth', block: 'start' });
   }
   let pedido = 0;
+  ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(ev =>
+    addEventListener(ev, () => { fixo = false; }, { passive: true, capture: true }));
+  // atalhos do topo (Hering, Sanofi) vão direto para a empresa
+  document.addEventListener('traj-ir', e => rolarAte(cartoes.findIndex(c => c.dataset.item === e.detail)));
   function ler() {
     pedido = 0;
-    if (caixa.hidden) return;
+    if (caixa.hidden || fixo) return;
     const base = largo.matches ? 0 : Math.max(0, caixa.getBoundingClientRect().bottom);
     const linha = base + (innerHeight - base) * 0.45;
     let ativa = -1;
