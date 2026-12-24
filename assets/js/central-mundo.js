@@ -56,7 +56,7 @@
   const carreta = () => G({ class: 'truck' }, G({ class: 'pula' }, R(-54, -40, 72, 32, W, { rx: 3 }), R(-54, -24, 72, 7, LA), P('M20 -34 H36 Q46 -32 48 -18 V-8 H20Z', LA), P('M26 -29 H35 Q41 -27 42 -18 H26Z', '#cfe5f6'), R(-56, -9, 106, 5, N)), [-40, -24, 34].map(x => [O(x, -5, 7.5, N), O(x, -5, 3, W2)]), O(48, -13, 3, '#ffe2ad'));
 
   // ---------- Dois arranjos: largo (computador e TV) e alto (celular) ----------
-  const LARGO = { w: 1600, a: 600, e: 1, p: [[150, 420], [410, 338], [668, 432], [930, 340], [1188, 430], [1446, 338]] }, ALTO = { w: 640, a: 800, e: .84, p: [[170, 208], [468, 268], [172, 452], [468, 512], [172, 690], [468, 750]] };
+  const LARGO = { w: 1600, a: 600, e: 1, p: [[150, 420], [410, 338], [668, 432], [930, 340], [1188, 430], [1446, 338]] }, ALTO = { w: 640, a: 846, e: .84, p: [[170, 208], [468, 268], [172, 452], [468, 512], [172, 690], [468, 750]] };
   let foco = '', etapa = '', recem = '', de = 0, atual = null, relogio = 0;
   const casa = (a, v, dias) => { const g = Math.floor(dias / 3); return { x: 14 + a * 24.6, y: 78 - v * 25, g }; };
   // O mês de cada área é uma carreta: cada dia bom é uma caixa carregada

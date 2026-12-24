@@ -300,3 +300,10 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Trocar de aba desliza para o lado certo, e o sol é o mesmo elemento em todas as telas (`view-transition-name: sol`).
 - Mural: as fotos se encaixam ao abrir, e os planos de 5 e 10 anos viraram um caderno que vira a folha.
 - Com movimento reduzido no aparelho, nada se mexe. Fora da tela, as animações pausam.
+
+## 24/12/2026: Minha Central com hoje, amanhã, ritmo das metas e medição de uso
+
+- A tela Hoje abre com a lista do dia em ordem, com o tempo e a meta de cada tarefa, depois o amanhã, a ideia do dia e o ritmo de cada meta. No celular a lista vem antes do mapa.
+- `assets/js/central-uso.js`: mede o tempo por tela e assunto, só com a página na frente e em uso, e monta o relatório em Progresso, Meu uso. Tabela `central_uso` e função `app_uso` na migração `20261224193000`. Os sites de treino medem do mesmo jeito, só com o código ligado, e abrem já ligados quando vêm da Central.
+- Melhoria contínua por dados, sem publicar o site: documentos `ajuste` (convite, tamanho da rodada, ordem dos treinos e destaque), `me_<data>` (uma mudança em teste, com antes e depois) e `in_<data>` (ideia do dia, com a resposta do dono).
+- `assets/js/central-atlas.js` está pronto mas escondido: a aba só aparece quando `ajuste.atlas` é verdadeiro. O dono aprova o desenho antes.
