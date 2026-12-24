@@ -286,14 +286,13 @@ p { margin: 0 0 1em; }
 .psi dd { margin: 0; }
 .proj .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
 .proj .case-link { font-weight: 600; font-size: 14px; color: var(--orange-ink); text-decoration: none; }
-/* projetos com imagem: duas linhas de descrição; o texto completo está na página do projeto */
-.featured .feat-body > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-/* outros projetos em lista: a linha abre o detalhe logo abaixo */
-.proj-grid.proj-lista { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--line); }
-.proj-lista .proj, .proj-lista .proj:hover { display: block; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+/* outros projetos em faixas: uma abre por vez, com o detalhe logo abaixo */
+.proj-grid.proj-lista { grid-template-columns: 1fr; gap: 8px; }
+.proj-lista .proj, .proj-lista .proj:hover { --faixa: var(--orange); display: block; padding: 0; overflow: hidden; border: 1px solid var(--line); border-left: 5px solid var(--faixa); border-radius: 14px; background: var(--surface); box-shadow: none; transform: none; }
+.proj-lista .proj.aberto { border-color: var(--faixa); }
 .proj-lista .proj[hidden] { display: none; }
 .pl-cab { position: relative; display: grid; gap: 4px; padding: 16px 48px 16px 12px; transition: background .2s; }
-.pl-cab:hover, .proj.aberto .pl-cab { background: var(--surface); }
+.pl-cab:hover { background: color-mix(in srgb, var(--faixa) 8%, transparent); }
 .pl-cab .proj-top { justify-content: flex-start; }
 .pl-cab .psi div { display: block; }
 .pl-cab .psi dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -314,18 +313,8 @@ p { margin: 0 0 1em; }
 .pl-dentro::after { content: ""; height: 8px; }
 @media (min-width: 900px) { .pl-dentro { padding-left: 246px; } }
 .pl-dentro .tags { margin: 0; }
-/* conquistas: o texto sobe por cima do certificado */
-.ach-palco { flex: 1; display: grid; overflow: hidden; border-radius: 10px; }
-.ach-palco > * { grid-area: 1 / 1; min-width: 0; }
-.ach-palco .ach-doc { margin: 0; min-height: 190px; }
-.ach-palco .ach-doc img { position: absolute; inset: 0; height: 100%; }
-.ach-texto { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; background: var(--navy-2); transform: translateY(101%); visibility: hidden; transition: transform .32s cubic-bezier(.2, .7, .2, 1), visibility .32s; }
-.ach-card.lendo .ach-texto { transform: none; visibility: visible; }
-.ach-texto .ach-link { margin-top: 0; }
-.ach-ver { position: relative; z-index: 1; align-self: flex-start; min-height: 36px; padding: 6px 0; border: 0; background: none; color: var(--orange); font: 600 14px/1.3 var(--font); cursor: pointer; }
-.ach-ver:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .pl-corpo, .ach-texto, .pl-btn::after { transition: none; } }
-@media print { .pl-corpo { display: block; visibility: visible; } .ach-palco { display: block; } .ach-texto { transform: none; visibility: visible; } .pl-btn, .ach-ver { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pl-corpo, .pl-btn::after { transition: none; } }
+@media print { .pl-corpo { display: block; visibility: visible; } .pl-btn { display: none; } }
 
 /* ---------- PUBLICATIONS ---------- */
 .pub { display: grid; gap: 28px; align-items: center; }
@@ -520,7 +509,7 @@ pre .s { color: var(--teal); }
   .feat:hover, .jump a:hover, .contact-item:hover, .next-links a:hover, .tl-media a:hover img { transform: none; }
 }
 @media print {
-  .nav, .mobile-menu, footer, .filters, .to-top, .lang-hint, .ach-bar { display: none; }
+  .nav, .mobile-menu, footer, .filters, .to-top, .lang-hint { display: none; }
   .reveal { opacity: 1 !important; transform: none !important; }
 }
 
@@ -987,39 +976,11 @@ body.hint-open .to-top { bottom: 96px; }
 .ach-link { margin-top: auto; align-self: flex-start; font-weight: 600; font-size: 14px; color: var(--orange); text-decoration: none; }
 .ach-link::after { content: "→"; display: inline-block; margin-left: 6px; transition: transform .25s; }
 .ach-link:hover::after { transform: translateX(4px); }
-.ach-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; }
-.ach-dots { display: flex; flex-wrap: wrap; align-items: center; }
-.ach-dot { height: 32px; min-width: 24px; padding: 0 3px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
-.ach-dot i {
-  display: block; width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .28);
-  transition: width .4s cubic-bezier(.2, .7, .2, 1), background-color .2s;
-}
-.ach-dot:hover i { background-color: rgba(255, 255, 255, .5); }
-.ach-dot.on i {
-  width: 34px;
-  background: linear-gradient(var(--orange), var(--orange)) left / 0% 100% no-repeat, rgba(255, 255, 255, .28);
-  animation: ach-fill 5.5s linear forwards;
-}
-@keyframes ach-fill { to { background-size: 100% 100%, auto; } }
-.ach.paused .ach-dot.on i { animation-play-state: paused; }
-.ach.static .ach-dot.on i { animation: none; background: var(--orange); }
-.ach-ctrl { display: flex; align-items: center; gap: 8px; }
-.ach-count { margin-right: 4px; font: 500 13px/1 var(--mono); color: #9DABBA; font-variant-numeric: tabular-nums; }
-.ach-btn {
-  width: 42px; height: 42px; padding: 0; display: grid; place-items: center; border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: #fff; cursor: pointer;
-  transition: background .2s, border-color .2s, transform .15s;
-}
-.ach-btn:hover { background: rgba(255, 255, 255, .1); border-color: var(--orange); }
-.ach-btn:active { transform: scale(.92); }
-.ach-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.ach.static .ach-pause { display: none; }
 /* no celular o carrossel vai de borda a borda */
 @media (max-width: 719px) { .ach-track { margin-inline: -16px; } }
 @media (max-width: 560px) {
   .ach-card { --shrink: .05; min-height: 0; padding: 22px 18px 18px; }
   .ach-card::after { font-size: 84px; }
-  .ach-count { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ach-track { scroll-behavior: auto; } }
 
@@ -1580,3 +1541,49 @@ h2 .sec-ico svg { width: 26px; height: 26px; }
 .recrut dd { margin: 0; font-size: 15px; line-height: 1.5; }
 .recrut-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (min-width: 900px) { .recrut dl { grid-template-columns: 1fr 1fr 1.6fr; gap: 22px; } }
+
+/* Conquistas em vitrine e Projetos em imagens que abrem (assets/js/vitrine.js) */
+@media screen { .vt-velho { display: none; } }
+@media print { .vt { display: none; } }
+.vt :focus-visible, .vt-dlg :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+:is(.vt-item, .vt-seta, .vt-peca, .vt-x) { font: inherit; color: inherit; cursor: pointer; }
+.vt-fig { display: block; overflow: hidden; border-radius: 14px; background: #14253A; }
+.vt-fig img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.vt-fig.sem { display: grid; place-content: center; justify-items: center; gap: 12px; padding: 18px; color: #fff; text-align: center; background: linear-gradient(150deg, #1D3550, #0E1A28); }
+.vt-fig.sem svg { width: 34px; height: 34px; fill: none; stroke: var(--orange); stroke-width: 1.8; }
+.vt-fig.sem b { font: 700 18px/1.2 var(--display); }
+.vt-desc { display: grid; gap: 8px; }
+.vt-desc h3 { margin: 0; font: 700 26px/1.12 var(--display); }
+.vt-desc p { margin: 0; font-size: 15px; }
+.vt-meta { font-size: 13px; opacity: .8; }
+.vt-link { justify-self: start; min-height: 40px; display: inline-flex; align-items: center; color: var(--orange-ink); font-weight: 600; text-decoration: none; }
+.vt-link::after { content: "→"; margin-left: 6px; }
+.vt-escuro { color: #fff; } .vt-escuro .vt-link { color: var(--orange); }
+/* vitrine */
+.vt-cf { --w: min(470px, 74vw); }
+.vt-trilho { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 14px calc(50% - var(--w) / 2) 22px; }
+.vt-trilho::-webkit-scrollbar { display: none; }
+.vt-item { position: relative; flex: 0 0 var(--w); padding: 0; border: 0; background: none; scroll-snap-align: center; perspective: 900px; }
+.vt-item .vt-fig { height: calc(var(--w) * .66); box-shadow: 0 14px 30px rgba(0, 0, 0, .35); }
+.vt-nav { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 14px; }
+.vt-seta { width: 44px; height: 44px; border-radius: 50%; border: 1px solid currentColor; background: none; font-size: 22px; line-height: 1; opacity: .85; }
+.vt-conta { min-width: 60px; text-align: center; font: 500 13px/1 var(--mono); }
+.vt-texto { max-width: 620px; min-height: 230px; margin: 0 auto; text-align: center; }
+.vt-texto .vt-link { justify-self: center; }
+/* imagem que vira janela */
+.vt-mos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+@media (min-width: 900px) { .vt-mos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 18px; } }
+.vt-peca { display: grid; gap: 8px; align-content: start; padding: 0; border: 0; background: none; text-align: left; }
+.vt-peca .vt-fig { aspect-ratio: 4 / 3; border: 1px solid rgba(127, 140, 155, .35); transition: transform .25s; }
+.vt-peca .vt-fig.sem b { display: none; }
+.vt-peca:hover .vt-fig { transform: scale(1.025); }
+.vt-nome { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.vt-dlg { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: auto; border: 0; border-radius: 18px; background: var(--surface, #fff); color: var(--text); }
+.vt-dlg::backdrop { background: rgba(8, 15, 24, .78); }
+.vt-dlg > .vt-fig { border-radius: 18px 18px 0 0; aspect-ratio: 16 / 10; }
+.vt-dlg.doc > .vt-fig:not(.sem) { aspect-ratio: auto; background: #fff; }
+.vt-dlg.doc > .vt-fig img { height: auto; max-height: 62dvh; object-fit: contain; }
+.vt-dlg > .vt-fig.sem { aspect-ratio: 16 / 6; } .vt-dlg > .vt-fig.sem b { display: none; }
+.vt-dlg .vt-desc { padding: 20px 22px 22px; }
+.vt-x { position: sticky; z-index: 2; float: right; top: 10px; margin: 10px 10px -54px 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #0E1A28; color: #fff !important; font-size: 24px !important; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { .vt-peca .vt-fig { transition: none; } }

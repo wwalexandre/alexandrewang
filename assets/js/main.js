@@ -303,7 +303,7 @@ const Reveal = (function reveal() {
 
 // Fotos dos produtos na Trajetória: abrem numa janela com setas, deslize no celular e Esc para fechar
 (function mediaViewer() {
-  const groups = [...document.querySelectorAll('.tl-media, .ach-doc')];
+  const groups = [...document.querySelectorAll('.tl-media')];
   if (!groups.length) return;
   const T = LANG === 'en'
     ? { title: 'Image viewer', prev: 'Previous image', next: 'Next image', close: 'Close', of: 'of' }
@@ -342,8 +342,7 @@ const Reveal = (function reveal() {
     }
   };
   groups.forEach(g => {
-    // um cartão de Conquistas é o próprio link (a.ach-doc); na Trajetória o grupo tem vários links
-    const links = g.matches('a[href]') ? [g] : [...g.querySelectorAll('a[href]')];
+    const links = [...g.querySelectorAll('a[href]')];
     links.forEach((a, i) => a.addEventListener('click', e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       e.preventDefault();
@@ -370,193 +369,6 @@ const Reveal = (function reveal() {
     if (Math.abs(dx) > 45 && items.length > 1) dx < 0 ? show(k + 1, 1) : show(k - 1, -1);
   });
   dlg.addEventListener('close', () => { if (origin) origin.focus(); });
-})();
-
-// Carrossel das Conquistas: setas, pontos com progresso, deslize, arrastar com o mouse, teclado e rotação automática.
-// A rotação pausa com o mouse em cima, com foco dentro, fora da tela ou no botão de pausa, e não liga para quem prefere menos movimento.
-(function carousels() {
-  const roots = document.querySelectorAll('[data-carousel]');
-  if (!roots.length) return;
-  const T = LANG === 'en'
-    ? { prev: 'Previous', next: 'Next', pause: 'Pause rotation', play: 'Resume rotation', go: 'Go to', of: 'of', slide: 'slide' }
-    : { prev: 'Anterior', next: 'Próxima', pause: 'Pausar a rotação', play: 'Retomar a rotação', go: 'Ir para', of: 'de', slide: 'slide' };
-  const ICON = { prev: 'M15 6l-6 6 6 6', next: 'M9 6l6 6-6 6', pause: 'M9 5v14M15 5v14', play: 'M8 5.5v13l10.5-6.5z' };
-  const pad = n => String(n).padStart(2, '0');
-
-  roots.forEach(root => {
-    const track = root.querySelector('.ach-track');
-    const cards = track ? [...track.querySelectorAll('.ach-card')] : [];
-    const n = cards.length;
-    if (!n) return;
-    const auto = !REDUCE.matches && n > 1;
-    root.classList.add('ready');
-    if (!auto) root.classList.add('static');
-    cards.forEach((c, i) => {
-      c.dataset.n = pad(i + 1);
-      c.setAttribute('role', 'group');
-      c.setAttribute('aria-roledescription', T.slide);
-      c.setAttribute('aria-label', (i + 1) + ' ' + T.of + ' ' + n);
-      c.querySelectorAll('img').forEach(im => { im.draggable = false; });
-    });
-
-    // Barra de controle
-    const bar = document.createElement('div');
-    bar.className = 'ach-bar';
-    const dots = document.createElement('div');
-    dots.className = 'ach-dots';
-    cards.forEach((c, i) => {
-      const d = document.createElement('button');
-      d.type = 'button';
-      d.className = 'ach-dot';
-      const h = c.querySelector('h3');
-      d.setAttribute('aria-label', T.go + ' ' + (i + 1) + (h ? ': ' + h.textContent : ''));
-      d.innerHTML = '<i></i>';
-      d.addEventListener('click', () => go(i));
-      dots.appendChild(d);
-    });
-    const ctrl = document.createElement('div');
-    ctrl.className = 'ach-ctrl';
-    const count = document.createElement('span');
-    count.className = 'ach-count';
-    count.setAttribute('aria-hidden', 'true');
-    const mk = (cls, label, icon) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ach-btn ' + cls;
-      b.setAttribute('aria-label', label);
-      b.innerHTML = svgIcon(icon);
-      return b;
-    };
-    const btnPause = mk('ach-pause', T.pause, ICON.pause);
-    const btnPrev = mk('ach-prev', T.prev, ICON.prev);
-    const btnNext = mk('ach-next', T.next, ICON.next);
-    ctrl.append(count, btnPause, btnPrev, btnNext);
-    bar.append(dots, ctrl);
-    root.appendChild(bar);
-
-    // Posição: o cartão do meio é o ativo; os vizinhos diminuem e esmaecem conforme a distância
-    let index = 0, alvo = null, alvoTimer = 0, raf = 0;
-    const gap = () => parseFloat(getComputedStyle(track).columnGap) || 16;
-    const centro = c => c.offsetLeft + c.offsetWidth / 2;
-    const posicao = i => centro(cards[i]) - track.clientWidth / 2;
-    const reiniciar = () => {
-      const fills = dots.querySelectorAll('i');
-      fills.forEach(f => { f.style.animation = 'none'; });
-      void dots.offsetWidth;
-      fills.forEach(f => { f.style.animation = ''; });
-    };
-    const marcar = () => {
-      [...dots.children].forEach((d, i) => {
-        d.classList.toggle('on', i === index);
-        if (i === index) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
-      });
-      cards.forEach((c, i) => c.classList.toggle('is-active', i === index));
-      count.textContent = pad(index + 1) + ' / ' + pad(n);
-    };
-    const medir = () => {
-      raf = 0;
-      const meio = track.scrollLeft + track.clientWidth / 2;
-      const passo = (cards[0].offsetWidth + gap()) || 1;
-      let melhor = 0, menor = Infinity;
-      cards.forEach((c, i) => {
-        const d = Math.abs(centro(c) - meio) / passo;
-        c.style.setProperty('--d', Math.min(d, 1.5).toFixed(3));
-        if (d < menor) { menor = d; melhor = i; }
-      });
-      if (alvo !== null) {
-        if (melhor !== alvo) return;
-        alvo = null;
-      }
-      if (melhor !== index) { index = melhor; marcar(); reiniciar(); }
-    };
-    const go = (i, instant) => {
-      index = (i + n) % n;
-      alvo = index;
-      clearTimeout(alvoTimer);
-      alvoTimer = setTimeout(() => { alvo = null; }, 900);
-      track.scrollTo({ left: posicao(index), behavior: instant || REDUCE.matches ? 'auto' : 'smooth' });
-      marcar();
-      reiniciar();
-      if (instant) medir();
-    };
-    track.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(medir); }, { passive: true });
-
-    // Pausas da rotação automática
-    const pausa = { user: false, hover: false, foco: false, fora: true, oculta: document.hidden, arrasto: false };
-    const sync = () => {
-      const p = !auto || Object.values(pausa).some(Boolean);
-      root.classList.toggle('paused', p);
-    };
-    btnPause.addEventListener('click', () => {
-      pausa.user = !pausa.user;
-      btnPause.setAttribute('aria-label', pausa.user ? T.play : T.pause);
-      btnPause.innerHTML = svgIcon(pausa.user ? ICON.play : ICON.pause);
-      sync();
-    });
-    root.addEventListener('mouseenter', () => { pausa.hover = true; sync(); });
-    root.addEventListener('mouseleave', () => { pausa.hover = false; sync(); });
-    root.addEventListener('focusin', () => { pausa.foco = true; sync(); });
-    root.addEventListener('focusout', e => { if (!root.contains(e.relatedTarget)) { pausa.foco = false; sync(); } });
-    document.addEventListener('visibilitychange', () => { pausa.oculta = document.hidden; sync(); });
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([e]) => { pausa.fora = !e.isIntersecting; sync(); }, { threshold: 0.35 }).observe(root);
-    } else { pausa.fora = false; }
-    dots.addEventListener('animationend', e => {
-      if (e.animationName === 'ach-fill' && !root.classList.contains('paused')) go(index + 1);
-    });
-
-    btnPrev.addEventListener('click', () => go(index - 1));
-    btnNext.addEventListener('click', () => go(index + 1));
-    track.addEventListener('keydown', e => {
-      if (e.target !== track) return;
-      const k = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: n - 1 }[e.key];
-      if (k === undefined) return;
-      e.preventDefault();
-      go(k);
-    });
-
-    // Arrastar com o mouse (no toque, o próprio navegador desliza)
-    let arr = null, bloquearClique = false;
-    track.addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      arr = { x: e.clientX, left: track.scrollLeft, moveu: false };
-    });
-    addEventListener('pointermove', e => {
-      if (!arr) return;
-      const dx = e.clientX - arr.x;
-      if (!arr.moveu && Math.abs(dx) > 6) {
-        arr.moveu = true;
-        track.classList.add('dragging');
-        pausa.arrasto = true; sync();
-      }
-      if (arr.moveu) track.scrollLeft = arr.left - dx;
-    });
-    addEventListener('pointerup', () => {
-      if (!arr) return;
-      const moveu = arr.moveu;
-      arr = null;
-      if (!moveu) return;
-      track.classList.remove('dragging');
-      pausa.arrasto = false; sync();
-      bloquearClique = true;
-      setTimeout(() => { bloquearClique = false; }, 0);
-      alvo = null;
-      medir();
-      go(index);
-    });
-
-    // Clique num cartão do lado: centraliza esse cartão em vez de abrir o link
-    track.addEventListener('click', e => {
-      if (bloquearClique) { e.preventDefault(); e.stopPropagation(); return; }
-      const card = e.target.closest('.ach-card');
-      const i = cards.indexOf(card);
-      if (i > -1 && i !== index) { e.preventDefault(); e.stopPropagation(); go(i); }
-    }, true);
-
-    if ('ResizeObserver' in window) new ResizeObserver(() => go(index, true)).observe(track);
-    go(0, true);
-    sync();
-  });
 })();
 
 const yearEl = document.getElementById('year');
@@ -1680,13 +1492,12 @@ const Textos = (function textos() {
 })();
 
 // Descrições sob demanda, cada parte com a forma mais simples para o conteúdo dela.
-// Outros projetos: lista; tocar na linha abre problema, solução e ferramentas logo abaixo.
-// Conquistas: o texto sobe por cima do certificado, com o título sempre à vista.
+// Outros projetos: faixas; tocar numa abre problema, solução e ferramentas logo abaixo.
 // Sem JavaScript, tudo aparece aberto.
 (function descricoes() {
   const txt = LANG === 'en'
-    ? { ver: 'See description', foto: 'Back to the image', detalhe: 'Details' }
-    : { ver: 'Ver descrição', foto: 'Voltar para a imagem', detalhe: 'Detalhes' };
+    ? { detalhe: 'Details' }
+    : { detalhe: 'Detalhes' };
   const cria = (tag, classe) => {
     const n = document.createElement(tag);
     n.className = classe;
@@ -1712,36 +1523,15 @@ const Textos = (function textos() {
     cab.append(...card.childNodes, b);
     card.append(cab, corpo);
     b.addEventListener('click', () => {
-      const abrir = card.classList.toggle('aberto');
+      const abrir = !card.classList.contains('aberto');
+      // uma faixa aberta por vez, para a lista não esticar
+      document.querySelectorAll('.proj.aberto').forEach(o => {
+        o.classList.remove('aberto');
+        o.querySelector('.pl-btn').setAttribute('aria-expanded', 'false');
+      });
+      card.classList.toggle('aberto', abrir);
       b.setAttribute('aria-expanded', String(abrir));
       registrar(card.dataset.item || h.textContent, abrir);
-    });
-  });
-
-  // quem não tem certificado nem foto tem texto curto, que fica direto no cartão
-  document.querySelectorAll('.ach-card').forEach(card => {
-    const h = card.querySelector('h3'), doc = card.querySelector('.ach-doc');
-    if (!h || !doc || !card.querySelector('p')) return;
-    const fixos = [card.querySelector('.ach-top'), h, card.querySelector('.ach-org'), doc];
-    const texto = cria('div', 'ach-texto'), palco = cria('div', 'ach-palco');
-    texto.append(...[...card.children].filter(n => !fixos.includes(n)));
-    texto.inert = true;
-    palco.append(doc, texto);
-    const b = cria('button', 'ach-ver');
-    b.type = 'button';
-    const nomear = aberto => {
-      b.textContent = aberto ? txt.foto : txt.ver;
-      b.setAttribute('aria-label', b.textContent + ': ' + h.textContent);
-      b.setAttribute('aria-expanded', String(aberto));
-    };
-    nomear(false);
-    card.append(palco, b);
-    b.addEventListener('click', () => {
-      const abrir = card.classList.toggle('lendo');
-      texto.inert = !abrir;
-      doc.inert = abrir;
-      nomear(abrir);
-      registrar(h.textContent, abrir);
     });
   });
 })();
