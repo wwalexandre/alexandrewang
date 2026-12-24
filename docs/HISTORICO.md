@@ -307,3 +307,7 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - `assets/js/central-uso.js`: mede o tempo por tela e assunto, só com a página na frente e em uso, e monta o relatório em Progresso, Meu uso. Tabela `central_uso` e função `app_uso` na migração `20261224193000`. Os sites de treino medem do mesmo jeito, só com o código ligado, e abrem já ligados quando vêm da Central.
 - Melhoria contínua por dados, sem publicar o site: documentos `ajuste` (convite, tamanho da rodada, ordem dos treinos e destaque), `me_<data>` (uma mudança em teste, com antes e depois) e `in_<data>` (ideia do dia, com a resposta do dono).
 - `assets/js/central-atlas.js` está pronto mas escondido: a aba só aparece quando `ajuste.atlas` é verdadeiro. O dono aprova o desenho antes.
+
+## 24/12/2026: painel de TV no navegador da própria TV Samsung
+
+- TVs Samsung de 2023 usam um Chromium 94, sem `dvh`, `subgrid`, `:has` nem a propriedade `translate`. Entraram alternativas em `central-tv.css` e `central-mundo.css`. Ao mexer no painel, manter as alternativas.

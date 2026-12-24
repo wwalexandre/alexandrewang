@@ -13,9 +13,9 @@
 .astro.lua{background:#f4ead2;box-shadow:inset -15px -7px 0 #cdbf9f,0 0 60px 18px #f4ead238}
 .nuvens{z-index:-1;position:absolute;inset:-90px 0 auto;height:200px;overflow:hidden;pointer-events:none}.nuvens svg{position:absolute;width:130px;left:calc(12% + var(--i)*33%);top:calc(26px + var(--i)*34px);opacity:.34}
 /* De perto, o texto em volta sai de cena */
-.dia0>:not(.mundo),.hoje>.baixo{transition:opacity .35s,visibility .35s}.dia0:has(.perto)>:not(.mundo),.hoje:has(.perto)>.baixo{opacity:0;visibility:hidden}
+.dia0>:not(.mundo),.hoje>.baixo{transition:opacity .35s,visibility .35s}.mundo.perto~.baixo{opacity:0;visibility:hidden}.dia0:has(.perto)>:not(.mundo),.hoje:has(.perto)>.baixo{opacity:0;visibility:hidden}
 /* Placa: abre quando a câmera chega no lugar */
-.placa{scroll-margin:70px 0 16px;position:absolute;display:none;right:3%;top:50%;translate:0 -50%;width:min(43%,440px);padding:20px 24px 16px;border-radius:14px;background:#fff;color:#0e1828;font-size:18px;box-shadow:0 18px 50px #050a1480}
+.placa{scroll-margin:70px 0 16px;position:absolute;display:none;right:3%;top:50%;--py:-50%;transform:translateY(var(--py));width:min(43%,440px);padding:20px 24px 16px;border-radius:14px;background:#fff;color:#0e1828;font-size:18px;box-shadow:0 18px 50px #050a1480}
 .perto .placa{display:block}.esq .placa{right:auto;left:3%}.placa h2{margin:0;font:700 38px/1 "Barlow Condensed",Barlow,Arial,sans-serif;outline:none}.placa p{margin:6px 0 0}
 .placa .ops,.placa form{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.placa button{min-height:46px;padding:0 18px;border:2px solid #0e1828;border-radius:8px;background:#fff;color:#0e1828;font:600 17px Barlow,Arial,sans-serif;cursor:pointer}
 .placa .sim{background:#f28c28;border-color:#f28c28}.placa .lim,.placa .volta{border-color:transparent;text-decoration:underline;text-underline-offset:3px;padding:0 8px;background:none}.placa :focus-visible{outline:3px solid #0050d8;outline-offset:2px}
@@ -32,7 +32,7 @@
 .cadn{display:flex;justify-content:center;align-items:center;gap:14px;margin:16px 0 34px}
 .folha{position:absolute;inset:0 0 0 50%;transform-origin:0 50%;background:linear-gradient(90deg,#e4dccb,#fbf8f1 30%);border-radius:0 10px 10px 0;pointer-events:none;backface-visibility:visible}.folha.tras{inset:0 50% 0 0;transform-origin:100% 50%;background:linear-gradient(270deg,#e4dccb,#fbf8f1 30%);border-radius:10px 0 0 10px}
 @media(max-width:760px){
-.placa,.esq .placa{inset:auto 10px 10px;width:auto;translate:none;padding:16px 18px 10px}.placa h2{font-size:32px}.astro{right:26px;top:22px;width:58px;height:58px}.pl text{font-size:25px}.nuvens svg{width:96px}
+.placa,.esq .placa{inset:auto 10px 10px;width:auto;--py:0%;padding:16px 18px 10px}.placa h2{font-size:32px}.astro{right:26px;top:22px;width:58px;height:58px}.pl text{font-size:25px}.nuvens svg{width:96px}
 .faixa{height:230px}.faixa .astro{right:31%;top:24px;width:46px;height:46px}.ft{padding-top:22px}
 .pag{grid-template-columns:1fr;min-height:0}.pag>figure{min-height:230px}.pag .tx{padding:20px;box-shadow:none}.folha,.folha.tras{inset:0;transform-origin:0 50%}}
 .parado *{animation-play-state:paused!important}
@@ -50,7 +50,7 @@
 @keyframes bal{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}@keyframes toldo{to{transform:skewX(1.6deg) scaleY(1.035)}}@keyframes tele{from{transform:rotate(-26deg)}to{transform:rotate(34deg)}}
 @keyframes feixe{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-.12)}}@keyframes moeda{0%{transform:translate(-59px,-230px);opacity:0}18%{opacity:1}80%{opacity:1}100%{transform:translate(-59px,-128px);opacity:0}}
 @keyframes fumo{from{transform:none;opacity:.7}to{transform:translate(20px,-64px) scale(2.2);opacity:0}}@keyframes pula{to{transform:translateY(-1.6px)}}@keyframes cintila{to{opacity:.2}}@keyframes nuvem{to{transform:translateX(16vw)}}
-@keyframes placa{from{opacity:0;transform:translateY(26px) scale(.96)}}@keyframes cai{from{transform:translateY(-110px) rotate(-12deg);opacity:0}}
+@keyframes placa{from{opacity:0;transform:translateY(calc(var(--py) + 26px)) scale(.96)}}@keyframes cai{from{transform:translateY(-110px) rotate(-12deg);opacity:0}}
 @keyframes sobeL{from{opacity:0}}@keyframes sobeF{from{opacity:0;translate:0 90px}}@keyframes serra{from{translate:0 70px}}
 @keyframes vira{from{transform:rotateY(0)}70%{opacity:1}to{transform:rotateY(-178deg);opacity:0}}@keyframes viraT{from{transform:rotateY(0)}70%{opacity:1}to{transform:rotateY(178deg);opacity:0}}
 /* Trocar de aba: a tela anda para o lado da aba escolhida e o sol viaja até o lugar novo */
