@@ -326,3 +326,8 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 
 - `assets/js/central-pedras.js`: seis pedras em 3D e o portal de nebulosa, em WebGL puro, sem biblioteca e sem imagem. As telas são criadas uma vez e reaproveitadas. Diminui a resolução se o aparelho ficar lento, para com a aba escondida, fica parado com movimento reduzido e vira círculos de luz sem WebGL.
 - `assets/js/central-atlas.js`: cada área é uma pedra, que cresce com o número de notas. O documento `atlas` ganhou `h`, a contagem por dia.
+
+## 24/12/2026: Atlas da Central aprovado pelo dono
+
+- A aba passa a aparecer pelo documento `ajuste` do banco (`atlas: true`), só para o admin logado.
+- No celular, o botão Perguntar fica ao lado do título do Atlas, para não cobrir o nome das pedras. No tablet, o texto não encosta mais no anel.

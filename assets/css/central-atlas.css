@@ -1,6 +1,9 @@
 /* Meu Atlas: mapa do céu com as notas */
 .atlas{position:relative;isolation:isolate;overflow:hidden;margin:0 calc(50% - 50vw);color:#fff;background:#090f1c}
 .nebulosa,.pedras{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.halo{opacity:0;pointer-events:none}.semfumo .halo{opacity:1}
+@media(min-width:761px) and (max-width:1000px){.atlas .att p{max-width:8.5em}}
+/* No celular o botão fixo cobriria o nome das pedras: aqui ele fica ao lado do título */
+@media(max-width:760px){body:has(.atlas) .ia-abre{position:absolute;top:calc(68px + env(safe-area-inset-top));bottom:auto;right:16px}}
 .atlas .ceu{display:block;width:100%;height:auto;max-height:max(560px,calc(100vh - 56px));touch-action:manipulation}
 @media(min-width:761px){.atlas .att{position:absolute;z-index:1;pointer-events:none;padding-left:3vw}.atlas .atv{left:3vw}.att p{max-width:13.5em}}
 .att{padding:24px max(16px,3vw,calc(50vw - 560px + 3vw)) 0;transition:opacity .3s}.att h1{font:700 clamp(44px,6vw,72px)/.95 "Barlow Condensed",Barlow,Arial,sans-serif}.att p{margin:4px 0 0;color:#cdd8ea}
