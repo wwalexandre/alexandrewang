@@ -27,7 +27,7 @@
   const AB = [['hoje', 'Hoje'], ['mural', 'Mural'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['painel', 'Progresso']];
   // Telas que moram dentro de uma aba. Os endereços antigos continuam valendo.
   const DENTRO = { bd: 'treinar', quadro: 'projetos', mais: 'painel' }, TELAS = ['hoje', 'mural', 'treinar', 'bd', 'projetos', 'quadro', 'painel', 'mais'];
-  const { DES, reduz, fotoDe } = window.CentralCenas;
+  const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo;
   const sub = l => h('div.sub', { role: 'group', 'aria-label': 'Partes desta aba' }, l.map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k) })));
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
   let D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0, assunto = '', curva = '';
@@ -173,7 +173,7 @@
       else if (id.startsWith('c_') && v.col === 'feito' && !v.del) o.push({ d: v.at, t: 'Cartão concluído: ' + v.t, k: '' });
       else if (id.startsWith('tr_') && v.ok) { const [, k, i] = id.split('_'), x = (D.trilha || []).find(y => y.k === k); if (x && x.ps[i]) o.push({ d: v.at, t: 'Já sei: ' + x.ps[i], k: 'bd' }); }
       else if (id.startsWith('dc_') && v.fim) o.push({ d: v.fim, t: 'Fechou a decisão: ' + v.dec, k: '' });
-      else if (id.startsWith('gd_') && v.ok) { const n = ['S', 'Q', 'E', 'P', 'C'].filter(l => v[l] === 1).length; o.push({ d: v.at, t: 'Gestão diária: ' + n + ' de 5 no verde', k: '' }); }
+      else if (id.startsWith('gd_') && v.ok) { const n = CM.quantas(v); o.push({ d: v.at, t: 'Como foi o dia: ' + n + ' de 6 áreas cuidadas', k: '' }); }
       else if (id.startsWith('rev_')) o.push({ d: v.at, t: 'Fechou a semana', k: '' });
     }
     for (const [k, a] of Object.entries(A)) { const x = (D.acomp || []).find(y => y.k === k); if (x) for (const [d, t] of Object.entries(a.dias || {})) o.push({ d, t: x.n + ': ' + t, k }); }
@@ -328,27 +328,19 @@
     if (q.at) mostra(q);
     const cp = (id, r, v) => h('p', null, h('label', { for: id }, r), h('input', { type: 'text', id, inputmode: 'decimal', value: v == null ? '' : String(v).replace('.', ',') }));
     return [h('h2', null, 'Daqui a 5 e 10 anos'), h('p.g', null, 'Os 5 anos vêm da sua Visão de 5 Anos. Os 10 anos são uma proposta para você mudar.'),
-      D.futuro.map(f => h('article.meta', null, h('h3', null, f[0]), h('p', null, h('b', null, '5 anos: '), f[1]), h('p', null, h('b', null, '10 anos: '), f[2]), h('p', null, h('b', null, 'O que atrapalha: '), f[3]), h('p', null, h('b', null, 'O passo de agora: '), f[4]))),
+      caderno(),
       h('h3', null, 'A conta do patrimônio'), h('form', { id: 'fconta' }, h('div.duo', null, cp('cp', 'Quanto tenho hoje (R$)', q.p), cp('ca', 'Quanto guardo por mês (R$)', q.a), cp('ct', 'Rendimento por ano acima da inflação (%)', q.t)), h('button', null, 'Calcular')), dois, h('p.g', null, 'É só uma conta com os números que você digitar, não uma recomendação de investimento.'),
       h('span', { hidden: true, id: 'cn', click: () => { const x = { p: n('cp'), a: n('ca'), t: n('ct'), at: hj() }; salva('conta', x); } })];
   }
-  // As mesmas cinco letras do painel de TV: um toque marca verde, outro marca vermelho, outro limpa
-  function cinco() {
-    const d = hj(), id = 'gd_' + d, g = M[id] || {};
-    return h('section', { 'aria-label': 'Gestão diária' }, h('h2', null, 'Como foi hoje?'), h('div.cinco', null, [['S', 'Saúde'], ['Q', 'Qualidade'], ['E', 'Entrega'], ['P', 'Pessoas'], ['C', 'Custo']].map(([k, n]) => { const v = g[k], tx = v === 1 ? 'feito' : v === 0 ? 'não deu' : 'marcar';
-      return h('button' + (v === 1 ? '.v' : v === 0 ? '.r' : ''), { type: 'button', id: 'gd' + k, 'aria-label': n + ': ' + tx, click: () => { const x = { ...g, at: d }; if (v === 1) x[k] = 0; else if (v === 0) delete x[k]; else x[k] = 1; x.ok = ['S', 'Q', 'E', 'P', 'C'].some(l => x[l] === 1); salva(id, x); } }, h('b', null, k), h('span', null, n), h('small', null, tx)); })), h('p', null, h('a', { href: '/central/tv.html' }, 'Ver o mês inteiro no painel')));
-  }
-  // O amanhecer do dia: n vai de 0 (antes de começar) a 1 (dia fechado)
-  function nascer(n) {
-    const { s } = window.CentralCenas, sobe = 96 - n * 92;
-    if (!nascer.de && nascer.de !== 0) nascer.de = sobe;
-    const sol = s('g', { class: 'solg', style: 'transform:translateY(' + nascer.de + 'px)' }, s('circle', { cx: 860, cy: 72, r: 130, fill: 'url(#nh)' }), s('circle', { cx: 860, cy: 72, r: 44, fill: '#f28c28' }));
-    if (nascer.de !== sobe) requestAnimationFrame(() => requestAnimationFrame(() => { sol.style.transform = 'translateY(' + sobe + 'px)'; }));
-    nascer.de = sobe;
-    return h('div.nascer', { role: 'img', 'aria-label': n === 1 ? 'Sol alto: dia fechado' : 'O sol sobe a cada passo concluído' }, s('svg', { viewBox: '0 0 1200 190', preserveAspectRatio: 'xMaxYMax slice', 'aria-hidden': 'true' },
-      s('defs', {}, s('radialGradient', { id: 'nh' }, s('stop', { offset: 0.3, 'stop-color': '#f28c28', 'stop-opacity': 0.55 }), s('stop', { offset: 1, 'stop-color': '#f28c28', 'stop-opacity': 0 }))),
-      s('ellipse', { cx: 860, cy: 150, rx: 620, ry: 130, fill: 'url(#nh)', opacity: 0.25 + n * 0.75, class: 'claro' }), sol,
-      s('path', { d: 'M0 118 C200 74 340 132 560 108 S900 78 1200 122 V190 H0Z', fill: '#33476f' }), s('path', { d: 'M0 146 C240 108 420 158 640 136 S1000 116 1200 150 V190 H0Z', fill: '#1f3152' }), s('path', { d: 'M0 172 C260 146 520 182 760 162 S1060 156 1200 174 V190 H0Z', fill: '#0a1220' })));
+  // O mapa das seis áreas. O toque dele vale mais que a marca automática
+  const mapa = d => CM.mundo({ hoje: d, get: (k, x) => CM.estado(k, x, M, A) || (x < d && parado(x) ? 'f' : ''), manual: k => { const g = M['gd_' + d], a = CM.AREAS.find(y => y.k === k); return CM.valor(g, a) != null; }, marca: (k, v) => salva('gd_' + d, CM.novo(M['gd_' + d], k, v, d)), acao: (n, t) => salva('c_n' + Date.now(), { t, a: 'Ação de ' + n, col: 'semana', at: d }) });
+  const FAIXA = { treinar: ['Treinar', ['saber', 'mente']], projetos: ['Projetos', ['grana', 'carreta']], painel: ['Progresso', ['gente', 'corpo']] };
+  // Os próximos 5 e 10 anos em um caderno: uma área por folha
+  let folha = 0;
+  function caderno(lado) {
+    const n = D.futuro.length, f = D.futuro[folha], vira = q => { folha = (folha + q + n) % n; const c = $('cad'); c.replaceWith(caderno(q)); $(q > 0 ? 'cadP' : 'cadA').focus({ preventScroll: true }); };
+    return h('div', { id: 'cad' }, h('div.cad', null, h('article.pag', { 'aria-live': 'polite' }, h('figure', null, fotoDe(M['ft_' + folha]) ? h('img', { src: fotoDe(M['ft_' + folha]), alt: 'Minha foto de ' + f[0] }) : window.CentralCenas.s('svg', { viewBox: '0 0 300 400', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' }, DES[folha % 5]())), h('div.tx', null, h('h3', null, f[0]), h('dl', null, [['Em 5 anos', 1], ['Em 10 anos', 2], ['O que atrapalha', 3], ['O passo de agora', 4]].map(([t, i]) => [h('dt', null, t), h('dd', null, f[i])])))), lado && h('div.folha' + (lado < 0 ? '.tras' : ''), { 'aria-hidden': 'true' })),
+      h('div.cadn', null, bt('Anterior', () => vira(-1), 'q', { id: 'cadA', 'aria-label': 'Folha anterior' }), h('span', null, (folha + 1) + ' de ' + n), bt('Próxima', () => vira(1), '', { id: 'cadP', 'aria-label': 'Próxima folha' })));
   }
   // ---------- Mural ----------
   async function poeFoto(id, arq) { try { await salva(id, { img: await reduz(arq), at: hj() }); } catch (e) { st('Não consegui abrir essa foto. Tente uma em JPG ou PNG.'); } }
@@ -363,7 +355,7 @@
   function mural() {
     const d = hj(), at = ativos(), tri = d < '2027-01-01' ? 0 : Math.floor(dt(d).getMonth() / 3), falta = Math.round((dt('2027-01-01') - dt(d)) / 864e5), F = D.futuro, ct = M.carta_2027 || {}, abre = d >= '2027-12-20';
     return [h('h1.so', null, 'Mural 2027'),
-      h('div.colagem', null, F.map((f, i) => quadroFoto('ft_' + i, f[0], i, 'cl' + i)), h('div.cl27', null, h('p.ano', { 'aria-label': '2027' }, '2', h('i', { 'aria-hidden': 'true' }), '27'), h('p', null, falta > 0 ? 'Faltam ' + falta + (falta === 1 ? ' dia' : ' dias') : 'Dia ' + (1 - falta) + ' de 365'))),
+      h('div.colagem' + (chegou ? '.monta' : ''), { style: CM.ceu() }, F.map((f, i) => quadroFoto('ft_' + i, f[0], i, 'cl' + i)), h('div.cl27', null, h('p.ano', { role: 'img', 'aria-label': '2027' }, '2', h('i', { 'aria-hidden': 'true', style: 'view-transition-name:sol' }), '27'), h('p', null, falta > 0 ? 'Faltam ' + falta + (falta === 1 ? ' dia' : ' dias') : 'Dia ' + (1 - falta) + ' de 365'))),
       h('div.row', { style: 'margin-top:14px' }, h('a.b.q', { href: '/central/tv.html#ano' }, 'Mostrar na TV')),
       h('h2', null, 'Metas do ano'), h('div.mts', null, D.metas.map((g, i) => {
         const v = val(g), ps = passosDe(g.id), px = ps.findIndex(x => !x.ok), poe = l => salva('ps_' + g.id, { l, at: d });
@@ -400,14 +392,13 @@
     const g5 = M['gd_' + d] || {}, passos = folga ? [] : [
       [a || ts.length || card ? 'Tarefa principal' : 'Dia sem tarefa no plano', !a && !card || ok(d + '_pouco')],
       [tr[1] + ', ' + tr[2], ok(d + '_t'), tr[3] === '#rev' ? bt('Abrir', () => vai('mais'), 'q') : /^https/.test(tr[3]) ? h('a.b.q', { href: tr[3], target: '_blank', rel: 'noopener' }, 'Abrir') : null, d + '_t'],
-      ['Marcar como foi o dia', ['S', 'Q', 'E', 'P', 'C'].some(l => g5[l] === 0 || g5[l] === 1), bt('Marcar', () => { $('gdS').scrollIntoView({ block: 'center' }); $('gdS').focus({ preventScroll: true }); }, 'q')]];
+      ['Dizer como foi o dia em cada lugar do mapa', CM.AREAS.some(l => CM.valor(g5, l) === 0 || CM.valor(g5, l) === 1), bt('Ir ao mapa', () => { const x = CM.AREAS.find(l => CM.valor(g5, l) == null) || CM.AREAS[0], y = $('lg-' + x.k); y.scrollIntoView({ block: 'center', behavior: 'smooth' }); y.focus({ preventScroll: true }); }, 'q')]];
     const nf = passos.filter(x => x[1]).length, luz = folga ? 1 : nf / 3, sq = sequencia(), vez = passos.findIndex(x => !x[1]);
     return [
-      h('section.agora.dia0', null, h('p', null, W[H.getDay()] + ', ' + br(d) + (sq ? '. ' + sq + (sq === 1 ? ' dia seguido' : ' dias seguidos') : '')), h('h1', { id: 'tit' }, luz === 1 && !folga ? 'Dia fechado. Pode largar o celular' : tit), acao, cron, nascer(luz)),
+      h('section.agora.dia0', { style: CM.ceu() }, CM.astro(), h('p', null, W[H.getDay()] + ', ' + br(d) + (sq ? '. ' + sq + (sq === 1 ? ' dia seguido' : ' dias seguidos') : '')), h('h1', { id: 'tit' }, luz === 1 && !folga ? 'Dia fechado. Pode largar o celular' : tit), acao, cron, mapa(d)),
       !folga && h('ol.passos', { 'aria-label': 'Os três passos de hoje' }, passos.map((x, i) => h('li' + (x[1] ? '.fez' : i === vez ? '.vez' : ''), null, h('span.pn', { 'aria-hidden': 'true' }, x[1] ? '\u2713' : String(i + 1)), h('span', null, x[0], x[1] && h('span.so', null, ', feito')), !x[1] && x[2], !x[1] && x[3] && bt('Fiz', () => marca(x[3], true), '', { id: 'pz' + i })))),
       D.metas[0] && h('p.norte', null, 'Tudo isso é para: ', h('b', null, D.metas[0].n.toLowerCase().replace('bd', 'BD')), '. ', bt('Ver o mural', () => vai('mural'), 'lk')),
       blocoAgenda(d),
-      cinco(),
       frases && [0, 1, 2].map(i => D.frases[(Math.floor(dt(d) / 864e5) * 3 + i) % D.frases.length]).map(x => h('div.par', null, h('div.row', null, h('b', { lang: 'es' }, x[0]), bt('Ouvir', () => fala(x[0]), 'q')), h('p.g', null, x[1]))),
       h('form.l', { id: 'fi', style: 'margin:26px 0' }, h('input', { type: 'text', id: 'nova', maxlength: 200, autocomplete: 'off', placeholder: 'Tirar uma ideia da cabeça', 'aria-label': 'Nova ideia' }), h('button', null, 'Guardar')),
       h('p', null, bt('Fazer 5 perguntas em vez do Reels', () => { novaMao(); vai('treinar'); }, 'q'), ' ', bt('Ver o que já fiz', () => vai('painel'), 'lk')),
@@ -482,12 +473,14 @@
     const f = document.activeElement && document.activeElement.id, y = scrollY, txt = {};
     document.querySelectorAll('#app input[type=text],#app textarea').forEach(x => { txt[x.id] = [x.value, x.defaultValue]; });
     $('nav').replaceChildren(...AB.map(([k, n]) => bt(n, () => vai(k), '', { role: 'tab', id: 'tab-' + k, 'aria-selected': String(k === (DENTRO[aba] || aba)) })));
-    $('app').className = 'tela-' + aba; $('app').replaceChildren(...[{ hoje, mural, treinar, bd, projetos, quadro, painel, mais }[aba]()].flat(9).filter(Boolean));
+    $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, mural, treinar, bd, projetos, quadro, painel, mais }[aba]()].flat(9).filter(Boolean));
+    const fx = FAIXA[DENTRO[aba] || aba]; if (fx) $('app').prepend(CM.faixa(fx[1], h(aba === 'treinar' ? 'h2' : 'h1', null, fx[0])));
     for (const id in txt) if ($(id) && txt[id][0] !== txt[id][1] && id !== 'gi') $(id).value = txt[id][0];
     if (f && $(f) && document.activeElement !== $(f)) $(f).focus({ preventScroll: true });
     scrollTo(0, y); tic();
   }
-  const vai = k => { aba = k; edit = ''; avisoQ = ''; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { desenha(); scrollTo(0, 0); }; document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches ? document.startViewTransition(f) : f(); };
+  let chegou = false;
+  const vai = k => { const antes = aba; aba = k; edit = ''; avisoQ = ''; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { chegou = true; desenha(); chegou = false; scrollTo(0, 0); }, R0 = document.documentElement, i = x => AB.findIndex(y => y[0] === (DENTRO[x] || x)); CM.fecha(); if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) { f(); return; } R0.dataset.ir = i(k) >= i(antes) ? '1' : '-1'; const vt = document.startViewTransition(f); vt.ready.catch(() => {}); vt.finished.catch(() => {}).finally(() => { delete R0.dataset.ir; }); };
   const fala = t => { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-419'; u.rate = 0.9; const v = speechSynthesis.getVoices().find(x => x.lang.startsWith('es')); if (v) u.voice = v; speechSynthesis.speak(u); };
   let fim = 0; try { fim = +localStorage.getItem('central_fim') || 0; } catch (e) { /* nada */ } if (fim < Date.now() - 36e5) fim = 0;
   const poeFim = v => { fim = v; try { localStorage.setItem('central_fim', v); } catch (e) { /* nada */ } tic(); };

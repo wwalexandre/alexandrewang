@@ -1,0 +1,61 @@
+/* O mundo da Minha Central: céu, seis lugares, carreta e transições. Usado em /central e no painel de TV. */
+.mundo{position:relative}.cenario{display:block;width:100%;height:auto;overflow:visible}
+.lug{cursor:pointer;outline:none}.lug .jz{fill:#31466f;transition:fill .7s .5s}.lug.v .jz{fill:#ffd08a}
+.brilho{fill:url(#mbr);opacity:0;transition:opacity .9s .4s;pointer-events:none}.lug.v .brilho{opacity:1}
+.obj{transform-box:fill-box;transform-origin:50% 100%;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.pl rect{fill:#0e1828}.pl text{font:600 22px Barlow,Arial,sans-serif;fill:#fff;text-anchor:middle}.pl .mk{fill:none;stroke:#0e1828;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.lug.v .pl rect{fill:#f28c28}.lug.v .pl text{fill:#0e1828}.lug.r .pl rect{fill:#d5deec}.lug.r .pl text{fill:#0e1828}
+.anel{pointer-events:all}.lug:focus-visible .anel{stroke:#fff;stroke-width:4;stroke-dasharray:10 7}
+@media(hover:hover){.lug:hover .obj{transform:translateY(-8px) scale(1.04)}}
+.nivel{fill:#f6b066;transition:height .8s,y .8s}.via{stroke:#0b1526;stroke-width:26;stroke-linecap:round}.andou{stroke:#f28c28;stroke-width:26;stroke-linecap:round}.eixo{stroke:#fff;stroke-width:2.5;stroke-dasharray:14 16;opacity:.6}
+.feixe,.moedas,.fumo{opacity:0}.lug.v .feixe,.lug.v .moedas,.lug.v .fumo{opacity:1}.moedas>g{transform:translate(-59px,-150px)}
+.astro{position:absolute;right:max(7vw,calc(50vw - 470px));top:44px;width:86px;height:86px;border-radius:50%;background:#f9a03f;box-shadow:0 0 0 16px #f9a03f2e,0 0 70px 26px #f9a03f59;view-transition-name:sol}
+.astro.lua{background:#f4ead2;box-shadow:inset -15px -7px 0 #cdbf9f,0 0 60px 18px #f4ead238}
+.nuvens{z-index:-1;position:absolute;inset:-90px 0 auto;height:200px;overflow:hidden;pointer-events:none}.nuvens svg{position:absolute;width:130px;left:calc(12% + var(--i)*33%);top:calc(26px + var(--i)*34px);opacity:.34}
+/* De perto, o texto em volta sai de cena */
+.dia0>:not(.mundo),.hoje>.baixo{transition:opacity .35s,visibility .35s}.dia0:has(.perto)>:not(.mundo),.hoje:has(.perto)>.baixo{opacity:0;visibility:hidden}
+/* Placa: abre quando a câmera chega no lugar */
+.placa{scroll-margin:70px 0 16px;position:absolute;display:none;right:3%;top:50%;translate:0 -50%;width:min(43%,440px);padding:20px 24px 16px;border-radius:14px;background:#fff;color:#0e1828;font-size:18px;box-shadow:0 18px 50px #050a1480}
+.perto .placa{display:block}.esq .placa{right:auto;left:3%}.placa h2{margin:0;font:700 38px/1 "Barlow Condensed",Barlow,Arial,sans-serif;outline:none}.placa p{margin:6px 0 0}
+.placa .ops,.placa form{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.placa button{min-height:46px;padding:0 18px;border:2px solid #0e1828;border-radius:8px;background:#fff;color:#0e1828;font:600 17px Barlow,Arial,sans-serif;cursor:pointer}
+.placa .sim{background:#f28c28;border-color:#f28c28}.placa .lim,.placa .volta{border-color:transparent;text-decoration:underline;text-underline-offset:3px;padding:0 8px;background:none}.placa :focus-visible{outline:3px solid #0050d8;outline-offset:2px}
+.placa input{flex:1 1 170px;min-height:46px;padding:0 12px;border:2px solid #5a6b86;border-radius:8px;background:#fff;color:#0e1828;font:17px Barlow,Arial,sans-serif}.placa .viva{font-weight:700;font-size:22px}
+.perto .pl{opacity:0}.perto .lug{pointer-events:none}
+.carga{margin-top:12px}.carga svg{display:block;width:100%;height:auto}.carga p{font-size:15px;color:#44536b}
+.cx rect:first-child{fill:none;stroke:#5a6f97;stroke-width:1.2;stroke-dasharray:3 3}.cx.v rect:first-child{fill:#f6b066;stroke:none}.cx.f rect:first-child{stroke:#8fa3c6;stroke-dasharray:none}.cx.r rect:first-child{fill:#3a4f7a;stroke:none}.cx.h1 rect:first-child{stroke:#fff;stroke-width:2.5;stroke-dasharray:none}.cx text{font:600 11px Barlow,Arial;fill:#b9c7dd;text-anchor:middle}
+/* Topo ilustrado das outras abas */
+.faixa{position:relative;isolation:isolate;overflow:hidden;height:250px;margin:0 calc(50% - 50vw);background:linear-gradient(var(--c1) 20%,var(--c2) 62%,var(--c3));color:#fff}.faixa>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.faixa .astro{z-index:-1;top:30px;right:max(38vw,calc(50vw + 60px));width:64px;height:64px}
+.ft{height:100%;display:flex;align-items:flex-start;padding:34px max(16px,3vw,calc(50vw - 560px + 3vw))}.ft h1,.ft h2{margin:0;font:700 clamp(44px,8vw,76px)/.95 "Barlow Condensed",Barlow,Arial,sans-serif;max-width:9ch;text-shadow:0 2px 18px #0e182880}.faixa .lug{pointer-events:none}
+/* Caderno do futuro: a folha vira de verdade */
+.cad{position:relative;perspective:2200px;max-width:980px;margin:18px auto 0}.pag{display:grid;grid-template-columns:1fr 1fr;min-height:430px;background:#fbf8f1;color:#0e1828;border-radius:10px;overflow:hidden;box-shadow:0 16px 44px #050a1433}
+.pag>figure{min-height:300px}.pag .tx{padding:28px 32px;box-shadow:inset 26px 0 30px -26px #0e182855}.pag h3{font:700 42px/1 "Barlow Condensed",Barlow,Arial,sans-serif;margin-bottom:12px}.pag dl{margin:0}.pag dt{font-weight:700;color:#9a4300;margin-top:12px}.pag dd{margin:2px 0 0}
+.cadn{display:flex;justify-content:center;align-items:center;gap:14px;margin:16px 0 34px}
+.folha{position:absolute;inset:0 0 0 50%;transform-origin:0 50%;background:linear-gradient(90deg,#e4dccb,#fbf8f1 30%);border-radius:0 10px 10px 0;pointer-events:none;backface-visibility:visible}.folha.tras{inset:0 50% 0 0;transform-origin:100% 50%;background:linear-gradient(270deg,#e4dccb,#fbf8f1 30%);border-radius:10px 0 0 10px}
+@media(max-width:760px){
+.placa,.esq .placa{inset:auto 10px 10px;width:auto;translate:none;padding:16px 18px 10px}.placa h2{font-size:32px}.astro{right:26px;top:22px;width:58px;height:58px}.pl text{font-size:25px}.nuvens svg{width:96px}
+.faixa{height:230px}.faixa .astro{right:31%;top:24px;width:46px;height:46px}.ft{padding-top:22px}
+.pag{grid-template-columns:1fr;min-height:0}.pag>figure{min-height:230px}.pag .tx{padding:20px;box-shadow:none}.folha,.folha.tras{inset:0;transform-origin:0 50%}}
+.parado *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:no-preference){
+.lug.v .saco{animation:bal 2.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}.lug.v .pend{animation:bal 3s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.8s);transform-box:fill-box;transform-origin:50% 0}
+.lug.v .toldo{animation:toldo 3.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}.tele{transform-box:fill-box;transform-origin:50% 100%;transform:rotate(24deg);transition:transform 1.4s}.lug.v .tele{animation:tele 9s ease-in-out infinite alternate}
+.lug.v .feixe{animation:feixe 7s ease-in-out infinite;transform-origin:0 -184px}.lug.v .moedas>g{animation:moeda 2.4s cubic-bezier(.5,0,.9,.6) infinite;animation-delay:calc(var(--i)*.8s)}.lug.v .fumo circle{animation:fumo 4.5s ease-out infinite;animation-delay:calc(var(--i)*-1.5s);transform-box:fill-box;transform-origin:50% 50%}
+.pula{animation:pula .5s ease-in-out infinite alternate}.ests circle{animation:cintila 3.2s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.37s)}.nuvens svg{animation:nuvem 60s linear infinite alternate;animation-delay:calc(var(--i)*-19s)}
+.perto .placa{animation:placa .45s .55s cubic-bezier(.2,.9,.3,1.2) both}.cai{animation:cai .8s .1s cubic-bezier(.4,0,.6,1.3) both}
+.ent{animation:sobeL .7s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(var(--i)*110ms)}.faixa .ent{animation:none}.chega .faixa .ent{animation:sobeF .7s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(var(--i)*110ms + 150ms)}.chega .faixa .f1{animation:serra 1s cubic-bezier(.2,.8,.2,1) both}.chega .faixa .f2{animation:serra .8s cubic-bezier(.2,.8,.2,1) both}
+.folha{animation:vira .75s cubic-bezier(.45,.05,.3,1) both}.folha.tras{animation-name:viraT}
+/* O mural se monta: as fotos chegam de fora e encaixam */
+.monta>*{animation:encaixa .9s cubic-bezier(.2,.85,.25,1) both}.monta>:nth-child(1){--x:-60vw;--r:-24deg}.monta>:nth-child(2){--x:-30vw;--y:60vh;--r:18deg;animation-delay:.08s}.monta>:nth-child(3){--x:60vw;--r:22deg;animation-delay:.14s}.monta>:nth-child(4){--y:70vh;--r:-14deg;animation-delay:.2s}.monta>:nth-child(5){--x:30vw;--y:60vh;--r:12deg;animation-delay:.26s}.monta>:nth-child(6){--y:-50vh;animation-delay:.32s}
+@keyframes encaixa{from{opacity:0;transform:translate(var(--x,0),var(--y,0)) rotate(var(--r,0deg)) scale(.7)}}
+@keyframes bal{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}@keyframes toldo{to{transform:skewX(1.6deg) scaleY(1.035)}}@keyframes tele{from{transform:rotate(-26deg)}to{transform:rotate(34deg)}}
+@keyframes feixe{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-.12)}}@keyframes moeda{0%{transform:translate(-59px,-230px);opacity:0}18%{opacity:1}80%{opacity:1}100%{transform:translate(-59px,-128px);opacity:0}}
+@keyframes fumo{from{transform:none;opacity:.7}to{transform:translate(20px,-64px) scale(2.2);opacity:0}}@keyframes pula{to{transform:translateY(-1.6px)}}@keyframes cintila{to{opacity:.2}}@keyframes nuvem{to{transform:translateX(16vw)}}
+@keyframes placa{from{opacity:0;transform:translateY(26px) scale(.96)}}@keyframes cai{from{transform:translateY(-110px) rotate(-12deg);opacity:0}}
+@keyframes sobeL{from{opacity:0}}@keyframes sobeF{from{opacity:0;translate:0 90px}}@keyframes serra{from{translate:0 70px}}
+@keyframes vira{from{transform:rotateY(0)}70%{opacity:1}to{transform:rotateY(-178deg);opacity:0}}@keyframes viraT{from{transform:rotateY(0)}70%{opacity:1}to{transform:rotateY(178deg);opacity:0}}
+/* Trocar de aba: a tela anda para o lado da aba escolhida e o sol viaja até o lugar novo */
+::view-transition-group(sol){animation-duration:.75s;animation-timing-function:cubic-bezier(.5,0,.2,1);z-index:3}
+html[data-ir]::view-transition-old(root){animation:sair .38s cubic-bezier(.5,0,.8,.4) both}html[data-ir]::view-transition-new(root){animation:chegar .6s cubic-bezier(.15,.8,.25,1) both}
+html[data-ir="1"]{--ida:1}html[data-ir="-1"]{--ida:-1}
+@keyframes sair{to{opacity:0;transform:translateX(calc(var(--ida,1)*-14vw)) scale(.97)}}@keyframes chegar{from{opacity:0;transform:translateX(calc(var(--ida,1)*26vw))}}}
+@media(prefers-reduced-motion:reduce){.folha{display:none}.obj,.brilho,.jz{transition:none!important}}

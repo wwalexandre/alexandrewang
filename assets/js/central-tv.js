@@ -1,4 +1,4 @@
-// Gestão diária: o painel da Central para TV. Usa o mesmo login e os mesmos dados de /central.
+// O painel da Central para TV. Usa o mesmo login e os mesmos dados de /central.
 // O conteúdo pessoal fica só no banco. Aqui só entra texto genérico.
 (() => {
   const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
@@ -15,22 +15,7 @@
   const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   let D = null, M = {}, A = {}, uid = '', cena = 'hoje', volta = null, anima = true, ultimo = hj();
 
-  // Cada letra tem 31 casas, uma por dia do mês, como no quadro de gestão diária da fábrica
-  const FORMA = {
-    S: ['#######', '#', '#', '#', '#', '#', '#######', '......#', '......#', '......#', '......#', '......#', '#######'],
-    Q: ['.#####.', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#...#.#', '#....##', '.######'],
-    E: ['#######', '#', '#', '#', '#', '#', '#######', '#', '#', '#', '#', '#', '#######'],
-    P: ['#######', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#######', '#', '#', '#', '#', '#'],
-    C: ['#######', '#.....#', '#.....#', '#.....#', '#', '#', '#', '#', '#', '#.....#', '#.....#', '#.....#', '#######']
-  };
-  const casas = k => { const o = []; FORMA[k].forEach((l, y) => [...l].forEach((c, x) => { if (c === '#') o.push([x, y]); })); return o; };
-  const LETRAS = [
-    ['S', 'Saúde', 'Mexi o corpo ou descansei de verdade?'],
-    ['Q', 'Qualidade', 'Treinei 15 minutos com atenção?'],
-    ['E', 'Entrega', 'Fiz a tarefa principal do dia?'],
-    ['P', 'Pessoas', 'Dei atenção a quem importa?'],
-    ['C', 'Custo', 'Gastei dentro do combinado?']
-  ];
+  const CM = window.CentralMundo;
 
   // ---------- Dados ----------
   const guarda = () => { try { const c = JSON.parse(localStorage.getItem(CH) || 'null') || {}; localStorage.setItem(CH, JSON.stringify({ ...c, uid, D, M: { ...c.M, ...M }, A, pend: c.pend || {} })); } catch (e) { /* sem espaço */ } };
@@ -60,40 +45,15 @@
   // ---------- Regras ----------
   const livre = d => { const l = [...(D.livres || []).map(([de, ate, n, tipo]) => ({ id: 'f_' + de, de, ate, n, tipo })).filter(x => !M[x.id]), ...Object.entries(M).filter(([k, v]) => k.startsWith('f_') && !v.del).map(x => x[1])].filter(x => x.de <= d && x.ate >= d); return l.some(x => x.tipo === 'normal') ? null : l.find(x => x.tipo === 'viagem' || x.tipo === 'ferias') || null; };
   const tarefas = d => ((D.dias.find(x => x.d === d) || {}).t || []).map((t, i) => ({ id: d + '_' + i, t: t[0] }));
-  // O que já foi marcado na Central pinta a letra sozinho. O toque no painel vale mais.
-  const sozinho = (k, d) => {
-    const f = x => !!(M[d + '_' + x] && M[d + '_' + x].ok);
-    if (k === 'S') return f('corpo');
-    if (k === 'E') return f('0');
-    if (k === 'Q') return f('t') || f('ler') || !!(M['q_' + d] && M['q_' + d].ok) || Object.values(A).some(a => a.dias && a.dias[d]) || Object.entries(M).some(([i, v]) => i.startsWith('r_') && v.ok && v.at === d && v.k !== 'cubo');
-    return false;
-  };
-  const cor = (k, d) => { const g = M['gd_' + d], v = g && g[k]; return v === 1 ? 'v' : v === 0 ? 'r' : sozinho(k, d) ? 'v' : ''; };
   const cartoes = () => { const o = {}; D.cartoes.forEach(([i, col, a, t], n) => { o['c_' + i] = { id: 'c_' + i, col, a, t, n }; }); for (const [k, v] of Object.entries(M)) if (k.startsWith('c_')) o[k] = { id: k, n: 99, ...o[k], ...v }; return Object.values(o).filter(c => !c.del).sort((a, b) => a.n - b.n); };
 
   // ---------- Tela Hoje ----------
-  function letra([k, nome, perg], li) {
-    const d = hj(), [a, m] = [d.slice(0, 4), d.slice(5, 7)], ult = new Date(+a, +m, 0).getDate(), cs = casas(k), alt = FORMA[k].length;
-    let v = 0, r = 0;
-    const cel = cs.map(([x, y], i) => {
-      const n = i + 1, dia = a + '-' + m + '-' + p2(n), c = n > ult ? 'x' : cor(k, dia) || (livre(dia) ? 'f' : ''); if (c === 'v') v++; if (c === 'r') r++;
-      return s('g', null, s('rect', { x: x + .05, y: y + .05, width: .9, height: .9, rx: .12, class: 'cel ' + c + (dia === d ? ' h' : ''), style: '--i:' + i + ';--l:' + li }),
-        n <= ult && s('text', { x: x + .5, y: y + .68, class: 'num' + (c === 'v' || c === 'r' ? '' : ' a') }, c === 'r' ? '\u00d7' : String(n)));
-    });
-    const c = cor(k, d), hojeTxt = c === 'v' ? 'Hoje: feito' : c === 'r' ? 'Hoje: não deu' : livre(d) ? 'Dia de viagem' : 'Toque para marcar';
-    return h('button.lt', { type: 'button', id: 'l' + k, 'aria-label': nome + '. ' + perg + ' ' + hojeTxt + '. No mês: ' + v + ' dias bons, ' + r + ' ruins.', click: () => pergunta(k, nome, perg) },
-      s('svg', { viewBox: '-.1 ' + (-.1 - (13 - alt) / 2) + ' 7.2 13.2', 'aria-hidden': 'true' }, cel), h('div', null, h('h2', null, nome), h('p.cz', null, perg), h('span.rs' + (c ? '' : '.la'), null, hojeTxt)));
-  }
-  function pergunta(k, nome, perg) {
-    const d = hj(), g = () => ({ ...(M['gd_' + d] || {}) }), dl = $('dlg'), poe = (v, extra) => { const n = { ...g(), at: d, ok: true }; if (v === null) delete n[k]; else n[k] = v; n.ok = LETRAS.some(l => n[l[0]] === 1); dl.close(); salva('gd_' + d, n); if (extra) salva('c_n' + Date.now(), { t: extra, a: 'Ação de ' + nome, col: 'semana', at: d }); };
-    const nao = () => { dl.replaceChildren(h('h2', { id: 'dlgT' }, 'O que você muda amanhã?'), h('p', null, 'Uma ação pequena. Ela vai para "A seguir" no seu quadro.'), h('form', { submit: e => { e.preventDefault(); poe(0, $('acao').value.trim()); } }, h('input', { id: 'acao', maxlength: 120, 'aria-label': 'Ação para amanhã', autocomplete: 'off' }), h('button.nao', null, 'Guardar'), h('button', { type: 'button', click: () => poe(0) }, 'Só marcar'))); $('acao').focus(); };
-    dl.replaceChildren(h('h2', { id: 'dlgT' }, nome), h('p', null, perg), h('div.ops', null, h('button.sim', { type: 'button', click: () => poe(1) }, 'Sim'), h('button.nao', { type: 'button', click: nao }, 'Não'), M['gd_' + d] && k in M['gd_' + d] && h('button', { type: 'button', click: () => poe(null) }, 'Limpar'), h('button', { type: 'button', click: () => dl.close() }, 'Fechar')));
-    dl.showModal();
-  }
+  // Os seis lugares da vida, os mesmos da aba Hoje no celular
+  const mapa = d => CM.mundo({ hoje: d, get: (k, x) => CM.estado(k, x, M, A) || (x < d && livre(x) ? 'f' : ''), manual: k => CM.valor(M['gd_' + d], CM.AREAS.find(a => a.k === k)) != null, marca: (k, v) => salva('gd_' + d, CM.novo(M['gd_' + d], k, v, d)), acao: (n, t) => salva('c_n' + Date.now(), { t, a: 'Ação de ' + n, col: 'semana', at: d }) });
   function hoje() {
     const d = hj(), v = livre(d), ts = v ? [] : tarefas(d).filter(t => !(M[t.id] && M[t.id].skip)).slice(0, 3), cs = cartoes();
     const feita = x => !!(M[x.id] && M[x.id].ok), ab = ts.find(x => !feita(x)), faz = cs.filter(c => c.col === 'fazendo').slice(0, 2), seg = cs.filter(c => c.col === 'semana'), mar = (D.marcos || []).filter(x => x[0] >= d).slice(0, 4);
-    return h('div.hoje', { style: 'display:grid;gap:1.4rem' }, h('div.letras', null, LETRAS.map(letra)), h('div.baixo', null,
+    return h('div.hoje', { style: 'display:grid;gap:1.4rem' }, mapa(d), h('div.baixo', null,
       h('section.foco', null, v ? [h('h2', null, v.n), h('p', null, 'O painel não cobra nada hoje.')] : ab ? [h('p', null, 'A tarefa de agora'), h('h2', null, ab.t), h('button', { type: 'button', id: 'feito', click: () => salva(ab.id, { ok: true, at: d }) }, 'Já fiz'), ts.length > 1 && h('p', null, ts.filter(feita).length + ' de ' + ts.length + ' feitas hoje')] : [h('h2', null, ts.length ? 'O principal de hoje está feito' : 'Dia livre'), h('p', null, ts.length ? 'Pode parar por aqui.' : 'Descanse ou puxe um cartão do quadro.')]),
       h('section', null, h('h2', null, 'Em andamento'), h('ul.li', null, faz.map(c => h('li', null, h('span', null, c.t)))), h('p.cz', null, seg.length + (seg.length === 1 ? ' cartão a seguir' : ' cartões a seguir') + (seg[0] ? '. Próximo: ' + seg[0].t : ''))),
       h('section', null, h('h2', null, 'O que vem aí'), h('ul.li', null, mar.map(x => { const n = dif(d, x[0]); return h('li', null, h('span.dias', null, n === 0 ? 'Hoje' : n + (n === 1 ? ' dia' : ' dias')), h('span', null, x[1] + ', ' + br(x[0]))); })))));
@@ -133,16 +93,15 @@
   const CENAS = [['hoje', 'Hoje', hoje], ['ano', '2027', ano], ['futuro', 'Futuro', futuro]];
   const relogio = () => { const n = new Date(), d = iso(n); $('hora').textContent = p2(n.getHours()) + ':' + p2(n.getMinutes()); if (d !== ultimo && D) { ultimo = d; desenha(); } };
   function desenha() {
-    if (!D || $('dlg').open) return; const n = new Date(), foco = document.activeElement && document.activeElement.id; $('topo').hidden = false;
+    if (!D) return; const n = new Date(), foco = document.activeElement && document.activeElement.id; $('topo').hidden = false;
     $('data').replaceChildren(h('b', null, W[n.getDay()]), ', ' + n.getDate() + ' de ' + MES[n.getMonth()]);
     $('cenas').replaceChildren(...CENAS.map(([k, t]) => h('button', { type: 'button', id: 'c-' + k, 'aria-current': String(k === cena), click: () => { roda(false); vai(k); } }, t)));
-    document.body.className = 'c-' + cena; $('tela').className = anima ? 'anima' : ''; $('tela').replaceChildren(CENAS.find(x => x[0] === cena)[2]()); relogio(); if (foco && $(foco)) $(foco).focus({ preventScroll: true });
+    document.body.className = 'c-' + cena; document.body.style.cssText = cena === 'hoje' ? CM.ceu() : ''; $('tela').className = anima ? 'anima' : ''; $('tela').replaceChildren(CENAS.find(x => x[0] === cena)[2]()); relogio(); if (foco && $(foco)) $(foco).focus({ preventScroll: true });
   }
-  const vai = k => { if (k === cena) return; cena = k; anima = true; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } document.startViewTransition ? document.startViewTransition(desenha) : desenha(); };
-  function roda(v) { clearInterval(volta); volta = v ? setInterval(() => { if (!$('dlg').open) vai(CENAS[(CENAS.findIndex(x => x[0] === cena) + 1) % 3][0]); }, 30000) : null; const r = $('rodar'); if (r) r.textContent = volta ? 'Parar de alternar' : 'Alternar telas'; }
+  const vai = k => { if (k === cena) return; const pos = x => CENAS.findIndex(y => y[0] === x), ida = pos(k) > pos(cena) ? '1' : '-1'; CM.fecha(); cena = k; anima = true; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } if (!document.startViewTransition) { desenha(); return; } document.documentElement.dataset.ir = ida; const vt = document.startViewTransition(desenha); vt.ready.catch(() => {}); vt.finished.catch(() => {}).finally(() => { delete document.documentElement.dataset.ir; }); };
+  function roda(v) { clearInterval(volta); volta = v ? setInterval(() => { if (!CM.ocupado()) vai(CENAS[(CENAS.findIndex(x => x[0] === cena) + 1) % 3][0]); }, 30000) : null; const r = $('rodar'); if (r) r.textContent = volta ? 'Parar de alternar' : 'Alternar telas'; }
   // Controle da TV e teclado: setas trocam de tela quando o foco não está num botão do painel
-  addEventListener('keydown', e => { if ($('dlg').open || !D || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const i = CENAS.findIndex(x => x[0] === cena) + (e.key === 'ArrowRight' ? 1 : -1); if (CENAS[i]) { roda(false); vai(CENAS[i][0]); } });
-  $('dlg').addEventListener('close', () => { anima = false; desenha(); });
+  addEventListener('keydown', e => { if (CM.ocupado() || !D || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const i = CENAS.findIndex(x => x[0] === cena) + (e.key === 'ArrowRight' ? 1 : -1); if (CENAS[i]) { roda(false); vai(CENAS[i][0]); } });
 
   const entrada = t => { $('topo').hidden = true; $('tela').replaceChildren(h('div', { id: 'boot' }, h('p', null, t), h('p', { style: 'margin-top:1rem' }, h('a.bt', { href: '/central/' }, 'Entrar na Minha Central')))); };
   async function abre() {
@@ -155,7 +114,7 @@
     catch (e) { if (D) st('Sem conexão. Mostrando a cópia deste aparelho.'); else entrada('Não consegui carregar. Confira a internet e abra de novo.'); }
   }
   setInterval(relogio, 5000);
-  setInterval(async () => { if (!D || $('dlg').open || document.visibilityState !== 'visible') return; try { await envia(); await baixa(); anima = false; desenha(); st('Atualizado às ' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes())); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); } }, 300000);
+  setInterval(async () => { if (!D || CM.ocupado() || document.visibilityState !== 'visible') return; try { await envia(); await baixa(); anima = false; desenha(); st('Atualizado às ' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes())); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); } }, 300000);
   // Na TV, a tela não apaga enquanto o painel estiver aberto
   const acesa = async () => { try { if (document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) { /* navegador sem suporte */ } };
   document.addEventListener('visibilitychange', acesa); acesa(); abre();

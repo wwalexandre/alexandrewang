@@ -46,14 +46,12 @@ dl{margin:0;max-width:720px}dl div{border-top:1px solid var(--l);padding:11px 0}
 @media(max-width:900px){.quadro{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.tri,.linha{grid-template-columns:minmax(0,1fr)}.es{padding:0 0 18px 38px}.es:before{top:0;bottom:0;left:8px;right:auto;width:6px;height:auto}.es:last-child:before{display:none}nav button{font-size:15px;flex:1 1 auto}}
 
-/* Gestão diária em cinco toques */
-.cinco{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}.cinco button{display:grid;justify-items:center;gap:0;padding:8px 2px;min-height:84px;background:var(--s);color:var(--ink)}.cinco b{font-size:28px;line-height:1.1}.cinco span{font-size:13px}.cinco small{font-size:12px;font-weight:400}.cinco .v{background:#12704a;color:#fff}.cinco .r{background:#b3261e;color:#fff}
+
 
 /* ---------- Central 2027: amanhecer, passos, mural e treinos ---------- */
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-700.woff2) format("woff2")}
 .so{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.dia0{position:relative;isolation:isolate;overflow:hidden;padding-bottom:190px;background:linear-gradient(#0e1828 55%,#22314f)}
-.nascer{position:absolute;inset:auto 0 0;height:190px;z-index:-1}.nascer svg{display:block;width:100%;height:100%}.solg{transition:transform 1.4s cubic-bezier(.2,.8,.2,1)}.claro{transition:opacity 1.4s}
+.dia0{position:relative;isolation:isolate;overflow:hidden;padding-bottom:0!important;background:linear-gradient(var(--c1) 26%,var(--c2) 52%,var(--c3) 74%)}.dia0>.astro{z-index:-1}.dia0 .mundo{margin:-34px calc(50% - 50vw) 0}.dia0 h1{font:700 clamp(40px,6.4vw,68px)/.98 "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:0;max-width:27ch}nav{view-transition-name:abas}
 .passos{list-style:none;margin:18px 0 8px!important;padding:0!important}
 .passos li{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;min-height:62px;padding:8px 10px 8px 0;border-bottom:1px solid var(--l)}
 .pn{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px solid var(--g);font-weight:700}
@@ -63,9 +61,9 @@ dl{margin:0;max-width:720px}dl div{border-top:1px solid var(--l);padding:11px 0}
 figure{margin:0;position:relative;overflow:hidden;background:#1a2a45}figure>img,figure>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 figcaption{position:absolute;inset:auto 0 0;padding:34px 12px 10px;color:#fff;font:700 22px/1.1 "Barlow Condensed",Barlow,Arial,sans-serif;background:linear-gradient(transparent,#0a1220e6)}
 .pf{position:absolute;top:8px;right:8px;min-height:44px;padding:0 12px;font-size:15px;background:#0a1220d9;color:#fff}
-.colagem{display:grid;gap:8px;margin-top:22px;grid-template-areas:"a y y y c" "a b d e c";grid-template-rows:210px 230px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.colagem{display:grid;gap:8px;margin:0 calc(50% - 50vw);padding:26px max(16px,3vw,calc(50vw - 560px + 3vw)) 34px;background:linear-gradient(var(--c1) 20%,var(--c2) 70%,var(--c3));grid-template-areas:"a y y y c" "a b d e c";grid-template-rows:210px 230px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .cl0{grid-area:a}.cl1{grid-area:b}.cl2{grid-area:c}.cl3{grid-area:d}.cl4{grid-area:e}
-.cl27{grid-area:y;background:#0e1828;color:#fff;display:grid;align-content:center;justify-items:center}.cl27 p{margin:0;font-size:19px}
+.cl27{grid-area:y;color:#fff;display:grid;align-content:center;justify-items:center}.cl27 p{margin:0;font-size:19px}
 .cl27 .ano{display:flex;align-items:center;font:700 clamp(110px,15vw,168px)/.86 "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:-.02em}.cl27 .ano i{width:.56em;height:.56em;margin:0 .05em;border-radius:50%;background:#f28c28;box-shadow:0 0 .4em #f28c2899}
 .mt{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:0 26px;border-top:4px solid var(--ink);padding:16px 0 26px}.mf{min-height:250px;align-self:start}.mt .bar{margin:12px 0}
 label.t.vez{background:var(--s);box-shadow:inset 5px 0 var(--r);padding-left:16px;font-weight:600}
@@ -74,5 +72,4 @@ label.t.vez{background:var(--s);box-shadow:inset 5px 0 var(--r);padding-left:16p
 #fcarta{max-width:720px}#fcarta button{margin-top:10px}.carta{white-space:pre-wrap;font-size:20px;border-left:5px solid var(--r);padding-left:18px}
 .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;margin:16px 0}.apps a{display:grid;gap:4px;align-content:start;min-height:104px;padding:14px 16px;background:var(--s);text-decoration:none;border-left:5px solid var(--r)}.apps b{font-size:20px}.apps small{font-size:15px;color:var(--g)}
 @media(hover:hover){.apps a:hover b{text-decoration:underline}}
-@media(max-width:760px){.colagem{grid-template-areas:"y y" "a b" "a d" "c d" "c e";grid-template-rows:170px repeat(4,140px);grid-template-columns:repeat(2,minmax(0,1fr))}.cl27 .ano{font-size:118px}.mt{grid-template-columns:minmax(0,1fr);gap:14px}.mf{min-height:200px}.carimbos{grid-template-columns:repeat(4,minmax(0,1fr))}.passos li{grid-template-columns:36px minmax(0,1fr) auto auto;gap:4px 8px;padding-right:0}.passos .b,.passos button{padding:0 13px}.dia0{padding-bottom:150px}.nascer{height:140px}}
-@media(prefers-reduced-motion:reduce){.solg,.claro{transition:none}}
+@media(max-width:760px){.colagem{grid-template-areas:"y y" "a b" "a d" "c d" "c e";grid-template-rows:170px repeat(4,140px);grid-template-columns:repeat(2,minmax(0,1fr))}.cl27 .ano{font-size:118px}.mt{grid-template-columns:minmax(0,1fr);gap:14px}.mf{min-height:200px}.carimbos{grid-template-columns:repeat(4,minmax(0,1fr))}.passos li{grid-template-columns:36px minmax(0,1fr) auto auto;gap:4px 8px;padding-right:0}.passos .b,.passos button{padding:0 13px}.dia0 .mundo{margin-top:6px}.dia0 h1{padding-right:74px}}

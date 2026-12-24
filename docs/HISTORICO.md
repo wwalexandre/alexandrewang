@@ -291,3 +291,12 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Atlas de BI e Mapa 3D do IBP, PT e EN: resumo de 2 frases no topo, troca entre os dois mapas, "Comece por aqui" com 3 passos que acionam a demonstração (depois do pedido de e-mail, que não mudou), artigo com "Em 1 minuto" e o texto longo recolhido, e a mesma lista "No mesmo assunto, no site".
 - Mapa: o tutorial de 13 passos deixou de abrir sozinho (continua no botão Tutorial); Atlas de BI e IFOMME entraram no Portfólio do mapa (o teste cobrava); no celular o mascote sai da frente quando há um cartão aberto.
 - Atlas: anel um pouco menor no celular para os nomes das áreas caberem.
+
+## 24/12/2026: Minha Central com o mapa das seis áreas
+
+- As cinco letras do quadro de fábrica saíram. No lugar, um cenário com seis lugares: Corpo, Alimentação, Conhecimento, Inteligência, Dinheiro e Relações. Cada lugar acende quando a área foi cuidada no dia.
+- Novo `assets/js/central-mundo.js` (desenhos, câmera, carreta, céu pela hora) e `assets/css/central-mundo.css`, usados na aba Hoje e no painel de TV.
+- As marcas antigas (S, Q, P, C) continuam lidas: S vale Corpo, Q vale Conhecimento, C vale Dinheiro, P vale Relações. E (Entrega) não tem área equivalente e não aparece mais.
+- Trocar de aba desliza para o lado certo, e o sol é o mesmo elemento em todas as telas (`view-transition-name: sol`).
+- Mural: as fotos se encaixam ao abrir, e os planos de 5 e 10 anos viraram um caderno que vira a folha.
+- Com movimento reduzido no aparelho, nada se mexe. Fora da tela, as animações pausam.

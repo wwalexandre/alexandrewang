@@ -18,16 +18,10 @@ main{padding:.6rem 2rem 1rem;display:grid;gap:1.4rem;align-content:stretch}
 #boot{place-self:center;font-size:1.4rem;text-align:center}
 #st{color:var(--cz);padding:0 2rem max(.8rem,env(safe-area-inset-bottom));font-size:.95rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .cz{color:var(--cz)}.la{color:var(--la)}
-/* Hoje: as cinco letras do quadro da fábrica, uma casa por dia do mês */
-.hoje{grid-template-rows:minmax(0,1.75fr) minmax(0,1fr)}
-.letras{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.6rem}
-.lt{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:.7rem;padding:.8rem .4rem;border:0;border-radius:.6rem;width:100%;font-weight:400}
-.lt:hover{background:var(--n2)}
-.lt svg{height:100%;max-height:25rem;width:100%;overflow:visible}
-.lt h2{font-size:2rem}.lt p{font-size:1.05rem;text-align:center;min-height:2.8em}
-.lt .rs{font-weight:600}
-.cel{fill:var(--n3)}.cel.v{fill:var(--vd)}.cel.r{fill:var(--vm)}.cel.x{fill:none;stroke:var(--n3);stroke-width:.05}.cel.f{fill:none;stroke:var(--cz);stroke-width:.05;stroke-dasharray:.16 .12}.cel.h{stroke:var(--la);stroke-width:.14}
-.num{font:600 .5px Barlow;fill:var(--n);text-anchor:middle}.num.a{fill:var(--cz)}
+/* Hoje: o mapa das seis áreas ocupa a tela, e o chão dele vira o fundo dos avisos */
+.hoje{grid-template-rows:minmax(0,1fr) auto}.c-hoje{background:linear-gradient(var(--c1) 12%,var(--c2) 36%,var(--c3) 56%,var(--c4) 56%)}
+.c-hoje .mundo{min-height:0;height:100%}.c-hoje .cenario{height:100%}.c-hoje .nuvens{top:0}.c-hoje .baixo{position:relative;z-index:1;text-shadow:0 1px 6px #07101dcc}.c-hoje .foco{text-shadow:none}.c-hoje .cz,.c-hoje #st{color:#e3ebf6}.c-hoje #data b{color:inherit}.c-hoje nav button:not([aria-current=true]){color:#fff}.c-hoje #st{position:relative}
+.c-hoje .placa{width:min(40%,30rem);font-size:1.15rem}.c-hoje .placa h2{font-size:2.6rem}.c-hoje .placa button,.c-hoje .placa input{font-size:1.1rem}.c-hoje .carga p{font-size:1rem}
 .baixo{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:2.4rem;padding-top:.4rem}
 .foco{background:var(--la);color:var(--n);border-radius:.6rem;padding:1.1rem 1.4rem;display:grid;grid-template-columns:1fr auto;gap:.5rem 1.2rem;align-content:center;align-items:end}.foco p{font-weight:600}.foco>p:first-child{grid-column:1/-1}.foco button{background:var(--n);border-color:var(--n);color:var(--w);font-size:1.15rem}
 .baixo .foco h2{font-size:2.15rem;margin:0}.baixo section:not(.foco) h2{font-size:1.55rem;margin-bottom:.5rem}
@@ -52,27 +46,20 @@ main{padding:.6rem 2rem 1rem;display:grid;gap:1.4rem;align-content:stretch}
 .vs>h2,.vs>section{padding:0 1.1rem}.cena{position:relative;min-height:0;overflow:hidden}.cena svg,.cena img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cena button{position:absolute;right:.6rem;bottom:.6rem;background:var(--n);border-color:var(--n);opacity:0;transition:opacity .2s}.vs:hover .cena button,.cena button:focus-visible{opacity:1}@media(hover:none){.cena button{opacity:1}}
 .vs h2{font-size:2.1rem;padding-top:.3rem}.vs h3{font-size:1.2rem;color:var(--la)}.vs p{font-size:1.06rem;line-height:1.32}
-/* Diálogo de um toque */
-dialog{margin:auto;border:0;border-radius:.8rem;background:var(--w);color:var(--n);padding:1.8rem;width:min(92vw,34rem);font-size:1.1rem}dialog::backdrop{background:rgb(5 10 20/.72)}
-dialog h2{font-size:2.2rem;margin-bottom:.3rem}dialog form,dialog .ops{display:grid;gap:.7rem;margin-top:1.1rem}dialog button{border-color:#b9c4d6;min-height:3.2rem;font-size:1.15rem}
-dialog .sim{background:#12704a;border-color:#12704a;color:#fff}dialog .nao{background:#b3261e;border-color:#b3261e;color:#fff}dialog input{width:100%;min-height:3rem;border:.1rem solid #6b7a92;border-radius:.4rem;padding:.4rem .8rem;background:#fff;color:var(--n);font-size:max(16px,1.1rem)}
 @media(prefers-reduced-motion:no-preference){
-.anima .cel{animation:entra .3s both;animation-delay:calc(var(--i)*22ms + var(--l)*90ms)}
 .anima .andou{animation:anda 1.5s cubic-bezier(.6,0,.2,1) both}
 .onda{animation:pulsa 2.6s ease-out infinite}.halo,.respira{transform-box:fill-box;transform-origin:center;animation:resp 6s ease-in-out infinite alternate}.est,.pisca{animation:cint 3.4s ease-in-out infinite alternate;animation-delay:calc(var(--i,0)*-370ms)}
 .anima .vs{animation:sobe .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*70ms)}
 @keyframes resp{to{transform:scale(1.08)}}@keyframes cint{to{opacity:.25}}@keyframes sobe{from{opacity:0;transform:translateY(2rem)}}
-@keyframes entra{from{opacity:0;transform:translateY(.35px)}}
 @keyframes anda{from{stroke-dasharray:0 1}}
 @keyframes pulsa{from{transform:scale(.5);opacity:.9}to{transform:scale(2.1);opacity:0}}
-::view-transition-old(root){animation:.18s ease-in both sai}::view-transition-new(root){animation:.32s ease-out both vem}
-@keyframes sai{to{opacity:0}}@keyframes vem{from{opacity:0;transform:scale(1.015)}}}
+}
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 /* TV e notebook: tudo numa tela só, sem rolar */
 @media(min-width:900px) and (min-height:480px){body{height:100dvh;overflow:hidden}main{min-height:0}header,#st{position:relative;z-index:1}main>*{min-height:0}}
 @media(max-width:899px),(max-height:479px){
 header{grid-template-columns:1fr auto;padding-inline:1.1rem;position:sticky;top:0;background:var(--n);z-index:2}nav{grid-row:2;grid-column:1/-1}nav button{flex:1}#hora{font-size:1.5rem}
 main,#st{padding-inline:1.1rem}.hoje,.ano{grid-template-rows:none}.fut{grid-template-columns:1fr;grid-template-rows:none;row-gap:1rem}.vs{grid-row:auto;grid-template-rows:17rem auto}
-.letras{grid-template-columns:1fr;gap:.2rem}.lt{grid-template-columns:5.2rem 1fr;grid-template-rows:auto;align-items:center;justify-items:start;gap:1rem;text-align:left;padding:.5rem 0}.lt svg{height:8.4rem}.lt p{text-align:left;min-height:0}.hoje .baixo{order:-1}.foco{grid-template-columns:1fr}
+.c-hoje{background:linear-gradient(var(--c1) 8%,var(--c2) 26%,var(--c3) 44%,var(--c4) 60%)}.c-hoje header{background:var(--c1)}.c-hoje .mundo{height:auto;margin:0 -1.1rem}.c-hoje .cenario{height:auto}.c-hoje .placa{width:auto;font-size:17px}.foco{grid-template-columns:1fr}
 .baixo,.metas{grid-template-columns:1fr;gap:1.6rem}.mt h2{min-height:0}
 .rota{overflow-x:auto}.rota svg{width:1100px;height:auto}}
