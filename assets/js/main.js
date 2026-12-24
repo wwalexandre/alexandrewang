@@ -550,7 +550,7 @@ const Reveal = (function reveal() {
       if (bloquearClique) { e.preventDefault(); e.stopPropagation(); return; }
       const card = e.target.closest('.ach-card');
       const i = cards.indexOf(card);
-      if (i > -1 && i !== index) { e.preventDefault(); go(i); }
+      if (i > -1 && i !== index) { e.preventDefault(); e.stopPropagation(); go(i); }
     }, true);
 
     if ('ResizeObserver' in window) new ResizeObserver(() => go(index, true)).observe(track);
@@ -1713,7 +1713,7 @@ const Textos = (function textos() {
       frente.inert = lado;
       verso.inert = !lado;
       (lado ? volta : ida).focus({ preventScroll: true });
-      track('projeto_cartao', { item: card.dataset.item || '', acao: lado ? 'abrir' : 'fechar' });
+      track('projeto_cartao', { item: card.dataset.item || titulo, acao: lado ? 'abrir' : 'fechar' });
     };
     ida.addEventListener('click', () => virar(true));
     volta.addEventListener('click', () => virar(false));
@@ -1750,6 +1750,18 @@ const Textos = (function textos() {
     if (caso) verso.appendChild(caso);
     frente.append(...card.childNodes);
     montar(card, frente, verso, h.textContent, txt.caso);
+  });
+
+  // Conquistas: na frente o certificado ou a foto, no verso o texto e o link. Quem não tem imagem
+  // tem texto curto e continua de um lado só.
+  document.querySelectorAll('.ach-card').forEach(card => {
+    const h = card.querySelector('h3'), doc = card.querySelector('.ach-doc');
+    if (!h || !doc || !card.querySelector('p')) return;
+    const frente = cria('div', 'vira-face'), verso = cria('div', 'vira-face vira-verso');
+    const naFrente = [card.querySelector('.ach-top'), h, card.querySelector('.ach-org'), doc].filter(Boolean);
+    verso.append(cria('h3', 'vira-titulo', h.textContent), ...[...card.children].filter(n => !naFrente.includes(n)));
+    frente.append(...naFrente);
+    montar(card, frente, verso, h.textContent, txt.desc);
   });
 })();
 

@@ -311,6 +311,18 @@ p { margin: 0 0 1em; }
 /* em Outros projetos e em todo verso, tocar em qualquer ponto vira o cartão; os links ficam por cima */
 .proj .vira-btn::after, .vira-verso .vira-btn::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
 .vira-verso .case-link, .vira-link { position: relative; z-index: 1; }
+/* conquistas: a moldura do cartão passa para cada face */
+.ach-card.vira { padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
+.ach-card.vira::before, .ach-card.vira::after { display: none; }
+.ach-card .vira-face { gap: 12px; padding: 24px 22px 16px; overflow: hidden; background: var(--navy-2); border: 1px solid rgba(255, 255, 255, .1); border-top: 3px solid var(--k); border-radius: var(--radius); }
+.ach-card.is-active .vira-face { border-color: color-mix(in srgb, var(--k) 60%, transparent); border-top-color: var(--k); box-shadow: 0 14px 28px rgba(0, 0, 0, .32); }
+.ach-card .vira-face .ach-doc { flex: 1 1 190px; min-height: 190px; margin: 0; }
+.ach-card .vira-face .ach-doc img { position: absolute; inset: 0; height: 100%; }
+.ach-card .vira-btn { color: var(--orange); }
+.ach-card .vira-verso .vira-btn { color: #C9D3DD; }
+.ach-card .vira-verso .vira-titulo { font-size: 22px; }
+.ach-card .vira-verso .ach-link { margin-top: 0; position: relative; z-index: 1; }
+@media (max-width: 719px) { .ach-card .vira-face { padding: 20px 18px 14px; } }
 @media (prefers-reduced-motion: reduce) { .vira-giro { transition: none; } }
 @media print { .vira-giro, .vira.virado .vira-giro { display: block; transform: none; } .vira-verso { transform: none; } .vira-btn { display: none; } }
 
