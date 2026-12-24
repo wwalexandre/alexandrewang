@@ -415,8 +415,8 @@
     // Três passos por dia. Cada um concluído faz o sol subir; os três fecham o dia.
     const g5 = M['gd_' + d] || {}, tj = treinoDe(d), pri = a || ts[0], it = x => (x ? itens(d).find(y => y.id === x.id) : null), mi = x => (x ? miudo(x) : '');
     const passos = folga ? [] : [
-      [pri ? semTempo(pri.t) : card ? card.t : 'Dia sem tarefa no plano', !a && !card || ok(d + '_pouco'), a && bt('Já fiz', () => marca(a.id, true), 'q'), null, mi(it(pri))],
-      [tj.t, ok(tj.id), tj.u === '#rev' ? bt('Abrir', () => vai('mais'), 'q') : /^https/.test(tj.u) ? h('a.b.q', { href: tj.u, target: '_blank', rel: 'noopener', 'data-app': ((D.acomp || []).find(x => url(x.url || '') === tj.u) || {}).k }, 'Abrir') : null, tj.id, mi(it(tj))],
+      [pri ? semTempo(pri.t) : card ? card.t : 'Dia sem tarefa no plano', !a && !card || ok(d + '_pouco'), a && bt('Já fiz', () => marca(a.id, true), 'q'), null, mi(it(pri)), ok(d + '_pouco') ? d + '_pouco' : pri && fora(pri.id) && pri.id],
+      [tj.t, ok(tj.id), tj.u === '#rev' ? bt('Abrir', () => vai('mais'), 'q') : /^https/.test(tj.u) ? h('a.b.q', { href: tj.u, target: '_blank', rel: 'noopener', 'data-app': ((D.acomp || []).find(x => url(x.url || '') === tj.u) || {}).k }, 'Abrir') : null, tj.id, mi(it(tj)), tj.id],
       ['Dizer como foi o dia em cada lugar do mapa', CM.AREAS.some(l => CM.valor(g5, l) === 0 || CM.valor(g5, l) === 1), bt('Ir ao mapa', () => { const x = CM.AREAS.find(l => CM.valor(g5, l) == null) || CM.AREAS[0], y = $('lg-' + x.k); y.scrollIntoView({ block: 'center', behavior: 'smooth' }); y.focus({ preventScroll: true }); }, 'q'), null, '1 min']];
     // O que mais está no plano de hoje, e o amanhã inteiro
     const extra = ts.filter(x => x !== pri), falta = folga ? 0 : itens(d).filter(x => !fora(x.id)).reduce((s, x) => s + x.min, 0), tl = tempoLivre(d), am = soma(d, 1), ta = tipoDia(am), da = D.dias.find(x => x.d === am), ia = itens(am), sa = ia.reduce((s, x) => s + x.min, 0);
@@ -428,7 +428,7 @@
       h('section.agora.dia0', { style: CM.ceu() }, CM.astro(), h('p', null, W[H.getDay()] + ', ' + br(d) + (sq ? '. ' + sq + (sq === 1 ? ' dia seguido' : ' dias seguidos') : '')), h('h1', { id: 'tit' }, luz === 1 && !folga ? 'Dia fechado. Pode largar o celular' : semTempo(tit)), acao, cron, !cel && mapa(d)),
       marcosDe(d).map(x => h('p.norte', null, h('b', null, 'Hoje: ' + x))),
       !folga && [h('h2.hj', null, 'Hoje, nesta ordem'), h('p.g', null, falta ? 'Faltam ' + dura(falta) + ' do plano.' + (falta > tl ? ' Você tem cerca de ' + dura(Math.floor(tl / 15) * 15) + ' livres: faça o 1 e o 2, o resto passa para outro dia.' : '') : 'O plano de hoje está completo.')],
-      !folga && h('ol.passos', { 'aria-label': 'O que fazer hoje' }, passos.map((x, i) => h('li' + (x[1] ? '.fez' : i === vez ? '.vez' : ''), null, h('span.pn', { 'aria-hidden': 'true' }, x[1] ? '\u2713' : String(i + 1)), h('span', null, x[0], x[1] && h('span.so', null, ', feito'), x[4] && h('small', null, x[4])), !x[1] && x[2], !x[1] && x[3] && bt('Fiz', () => marca(x[3], true), '', { id: 'pz' + i })))),
+      !folga && h('ol.passos', { 'aria-label': 'O que fazer hoje' }, passos.map((x, i) => h('li' + (x[1] ? '.fez' : i === vez ? '.vez' : ''), null, h('span.pn', { 'aria-hidden': 'true' }, x[1] ? '\u2713' : String(i + 1)), h('span', null, x[0], x[1] && h('span.so', null, ', feito'), x[4] && h('small', null, x[4])), !x[1] && x[2], x[1] && x[5] && bt('Desfazer', () => marca(x[5], false), 'lk', { id: 'dz' + i, 'aria-label': 'Desfazer: ' + x[0] }), !x[1] && x[3] && bt('Fiz', () => marca(x[3], true), '', { id: 'pz' + i })))),
       !folga && extra.length > 0 && [h('h3', null, 'Se der tempo'), extra.map(x => tk(x.id, [semTempo(x.t), h('small', null, mi(it(x)))]))],
       amanha,
       ideia(),

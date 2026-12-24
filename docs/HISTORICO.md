@@ -317,3 +317,7 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - `api/assistente.js`: separado do bot público. Só responde ao dono (o banco decide, por RLS), lê uma lista fechada de documentos, troca compromisso de saúde e salário por "Compromisso pessoal", usa só servidores sem retenção (`zdr`) e para em US$ 5 por mês. Pergunta e resposta não são gravadas.
 - Chave própria na Vercel: `OPENROUTER_API_KEY_CENTRAL`, com teto mensal também no OpenRouter. Sem ela, a tela avisa e nada é cobrado.
 - Modelos trocáveis sem publicar, no documento `ia_config`. Tela em `assets/js/central-ia.js`. Teste sem gasto: `node tests/assistente.mjs`.
+
+## 24/12/2026: Desfazer na lista de hoje
+
+- A tarefa principal e o treino marcados como feitos ganharam o botão Desfazer. Antes, um toque sem querer não tinha volta na tela.
