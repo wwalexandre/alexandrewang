@@ -2,16 +2,17 @@
 // Só aparece depois do login. A conversa vive nesta tela: fechou a página, sumiu. Todo texto entra como texto.
 (function () {
   'use strict';
-  const SUG = ['O que eu faço agora, com o tempo que tenho?', 'O que está atrasado e o que eu posso cortar?', 'Me faça uma pergunta de entrevista e corrija minha resposta', 'Faça um contraponto ao meu plano desta semana'];
+  const SUG = ['O que eu faço agora, com o tempo que tenho?', 'Não entendi a atividade de hoje. Me explique com um exemplo', 'Me ajude a escrever a carta para mim em dezembro de 2027', 'Me faça uma pergunta de entrevista e corrija minha resposta', 'Faça um contraponto ao meu plano desta semana'];
   const MODO = [['', 'Automático'], ['rapido', 'Rápido'], ['fundo', 'Pensar mais']];
   const ERRO = {
-    desligado: 'O assistente está pronto, mas falta ligar a chave. Crie a chave com teto no OpenRouter e guarde na Vercel. O passo a passo está na nota Minha Central.',
-    chave: 'O OpenRouter não aceitou a chave. Confira se ela foi copiada inteira na Vercel.',
-    credito: 'O crédito ou o teto da chave no OpenRouter acabou.',
-    teto: 'O teto do mês foi atingido. O assistente volta no dia 1.', dia: 'Você já fez 80 perguntas hoje. Hora de fazer uma tarefa.',
+    desligado: 'Falta a chave do OpenRouter. Faça estes passos uma vez:', chave: 'O OpenRouter não aceitou a chave. Crie outra e troque na Vercel:',
+    credito: 'O OpenRouter recusou por saldo. O modelo é gratuito, mas a conta não pode estar negativa. Veja o saldo em openrouter.ai.',
+    teto: 'O assistente parou porque apareceu um custo, e ele só pode usar modelo gratuito. Avise o Claude.', dia: 'Você já fez as 45 perguntas gratuitas de hoje. Amanhã tem mais.',
     sessao: 'Sua sessão venceu. Recarregue a página e entre de novo.', dono: 'Esta conta não tem acesso ao assistente.',
-    cheio: 'O modelo está cheio agora. Tente de novo em um minuto.', tempo: 'Demorou demais. Tente de novo ou escolha Rápido.'
+    cheio: 'O modelo gratuito está cheio ou a cota do dia acabou. Tente de novo em alguns minutos.', tempo: 'Demorou demais. Tente de novo ou escolha Rápido.'
   };
+  const PASSOS = [['Abra as chaves do OpenRouter, toque em Create Key, dê o nome "Central" e copie.', 'https://openrouter.ai/settings/keys', 'Abrir o OpenRouter'], ['Na Vercel, escolha o projeto do site, crie OPENROUTER_API_KEY_CENTRAL, cole a chave, marque Production e salve.', 'https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fenvironment-variables', 'Abrir as variáveis'], ['Em Deployments, abra o menu do mais recente e toque em Redeploy. Em 2 minutos, pergunte de novo.', 'https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fdeployments', 'Abrir os Deployments']];
+  let abreCom = null;
   function liga({ sb, h, bt, cria }) {
     const falas = []; let modo = '', ocupado = false;
     const fim = h('div.ia-l', { 'aria-live': 'polite' }), campo = h('textarea', { id: 'iaq', rows: 2, maxlength: 1200, 'aria-label': 'Sua pergunta', placeholder: 'Pergunte sobre seu dia, sua semana ou uma entrevista' }), pe = h('p.ia-g', null, 'Lê seu plano, agenda e metas. Não lê a carta, e esconde compromissos de saúde e salário.');
@@ -33,18 +34,20 @@
         else { const r = await fetch('/api/assistente', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ pergunta: q, modo, historico: falas.slice(-8) }) }); j = await r.json(); }
       } catch (e) { j = { erro: navigator.onLine === false ? 'net' : 'ia' }; }
       ocupado = false; manda.disabled = false; espera.remove();
-      if (!j.resposta) { fim.append(h('p.ia-e', { role: 'alert' }, j.erro === 'net' ? 'Sem internet. Sua pergunta continua no campo.' : ERRO[j.erro] || 'Não consegui responder agora. Tente de novo.')); if (!campo.value) campo.value = q; desce(); return; }
+      if (!j.resposta) { fim.append(h('p.ia-e', { role: 'alert' }, j.erro === 'net' ? 'Sem internet. Sua pergunta continua no campo.' : ERRO[j.erro] || 'Não consegui responder agora. Tente de novo.')); if (j.erro === 'desligado' || j.erro === 'chave') fim.append(h('ol.ia-p', null, PASSOS.map(([t, u, n]) => h('li', null, t, ' ', h('a', { href: u, target: '_blank', rel: 'noopener' }, n)))), h('p', null, 'Cole a chave só na Vercel, nunca em conversa.')); if (!campo.value) campo.value = q; desce(); return; }
       if (campo.value.trim() === q) campo.value = '';
       falas.push({ de: 'eu', texto: q }, { de: 'ia', texto: j.resposta });
       const bloco = h('div.ia-r', null, j.resposta.split(/\n+/).map(l => h('p' + (/^- /.test(l) ? '.li' : ''), null, l.replace(/^- /, ''))));
       if (j.acao) { const b = bt('Guardar em A seguir: ' + j.acao, () => { cria(j.acao); b.disabled = true; b.textContent = 'Guardado em A seguir'; }, 'ia-a'); bloco.append(b); }
-      fim.append(bloco); pe.textContent = (j.modo === 'fundo' ? 'Resposta pensada' : 'Resposta rápida') + '. Gasto do mês: US$ ' + j.gasto.toFixed(2).replace('.', ',') + ' de ' + j.teto + '. A IA pode errar: confira datas.'; desce(eu);
+      fim.append(bloco); pe.textContent = (j.modo === 'fundo' ? 'Resposta pensada' : 'Resposta rápida') + ', de graça. ' + j.n + ' de ' + j.max + ' perguntas de hoje. A IA pode errar: confira datas.'; desce(eu);
     }
     form.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); if (!campo.value.trim()) { campo.focus(); return; } pergunta(campo.value); });
     campo.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); form.requestSubmit(); } });
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    // Outras telas abrem o assistente já com a pergunta
+    abreCom = q => { if (!dlg.open) dlg.showModal(); titulo.focus(); pergunta(q); };
     inicio(); document.body.append(abre, dlg);
-    return { some: () => { dlg.close(); abre.remove(); dlg.remove(); } };
+    return { some: () => { abreCom = null; dlg.close(); abre.remove(); dlg.remove(); } };
   }
-  window.CentralIA = { liga };
+  window.CentralIA = { liga, pergunta: q => abreCom && abreCom(q) };
 })();

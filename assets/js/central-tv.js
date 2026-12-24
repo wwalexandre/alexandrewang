@@ -44,7 +44,7 @@
 
   // ---------- Regras ----------
   const livre = d => { const l = [...(D.livres || []).map(([de, ate, n, tipo]) => ({ id: 'f_' + de, de, ate, n, tipo })).filter(x => !M[x.id]), ...Object.entries(M).filter(([k, v]) => k.startsWith('f_') && !v.del).map(x => x[1])].filter(x => x.de <= d && x.ate >= d); return l.some(x => x.tipo === 'normal') ? null : l.find(x => x.tipo === 'viagem' || x.tipo === 'ferias') || null; };
-  const tarefas = d => ((D.dias.find(x => x.d === d) || {}).t || []).map((t, i) => ({ id: d + '_' + i, t: t[0] }));
+  const tarefas = d => window.CentralTarefas.doDia(D, M, d);
   const cartoes = () => { const o = {}; D.cartoes.forEach(([i, col, a, t], n) => { o['c_' + i] = { id: 'c_' + i, col, a, t, n }; }); for (const [k, v] of Object.entries(M)) if (k.startsWith('c_')) o[k] = { id: k, n: 99, ...o[k], ...v }; return Object.values(o).filter(c => !c.del).sort((a, b) => a.n - b.n); };
 
   // ---------- Tela Hoje ----------

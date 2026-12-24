@@ -331,3 +331,12 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 
 - A aba passa a aparecer pelo documento `ajuste` do banco (`atlas: true`), só para o admin logado.
 - No celular, o botão Perguntar fica ao lado do título do Atlas, para não cobrir o nome das pedras. No tablet, o texto não encosta mais no anel.
+
+## 24/12/2026: atividades explicadas, edição, uso por clique e assistente gratuito
+
+- Cada atividade da Central abre numa ficha (`central-plano.js`): por que fazer, passo a passo marcável, link, como saber que terminou e a escada objetivo, meta e atividade. O texto vem do banco (`conteudo.guias`), nunca deste repositório.
+- O dono edita, muda de dia, tira, traz de volta e cria atividade. Regra única em `central-tarefas.js`, usada pela Central, pela TV e pelo assistente. Documentos: `ed_<id>`, `tn_<n>`, `x_<n>`, `pp_<id>`.
+- As 6 áreas do mapa podem ser vistas, trocadas e limpas em lista, também nos 13 dias anteriores. O passo só fecha com as 6 respondidas.
+- Exercícios de SQL com dados inventados (`central-sql.js`). `node tests/sql.mjs` roda as respostas num banco em memória; com `grava`, refaz os resultados.
+- Uso: tempo por parte da tela, toques em botões, aberturas, saídas em menos de 10 s e até onde rolou. Guarda nome de botão, nunca texto digitado.
+- Assistente só com modelo gratuito, preço máximo zero e servidor que não guarda a conversa. Usa `OPENROUTER_API_KEY_CENTRAL` ou, sem ela, a chave do bot público. A cota gratuita é por conta, então os dois dividem.

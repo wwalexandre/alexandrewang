@@ -26,12 +26,12 @@
   const COL = [['fazendo', 'Fazendo'], ['semana', 'A seguir'], ['espera', 'Esperando'], ['ideias', 'Ideias'], ['feito', 'Feito']];
   const AB = [['hoje', 'Hoje'], ['mural', 'Mural'], ['atlas', 'Atlas'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['painel', 'Progresso']];
   // Telas que moram dentro de uma aba. Os endereços antigos continuam valendo.
-  const DENTRO = { bd: 'treinar', quadro: 'projetos', mais: 'painel', uso: 'painel' }, TELAS = ['hoje', 'mural', 'atlas', 'treinar', 'bd', 'projetos', 'quadro', 'painel', 'uso', 'mais'];
-  const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo, CA = window.CentralAtlas, CU = window.CentralUso;
+  const DENTRO = { tarefa: 'hoje', sql: 'treinar', bd: 'treinar', quadro: 'projetos', mais: 'painel', uso: 'painel' }, TELAS = ['hoje', 'tarefa', 'mural', 'atlas', 'treinar', 'sql', 'bd', 'projetos', 'quadro', 'painel', 'uso', 'mais'];
+  const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo, CA = window.CentralAtlas, CU = window.CentralUso, CT = window.CentralTarefas, CP = window.CentralPlano, CS = window.CentralSQL;
   const sub = l => h('div.sub', { role: 'group', 'aria-label': 'Partes desta aba' }, l.map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k) })));
-  const SUBP = [['painel', 'Meu progresso'], ['uso', 'Meu uso'], ['mais', 'Semana, agenda e ajustes']];
+  const SUBP = [['painel', 'Meu progresso'], ['uso', 'Tempo e cliques'], ['mais', 'Semana, agenda e ajustes']];
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
-  let D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0, assunto = '', curva = '';
+  let ficha = '', deT = 'hoje', sqlQ = null, dm = 0, D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0, assunto = '', curva = '';
   const aberto = new Set(); let trilhaAberta = '';
 
   // ---------- Dados: cópia no aparelho e banco ----------
@@ -75,7 +75,9 @@
   // ---------- Regras ----------
   const ok = id => !!(M[id] && M[id].ok), fora = id => ok(id) || !!(M[id] && M[id].skip);
   const marca = (id, v) => salva(id, { ok: v, at: hj() });
-  const tarefas = d => ((D.dias.find(x => x.d === d) || {}).t || []).map((t, i) => ({ id: d + '_' + i, t: t[0], k: t[1] }));
+  const tarefas = d => CT.doDia(D, M, d);
+  // Datas com alguma atividade, do plano ou criada por ele
+  const diaDe = d => D.dias.find(x => x.d === d) || { d, n: '', f: 0, t: [] }, diasT = () => [...new Set([...D.dias.map(x => x.d), ...CT.todas(D, M).filter(x => !x.del).map(x => x.d)])].sort();
   const cartoes = () => {
     const o = {};
     D.cartoes.forEach(([i, col, a, t], n) => { o['c_' + i] = { id: 'c_' + i, col, a, t, n }; });
@@ -163,14 +165,14 @@
   const ativos = () => new Set([...Object.values(M).filter(v => v && v.ok && v.at).map(v => v.at), ...Object.values(A).flatMap(a => Object.keys(a.dias || {}))]);
   // Tudo que já foi feito, de qualquer origem: { d: dia, t: texto, k: atividade, m: minutos, id: se dá para desfazer }
   function eventos() {
-    const o = [], fixo = { ler: 'Leitura, 10 minutos', corpo: 'Mexeu o corpo', pouco: 'Estudou um pouco' };
+    const o = [], tx = Object.fromEntries(CT.todas(D, M).map(x => [x.id, x.t])), fixo = { ler: 'Leitura, 10 minutos', corpo: 'Mexeu o corpo', pouco: 'Estudou um pouco' };
     for (const [id, v] of Object.entries(M)) {
       if (!v || !v.at) continue;
       const p = /^(\d{4}-\d\d-\d\d)_(.+)$/.exec(id);
       if (p && v.ok) {
-        const x = D.dias.find(y => y.d === p[1]);
-        const t = fixo[p[2]] || (p[2] === 't' ? 'Treino: ' + D.treinos[dt(p[1]).getDay()][1] : x && x.t[p[2]] && x.t[p[2]][0]);
-        if (t) o.push({ d: v.at, t, k: p[2] === 'ler' ? 'leitura' : p[2] });
+        const t = fixo[p[2]] || (p[2] === 't' ? 'Treino: ' + D.treinos[dt(p[1]).getDay()][1] : tx[id]);
+        if (t) o.push({ d: v.at, t, k: p[2] === 'ler' ? 'leitura' : p[2], id });
+      } else if (id.startsWith('x_') && v.ok) { if (tx[id]) o.push({ d: v.at, t: tx[id], k: '', id });
       } else if (id.startsWith('r_') && v.ok) o.push({ d: v.at, t: v.t, k: v.k, m: v.m, id });
       else if (id.startsWith('q_') && v.ok) o.push({ d: v.at, t: v.n + (v.n === 1 ? ' pergunta' : ' perguntas') + ' no Treinar, ' + v.c + (v.c === 1 ? ' certa' : ' certas'), k: 'perguntas' });
       else if (id.startsWith('c_') && v.col === 'feito' && !v.del) o.push({ d: v.at, t: 'Cartão concluído: ' + v.t, k: '' });
@@ -192,7 +194,7 @@
   }
   function progresso() {
     const ev = eventos(), d = hj(), seg = soma(d, -((dt(d).getDay() + 6) % 7)), ac = D.acomp || [], nf = [0, 1, 2, 3, 4, 5, 6].filter(i => parado(soma(seg, i))).length;
-    const dias = [...new Set(ev.map(e => e.d))], grupo = x => h('div.dia', null, h('b', null, br(x), h('small', null, W[dt(x).getDay()])), h('ul', null, ev.filter(e => e.d === x).map(e => h('li', null, e.t + (e.m ? ' (' + e.m + ' min)' : ''), e.id && [' ', bt('Apagar', () => salva(e.id, { ...M[e.id], ok: false }), 'lk', { 'aria-label': 'Apagar: ' + e.t })]))));
+    const dias = [...new Set(ev.map(e => e.d))], grupo = x => h('div.dia', null, h('b', null, br(x), h('small', null, W[dt(x).getDay()])), h('ul', null, ev.filter(e => e.d === x).map(e => h('li', null, e.t + (e.m ? ' (' + e.m + ' min)' : ''), e.id && [' ', bt('Desfazer', () => salva(e.id, { ...M[e.id], ok: false }), 'lk', { 'aria-label': 'Desfazer: ' + e.t })]))));
     const texto = () => 'O que eu fiz, por dia\n' + dias.map(x => '\n' + br(x) + '/' + x.slice(0, 4) + '\n' + ev.filter(e => e.d === x).map(e => '- ' + e.t + (e.m ? ' (' + e.m + ' min)' : '')).join('\n')).join('\n');
     return [h('h2', { id: 'prog' }, 'O que eu já fiz'), nf > 0 && h('p.g', null, 'Esta semana tem ' + nf + (nf === 1 ? ' dia livre' : ' dias livres') + ', então as metas ficaram menores.'),
       ac.map(a => {
@@ -293,7 +295,7 @@
       o.push(linhas('Percentual de acerto por dia de treino', pts.map(x => br(x[0])), [{ n: 'Acerto', cls: 'feito', v: pts.map(x => Math.round(x[2] / x[1] * 100)) }], 100, '%'), pts.length < 3 && h('p.g', null, 'Com 3 dias de perguntas a linha começa a dizer alguma coisa.'), tabela('tcv', ['Dia', 'Perguntas', 'Certas', 'Acerto'], pts.map(x => [br(x[0]), x[1], x[2], Math.round(x[2] / x[1] * 100) + '%'])));
     } else o.push(h('div.vazio', null, h('p', null, 'A curva começa na sua primeira rodada de 5 perguntas.'), bt('Fazer 5 perguntas', () => vai('treinar'))));
     // 2 e 3. Preparação: planejado contra feito, e cascata de horas
-    const hab = D.habilidades.map(x => x[0]), pf = D.fases[0], tb = D.dias.filter(x => x.d >= pf[0] && x.d <= pf[1]).flatMap(x => x.t.map((y, i) => ({ d: x.d, id: x.d + '_' + i, t: y[0], k: y[1], h: horas(y[0]) }))).filter(x => hab.includes(x.k) && x.h);
+    const hab = D.habilidades.map(x => x[0]), pf = D.fases[0], tb = CT.todas(D, M).filter(x => !x.del && x.d >= pf[0] && x.d <= pf[1]).map(x => ({ d: x.d, id: x.id, t: x.t, k: x.k, h: horas(x.t) })).filter(x => hab.includes(x.k) && x.h);
     if (tb.length) {
       const dd = []; for (let x = pf[0]; x <= pf[1]; x = soma(x, 1)) dd.push(x);
       const at = x => (M[x.id] && M[x.id].at) || x.d, tot = tb.reduce((s, x) => s + x.h, 0), pl = dd.map(x => tb.filter(y => y.d <= x).reduce((s, y) => s + y.h, 0)), fe = dd.map(x => (x > d ? null : tb.filter(y => ok(y.id) && at(y) <= x).reduce((s, y) => s + y.h, 0)));
@@ -360,26 +362,28 @@
     return [h('h1.so', null, 'Mural 2027'),
       h('div.colagem' + (chegou ? '.monta' : ''), { style: CM.ceu() }, F.map((f, i) => quadroFoto('ft_' + i, f[0], i, 'cl' + i)), h('div.cl27', null, h('p.ano', { role: 'img', 'aria-label': '2027' }, '2', h('i', { 'aria-hidden': 'true', style: 'view-transition-name:sol' }), '27'), h('p', null, falta > 0 ? 'Faltam ' + falta + (falta === 1 ? ' dia' : ' dias') : 'Dia ' + (1 - falta) + ' de 365'))),
       h('div.row', { style: 'margin-top:14px' }, h('a.b.q', { href: '/central/tv.html#ano' }, 'Mostrar na TV')),
-      h('h2', null, 'Metas do ano'), h('div.mts', null, D.metas.map((g, i) => {
-        const v = val(g), ps = passosDe(g.id), px = ps.findIndex(x => !x.ok), poe = l => salva('ps_' + g.id, { l, at: d });
-        return h('article.mt', null, quadroFoto('fm_' + g.id, g.n, [0, 1, 4, 2][i % 4], 'mf'), h('div.mc', null,
-          h('div.row.entre', null, h('p', { style: 'margin:0' }, h('b.num', null, String(v)), ' de ' + g.ate + g.u + ', ' + g.m), h('div.row', null, bt('\u22121', () => salva('g_' + g.id, { v: Math.max(g.de, v - 1), at: d }), 'q', { id: 'gm' + g.id, 'aria-label': 'Diminuir: ' + g.n }), bt('+1', () => salva('g_' + g.id, { v: Math.min(g.ate, v + 1), at: d }), '', { id: 'gp' + g.id, 'aria-label': 'Aumentar: ' + g.n }))), barra(v / g.ate * 100),
-          h('p', null, h('b', null, 'Neste trimestre: '), g.q[tri]), (q => h('p.rp' + (q.atras > 0 ? '.at' : ''), null, h('span.rs', null, q.st), q.px ? ' Próximo passo, ' + quandoE(q.px.d) + ': ' + q.px.t + '.' : ' Sem próximo passo no plano.'))(ritmo(g)),
+      h('h2', null, 'Metas do ano'), h('p', null, 'Leia de cima para baixo: o objetivo pede uma meta, e a meta pede atividades.'), CP.escada(h, [['Objetivo', 'aonde quero chegar', 'Não tem número. Diz a direção.'], ['Meta', 'quanto e até quando', 'Tem número e prazo. Diz se cheguei.'], ['Atividade', 'o que faço no dia', 'Tem hora para começar e um jeito de saber que acabou.']]), h('div.mts', null, D.metas.map((g, i) => {
+        const v = val(g), ps = passosDe(g.id), px = ps.findIndex(x => !x.ok), poe = l => salva('ps_' + g.id, { l, at: d }), q = ritmo(g), prox = CT.todas(D, M).filter(x => !x.del && !x.livre && x.d >= d && !fora(x.id) && metaT(x) === g).sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : x.ord - y.ord)).map(x => ({ ...x, min: Math.round(horas(x.t) * 60) }));
+        return h('article.mt', null, quadroFoto('fm_' + g.id, g.c || g.n, [0, 1, 4, 2][i % 4], 'mf'), h('div.mc', null,
+          h('p', null, h('span.et', null, 'Objetivo'), h('b.objn', null, g.n)), h('p', null, h('span.et', null, 'Meta'), metaTx(g)), h('div.row.entre', null, h('p', { style: 'margin:0' }, h('b.num', null, String(v)), ' de ' + g.ate + g.u), h('div.row', null, bt('\u22121', () => salva('g_' + g.id, { v: Math.max(g.de, v - 1), at: d }), 'q', { id: 'gm' + g.id, 'aria-label': 'Diminuir: ' + g.n }), bt('+1', () => salva('g_' + g.id, { v: Math.min(g.ate, v + 1), at: d }), '', { id: 'gp' + g.id, 'aria-label': 'Aumentar: ' + g.n }))), barra(v / g.ate * 100),
+          h('p.rp' + (q.atras > 0 ? '.at' : ''), null, h('span.et', null, 'Atividades'), h('span.rs', null, q.st)), prox.length ? prox.slice(0, 3).map(x => tkt(x, quandoE(x.d) + (x.min ? '. ' + dura(x.min) : ''))) : h('p', null, 'Nenhuma no plano. Ponha uma na tela Hoje.'), prox.length > 3 && det('pa' + g.id, 'Ver as outras ' + (prox.length - 3) + ' atividades desta meta', prox.slice(3).map(x => tkt(x, quandoE(x.d) + (x.min ? '. ' + dura(x.min) : '')))),
+          h('p', { style: 'margin-top:16px' }, h('b', null, 'Para fechar o trimestre: '), g.q[tri]),
           ps.map((x, j) => h('label.t' + (j === px ? '.vez' : ''), null, h('input', { type: 'checkbox', id: 'ps' + g.id + j, checked: x.ok, click: () => poe(ps.map((y, k) => (k === j ? { ...y, ok: !y.ok } : y))) }), h('span', null, x.t))),
           det('m' + g.id, ps.length ? 'Mais passos e o ano inteiro' : 'Quebrar em passos pequenos', h('form.l', { id: 'fps_' + g.id }, h('input', { type: 'text', id: 'np' + g.id, maxlength: 120, autocomplete: 'off', 'aria-label': 'Novo passo: ' + g.n, placeholder: 'Um passo que cabe em um dia' }), h('button', null, 'Pôr')), ps.length > 0 && bt('Limpar os feitos', () => poe(ps.filter(x => !x.ok)), 'lk'), h('p', null, g.por), h('div.tri', null, g.q.map((t, k) => h('div', null, h('b', null, ['Jan a mar', 'Abr a jun', 'Jul a set', 'Out a dez'][k]), h('p', null, t)))))));
       })),
       h('h2', null, 'Um carimbo por mês'), h('p.g', null, 'Doze dias com algo feito já valem o carimbo. Não precisa ser perfeito.'),
       h('div.carimbos', null, MES.map((n, i) => { const m = '2027-' + p2(i + 1), q = [...at].filter(x => x.startsWith(m)).length, sim = q >= 12, agora = d.startsWith(m); return h('div' + (sim ? '.sim' : agora ? '.agora1' : ''), { 'aria-label': n + ': ' + (sim ? 'carimbado' : q + ' de 12 dias') }, h('b', null, n), h('i', { 'aria-hidden': 'true' }), h('span', null, sim ? 'Valeu' : agora || q ? q + ' de 12' : '')); })),
       h('h2', null, 'Carta para o Alexandre de dezembro'), ct.t && (abre || !ct.lac) && abre ? h('p.carta', null, ct.t) : ct.lac ? [h('p', null, 'Lacrada em ' + br(ct.at) + '. Abre em 20/12/2027.'), bt('Escrever outra', () => salva('carta_2027', { ...ct, lac: false }), 'lk')]
-        : h('form', { id: 'fcarta' }, h('p', null, 'O que você quer ter para contar no fim de 2027? Escreva, lacre e só leia em dezembro.'), h('textarea', { id: 'carta', rows: 5, maxlength: 4000, 'aria-label': 'Carta' }, ct.t || ''), h('button', null, 'Lacrar a carta')),
+        : h('form', { id: 'fcarta' }, h('p', null, 'O que você quer ter para contar no fim de 2027? Escreva, lacre e só leia em dezembro.'), h('textarea', { id: 'carta', rows: 5, maxlength: 4000, 'aria-label': 'Carta' }, ct.t || ''), h('div.row', null, h('button', null, 'Lacrar a carta'), bt('Escrever com a ajuda do assistente', () => window.CentralIA.pergunta('Me ajude a escrever a carta para mim em dezembro de 2027. Faça a primeira pergunta.'), 'q', { id: 'ctIa' }))),
       futuro()];
   }
   // ---------- Tarefa, tempo e meta ----------
   const semTempo = x => x.replace(/\s*\((?:\d+\s?h\s?\d*|\d+ min)\)/, ''), dura = m => (m < 60 ? m + ' min' : hm(m));
   // A meta de uma tarefa: pela habilidade ou pelas palavras guardadas em cada meta
   const metaDe = (x, k) => D.metas.find(g => k && (g.ks || []).includes(k)) || D.metas.find(g => g.re && new RegExp(g.re, 'i').test(x));
+  const metaT = x => (x.g ? D.metas.find(g => g.id === x.g) : metaDe(x.t, x.k));
   const treinoDe = d => { const x = D.treinos[dt(d).getDay()]; return { id: d + '_t', t: x[1], min: parseInt(x[2], 10) || 0, u: x[3] }; };
-  const itens = d => [...tarefas(d).map(x => ({ id: x.id, t: semTempo(x.t), min: Math.round(horas(x.t) * 60), g: metaDe(x.t, x.k) })), ...(parado(d) ? [] : [treinoDe(d)].map(x => ({ ...x, g: metaDe(x.t) })))];
+  const itens = d => [...tarefas(d).map(x => ({ id: x.id, t: semTempo(x.t), min: Math.round(horas(x.t) * 60), g: metaT(x) })), ...(parado(d) ? [] : [treinoDe(d)].map(x => ({ ...x, g: metaDe(x.t) })))];
   const marcosDe = d => (D.marcos || []).filter(x => x[0] === d).map(x => x[1]);
   const miudo = x => [x.min ? dura(x.min) : '', x.g ? 'Para: ' + (x.g.c || x.g.n) : ''].filter(Boolean).join('. ');
   // Ritmo: do que já devia estar feito até ontem, quanto foi feito. Dia parado e tarefa dispensada não contam.
@@ -390,19 +394,32 @@
     const atras = dev - fez, st = !dev ? 'Começando' : !atras ? 'Em dia' : atras === 1 ? '1 atrasada' : atras + ' atrasadas', pz = (g.prazo || []).find(p => p[0] >= d);
     return { dev, fez, atras, st, px, pz, faltam: pz ? Math.round((dt(pz[0]) - dt(d)) / 864e5) : null };
   }
+  const metaTx = g => g.mt || g.ate + g.u + ' ' + g.m;
+  // ---------- Atividade: a ficha de uma tarefa ----------
+  const abreT = id => { ficha = id; aberto.delete('tEd'); if (aba !== 'tarefa') deT = aba; vai('tarefa'); };
+  const achaT = id => { if (/_t$/.test(id)) { const d = id.slice(0, 10), x = treinoDe(d); return { ...x, d, de: d, tt: x.t, treino: true, orig: x.t }; } const x = CT.todas(D, M).find(y => y.id === id); return x && { ...x, tt: semTempo(x.t), min: Math.round(horas(x.t) * 60) }; };
+  // Linha de lista: caixa de feito e o nome que abre a ficha
+  const tkt = (x, q) => h('div.tl', null, h('input', { type: 'checkbox', id: 'k' + x.id, 'data-k': x.id, checked: ok(x.id), 'aria-label': 'Feito: ' + semTempo(x.t) }), h('div', null, bt(semTempo(x.t), () => abreT(x.id), 'lk tt', { id: 'a' + x.id, 'data-u': 'Abrir atividade' }), q && h('small', null, q)));
+  // Próximo dia que não é folga, viagem nem férias
+  const proxDia = d => { let n = soma(d, 1); for (let i = 0; i < 60 && parado(n); i++) n = soma(n, 1); return n; };
+  function tarefa() {
+    const x = achaT(ficha); if (!x) { aba = 'hoje'; return hoje(); }
+    return CP.tela({ D, M, h, bt, det, x, salva, marca, ok, url, copia, soma, quandoE, dura, prox: proxDia(x.d > hj() ? x.d : hj()), hoje: hj(), g: metaT(x), metas: D.metas, vai, volta: () => vai(deT === 'tarefa' ? 'hoje' : deT), sql: q => { sqlQ = q; vai('sql'); } });
+  }
+  const varios = l => { l.forEach(([id, v]) => { M[id] = v; pend[id] = Math.random(); }); guarda(); desenha(); envia(); };
+  const sql = () => [bt('Voltar', () => (ficha ? vai('tarefa') : vai('treinar')), 'lk', { id: 'tVolta' }), CS.tela({ h, bt, det, M, salva, varios, copia, hoje: hj(), quais: sqlQ })];
   const quandoE = x => (x === hj() ? 'hoje' : x === soma(hj(), 1) ? 'amanhã' : W[dt(x).getDay()] + ', ' + br(x));
-  const linhaMeta = g => { const q = ritmo(g); return h('div.rm' + (q.atras > 0 ? '.at' : ''), null, h('b', null, g.n), h('span.rs', null, q.st), h('p', null, q.px ? ['Próximo passo, ' + quandoE(q.px.d) + ': ', q.px.t + '.'] : 'Sem próximo passo no plano. Escolha um no Mural.'), h('p.g', null, [q.pz && q.pz[1] + (q.faltam ? ' em ' + q.faltam + (q.faltam === 1 ? ' dia' : ' dias') : ' é hoje'), q.dev && q.fez + ' de ' + q.dev + ' feitos do que já passou'].filter(Boolean).join('. '))); };
+  const linhaMeta = g => { const q = ritmo(g); return h('div.rm' + (q.atras > 0 ? '.at' : ''), null, h('b', null, h('span.et', null, 'Objetivo '), g.n), h('span.rs', null, q.st), h('p', null, h('span.et', null, 'Meta '), metaTx(g)), h('p', null, h('span.et', null, 'Atividade '), q.px ? [bt(q.px.t, () => abreT(q.px.id), 'lk tt', { id: 'rm' + g.id, 'data-u': 'Abrir atividade' }), ' ' + quandoE(q.px.d)] : 'nenhuma no plano. Escolha uma no Mural.'), h('p.g', null, [q.pz && q.pz[1] + (q.faltam ? ' em ' + q.faltam + (q.faltam === 1 ? ' dia' : ' dias') : ' é hoje'), q.dev && q.fez + ' de ' + q.dev + ' feitos do que já passou'].filter(Boolean).join('. '))); };
   // Ideia do dia: escrita pela análise diária. A resposta dele ensina a próxima.
   const ideia = () => { const d = hj(), x = Object.entries(M).filter(([k, v]) => k.startsWith('in_') && v && v.t && !v.resp && k.slice(3) <= d && k.slice(3) >= soma(d, -2)).sort((a, b) => (a[0] < b[0] ? 1 : -1))[0]; if (!x) return null; const [id, v] = x, rs = q => salva(id, { ...v, resp: q, em: d });
-    return h('section.notou.ideia', null, h('h2', null, v.t), h('p', null, v.x), h('div.row', null, v.ir && TELAS.includes(v.ir) && bt(v.b || 'Ver', () => { rs('usou'); vai(v.ir); }), bt('Boa ideia', () => rs('boa'), 'q'), bt('Não serve', () => rs('nao'), 'q'))); };
+    return h('section.notou.ideia', null, h('h2', { 'data-s': 'Ideia do dia' }, v.t), h('p', null, v.x), h('div.row', null, v.ir && TELAS.includes(v.ir) && bt(v.b || 'Ver', () => { rs('usou'); vai(v.ir); }), bt('Boa ideia', () => rs('boa'), 'q'), bt('Não serve', () => rs('nao'), 'q'))); };
   function hoje() {
     const d = hj(), H = new Date(), dia = D.dias.find(x => x.d === d), tp = tipoDia(d), casa = tp && tp.tipo === 'feriado', folga = (dia && dia.f) || (tp && !(casa && usar === d)), ts = tarefas(d), tr = D.treinos[H.getDay()];
     const ab = ts.filter(t => !fora(t.id)), a = !folga && ab[0], card = !a && !folga && !ts.length && cartoes().find(c => c.col === 'fazendo');
     const tit = folga ? (dia && dia.f && ts[0] ? ts[0].t : casa ? 'Feriado: ' + tp.n : tp ? 'Hoje não tem tarefa' : 'Descanso') : a ? a.t : card ? card.t : ts.length ? 'O principal de hoje acabou' : 'Dia livre';
-    const at = (D.atalhos || []).find(x => new RegExp(x[0], 'i').test(tit));
-    const acao = h('div', { id: 'acao' });
+        const acao = h('div', { id: 'acao' });
     if (a || card) {
-      acao.append(h('div.row', null, ...(tempoLivre(d) < 45 ? [['Só 10 min', 6e5], ['Começar 25 min', 15e5]] : [['Começar 25 min', 15e5], ['Só 10 min', 6e5]]).map(([x, y], i) => bt(x, () => poeFim(Date.now() + y), i ? 'o' : 'p')), a && bt('Já fiz', () => marca(a.id, true), 'o'), at && h('a.b.o', { href: url(at[2]), target: '_blank', rel: 'noopener' }, 'Abrir ' + at[1])));
+      acao.append(h('div.row', null, a && bt('Ver como fazer', () => abreT(a.id), 'p', { id: 'comoF' }), ...(tempoLivre(d) < 45 ? [['Só 10 min', 6e5]] : [['Começar 25 min', 15e5]]).map(([x, y]) => bt(x, () => poeFim(Date.now() + y), a ? 'o' : 'p')), a && bt('Já fiz', () => marca(a.id, true), 'o')));
       if (gat) acao.append(h('form.l', { id: 'fg' }, h('input', { type: 'text', id: 'gi', maxlength: 80, 'aria-label': 'Momento do dia que inicia o estudo', value: gatilho() }), h('button.p', null, 'Salvar')));
       else acao.append(h('p', null, 'Quando eu ', bt(gatilho(), () => { gat = true; desenha(); $('gi').focus(); }, 'lk'), ', abro esta página e começo.'));
     } else if (casa && folga) acao.append(...(dia && dia.f ? [h('p', null, 'Descanse sem culpa.')] : [h('p', null, 'Descanse sem culpa. Se quiser, aproveite um pouco do dia.'), bt('Quero usar o dia', () => { usar = d; desenha(); }, 'o')]));
@@ -410,39 +427,40 @@
     else if (!folga) acao.append(h('p', null, 'Pode parar por aqui. Amanhã tem mais.'));
     const cron = h('div', { id: 'cron', hidden: true }, h('div', { id: 'tempo', role: 'timer' }), h('p', { id: 'cronMsg' }), h('div.row', null, a && bt('Terminei', () => { poeFim(0); marca(a.id, true); }, 'p'), bt('Fiz um pouco', () => { poeFim(0); marca(d + '_pouco', true); }, 'o'), bt('Parar', () => poeFim(0), 'lk')));
     const frases = tr[3] === '#es' && !folga;
-    const atras = D.dias.filter(x => x.d < d && !parado(x.d)).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
-    const folgas = D.dias.filter(x => x.d < d && !x.f && parado(x.d)).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
+    const velhas = CT.todas(D, M).filter(x => !x.del && !x.livre && x.d < d && !fora(x.id)).sort((x, y) => (x.d < y.d ? -1 : 1)), atras = velhas.filter(x => !parado(x.d)), folgas = velhas.filter(x => parado(x.d));
+    const nl = CM.AREAS.filter(l => CM.valor(M['gd_' + d], l) != null || CM.estado(l.k, d, M, A) === 'v').length, trocaL = () => { aberto.has('areas') ? aberto.delete('areas') : aberto.add('areas'); dm = 0; desenha(); };
     // Três passos por dia. Cada um concluído faz o sol subir; os três fecham o dia.
-    const g5 = M['gd_' + d] || {}, tj = treinoDe(d), pri = a || ts[0], it = x => (x ? itens(d).find(y => y.id === x.id) : null), mi = x => (x ? miudo(x) : '');
+    const tj = treinoDe(d), pri = a || ts[0], it = x => (x ? itens(d).find(y => y.id === x.id) : null), mi = x => (x ? miudo(x) : '');
     const passos = folga ? [] : [
-      [pri ? semTempo(pri.t) : card ? card.t : 'Dia sem tarefa no plano', !a && !card || ok(d + '_pouco'), a && bt('Já fiz', () => marca(a.id, true), 'q'), null, mi(it(pri)), ok(d + '_pouco') ? d + '_pouco' : pri && fora(pri.id) && pri.id],
-      [tj.t, ok(tj.id), tj.u === '#rev' ? bt('Abrir', () => vai('mais'), 'q') : /^https/.test(tj.u) ? h('a.b.q', { href: tj.u, target: '_blank', rel: 'noopener', 'data-app': ((D.acomp || []).find(x => url(x.url || '') === tj.u) || {}).k }, 'Abrir') : null, tj.id, mi(it(tj)), tj.id],
-      ['Dizer como foi o dia em cada lugar do mapa', CM.AREAS.some(l => CM.valor(g5, l) === 0 || CM.valor(g5, l) === 1), bt('Ir ao mapa', () => { const x = CM.AREAS.find(l => CM.valor(g5, l) == null) || CM.AREAS[0], y = $('lg-' + x.k); y.scrollIntoView({ block: 'center', behavior: 'smooth' }); y.focus({ preventScroll: true }); }, 'q'), null, '1 min']];
+      [pri ? semTempo(pri.t) : card ? card.t : 'Dia sem tarefa no plano', !a && !card || ok(d + '_pouco'), a && [bt('Abrir', () => abreT(a.id), '', { id: 'ab1' }), bt('Já fiz', () => marca(a.id, true), 'q')], null, mi(it(pri)), ok(d + '_pouco') ? d + '_pouco' : pri && fora(pri.id) && pri.id, pri && pri.id],
+      [tj.t, ok(tj.id), tj.u === '#rev' ? bt('Abrir', () => vai('mais'), 'q') : /^https/.test(tj.u) ? h('a.b.q', { href: tj.u, target: '_blank', rel: 'noopener', 'data-app': ((D.acomp || []).find(x => url(x.url || '') === tj.u) || {}).k }, 'Abrir') : null, tj.id, mi(it(tj)), tj.id, tj.id],
+      ['Dizer como foi o dia nas 6 áreas da vida', nl === 6, bt(aberto.has('areas') ? 'Fechar' : 'Responder', trocaL, 'q', { id: 'lgV' }), null, nl + ' de 6 respondidas. 1 min', null, null]];
     // O que mais está no plano de hoje, e o amanhã inteiro
     const extra = ts.filter(x => x !== pri), falta = folga ? 0 : itens(d).filter(x => !fora(x.id)).reduce((s, x) => s + x.min, 0), tl = tempoLivre(d), am = soma(d, 1), ta = tipoDia(am), da = D.dias.find(x => x.d === am), ia = itens(am), sa = ia.reduce((s, x) => s + x.min, 0);
     const cel = matchMedia('(max-width:760px)').matches; // no celular a lista vem antes do mapa
-    const amanha = h('section.am', null, h('h2', null, 'Amanhã, ' + W[dt(am).getDay()]), marcosDe(am).map(x => h('p', null, h('b', null, x))), ta && h('p', null, h('b', null, ta.n), '. A Central não cobra estudo.'),
-      ia.length ? h('ol.lam', null, ia.map(x => h('li', null, h('span', null, x.t), miudo(x) && h('small', null, miudo(x))))) : !ta && h('p', null, 'Nada no plano ainda.'), agendaDia(am).length > 0 && h('ul.g', null, agendaDia(am).map(e => linhaAg(e, am))), sa > 0 && !parado(am) && h('p.g', null, 'Soma ' + dura(sa) + '. Comece pela primeira.'));
+    const amanha = h('section.am', null, h('h2', { 'data-s': 'Amanhã' }, 'Amanhã, ' + W[dt(am).getDay()]), marcosDe(am).map(x => h('p', null, h('b', null, x))), ta && h('p', null, h('b', null, ta.n), '. A Central não cobra estudo.'),
+      ia.length ? h('ol.lam', null, ia.map(x => h('li', null, bt(x.t, () => abreT(x.id), 'lk tt', { id: 'am' + x.id, 'data-u': 'Abrir atividade' }), miudo(x) && h('small', null, miudo(x))))) : !ta && h('p', null, 'Nada no plano ainda.'), agendaDia(am).length > 0 && h('ul.g', null, agendaDia(am).map(e => linhaAg(e, am))), sa > 0 && !parado(am) && h('p.g', null, 'Soma ' + dura(sa) + '. Comece pela primeira.'));
     const nf = passos.filter(x => x[1]).length, luz = folga ? 1 : nf / 3, sq = sequencia(), vez = passos.findIndex(x => !x[1]);
     return [
-      h('section.agora.dia0', { style: CM.ceu() }, CM.astro(), h('p', null, W[H.getDay()] + ', ' + br(d) + (sq ? '. ' + sq + (sq === 1 ? ' dia seguido' : ' dias seguidos') : '')), h('h1', { id: 'tit' }, luz === 1 && !folga ? 'Dia fechado. Pode largar o celular' : semTempo(tit)), acao, cron, !cel && mapa(d)),
+      h('section.agora.dia0', { style: CM.ceu() }, CM.astro(), h('p', null, W[H.getDay()] + ', ' + br(d) + (sq ? '. ' + sq + (sq === 1 ? ' dia seguido' : ' dias seguidos') : '')), h('h1', { id: 'tit', 'data-s': 'Tarefa principal' }, luz === 1 && !folga ? 'Dia fechado. Pode largar o celular' : semTempo(tit)), acao, cron, !cel && mapa(d)),
       marcosDe(d).map(x => h('p.norte', null, h('b', null, 'Hoje: ' + x))),
       !folga && [h('h2.hj', null, 'Hoje, nesta ordem'), h('p.g', null, falta ? 'Faltam ' + dura(falta) + ' do plano.' + (falta > tl ? ' Você tem cerca de ' + dura(Math.floor(tl / 15) * 15) + ' livres: faça o 1 e o 2, o resto passa para outro dia.' : '') : 'O plano de hoje está completo.')],
-      !folga && h('ol.passos', { 'aria-label': 'O que fazer hoje' }, passos.map((x, i) => h('li' + (x[1] ? '.fez' : i === vez ? '.vez' : ''), null, h('span.pn', { 'aria-hidden': 'true' }, x[1] ? '\u2713' : String(i + 1)), h('span', null, x[0], x[1] && h('span.so', null, ', feito'), x[4] && h('small', null, x[4])), !x[1] && x[2], x[1] && x[5] && bt('Desfazer', () => marca(x[5], false), 'lk', { id: 'dz' + i, 'aria-label': 'Desfazer: ' + x[0] }), !x[1] && x[3] && bt('Fiz', () => marca(x[3], true), '', { id: 'pz' + i })))),
-      !folga && extra.length > 0 && [h('h3', null, 'Se der tempo'), extra.map(x => tk(x.id, [semTempo(x.t), h('small', null, mi(it(x)))]))],
+      !folga && h('ol.passos', { 'aria-label': 'O que fazer hoje' }, passos.map((x, i) => h('li' + (x[1] ? '.fez' : i === vez ? '.vez' : ''), null, h('span.pn', { 'aria-hidden': 'true' }, x[1] ? '\u2713' : String(i + 1)), h('span', null, x[6] ? bt(x[0], () => abreT(x[6]), 'lk tt', { id: 'pt' + i, 'data-u': 'Abrir atividade' }) : x[0], x[1] && h('span.so', null, ', feito'), x[4] && h('small', null, x[4])), h('span.ac', null, !x[1] && x[2], x[1] && x[5] && bt('Desfazer', () => marca(x[5], false), 'lk', { id: 'dz' + i, 'aria-label': 'Desfazer: ' + x[0] }), x[1] && i === 2 && bt(aberto.has('areas') ? 'Fechar' : 'Ver e mudar', trocaL, 'lk', { id: 'lgV' }), !x[1] && x[3] && bt('Fiz', () => marca(x[3], true), 'q', { id: 'pz' + i })), i === 2 && aberto.has('areas') && CP.lugares({ h, bt, CM, M, A, br, salva, hoje: d, d: soma(d, -dm), atras: dm, muda: n => { dm = Math.min(13, Math.max(0, dm + n)); desenha(); } })))),
+      !folga && extra.length > 0 && [h('h3', null, 'Se der tempo'), extra.map(x => tkt(x, mi(it(x))))],
+      !folga && det('novaT', 'Pôr uma atividade no plano', h('form', { id: 'fnt' }, h('p', null, h('label', { for: 'ntT' }, 'O que fazer'), h('input', { type: 'text', id: 'ntT', maxlength: 160, autocomplete: 'off' })), h('div.duo', null, h('p', null, h('label', { for: 'ntM' }, 'Minutos'), h('input', { type: 'text', id: 'ntM', inputmode: 'numeric', maxlength: 3 })), h('p', null, h('label', { for: 'ntD' }, 'Dia'), h('input', { type: 'date', id: 'ntD', min: d, value: d })), h('p', null, h('label', { for: 'ntG' }, 'Serve para qual meta?'), h('select', { id: 'ntG' }, h('option', { value: '' }, 'Nenhuma'), D.metas.map(g => h('option', { value: g.id }, g.n))))), h('button', null, 'Pôr no plano'))),
       amanha,
       ideia(),
       cel && h('section.agora.dia0.somapa', { style: CM.ceu() }, h('h2', null, 'Como foi o dia?'), mapa(d)),
-      h('section.rms', null, h('h2', null, 'Suas metas: estou no ritmo?'), D.metas.map(linhaMeta), h('p', null, bt('Abrir as metas no Mural', () => vai('mural'), 'lk'))),
+      h('section.rms', null, h('h2', null, 'Suas metas: estou no ritmo?'), h('p.g', null, 'Objetivo é aonde quer chegar. Meta é quanto e até quando. Atividade é o que você faz.'), D.metas.map(linhaMeta), h('p', null, bt('Abrir as metas no Mural', () => vai('mural'), 'lk'))),
       destaque() || notou(),
       blocoAgenda(d),
       frases && [0, 1, 2].map(i => D.frases[(Math.floor(dt(d) / 864e5) * 3 + i) % D.frases.length]).map(x => h('div.par', null, h('div.row', null, h('b', { lang: 'es' }, x[0]), bt('Ouvir', () => fala(x[0]), 'q')), h('p.g', null, x[1]))),
       h('form.l', { id: 'fi', style: 'margin:26px 0' }, h('input', { type: 'text', id: 'nova', maxlength: 200, autocomplete: 'off', placeholder: 'Tirar uma ideia da cabeça', 'aria-label': 'Nova ideia' }), h('button', null, 'Guardar')),
       h('p', null, bt('Fazer ' + rodada() + ' perguntas em vez do Reels', () => { novaMao(); vai('treinar'); }, 'q'), ' ', bt('Ver o que já fiz', () => vai('painel'), 'lk')),
       !folga && det('resto', 'Bom para todo dia: ler e mexer o corpo', tk(d + '_ler', 'Ler 10 minutos'), tk(d + '_corpo', 'Mexer o corpo')),
-      !folga && folgas.length > 0 && det('folgas', 'Era para os dias de folga (' + folgas.length + ')', folgas.map(t => tk(t.id, t.t))),
-      !folga && atras.length > 0 && det('atras', 'Ficou para trás', tk(atras[0].id, atras[0].t), h('div.row', null, bt('Não vou fazer', () => salva(atras[0].id, { ok: false, skip: true, at: d }), 'q'), atras.length > 1 && bt('Limpar e recomeçar de hoje', () => { atras.forEach(t => { M[t.id] = { ok: false, skip: true, at: d }; pend[t.id] = Math.random(); }); guarda(); desenha(); envia(); }, 'lk'))),
-      h('p', { style: 'margin-top:26px' }, bt('Fechar a semana, plano e ajustes', () => vai('mais'), 'lk'))
+      !folga && folgas.length > 0 && det('folgas', 'Era para os dias de folga (' + folgas.length + ')', folgas.map(t => tkt(t))),
+      !folga && atras.length > 0 && det('atras', 'Ficou para trás (' + atras.length + ')', tkt(atras[0], 'Era para ' + quandoE(atras[0].d)), h('div.row', null, bt('Fazer hoje', () => salva(atras[0].nova ? 'tn_' + atras[0].id.slice(2) : 'ed_' + atras[0].id, { ...M[atras[0].nova ? 'tn_' + atras[0].id.slice(2) : 'ed_' + atras[0].id], d, at: d }), 'q', { id: 'atH' }), bt('Não vou fazer', () => salva(atras[0].id, { ok: false, skip: true, at: d }), 'q'), atras.length > 1 && bt('Limpar e recomeçar de hoje', () => { atras.forEach(t => { M[t.id] = { ok: false, skip: true, at: d }; pend[t.id] = Math.random(); }); guarda(); desenha(); envia(); }, 'lk'))),
+      h('p', { style: 'margin-top:26px' }, bt('Quanto tempo gastei e onde cliquei', () => vai('uso'), 'lk', { id: 'irUso' }), ' ', bt('Fechar a semana, plano e ajustes', () => vai('mais'), 'lk'))
     ];
   }
   const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -497,13 +515,13 @@
   // "Voltar como era" devolve o ajuste anterior, guardado junto com a mudança
   const fechaM = (x, res) => { const { id, ...v } = x; if (res === 'voltou' && v.aj !== undefined) { M.ajuste = v.aj || {}; pend.ajuste = Math.random(); } salva(id, { ...v, res, fim: hj(), quem: 'eu' }); };
   const destaque = () => { const x = aj().dest; return x && x.t && !(x.ate && x.ate < hj()) && h('section.notou', null, h('h2', null, x.t), x.x && h('p', null, x.x), x.ir && TELAS.includes(x.ir) && h('div.row', null, bt(x.b || 'Abrir', () => vai(x.ir)))); };
-  const optU = () => ({ mudancas: mudancas(), fecha: fechaM, h, bt, det, barra, br, vai, colunas, valeu: resultado, parado: paradoHa() });
+  const optU = () => ({ mudancas: mudancas(), fecha: fechaM, h, bt, det, barra, br, vai, colunas, valeu: resultado, parado: paradoHa(), re: desenha });
   const uso = () => [sub(SUBP), CU.tela(optU())];
   // Um aviso por dia, no máximo. "Entendi" guarda e só volta amanhã.
   const notou = () => { const d = hj(); if (parado(d) || ok('viu_' + d)) return null; const n = CU.nota(optU()); return n && h('section.notou', null, h('h2', null, n.t), h('p', null, n.x), h('div.row', null, bt(n.b, () => vai(n.ir)), bt('Entendi', () => marca('viu_' + d, true), 'q'))); };
   function painel() {
     const d = hj(), s = soma(d, -((dt(d).getDay() + 6) % 7)), wd = [0, 1, 2, 3, 4, 5, 6].map(i => soma(s, i));
-    const wt = wd.flatMap(x => ((D.dias.find(y => y.d === x) || {}).f ? [] : tarefas(x))), wf = wt.filter(t => ok(t.id)).length, n = k => wd.filter(x => ok(x + k)).length;
+    const wt = wd.flatMap(x => (diaDe(x).f ? [] : tarefas(x))), wf = wt.filter(t => ok(t.id)).length, n = k => wd.filter(x => ok(x + k)).length;
     const at = ativos(), q = [...Array(14)].map((_, i) => soma(d, i - 13));
     return [sub(SUBP), graficos(), progresso(), h('h2', null, 'Onde estou no ano'), h('div.linha', null, D.fases.map(f => { const ja = d >= f[0] && d <= f[1]; return h('div.es' + (d >= f[0] ? '.ok' : '') + (ja ? '.ja' : ''), null, h('b', null, f[2]), h('p.g', null, br(f[0]) + ' a ' + br(f[1])), h('p', null, f[3]), ja && h('p', null, h('b', null, 'Você está aqui. Faltam ' + Math.round((dt(f[1]) - dt(d)) / 864e5) + ' dias.'))); })),
       h('div.duo', null,
@@ -513,12 +531,13 @@
   }
   const semana = () => { const d = hj(), g = dt(d).getDay(); return 'rev_' + soma(d, g === 0 ? 0 : g === 1 ? -1 : 7 - g); };
   function mais() {
-    const r = M[semana()] || {}, d = hj(), px = D.dias.filter(x => x.d > d);
-    const li = x => h('div.dia', null, h('b', null, br(x.d), h('small', null, W[dt(x.d).getDay()])), h('div', null, h('b', null, x.n), x.f ? h('p', null, x.t[0][0]) : parado(x.d) ? h('p', null, tipoDia(x.d).n) : tarefas(x.d).map(t => tk(t.id, t.t)), agendaDia(x.d).length > 0 && h('ul.g', null, agendaDia(x.d).map(e => linhaAg(e, x.d)))));
+    const r = M[semana()] || {}, d = hj(), px = diasT().filter(x => x > d).map(diaDe), tir = CT.todas(D, M).filter(x => x.del);
+    const li = x => h('div.dia', null, h('b', null, br(x.d), h('small', null, W[dt(x.d).getDay()])), h('div', null, h('b', null, x.n), x.f && !tarefas(x.d).some(t => !t.livre) ? h('p', null, x.t[0][0]) : parado(x.d) ? h('p', null, tipoDia(x.d).n) : tarefas(x.d).map(t => tkt(t)), agendaDia(x.d).length > 0 && h('ul.g', null, agendaDia(x.d).map(e => linhaAg(e, x.d)))));
     return [sub(SUBP), h('h2', null, 'Fechar a semana'), h('p', null, '20 minutos no domingo. Depois diga "fecha minha semana" ao Claude: ele lê o que você marcou aqui e ajusta o plano.'),
       [['r1', 'O que andou?'], ['r2', 'O que travou, e por quê?'], ['r3', 'O que muda na próxima semana?']].map(([k, n]) => h('p', null, h('label', { for: k }, n), h('textarea', { id: k, rows: 2 }, r[k] || ''))),
       bt('Salvar revisão', () => { salva(semana(), { r1: $('r1').value, r2: $('r2').value, r3: $('r3').value, at: d }); }),
       px.length > 0 && [h('h2', null, 'Próximos dias'), px.slice(0, 3).map(li), px.length > 3 && det('plano', 'Ver o plano inteiro', px.slice(3).map(li))],
+      tir.length > 0 && det('tirei', 'Tiradas do plano (' + tir.length + ')', tir.map(x => h('div.par', null, h('b', null, semTempo(x.t)), h('p.g', null, 'Era para ' + quandoE(x.de)), bt('Trazer de volta', () => { const k = x.nova ? 'tn_' + x.id.slice(2) : 'ed_' + x.id; salva(k, { ...M[k], del: false, at: d }); }, 'q', { 'aria-label': 'Trazer de volta: ' + semTempo(x.t) })))),
       ajustes(),
       h('h2', null, 'Pausado de propósito'), D.parado.map(a => h('div.par', null, h('b', null, a[0]), h('p.g', null, a[1]))),
       h('h2', null, 'Trocar o Reels por esta página'), h('p', null, 'No iPhone ou iPad: app Atalhos, Automação, nova automação, App. Escolha Instagram e TikTok, "É aberto" e "Executar imediatamente". Na ação, use Abrir URLs com o endereço desta página terminando em #treinar.'), h('p', null, 'No Android: Bem-estar digital, limite de tempo para esses apps, e deixe esta página na tela inicial no lugar deles.'),
@@ -531,14 +550,14 @@
     document.querySelectorAll('#app input[type=text],#app textarea').forEach(x => { txt[x.id] = [x.value, x.defaultValue]; });
     if (aba === 'atlas' && !aj().atlas) aba = 'hoje'; // o Atlas só aparece depois de aprovado pelo dono
     $('nav').replaceChildren(...AB.filter(x => x[0] !== 'atlas' || aj().atlas).map(([k, n]) => bt(n, () => vai(k), '', { role: 'tab', id: 'tab-' + k, 'aria-selected': String(k === (DENTRO[aba] || aba)) })));
-    $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, mural, atlas, treinar, bd, projetos, quadro, painel, uso, mais }[aba]()].flat(9).filter(Boolean));
+    $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, mural, atlas, treinar, tarefa, sql, bd, projetos, quadro, painel, uso, mais }[aba]()].flat(9).filter(Boolean));
     const fx = FAIXA[DENTRO[aba] || aba]; if (fx) $('app').prepend(CM.faixa(fx[1], h(aba === 'treinar' ? 'h2' : 'h1', null, fx[0])));
     for (const id in txt) if ($(id) && txt[id][0] !== txt[id][1] && id !== 'gi') $(id).value = txt[id][0];
     if (f && $(f) && document.activeElement !== $(f)) $(f).focus({ preventScroll: true });
     scrollTo(0, y); tic();
   }
   let chegou = false;
-  const vai = k => { const antes = aba; aba = k; edit = ''; avisoQ = ''; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { chegou = true; desenha(); chegou = false; scrollTo(0, 0); }, R0 = document.documentElement, i = x => AB.findIndex(y => y[0] === (DENTRO[x] || x)); CM.fecha(); if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) { f(); return; } R0.dataset.ir = i(k) >= i(antes) ? '1' : '-1'; const vt = document.startViewTransition(f); vt.ready.catch(() => {}); vt.finished.catch(() => {}).finally(() => { delete R0.dataset.ir; }); };
+  const vai = k => { const antes = aba; aba = k; CU.entra(k); edit = ''; avisoQ = ''; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { chegou = true; desenha(); chegou = false; scrollTo(0, 0); }, R0 = document.documentElement, i = x => AB.findIndex(y => y[0] === (DENTRO[x] || x)); CM.fecha(); if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) { f(); return; } R0.dataset.ir = i(k) >= i(antes) ? '1' : '-1'; const vt = document.startViewTransition(f); vt.ready.catch(() => {}); vt.finished.catch(() => {}).finally(() => { delete R0.dataset.ir; }); };
   const fala = t => { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-419'; u.rate = 0.9; const v = speechSynthesis.getVoices().find(x => x.lang.startsWith('es')); if (v) u.voice = v; speechSynthesis.speak(u); };
   let fim = 0; try { fim = +localStorage.getItem('central_fim') || 0; } catch (e) { /* nada */ } if (fim < Date.now() - 36e5) fim = 0;
   const poeFim = v => { fim = v; try { localStorage.setItem('central_fim', v); } catch (e) { /* nada */ } tic(); };
@@ -565,6 +584,13 @@
     }
     if (id === 'ffe') { const n = $('fn').value.trim(), de = $('fd').value, ate = $('fa').value; if (!n) { $('fn').focus(); return; } if (!de || !ate || ate < de) { $('fa').focus(); return; } $('fn').value = ''; salva('f_n' + Date.now(), { de, ate, n, tipo: $('ft').value }); return; }
     if (id === 'freg') { const k = $('rk').value, a = (D.acomp || []).find(x => x.k === k), t = $('rt').value.trim(), m = parseInt($('rm').value, 10), dia = $('rd').value; if (!k && !t) { $('rt').focus(); return; } $('rt').value = $('rt').defaultValue; $('rm').value = $('rm').defaultValue; aberto.add('hist'); novoReg(k, a ? a.n + (t ? ': ' + t : '') : t, m > 0 ? m : undefined, /^\d{4}-\d\d-\d\d$/.test(dia) && dia <= hj() ? dia : hj()); return; }
+    if (id === 'fedt') {
+      const x = achaT(ficha), n = $('etT').value.trim(), m = parseInt($('etM').value, 10), dd = $('etD').value, T = n + (m > 0 ? ' (' + dura(m) + ')' : ''); if (!x || !n) { $('etT').focus(); return; }
+      const ddo = /^\d{4}-\d\d-\d\d$/.test(dd) ? dd : x.d; $('etT').defaultValue = $('etT').value; $('etM').defaultValue = $('etM').value; aberto.delete('tEd');
+      if (x.nova) salva('tn_' + x.id.slice(2), { ...M['tn_' + x.id.slice(2)], t: T, d: ddo, g: $('etG').value, at: hj() }); else salva('ed_' + x.id, { t: T === x.orig ? undefined : T, d: ddo === x.de ? undefined : ddo, at: hj() });
+      return;
+    }
+    if (id === 'fnt') { const n = $('ntT').value.trim(), m = parseInt($('ntM').value, 10); if (!n) { $('ntT').focus(); return; } const v = { t: n + (m > 0 ? ' (' + dura(m) + ')' : ''), d: $('ntD').value || hj(), g: $('ntG').value, at: hj() }; $('ntT').value = ''; $('ntM').value = ''; aberto.delete('novaT'); salva('tn_' + Date.now(), v); return; }
     if (id === 'fg') { const g = $('gi').value.trim(); gat = false; if (g) salva('pref', { g }); else desenha(); return; }
     if (id === 'fdc') { const g = i => $(i).value.trim(), dec = g('dcd'); if (!dec) { $('dcd').focus(); return; } const v = { dec, por: g('dcp'), acao: g('dca'), ate: $('dct').value || soma(hj(), 14), at: hj() }; ['dcd', 'dcp', 'dca'].forEach(i => { $(i).value = ''; }); aberto.delete('novadc'); salva('dc_' + Date.now(), v); return; }
     if (id.startsWith('fdr_')) { const k = id.slice(4), res = $('res' + k).value.trim(); if (!res) { $('res' + k).focus(); return; } aberto.add('licoes'); salva(k, { ...M[k], res, lic: $('lic' + k).value.trim(), fim: hj() }); return; }
@@ -593,7 +619,7 @@
       await baixa();
       if (!D) { await sb.auth.signOut({ scope: 'local' }); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso à central.'; return; }
       tela('app'); desenha(); st('Sincronizado.'); envia(); puxaAgenda();
-      CU.liga({ sb, uid, onde: () => [aba, aba === 'treinar' ? (mao[0] ? mao[0][1] : '') : aba === 'atlas' ? CA.onde(M.atlas) : aba === 'bd' ? trilhaAberta : ''] });
+      CU.liga({ sb, uid, onde: () => [aba, aba === 'treinar' ? (mao[0] ? mao[0][1] : '') : aba === 'atlas' ? CA.onde(M.atlas) : aba === 'bd' ? trilhaAberta : aba === 'tarefa' ? ((achaT(ficha) || {}).tt || '') : ''] });
       CU.envia().then(CU.baixa).then(() => { if (aba === 'uso') desenha(); }, () => { /* sem internet: vale a última cópia */ });
     } catch (e) {
       if (D) st('Sem conexão. Mostrando a cópia deste aparelho.');

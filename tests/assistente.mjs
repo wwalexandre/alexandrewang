@@ -21,7 +21,7 @@ const pede = async (body, cab = { authorization: 'Bearer aa.bb.cc' }, metodo = '
 };
 const chamouIA = () => pedidos.filter(p => p.u.includes('openrouter'));
 console.error = () => {};
-process.env.OPENROUTER_API_KEY_CENTRAL = 'chave-de-teste'; docs = base(); custo = { cost: 0.01 }; ia = { t: 'Comece pelo SQL \u2014 agora.\nACAO: Fazer 5 consultas' };
+process.env.OPENROUTER_API_KEY_CENTRAL = 'chave-de-teste'; docs = base(); custo = { cost: 0 }; ia = { t: 'Comece pelo SQL \u2014 agora.\nACAO: Fazer 5 consultas' };
 
 let s = await pede({ pergunta: 'O que faço agora' }, {}); assert.equal(s.n, 401); assert.equal(pedidos.length, 0);
 s = await pede({ pergunta: 'oi oi' }, undefined, 'GET'); assert.equal(s.n, 405);
@@ -29,19 +29,22 @@ docs = {}; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.n, 
 docs = base(); s = await pede({ pergunta: 'x' }); assert.equal(s.n, 400);
 s = await pede({ pergunta: 'y'.repeat(5), lixo: 'z' }, { authorization: 'Bearer aa.bb.cc', 'content-length': '999999' }); assert.equal(s.n, 413);
 s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.n, 200);
-assert.equal(s.b.acao, 'Fazer 5 consultas'); assert.ok(!/ACAO|\u2014/.test(s.b.resposta)); assert.equal(s.b.modo, 'rapido'); assert.equal(docs[gid].usd, 0.01); assert.equal(s.h['Cache-Control'], 'no-store');
+assert.equal(s.b.acao, 'Fazer 5 consultas'); assert.ok(!/ACAO|\u2014/.test(s.b.resposta)); assert.equal(s.b.modo, 'rapido'); assert.equal(docs[gid].usd, 0); assert.equal(docs[gid].n, 1); assert.equal(s.h['Cache-Control'], 'no-store');
 const p = JSON.parse(chamouIA()[0].o.body), tudo = JSON.stringify(p);
-assert.deepEqual([p.provider.zdr, p.provider.data_collection], [true, 'deny']); assert.ok(p.provider.max_price.completion > 0);
+assert.deepEqual([p.provider.zdr, p.provider.data_collection], [true, 'deny']); assert.deepEqual(p.provider.max_price, { prompt: 0, completion: 0 }); assert.ok(p.models.every(x => x.endsWith(':free')));
 for (const x of ['SECRETO', 'SECRETA', 'cardiologista', 'Exame de sangue', 'chave-de-teste']) assert.ok(!tudo.includes(x), 'vazou ' + x);
 assert.ok(tudo.includes('Compromisso pessoal') && tudo.includes('Treinar SQL') && tudo.includes('5 consultas SQL') && tudo.includes('Reunião'));
 for (const x of ['carta', 'codigo', 'agenda,', 'id.eq.agenda']) assert.ok(!pedidos[0].u.includes(x), 'leu ' + x);
 s = await pede({ pergunta: 'Devo aceitar outro projeto?' }); assert.equal(s.b.modo, 'fundo');
 s = await pede({ pergunta: 'Devo aceitar outro projeto?', modo: 'rapido' }); assert.equal(s.b.modo, 'rapido');
 s = await pede({ pergunta: 'O que faço agora', modo: 'constructor' }); assert.equal(s.b.modo, 'rapido');
-docs.ia_config = { rapido: ['novo/modelo-1', 'ruim modelo', 'gratis/x:free'] }; await pede({ pergunta: 'O que faço agora' }); assert.deepEqual(JSON.parse(chamouIA()[0].o.body).models, ['novo/modelo-1']);
-custo = undefined; const antes = docs[gid].usd; await pede({ pergunta: 'O que faço agora' }); assert.ok(docs[gid].usd > antes);
+docs.ia_config = { rapido: ['pago/modelo-1', 'ruim modelo', 'gratis/x:free'] }; await pede({ pergunta: 'O que faço agora' }); assert.deepEqual(JSON.parse(chamouIA()[0].o.body).models, ['gratis/x:free']);
+custo = { cost: 0.06 }; await pede({ pergunta: 'O que faço agora' }); s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'teto'); assert.equal(chamouIA().length, 0); custo = undefined;
 docs[gid] = { usd: 5, n: 1, dia: hoje }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'teto'); assert.equal(chamouIA().length, 0);
-docs[gid] = { usd: 1, n: 80, dia: hoje }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'dia'); assert.equal(chamouIA().length, 0);
+docs[gid] = { usd: 0, n: 45, dia: hoje }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'dia'); assert.equal(chamouIA().length, 0);
 docs = base(); ia = { status: 402, body: { error: { code: 402 } } }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'credito');
-delete process.env.OPENROUTER_API_KEY_CENTRAL; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'desligado'); assert.equal(chamouIA().length, 0);
+// Atividade mudada, tirada e criada por ele, e o passo a passo, chegam ao assistente
+docs = base(); ia = { t: 'ok' }; docs.conteudo.guias = [['Treinar SQL', { pq: 'PORQUE DO GUIA', ps: ['PASSO UM'], fim: 'FIM DO GUIA' }]]; docs['ed_' + hoje + '_2'] = { del: true }; docs.tn_1 = { t: 'Atividade nova', d: hoje };
+await pede({ pergunta: 'O que faço agora' }); { const x = chamouIA()[0].o.body; for (const y of ['PORQUE DO GUIA', 'PASSO UM', 'FIM DO GUIA', 'Atividade nova']) assert.ok(x.includes(y), y); assert.ok(!x.includes('5 consultas SQL')); }
+delete process.env.OPENROUTER_API_KEY_CENTRAL; process.env.OPENROUTER_API_KEY = 'chave-do-bot'; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.n, 200); delete process.env.OPENROUTER_API_KEY; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'desligado'); assert.equal(chamouIA().length, 0);
 console.log('Assistente: tudo certo.');
