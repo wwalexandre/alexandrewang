@@ -329,7 +329,7 @@
   function cinco() {
     const d = hj(), id = 'gd_' + d, g = M[id] || {};
     return h('section', { 'aria-label': 'Gestão diária' }, h('h2', null, 'Como foi hoje?'), h('div.cinco', null, [['S', 'Saúde'], ['Q', 'Qualidade'], ['E', 'Entrega'], ['P', 'Pessoas'], ['C', 'Custo']].map(([k, n]) => { const v = g[k], tx = v === 1 ? 'feito' : v === 0 ? 'não deu' : 'marcar';
-      return h('button' + (v === 1 ? '.v' : v === 0 ? '.r' : ''), { type: 'button', id: 'gd' + k, 'aria-label': n + ': ' + tx, click: () => { const x = { ...g, at: d }; if (v === 1) x[k] = 0; else if (v === 0) delete x[k]; else x[k] = 1; x.ok = ['S', 'Q', 'E', 'P', 'C'].some(l => x[l] === 1); salva(id, x); } }, h('b', null, k), h('span', null, n), h('small', null, tx)); })), h('p', null, h('a', { href: '/central/tv' }, 'Ver o mês inteiro no painel')));
+      return h('button' + (v === 1 ? '.v' : v === 0 ? '.r' : ''), { type: 'button', id: 'gd' + k, 'aria-label': n + ': ' + tx, click: () => { const x = { ...g, at: d }; if (v === 1) x[k] = 0; else if (v === 0) delete x[k]; else x[k] = 1; x.ok = ['S', 'Q', 'E', 'P', 'C'].some(l => x[l] === 1); salva(id, x); } }, h('b', null, k), h('span', null, n), h('small', null, tx)); })), h('p', null, h('a', { href: '/central/tv.html' }, 'Ver o mês inteiro no painel')));
   }
   function hoje() {
     const d = hj(), H = new Date(), dia = D.dias.find(x => x.d === d), tp = tipoDia(d), casa = tp && tp.tipo === 'feriado', folga = (dia && dia.f) || (tp && !(casa && usar === d)), ts = tarefas(d), tr = D.treinos[H.getDay()];
@@ -349,7 +349,7 @@
     const atras = D.dias.filter(x => x.d < d && !parado(x.d)).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
     const folgas = D.dias.filter(x => x.d < d && !x.f && parado(x.d)).flatMap(x => tarefas(x.d)).filter(t => !fora(t.id));
     return [
-      h('section.agora', null, h('p', null, W[H.getDay()] + ', ' + br(d) + (sequencia() ? '. Sequência: ' + sequencia() + (sequencia() === 1 ? ' dia' : ' dias') : '')), h('h1', { id: 'tit' }, tit), acao, cron, D.metas[0] && h('p', { style: 'margin-top:16px' }, 'Meta do ano: ' + D.metas[0].n + '. ', h('a', { href: '/central/tv' }, 'Abrir o painel de 2027'))),
+      h('section.agora', null, h('p', null, W[H.getDay()] + ', ' + br(d) + (sequencia() ? '. Sequência: ' + sequencia() + (sequencia() === 1 ? ' dia' : ' dias') : '')), h('h1', { id: 'tit' }, tit), acao, cron, D.metas[0] && h('p', { style: 'margin-top:16px' }, 'Meta do ano: ' + D.metas[0].n + '. ', h('a', { href: '/central/tv.html' }, 'Abrir o painel de 2027'))),
       blocoAgenda(d),
       !folga && h('div', { style: 'margin-top:18px' }, tk(d + '_t', tr[1] + ' (' + tr[2] + ')'), tr[3] === '#rev' ? bt('Abrir revisão', () => vai('mais'), 'q') : /^https/.test(tr[3]) && h('a.b.q', { href: tr[3], target: '_blank', rel: 'noopener' }, 'Abrir treino')),
       cinco(),
