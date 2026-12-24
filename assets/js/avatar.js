@@ -118,6 +118,21 @@
   document.body.appendChild(raiz);
   document.body.classList.add('tem-avatar');
 
+  // no celular, o mascote sai da frente enquanto os atalhos em órbita passam pelo canto dele
+  const orbita = document.querySelector('.orbita') && document.querySelector('.hero-photo');
+  if (orbita && 'IntersectionObserver' in window) {
+    let vigia = null;
+    const vigiar = () => {
+      if (vigia) vigia.disconnect();
+      vigia = new IntersectionObserver(es => {
+        document.body.classList.toggle('orbita-no-canto', es[es.length - 1].isIntersecting);
+      }, { rootMargin: '-' + Math.max(0, innerHeight - 120) + 'px 0px 0px 0px' });
+      vigia.observe(orbita);
+    };
+    vigiar();
+    addEventListener('resize', vigiar);
+  }
+
   let camadas, cabeca, olhos;
   function pecas() {
     const q = s => btn.querySelector(s);

@@ -286,6 +286,16 @@ p { margin: 0 0 1em; }
 .psi dd { margin: 0; }
 .proj .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
 .proj .case-link { font-weight: 600; font-size: 14px; color: var(--orange-ink); text-decoration: none; }
+/* cartão que abre: fechado, a área toda é o botão */
+.proj { position: relative; }
+.proj.fechado .psi div:not(:last-child), .proj.fechado .case-link { display: none; }
+.proj-grid.tem-aberto { align-items: start; }
+.proj-mais { align-self: flex-start; min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--orange-ink); font: 600 14px/1.3 var(--font); cursor: pointer; }
+.proj-mais::before { content: "+"; display: inline-block; width: 1em; }
+.proj:not(.fechado) .proj-mais::before { content: "\2212"; }
+.proj.fechado .proj-mais::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.proj-mais:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+@media print { .proj.fechado .psi div:not(:last-child) { display: grid; } .proj.fechado .case-link { display: inline; } .proj-mais { display: none; } }
 
 /* ---------- PUBLICATIONS ---------- */
 .pub { display: grid; gap: 28px; align-items: center; }
@@ -1032,8 +1042,25 @@ body.hint-open .to-top { bottom: 96px; }
 .mp-nav button:disabled { opacity: .4; cursor: default; }
 .timeline[data-mapa="on"] { padding-left: 0; }
 .timeline[data-mapa="on"]::before, .timeline[data-mapa="on"]::after, .timeline[data-mapa="on"] .tl::before { display: none; }
-.timeline[data-mapa="on"] .tl { display: none; }
-.timeline[data-mapa="on"] .tl.mapa-sel { display: block; }
+/* o mapa fica preso na tela enquanto os cartões passam; o cartão da vez ganha a borda laranja */
+.traj-palco .tl { transition: border-color .25s; }
+.traj-palco.ligado .tl.mapa-sel { border-color: var(--orange); }
+@media (min-width: 1000px) {
+  .traj-palco.ligado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+}
+@media (min-width: 1000px) and (min-height: 660px) {
+  .traj-palco.ligado .tl-mapa { position: sticky; top: 84px; margin: 0; }
+}
+@media (max-width: 999px) {
+  .traj-palco.ligado .mp-nav, .traj-palco.ligado .mp-feitos { display: none; }
+  .traj-palco.ligado .tl-mapa { padding: 8px; }
+  .traj-palco.ligado .tl-mapa svg { max-width: 420px; }
+}
+@media (max-width: 999px) and (min-height: 600px) {
+  .traj-palco.ligado .tl-mapa { position: sticky; top: 65px; z-index: 5; box-shadow: 0 10px 18px -12px rgba(6, 12, 20, .45); }
+  .traj-palco.ligado .tl { scroll-margin-top: calc(var(--mapa-h, 0px) + 12px); }
+}
+@media print { .traj-palco.ligado { display: block; } .traj-palco.ligado .tl-mapa { position: static; } }
 @media (prefers-reduced-motion: reduce) { .mp-peao { transition: none; } }
 
 @media (min-width: 900px) { .rank.rank-uma { grid-template-columns: 1fr; } }
@@ -1434,6 +1461,7 @@ body.hint-open .avatar-guia { bottom: 96px; }
   .avatar-selo { font-size: 11px; padding: 4px 9px; }
   .avatar-fala { margin-bottom: 40px; max-width: 200px; font-size: 13px; }
   .avatar-x { opacity: 1; width: 22px; height: 22px; }
+  body.orbita-no-canto .avatar-guia { visibility: hidden; }
   body.tem-avatar .to-top { bottom: 116px; }
 }
 @media (prefers-reduced-motion: reduce) { .avatar-btn { animation: none; } .avatar-fala, .avatar-btn svg { transition: none; } }
@@ -1458,7 +1486,6 @@ body.hint-open .avatar-guia { bottom: 96px; }
 @media (prefers-reduced-motion: reduce) { .guia-boneco { transition: none; } .guia-boneco.pula svg { animation: none; } }
 .guia-boneco { z-index: 2; }
 body.guia-ativo .avatar-guia { visibility: hidden; }
-@media print { .timeline[data-mapa="on"] .tl { display: block; } }
 
 /* mascote no mapa, temas de cada empresa e escolha do guia */
 .mp-peao { transition: none; }

@@ -1629,6 +1629,43 @@ const Textos = (function textos() {
   });
 })();
 
+// Outros projetos: o cartão mostra título e resultado; o botão abre o problema, a solução e o link.
+// Sem JavaScript, o cartão aparece inteiro.
+(function cartoesQueAbrem() {
+  const txt = LANG === 'en'
+    ? { abrir: 'See problem and solution', fechar: 'Close' }
+    : { abrir: 'Ver problema e solução', fechar: 'Fechar' };
+  document.querySelectorAll('.proj').forEach((card, i) => {
+    const psi = card.querySelector('.psi');
+    const partes = psi ? [...psi.children].slice(0, -1) : [];
+    if (!partes.length) return;
+    const titulo = card.querySelector('h3');
+    if (!psi.id) psi.id = 'proj-psi-' + (i + 1);
+    if (titulo && !titulo.id) titulo.id = 'proj-t-' + (i + 1);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'proj-mais';
+    b.id = 'proj-b-' + (i + 1);
+    b.textContent = txt.abrir;
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-controls', psi.id);
+    if (titulo) b.setAttribute('aria-describedby', titulo.id);
+    card.classList.add('fechado');
+    card.appendChild(b);
+    b.addEventListener('click', () => {
+      const abrir = card.classList.contains('fechado');
+      card.classList.toggle('fechado', !abrir);
+      card.parentElement.classList.toggle('tem-aberto', !!card.parentElement.querySelector('.proj:not(.fechado)'));
+      b.setAttribute('aria-expanded', String(abrir));
+      b.textContent = abrir ? txt.fechar : txt.abrir;
+      if (abrir && !REDUCE.matches) partes.forEach(p => p.animate(
+        [{ height: '0px', opacity: 0, overflow: 'hidden' }, { height: p.offsetHeight + 'px', opacity: 1, overflow: 'hidden' }],
+        { duration: 260, easing: 'cubic-bezier(.2, .7, .2, 1)' }));
+      track('projeto_cartao', { item: card.dataset.item || '', acao: abrir ? 'abrir' : 'fechar' });
+    });
+  });
+})();
+
 // Ícone de cada seção: no menu, nos cartões do topo e no título
 (function iconesSecoes() {
   const D = {

@@ -1,7 +1,8 @@
 // Trajetória em modo Mapa: um tabuleiro em perspectiva isométrica, com uma casa por empresa em
 // ordem cronológica (da primeira experiência à mais recente). Cada prédio leva o logo da empresa
-// num letreiro no telhado. Clicar numa casa, ou usar Anterior e Próxima, move o peão e mostra
-// o cartão daquela empresa logo abaixo. O desenho é SVG puro, sem biblioteca 3D.
+// num letreiro no telhado. O mapa fica preso na tela e o mascote anda de prédio em prédio conforme
+// a rolagem passa pelos cartões. Clicar numa casa, ou usar Anterior e Próxima, rola até o cartão.
+// A rolagem é a normal do navegador: nada trava a página. O desenho é SVG puro, sem biblioteca 3D.
 // Depende de main.js (LANG, REDUCE, Reveal), que é carregado antes.
 (function mapaTrajetoria() {
   const tl = document.querySelector('.timeline');
@@ -387,7 +388,11 @@
   }
 
   caixa.append(svg, nav, feitos);
-  tl.parentNode.insertBefore(caixa, tl);
+  // palco: mapa de um lado e cartões do outro (no celular, mapa em cima)
+  const palco = document.createElement('div');
+  palco.className = 'traj-palco';
+  tl.parentNode.insertBefore(palco, tl);
+  palco.append(caixa, tl);
 
   let atual = 0, primeira = true;
   function vai(i) {
@@ -404,14 +409,38 @@
     voltar.disabled = atual === 0;
     avancar.disabled = atual === cartoes.length - 1;
     passoTxt.textContent = (atual + 1) + (EN ? ' of ' : ' de ') + cartoes.length;
-    try { sessionStorage.setItem('traj-casa', String(atual)); } catch (e) {}
   }
   casas.forEach((g, i) => {
-    g.addEventListener('click', () => vai(i));
-    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(i); } });
+    g.addEventListener('click', () => rolarAte(i));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rolarAte(i); } });
   });
-  voltar.addEventListener('click', () => vai(atual - 1));
-  avancar.addEventListener('click', () => vai(atual + 1));
+  voltar.addEventListener('click', () => rolarAte(atual - 1));
+  avancar.addEventListener('click', () => rolarAte(atual + 1));
+
+  // ---------- rolagem: a empresa ativa é a última cujo cartão já passou da linha de leitura
+  const largo = matchMedia('(min-width: 1000px)');
+  function rolarAte(i) {
+    const c = cartoes[i];
+    if (!c || c.hidden) return;
+    if (caixa.hidden) { vai(i); return; }
+    c.scrollIntoView({ behavior: REDUCE.matches ? 'instant' : 'smooth', block: 'start' });
+  }
+  let pedido = 0;
+  function ler() {
+    pedido = 0;
+    if (caixa.hidden) return;
+    const base = largo.matches ? 0 : Math.max(0, caixa.getBoundingClientRect().bottom);
+    const linha = base + (innerHeight - base) * 0.45;
+    let ativa = -1;
+    cartoes.forEach((c, i) => { if (!c.hidden && (ativa < 0 || c.getBoundingClientRect().top <= linha)) ativa = i; });
+    if (ativa >= 0 && ativa !== atual) vai(ativa);
+  }
+  const pedirLeitura = () => { if (!pedido) pedido = requestAnimationFrame(ler); };
+  addEventListener('scroll', pedirLeitura, { passive: true });
+  // a altura do mapa entra na margem de rolagem, para o cartão não parar embaixo dele no celular
+  const medirMapa = () => { palco.style.setProperty('--mapa-h', caixa.offsetHeight + 'px'); pedirLeitura(); };
+  addEventListener('resize', medirMapa);
+  if ('ResizeObserver' in window) new ResizeObserver(medirMapa).observe(svg);
 
   // os prédios sobem do chão na primeira vez que o mapa aparece na tela
   let entrou = false;
@@ -425,11 +454,12 @@
   };
   const liga = on => {
     caixa.hidden = !on;
-    if (on) { cartoes.forEach(Reveal.finish); entrada(); }
+    palco.classList.toggle('ligado', on);
+    // no HTML o mais recente vem primeiro; no mapa a leitura segue a ordem da carreira
+    (on ? cartoes : [...cartoes].reverse()).forEach(c => tl.appendChild(c));
+    if (on) { cartoes.forEach(Reveal.finish); entrada(); medirMapa(); }
   };
-  let inicio = 0;
-  try { inicio = parseInt(sessionStorage.getItem('traj-casa'), 10) || 0; } catch (e) {}
-  vai(inicio);
+  vai(0);
   liga(tl.dataset.mapa === 'on');
   document.addEventListener('traj-mapa', e => liga(e.detail));
 })();

@@ -269,3 +269,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - 23/12/2026: card do Microsoft AI Foundry ganhou o link do agente no Foundry, com o aviso de que pede login da Microsoft (PT e EN).
 - 23/12/2026 (Claude): Desafios Talentos e raciocínio lógico viraram uma atividade só na Minha Central, a pedido do Alexandre, porque o treino foi juntado em treino-raciocinio.
 - 24/12/2026 (Claude): bloco para recrutadores, base do assistente e `llms.txt` passam a dizer "Formado em Farmácia pela UFMG" ("Degree in Pharmacy" em inglês), a pedido do Alexandre, como pede a regra 5 do README.
+- 24/12/2026 (Claude), na branch `claude/elegant-pascal-tbsoa5`, não publicado: a pedido do Alexandre, o mapa da Trajetória acompanha a rolagem e os cards de Outros projetos abrem no clique (PT e EN). O mascote deixou de cobrir o atalho Contato no celular.
