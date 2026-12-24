@@ -1955,8 +1955,7 @@ async function iniciar() {
     palco.classList.add('ativo');
     setTimeout(() => {
       veu.hidden = true; medirObstaculos();
-      let viu = false; try { viu = localStorage.getItem('mpTutorial') === '1'; } catch (e) { /* sem storage */ }
-      if (tutPendente || !viu) { tutPendente = false; comecarTutorial(0); } else falarBot(T.botEntrar);
+      if (tutPendente) { tutPendente = false; comecarTutorial(0); } else falarBot(T.botEntrar);
     }, REDUZ ? 0 : 450);
   }
   const explorar = $('#mpExplorar', palco);
@@ -1965,6 +1964,29 @@ async function iniciar() {
   explorar.addEventListener('click', entrar);
   // a janela do e-mail (main.js) segura o primeiro clique; quando ela fecha com o e-mail salvo, o mapa abre
   document.addEventListener('close', ev => { if (pediu && ev.target.matches && ev.target.matches('dialog') && temEmail()) entrar(); }, true);
+
+  // "Comece por aqui": os três passos acima do mapa. Sem e-mail salvo, o pedido do site segura o clique
+  // e o passo roda quando a janela fecha com o e-mail preenchido.
+  let passoPendente = null;
+  function rodarPasso(passo) {
+    passoPendente = null;
+    const espera = controls.enabled ? 0 : (REDUZ ? 50 : 550);
+    entrar();
+    setTimeout(() => {
+      if (tutI >= 0) fimTutorial();
+      sairTour(); fechar();
+      if (passo === 'caminho') iniciarTour();
+      else if (passo === 'problema') abrirAlertas();
+      else if (nivel !== 'mundo') irNivel('mundo');
+      else { vistaAtual = 'geral'; voar(poseVista('geral')); marcarVista(); }
+    }, espera);
+    palco.scrollIntoView({ block: 'center', behavior: REDUZ ? 'auto' : 'smooth' });
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('.guia [data-passo]'); if (!b) return;
+    if (temEmail()) setTimeout(() => rodarPasso(b.dataset.passo), 0); else passoPendente = b.dataset.passo;
+  }, true);
+  document.addEventListener('close', ev => { if (passoPendente && ev.target.matches && ev.target.matches('dialog') && temEmail()) rodarPasso(passoPendente); }, true);
 
   // ------------------------------------------------ tamanho, laço e pausa fora da tela
   function redimensionar() {

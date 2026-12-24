@@ -1587,3 +1587,36 @@ h2 .sec-ico svg { width: 26px; height: 26px; }
 .vt-dlg .vt-desc { padding: 20px 22px 22px; }
 .vt-x { position: sticky; z-index: 2; float: right; top: 10px; margin: 10px 10px -54px 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #0E1A28; color: #fff !important; font-size: 24px !important; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .vt-peca .vt-fig { transition: none; } }
+
+/* Os dois mapas da Meridara (Atlas de BI e Mapa 3D do IBP): topo curto, "Comece por aqui" e artigo resumido */
+.page-hero.curto { padding: 28px 0 24px; }
+.page-hero.curto h1 { font-size: clamp(30px, 4.4vw, 44px); margin-bottom: 10px; }
+.page-hero.curto .lead { font-size: 16px; max-width: 70ch; }
+.page-hero.curto .meta { margin-top: 12px; }
+.irmaos { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 16px; }
+.irmaos > span { flex-basis: 100%; font-size: 12px; color: #9FB0C0; }
+.irmaos a { display: flex; flex-direction: column; min-width: 140px; padding: 7px 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; color: #fff; text-decoration: none; line-height: 1.25; }
+.irmaos a b { font-size: 14px; }
+.irmaos a small { font-size: 12px; color: #9FB0C0; }
+.irmaos a[aria-current] { border-color: var(--orange); background: var(--navy-3); }
+.irmaos a:hover { border-color: var(--orange); }
+.guia { padding: 14px 0 12px; }
+.guia h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.guia ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
+.guia button { display: flex; gap: 10px; align-items: flex-start; width: 100%; height: 100%; min-height: 48px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.guia button:hover { border-color: var(--orange); }
+.guia i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--orange); color: #0F1C2C; font: 700 12px/22px var(--font); text-align: center; }
+.guia b { display: block; font-size: 15px; line-height: 1.3; }
+.guia small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+@media (max-width: 640px) { .guia ol { grid-template-columns: 1fr; gap: 6px; } .guia button { padding: 7px 10px; min-height: 44px; } }
+.article.curto { padding-top: 8px; }
+.article.curto h2 { font-size: 24px; margin: 30px 0 10px; }
+.article.curto p, .article.curto li { font-size: 15.5px; }
+.article.curto .mais { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 0 14px; margin: 8px 0; }
+.article.curto .mais summary { cursor: pointer; padding: 12px 0; font-weight: 600; font-size: 15.5px; }
+.article.curto .mais[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.assunto { display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.article.curto .assunto h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 14px 0 6px; }
+.article.curto .assunto ul { list-style: none; padding: 0; margin: 0; }
+.article.curto .assunto li { font-size: 15px; line-height: 1.35; margin-bottom: 8px; }
+.assunto small { color: var(--muted); font-size: 11.5px; }

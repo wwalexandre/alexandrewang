@@ -27,12 +27,12 @@
 <link rel="preload" href="../assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/style.css">
-<link rel="stylesheet" href="../assets/css/atlas-bi.css?v=9">
+<link rel="stylesheet" href="../assets/css/atlas-bi.css?v=11">
 <script src="../assets/js/main.js" defer></script>
 <script src="../assets/js/vendor/three-r128.min.js" defer></script>
 <script src="../assets/js/atlas-bi-dados.js?v=9" defer></script>
-<script src="../assets/js/atlas-bi-app.js?v=9" defer></script>
-<script src="../assets/js/atlas-bi-2d.js?v=9" defer></script>
+<script src="../assets/js/atlas-bi-app.js?v=11" defer></script>
+<script src="../assets/js/atlas-bi-2d.js?v=11" defer></script>
 <script src="../assets/js/atlas-bi-3d.js?v=9" defer></script>
 <script src="../assets/js/atlas-bi-classico.js?v=9" defer></script>
 <script src="../assets/js/atlas-bi-holo.js?v=10" defer></script>
@@ -59,16 +59,18 @@
   </div>
 </nav>
 
-<header class="page-hero">
+<header class="page-hero curto">
   <div class="wrap">
     <div class="crumb"><a href="../index.html#projetos">← Projetos</a><span>BI e dados</span></div>
     <h1>Atlas de BI de uma farmacêutica</h1>
-    <p class="lead">O BI de uma farmacêutica inventada como um mapa de ligações: quem usa qual painel, qual KPI vem de qual tabela, de qual sistema sai cada dado e quais relatórios ninguém abre mais. Quatro vistas do mesmo grafo, com busca e filtro por área.</p>
+    <p class="lead">O BI de uma farmacêutica inventada num mapa só: quem usa qual painel, de onde vem cada número e o que ninguém abre mais. Os dados são fictícios.</p>
     <div class="meta"><span>JavaScript · Canvas · Three.js</span><span>108 itens · 9 áreas</span><span>Dados fictícios</span></div>
+    <nav class="irmaos" aria-label="Os dois mapas da Meridara"><span>Meridara em dois mapas</span><a href="mapa-pcp.html"><b>Mapa 3D do IBP</b><small>o plano</small></a><a href="atlas-bi.html" aria-current="page"><b>Atlas de BI</b><small>os dados</small></a></nav>
   </div>
 </header>
 <main id="conteudo">
   <section class="ab-secao" data-lead-demo="atlas de bi" aria-label="Atlas interativo do BI de uma farmacêutica">
+    <div class="guia"><div class="wrap"><h2>Comece por aqui</h2><ol><li><button type="button" data-passo="todo"><i>1</i><span><b>Veja o todo</b><small>o anel com as 9 áreas</small></span></button></li><li><button type="button" data-passo="caminho"><i>2</i><span><b>Siga o caminho</b><small>de onde vem o painel da diretoria</small></span></button></li><li><button type="button" data-passo="problema"><i>3</i><span><b>Ache o problema</b><small>os painéis que ninguém usa</small></span></button></li></ol></div></div>
     <div class="ab" id="ab">
       <div class="ab-view" id="ab-v-atlas" data-view="atlas"></div>
       <div class="ab-view" id="ab-v-arvore" data-view="arvore" hidden></div>
@@ -107,7 +109,7 @@
         <div class="ab-veu-card">
           <span class="ab-pill"><i></i>Atlas de BI · dados fictícios</span>
           <h2>O BI de uma farmacêutica, num mapa só</h2>
-          <p>Pessoas, etapas do S&amp;OP, KPIs, painéis, sistemas e tabelas da Meridara, ligados por quem usa o quê. Clique num setor para abrir a área, num item para ver de onde vem e quem depende dele, e troque entre o anel, a árvore 3D, as caixas e o holograma.</p>
+          <p>Pessoas, KPIs, painéis, sistemas e tabelas da Meridara, ligados por quem usa o quê.</p>
           <button type="button" class="btn btn-primary" id="ab-explorar">Explorar o atlas</button>
           <small>Arraste para girar ou mover, use a roda para aproximar.</small>
         </div>
@@ -115,14 +117,23 @@
     </div>
     <div class="ab-tip" id="ab-tip" hidden></div>
     <div class="wrap">
-      <p class="ab-dica">Clique numa área para abrir o setor e num item para ver as ligações. Tecla / busca, Esc limpa. Clique duplo numa área da lista mostra só ela.</p>
+      <p class="ab-dica">Toque numa área para abrir e num item para ver as ligações. No computador, / busca e Esc limpa.</p>
     </div>
   </section>
-  <article class="article" style="padding-top:8px">
-    <h2>O problema</h2>
-    <p>Em toda área de planejamento chega o dia em que alguém pergunta: se a tabela de vendas atrasar hoje, quais painéis saem errados amanhã? E quem usa o relatório de 2019 que ainda roda toda segunda? A resposta costuma estar na cabeça de duas pessoas. O BI cresce painel por painel, cada um com a sua planilha e a sua regra, e ninguém enxerga o conjunto.</p>
-    <p>O atlas mostra o BI da Meridara, a mesma farmacêutica inventada do Mapa 3D do IBP, como um grafo: 108 itens em 9 áreas e as ligações de quem usa o quê. Uma ligação vai do painel para o KPI que ele mostra, do KPI para a tabela de onde ele sai e da tabela para o sistema que a alimenta.</p>
+  <article class="article curto">
+    <h2>Em 1 minuto</h2>
+    <ul>
+      <li><strong>A pergunta.</strong> Se a tabela de vendas atrasar hoje, quais painéis saem errados amanhã?</li>
+      <li><strong>O mapa.</strong> 108 itens em 9 áreas: o painel usa o KPI, o KPI sai da tabela e a tabela vem do sistema.</li>
+      <li><strong>Para que serve.</strong> Medir o impacto de uma falha, achar a origem de um número e desligar o que ninguém usa.</li>
+    </ul>
     <h2>Como ler o atlas</h2>
+    <ul>
+      <li><strong>4 vistas do mesmo mapa:</strong> anel (2D), árvore (3D), caixas e holograma.</li>
+      <li><strong>Cada ponta:</strong> um item. <strong>Cada linha:</strong> quem usa o quê.</li>
+      <li><strong>Atalhos:</strong> a busca acha pelo nome e a lista de áreas filtra.</li>
+    </ul>
+    <details class="mais"><summary>Cada vista em detalhe</summary>
     <ul>
       <li><strong>Atlas 2D.</strong> Cada área é um setor do anel e cada item é uma barra. A altura é o volume de dados por mês e a cor cheia marca o que é usado por 5 itens ou mais. As curvas ligam quem usa a quem é usado. Clique numa área para abrir o setor sem apertar as outras.</li>
       <li><strong>Árvore 3D.</strong> O mesmo grafo em camadas. O tronco é a área de que as outras mais dependem (aqui, Dados e tabelas), e cada área cresce sobre a sua ligação mais forte. Quem está no alto depende de quem está embaixo. Arraste para girar.</li>
@@ -131,22 +142,58 @@
       <li><strong>Destaques.</strong> Os mais usados (as tabelas de vendas, estoque e pedidos), o que teve carga de dados hoje, o maior volume e os painéis sem ligação: ninguém usa e eles não usam nada. Na vida real, são os primeiros candidatos a desligar.</li>
       <li><strong>Busca e filtro.</strong> A busca acha pelo nome e pela descrição (tente "OTIF" ou "vencimento"). Na lista de áreas, um clique esconde a área e o clique duplo mostra só ela.</li>
     </ul>
-    <h2>O que dá para perguntar ao atlas</h2>
+    </details>
+    <h2>O que dá para descobrir</h2>
+    <details class="mais"><summary>Impacto de uma falha, origem de um número e o que limpar</summary>
     <ul>
       <li><strong>Impacto de uma falha.</strong> Selecione "Posição de estoque por lote" e veja quantos KPIs e painéis dependem dela. É a lista de quem avisar se a carga do dia falhar.</li>
       <li><strong>De onde vem um número.</strong> Selecione "Painel executivo do S&amp;OP" e siga as ligações: KPI, tabela, data warehouse, data lake e SAP. É a linhagem do número que a diretoria vê.</li>
       <li><strong>Quem é dono do quê.</strong> As pessoas do organograma ligam para as etapas e os painéis que usam. O Coordenador de BI liga para o que decide manter ou desligar.</li>
       <li><strong>O que limpar.</strong> Os três painéis legados não têm nenhuma ligação e estão há mais de um ano sem uso.</li>
     </ul>
-    <h2>Como foi feito</h2>
+    </details>
+    <details class="mais"><summary>O problema, por inteiro</summary>
+    <p>Em toda área de planejamento chega o dia em que alguém pergunta: se a tabela de vendas atrasar hoje, quais painéis saem errados amanhã? E quem usa o relatório de 2019 que ainda roda toda segunda? A resposta costuma estar na cabeça de duas pessoas. O BI cresce painel por painel, cada um com a sua planilha e a sua regra, e ninguém enxerga o conjunto.</p>
+    <p>O atlas mostra o BI da Meridara, a mesma farmacêutica inventada do Mapa 3D do IBP, como um grafo: 108 itens em 9 áreas e as ligações de quem usa o quê. Uma ligação vai do painel para o KPI que ele mostra, do KPI para a tabela de onde ele sai e da tabela para o sistema que a alimenta.</p>
+    </details>
+    <details class="mais"><summary>Como foi feito</summary>
     <p>O atlas é desenhado em Canvas 2D e Three.js, sem nenhum serviço de fora. Os efeitos e a lógica das três primeiras vistas foram adaptados do Archify, um projeto de código aberto que desenha a arquitetura de um software do mesmo jeito: o anel com setores e curvas agrupadas, a árvore de partículas em camadas montada pelos componentes fortemente conexos (algoritmo de Tarjan) e o brilho somado das partículas. Aqui, no lugar de arquivos de código, entram itens de BI. A quarta vista, o holograma, foi desenhada do zero para este projeto, inspirada nas interfaces holográficas dos filmes de ficção científica. Os dados ficam num arquivo separado, com nome e descrição em português e inglês.</p>
     <p>A mesma ferramenta nasceu como um visualizador das minhas próprias notas de estudo e trabalho, que ficou só no meu computador. Esta versão usa apenas dados inventados.</p>
-    <h2>Limites</h2>
+    </details>
+    <details class="mais"><summary>Limites</summary>
     <ul>
       <li>É um mapa para entender como um BI se encaixa, não um catálogo de dados de verdade. Os volumes e as datas são fixos.</li>
       <li>Uma ligação diz que um item usa outro, mas não diz quanto. Na vida real, a linhagem vem do próprio data warehouse e do Power BI.</li>
       <li>No celular, a vista 3D fica mais lenta. O atlas funciona melhor numa tela grande.</li>
     </ul>
+    </details>
+    <h2 id="assunto">No mesmo assunto, no site</h2>
+    <div class="assunto">
+      <div><h3>Demanda e S&amp;OP</h3><ul>
+        <li><a href="../publicacoes/forecast-erro.html">Seu forecast erra? Meça antes de culpar o comercial</a> <small>texto</small></li>
+        <li><a href="sop-mensal.html">S&amp;OP mensal, slide a slide</a> <small>projeto</small></li>
+        <li><a href="planejamento-comercial.html">O plano sobe o sell-in. O estoque no cliente aguenta?</a> <small>projeto</small></li>
+      </ul></div>
+      <div><h3>Produção e capacidade</h3><ul>
+        <li><a href="../publicacoes/mps-que-cabe-na-linha.html">O MPS que cabe na linha</a> <small>texto</small></li>
+        <li><a href="painel-fabrica.html">Capacidade e cobertura de uma fábrica de confeitos</a> <small>projeto</small></li>
+      </ul></div>
+      <div><h3>Estoque e serviço</h3><ul>
+        <li><a href="../publicacoes/cobertura-que-engana.html">Cobertura de estoque que engana</a> <small>texto</small></li>
+        <li><a href="../publicacoes/ponto-de-pedido.html">Quanto pedir, quando pedir e quanto guardar de reserva</a> <small>texto</small></li>
+        <li><a href="boletim-ruptura.html">Boletim de Ruptura de Lojas</a> <small>projeto</small></li>
+        <li><a href="cacador-vencimentos.html">Caçador de Vencimentos</a> <small>projeto</small></li>
+      </ul></div>
+      <div><h3>Importação</h3><ul>
+        <li><a href="../publicacoes/incoterms.html">Incoterms: o navio afundou, quem paga?</a> <small>texto</small></li>
+        <li><a href="../publicacoes/importacao-jogo.html">Importação, o jogo dos prazos</a> <small>texto</small></li>
+        <li><a href="painel-invoices.html">Painel de invoices de importação</a> <small>projeto</small></li>
+        <li><a href="validador-documentos.html">Validador de documentos de importação</a> <small>projeto</small></li>
+      </ul></div>
+      <div><h3>Dados e automação</h3><ul>
+        <li><a href="automacoes.html">Automações com Power Automate</a> <small>projeto</small></li>
+      </ul></div>
+    </div>
     <div class="callout green">
       <p><strong>Sobre esta página:</strong> é uma demonstração feita em HTML e JavaScript, com uma empresa, pessoas, sistemas, painéis e números inventados. Nenhum dado de empresa real foi usado. Os efeitos vêm do <a href="https://github.com/tt-a1i/archify" target="_blank" rel="noopener">Archify</a> (licença Apache-2.0, <a href="../assets/js/vendor/licencas/archify-NOTICE.txt">aviso</a>) e o 3D usa o <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> (licença MIT).</p>
     </div>
@@ -157,12 +204,7 @@
         <a class="btn btn-primary btn-sm" href="#" data-cv data-umami-event="curriculo-clique" data-umami-event-origem="cta-atlas-bi">Baixar currículo</a>
         <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/alexandrewwang/" target="_blank" rel="noopener" data-umami-event="linkedin" data-umami-event-origem="cta-atlas-bi">LinkedIn</a>
       </div>
-    </aside>
-    <div class="next-links">
-      <a href="mapa-pcp.html"><small>Projeto relacionado</small>Mapa 3D do IBP: do mundo ao caminhão</a>
-      <a href="../publicacoes/forecast-erro.html"><small>Publicação relacionada</small>Seu forecast erra? Meça antes de culpar o comercial</a>
-    </div>
-  </article>
+    </aside>  </article>
 </main>
 <footer>
   <div class="wrap">

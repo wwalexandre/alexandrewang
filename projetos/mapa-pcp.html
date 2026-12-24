@@ -54,16 +54,18 @@
   </div>
 </nav>
 
-<header class="page-hero">
+<header class="page-hero curto">
   <div class="wrap">
     <div class="crumb"><a href="../index.html#projetos">← Projetos</a><span>IBP e planejamento</span></div>
     <h1>Mapa 3D do IBP: do mundo ao caminhão</h1>
-    <p class="lead">O IBP de uma empresa de saúde inteira num mapa que dá para girar: das fábricas do grupo no mundo aos CDs e hospitais no Brasil e à fábrica local. Clique em qualquer ponto para ver os KPIs, o que muda no plano, como aquilo aparece no SAP IBP e quem decide.</p>
+    <p class="lead">O planejamento (IBP) de uma empresa de saúde inventada num mapa 3D: fábricas no mundo, CDs e hospitais no Brasil e a fábrica local. Toque num ponto para ver o indicador, o que muda no plano e quem decide.</p>
     <div class="meta"><span>JavaScript · Three.js</span><span>3 níveis · 15 etapas</span><span>Dados fictícios</span></div>
+    <nav class="irmaos" aria-label="Os dois mapas da Meridara"><span>Meridara em dois mapas</span><a href="mapa-pcp.html" aria-current="page"><b>Mapa 3D do IBP</b><small>o plano</small></a><a href="atlas-bi.html"><b>Atlas de BI</b><small>os dados</small></a></nav>
   </div>
 </header>
 <main id="conteudo">
   <section class="mp" id="mpSecao" data-lead-demo="mapa 3d do pcp" aria-label="Mapa 3D interativo do IBP">
+    <div class="guia"><div class="wrap"><h2>Comece por aqui</h2><ol><li><button type="button" data-passo="todo"><i>1</i><span><b>Veja o todo</b><small>o mundo da Meridara</small></span></button></li><li><button type="button" data-passo="caminho"><i>2</i><span><b>Siga o caminho</b><small>o ciclo do plano, etapa por etapa</small></span></button></li><li><button type="button" data-passo="problema"><i>3</i><span><b>Ache o problema</b><small>os alertas do mês</small></span></button></li></ol></div></div>
     <div class="mp-palco" id="mpMapa">
       <canvas class="mp-canvas" id="mpCanvas" aria-hidden="true"></canvas>
       <div class="mp-rotulos" id="mpRotulos"></div>
@@ -97,7 +99,7 @@
         <div class="mp-veu-card">
           <p class="mp-veu-kicker">Maquete 3D · dados fictícios</p>
           <h2>Do mundo ao caminhão, em 3 níveis</h2>
-          <p>Comece nas fábricas do grupo, desça até os CDs e hospitais do Brasil e entre na fábrica local. Clique em qualquer local, rota ou etapa para ver os KPIs, o que muda no plano, o que aquilo é no SAP IBP (dado mestre, key figure e algoritmo) e quem decide.</p>
+          <p>Toque num local, numa rota ou numa etapa para ver o indicador, o que muda no plano e quem decide.</p>
           <button type="button" class="btn btn-primary" id="mpExplorar">Explorar o mapa</button>
           <small>Arraste para girar, use a roda ou dois dedos para aproximar.</small>
         </div>
@@ -105,16 +107,24 @@
       <div class="mp-carregando" aria-hidden="true"><span>Montando o mapa</span></div>
     </div>
     <div class="wrap">
-      <p class="mp-dica">Clique num local, numa rota, num KPI ou numa etapa. Esc fecha o cartão. No tour, as setas do teclado avançam e voltam.</p>
+      <p class="mp-dica">Toque num local, numa rota ou numa etapa. Esc fecha o cartão.</p>
       <div id="mpSemWebgl" hidden></div>
     </div>
   </section>
-  <article class="article" style="padding-top:8px">
-    <h2>O problema</h2>
-    <p>Quem chega ao S&amp;OP costuma aprender o processo numa lista: portfólio, demanda, suprimentos, reconciliação, reunião executiva, MPS, MRP. A lista esconde três coisas que só ficam claras no dia a dia. Cada etapa olha um horizonte diferente, de 24 meses até a hora seguinte. O atraso de uma etapa quase nunca aparece nela: aparece duas ou três etapas depois, no indicador de outra pessoa. E numa multinacional o problema pode nascer do outro lado do mundo, num navio, e aparecer num hospital do Recife.</p>
-    <p>O mapa coloca a Meridara, uma multinacional de saúde inventada com 3 BUs (Farma, MedTech e Consumo), em 3 níveis ligados entre si. A posição de cada coisa diz onde ela acontece, a cor diz como está o KPI principal e as rotas e linhas mostram por onde o plano desce e por onde o realizado volta.</p>
-
+  <article class="article curto">
+    <h2>Em 1 minuto</h2>
+    <ul>
+      <li><strong>A pergunta.</strong> Onde nasce um atraso que só aparece duas ou três etapas depois, no indicador de outra pessoa?</li>
+      <li><strong>O mapa.</strong> A Meridara em 3 níveis ligados (mundo, Brasil e fábrica) e 15 etapas do plano.</li>
+      <li><strong>A história.</strong> Um navio 2 dias atrasado e um verão com dengue levam o OTIF a 93,5%, abaixo da meta de 95%.</li>
+    </ul>
     <h2>Como ler o mapa</h2>
+    <ul>
+      <li><strong>3 níveis:</strong> mundo, Brasil e fábrica.</li>
+      <li><strong>Cor:</strong> verde na meta, amarelo perto, vermelho fora.</li>
+      <li><strong>Botões:</strong> alertas, cenários, canais, IBP e portfólio.</li>
+    </ul>
+    <details class="mais"><summary>Cada parte do mapa em detalhe</summary>
     <ul>
       <li><strong>Três níveis na mesma tela.</strong> Mundo mostra as 3 fábricas do grupo e as rotas de navio e avião até o Brasil. Brasil mostra portos, aeroportos, a fábrica local, os CDs regionais, a cabotagem até o Norte e os hospitais com estoque consignado. Planta é a fábrica local, onde o ciclo de IBP vira ordem de produção. Clique no Brasil ou na fábrica para entrar.</li>
       <li><strong>A cor é a situação.</strong> Verde está na meta, amarelo está perto e vermelho está fora. Nas rotas, a cor é o atraso: o navio que chega 2 dias depois fica amarelo e puxa para baixo a cobertura do IFA na fábrica.</li>
@@ -127,12 +137,13 @@
       <li><strong>O mapa junta o site.</strong> O botão Portfólio lista cada publicação e cada projeto e mostra onde cada um aparece no mapa: o texto de Incoterms está nas rotas de importação, o validador de documentos está no porto e o caçador de vencimentos está nos hospitais e nos CDs.</li>
       <li><strong>Os cenários testam a decisão.</strong> Navio atrasado, greve no porto, pico de demanda numa região, parada no blister e reposição urgente num hospital. Cada cenário abre no nível onde acontece e repinta o mapa com o novo OTIF, a cobertura, o custo extra e a receita em risco.</li>
     </ul>
-
-    <h2>A história por trás dos números</h2>
+    </details>
+    <h2>O que dá para descobrir</h2>
+    <details class="mais"><summary>A história por trás dos números</summary>
     <p>Os números são inventados, mas contam uma história coerente, a mesma do tour do ciclo de IBP. O verão e a dengue puxam o analgésico de 500 mg. O IFA vem de navio da fábrica do grupo na Ásia e chega 2 dias atrasado. Com essa demanda e esse atraso, o blister, linha gargalo da fábrica local, chega a 96% de ocupação, acima do teto de 85%. O MRP já tinha avisado a falta. Com menos dias para produzir, a aderência ao MPS cai para 91%, o CD Norte, no fim da cabotagem, fica com OTIF de 88% e o OTIF ao cliente fecha em 93,5%, abaixo da meta de 95%.</p>
     <p>O ponto é que nenhuma dessas etapas errou sozinha. O problema nasce no navio e na capacidade e aparece no cliente, a milhares de quilômetros. É por isso que os indicadores voltam para o ciclo de IBP no fim do mês.</p>
-
-    <h2>As 15 etapas</h2>
+    </details>
+    <details class="mais"><summary>As 15 etapas, com horizonte, indicador e SAP</summary>
     <div class="table-wrap">
       <table class="mp-tabela">
         <thead><tr><th>Etapa</th><th>Horizonte</th><th>KPI principal (fictício)</th><th>No SAP</th></tr></thead>
@@ -155,19 +166,50 @@
         </tbody>
       </table>
     </div>
-
-    <h2>Como o mapa foi feito</h2>
+    </details>
+    <details class="mais"><summary>O problema, por inteiro</summary>
+    <p>Quem chega ao S&amp;OP costuma aprender o processo numa lista: portfólio, demanda, suprimentos, reconciliação, reunião executiva, MPS, MRP. A lista esconde três coisas que só ficam claras no dia a dia. Cada etapa olha um horizonte diferente, de 24 meses até a hora seguinte. O atraso de uma etapa quase nunca aparece nela: aparece duas ou três etapas depois, no indicador de outra pessoa. E numa multinacional o problema pode nascer do outro lado do mundo, num navio, e aparecer num hospital do Recife.</p>
+    <p>O mapa coloca a Meridara, uma multinacional de saúde inventada com 3 BUs (Farma, MedTech e Consumo), em 3 níveis ligados entre si. A posição de cada coisa diz onde ela acontece, a cor diz como está o KPI principal e as rotas e linhas mostram por onde o plano desce e por onde o realizado volta.</p>
+    </details>
+    <details class="mais"><summary>Como foi feito</summary>
     <p>O mapa é desenhado em código com Three.js. Os contornos são reais e simplificados para o site: a terra do mundo e as fronteiras vêm do Natural Earth (domínio público) e os 27 estados vêm da malha do IBGE. A simplificação é feita por trecho de divisa, então dois estados vizinhos continuam com a mesma linha, sem buraco entre eles. O navio de contêineres, o caminhão baú e a fábrica são modelos 3D da Kenney (licença CC0), convertidos para a paleta do mapa: o site não carrega imagem nem arquivo 3D, só as posições, em 80 KB. O resto (CDs, hospitais, portos, avião e pessoas) é montado com peças de cantos arredondados. As peças de cada área são fundidas para a cena rodar leve também no celular, e a biblioteca é servida pelo próprio site.</p>
     <p>A direção visual segue o que funciona nos bons painéis 3D de operação: maquete clara, cor forte só para mostrar dado, o número em cima do objeto e painéis de vidro por cima da cena. As etiquetas são HTML que acompanha a câmera e se esconde quando uma bate na outra. Os locais, as rotas, as etapas, os textos e os KPIs ficam em arquivos de dados separados, com um teste que confere a regra de status, as duas línguas e as referências cruzadas.</p>
-
-    <h2>Limites</h2>
+    </details>
+    <details class="mais"><summary>Limites</summary>
     <ul>
       <li>É um mapa para entender o S&amp;OP, não um sistema. Os números são fixos e não mudam com o tempo, e só os cenários recalculam o que muda.</li>
       <li>Os contornos são simplificados (o do mundo em escala 1:110 milhões), e a posição dos locais é aproximada para que nada fique por cima de outra coisa. Por isso um porto ou um hospital da orla pode aparecer num píer, fora da linha da costa.</li>
       <li>As transações SAP são as mais comuns no ECC e no S/4HANA. Cada empresa configura o seu fluxo, e boa parte da indústria farmacêutica usa ordem de processo em vez de ordem de produção.</li>
       <li>A regra de status usa o KPI principal de cada etapa. Na vida real, uma etapa costuma ter mais de um número importante, e o cartão mostra o segundo.</li>
     </ul>
-
+    </details>
+    <h2 id="assunto">No mesmo assunto, no site</h2>
+    <div class="assunto">
+      <div><h3>Demanda e S&amp;OP</h3><ul>
+        <li><a href="../publicacoes/forecast-erro.html">Seu forecast erra? Meça antes de culpar o comercial</a> <small>texto</small></li>
+        <li><a href="sop-mensal.html">S&amp;OP mensal, slide a slide</a> <small>projeto</small></li>
+        <li><a href="planejamento-comercial.html">O plano sobe o sell-in. O estoque no cliente aguenta?</a> <small>projeto</small></li>
+      </ul></div>
+      <div><h3>Produção e capacidade</h3><ul>
+        <li><a href="../publicacoes/mps-que-cabe-na-linha.html">O MPS que cabe na linha</a> <small>texto</small></li>
+        <li><a href="painel-fabrica.html">Capacidade e cobertura de uma fábrica de confeitos</a> <small>projeto</small></li>
+      </ul></div>
+      <div><h3>Estoque e serviço</h3><ul>
+        <li><a href="../publicacoes/cobertura-que-engana.html">Cobertura de estoque que engana</a> <small>texto</small></li>
+        <li><a href="../publicacoes/ponto-de-pedido.html">Quanto pedir, quando pedir e quanto guardar de reserva</a> <small>texto</small></li>
+        <li><a href="boletim-ruptura.html">Boletim de Ruptura de Lojas</a> <small>projeto</small></li>
+        <li><a href="cacador-vencimentos.html">Caçador de Vencimentos</a> <small>projeto</small></li>
+      </ul></div>
+      <div><h3>Importação</h3><ul>
+        <li><a href="../publicacoes/incoterms.html">Incoterms: o navio afundou, quem paga?</a> <small>texto</small></li>
+        <li><a href="../publicacoes/importacao-jogo.html">Importação, o jogo dos prazos</a> <small>texto</small></li>
+        <li><a href="painel-invoices.html">Painel de invoices de importação</a> <small>projeto</small></li>
+        <li><a href="validador-documentos.html">Validador de documentos de importação</a> <small>projeto</small></li>
+      </ul></div>
+      <div><h3>Dados e automação</h3><ul>
+        <li><a href="automacoes.html">Automações com Power Automate</a> <small>projeto</small></li>
+      </ul></div>
+    </div>
     <div class="callout green">
       <p><strong>Sobre esta página:</strong> é uma demonstração feita em HTML e JavaScript, com uma empresa, fábricas, rotas, CDs, hospitais, itens e números inventados. Nenhum dado de empresa real foi usado.</p>
     </div>
@@ -178,12 +220,7 @@
         <a class="btn btn-primary btn-sm" href="#" data-cv data-umami-event="curriculo-clique" data-umami-event-origem="cta-mapa-pcp">Baixar currículo</a>
         <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/alexandrewwang/" target="_blank" rel="noopener" data-umami-event="linkedin" data-umami-event-origem="cta-mapa-pcp">LinkedIn</a>
       </div>
-    </aside>
-    <div class="next-links">
-      <a href="painel-fabrica.html"><small>Projeto relacionado</small>Capacidade e cobertura de uma fábrica de confeitos</a>
-      <a href="../publicacoes/mps-que-cabe-na-linha.html"><small>Publicação relacionada</small>O MPS que cabe na linha: onde o teto de ocupação aparece</a>
-    </div>
-  </article>
+    </aside>  </article>
 </main>
 <footer>
   <div class="wrap">

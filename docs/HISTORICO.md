@@ -285,3 +285,9 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Mural 2027: colagem com foto própria por área, metas quebradas em passos, um carimbo por mês e uma carta que só abre em 20/12/2027.
 - `assets/js/central-cenas.js` guarda os desenhos e a redução de foto usados pela Central e pela TV.
 - Documentos novos em `central_docs`: `ps_META`, `fm_META` e `carta_2027`. Nenhum dado pessoal no código.
+
+## 24/12/2026 (Claude): revisão dos dois mapas da Meridara (branch `atlas-revisao`, não publicada)
+
+- Atlas de BI e Mapa 3D do IBP, PT e EN: resumo de 2 frases no topo, troca entre os dois mapas, "Comece por aqui" com 3 passos que acionam a demonstração (depois do pedido de e-mail, que não mudou), artigo com "Em 1 minuto" e o texto longo recolhido, e a mesma lista "No mesmo assunto, no site".
+- Mapa: o tutorial de 13 passos deixou de abrir sozinho (continua no botão Tutorial); Atlas de BI e IFOMME entraram no Portfólio do mapa (o teste cobrava); no celular o mascote sai da frente quando há um cartão aberto.
+- Atlas: anel um pouco menor no celular para os nomes das áreas caberem.

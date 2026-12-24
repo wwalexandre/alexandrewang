@@ -285,7 +285,7 @@
   const estreita = matchMedia('(max-width: 760px)');
   const t = (pt, en) => tr(toque.matches ? pt : pt.replace(/\btoque\b/g, 'clique').replace(/\bToque\b/g, 'Clique'), toque.matches ? en : en.replace(/\btap\b/g, 'click').replace(/\bTap\b/g, 'Click'));
   const DICAS = {
-    atlas: t('Comece por aqui: toque num setor colorido do anel. A área abre e mostra os itens dela.', 'Start here: tap a colored sector of the ring. The area opens and shows its items.'),
+    atlas: t('Dica: toque num setor colorido do anel. A área abre e mostra os itens dela.', 'Tip: tap a colored sector of the ring. The area opens and shows its items.'),
     arvore: t('Cada tronco é uma área. Arraste para girar e toque num ponto para ver quem usa o quê.', 'Each trunk is an area. Drag to rotate and tap a dot to see who uses what.'),
     classico: t('Toque no título de uma caixa para focar a área. As faixas mostram quem conversa com quem.', 'Tap a box title to focus that area. The bands show which areas talk to each other.'),
     holo: t('Toque num ponto brilhante: o retículo âmbar mostra todas as ligações dele.', 'Tap a bright dot: the amber reticle shows all of its links.'),
@@ -327,4 +327,26 @@
   $('ab-pill-sub').textContent = tr(`${N.length} itens · ${L.length} ligações · dados fictícios`, `${N.length} items · ${L.length} links · fictional data`);
   // O véu de entrada: o botão passa pelo pedido de e-mail do site (data-lead-demo) antes de ligar o atlas.
   $('ab-explorar').addEventListener('click', () => { $('ab-veu').hidden = true; APP.start(); });
+
+  // "Comece por aqui": cada passo liga o atlas e mostra uma coisa. Sem e-mail salvo, o clique é segurado
+  // pelo pedido do site (data-lead-demo); o passo roda quando a janela fecha com o e-mail preenchido.
+  const temEmail = () => { try { return !!(localStorage.getItem('lead_email') || localStorage.getItem('cv_email')); } catch (e) { return false; } };
+  let pendente = null;
+  function rodarPasso(passo) {
+    pendente = null;
+    $('ab-veu').hidden = true; APP.start();
+    state.ocultas.clear(); state.pasta = -1; state.resumo = false; state.achado = null; state.sel = -1;
+    mostrar('atlas');
+    if (passo === 'caminho') escolher(N.findIndex((n) => n[NOME] === tr('Painel executivo do S&OP', 'S&OP executive dashboard')));
+    else { if (passo === 'problema') state.achado = 'orfas'; APP.emit({ filtro: true }); }
+    if (passo === 'problema') setTimeout(() => avisar(tr('Os 3 painéis acesos não têm nenhuma ligação: ninguém usa. São os primeiros a desligar.', 'The 3 lit dashboards have no links: nobody uses them. They are the first to switch off.')), 1200);
+    raiz.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  // o recado fica dentro do atlas, porque o balão do mascote não aparece no celular
+  function avisar(txt) { dicaToque.textContent = txt; dicaToque.hidden = false; clearTimeout(dicaTempo); dicaTempo = setTimeout(() => { dicaToque.hidden = true; }, 9000); }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.guia [data-passo]'); if (!b) return;
+    if (temEmail()) setTimeout(() => rodarPasso(b.dataset.passo), 0); else pendente = b.dataset.passo;
+  }, true);
+  document.addEventListener('close', (e) => { if (pendente && e.target.matches && e.target.matches('dialog') && temEmail()) rodarPasso(pendente); }, true);
 })();

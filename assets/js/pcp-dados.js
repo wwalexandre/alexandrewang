@@ -642,15 +642,17 @@ const L = {
   lideres: lk('publicacao', 'publicacoes/lilly-x-novo.html', 'Dois líderes, um mercado: remédio, fábrica e preço', 'Two leaders, one market: drug, plant and price'),
   aquisicoes: lk('publicacao', 'publicacoes/sanofi-x-lilly.html', 'Muitas compras ou uma grande: duas formas de montar portfólio', 'Many deals or one big one: two ways to build a portfolio'),
   automacoes: lk('projeto', 'projetos/automacoes.html', 'Automações com Power Automate', 'Power Automate flows'),
+  atlas: lk('projeto', 'projetos/atlas-bi.html', 'Atlas de BI: de onde vem cada número', 'BI atlas: where each number comes from'),
+  ifomme: lk('projeto', 'projetos/ifomme.html', 'IFOMME: doar o que sobra antes de estragar', 'IFOMME: give away what is left before it spoils'),
   trajForecast: lk('trajetoria', TRAJ, 'Trajetória: forecast, MAPE, Bias e FVA no ciclo mensal de IBP', 'Career: forecast, MAPE, Bias and FVA in the monthly IBP cycle'),
   trajPaineis: lk('trajetoria', TRAJ, 'Trajetória: painéis em Power BI usados nos fóruns de IBP', 'Career: Power BI dashboards used in the IBP forums')
 };
 const LINKS = {
   portfolio: [L.sopMensal, L.lideres, L.aquisicoes], demanda: [L.forecast, L.trajForecast, L.sopMensal], suprimentos: [L.mps, L.fabrica],
-  reconciliacao: [L.comercial, L.sopMensal], executiva: [L.sopMensal, L.trajPaineis], mps: [L.mps], mrp: [L.pedido],
+  reconciliacao: [L.comercial, L.sopMensal], executiva: [L.sopMensal, L.trajPaineis, L.atlas], mps: [L.mps], mrp: [L.pedido],
   capacidade: [L.fabrica, L.mps], programacao: [L.fabrica], recebimento: [L.importacao, L.incoterms, L.invoices],
-  producao: [L.fabrica, L.automacoes], qualidade: [L.validador], estoque: [L.cobertura, L.vencimentos],
-  expedicao: [L.ruptura, L.comercial], indicadores: [L.trajPaineis, L.automacoes, L.sopMensal]
+  producao: [L.fabrica, L.automacoes], qualidade: [L.validador], estoque: [L.cobertura, L.vencimentos, L.ifomme],
+  expedicao: [L.ruptura, L.comercial], indicadores: [L.trajPaineis, L.automacoes, L.sopMensal, L.atlas]
 };
 ETAPAS.forEach((e, i) => { e.ordem = i + 1; e.nuvem = NUVEM[e.id]; e.links = LINKS[e.id]; });
 // os mesmos links servem aos cartões dos locais e das rotas (pcp-rede-mapa.js)

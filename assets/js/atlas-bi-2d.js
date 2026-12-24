@@ -37,7 +37,7 @@
     });
     const { esq, dir } = A.margens(W);
     const larg = Math.max(260, W - esq - dir), cx = W - esq - dir > 260 ? esq + larg / 2 : W / 2, cy = H / 2 + 4;
-    const R = Math.max(70, Math.min(larg * 0.25, (H - 140) * 0.29));
+    const R = Math.max(60, Math.min(larg * (W < 760 ? 0.19 : 0.25), (H - 140) * 0.29));
     return { ang, fspan, span, cx, cy, R, aberta, ew: P.map((_, p) => (p === aberta ? 1 : 0)) };
   }
   function atualizar(forcar) {

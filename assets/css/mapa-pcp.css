@@ -660,3 +660,6 @@
 html.mp-trava, html.mp-trava body { overflow: hidden; overscroll-behavior: none; }
 .mp-dica-toque { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; margin: 0; width: max-content; max-width: calc(100% - 48px); padding: 10px 14px; border-radius: 14px; background: var(--vidro); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-sombra); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--tinta); font: 600 13.5px/1.35 var(--font); text-align: center; pointer-events: none; }
 .mp-dica-toque[hidden] { display: none; }
+
+/* Celular: com um cartão do mapa aberto, o mascote sai da frente dos botões */
+@media (max-width: 760px) { body:has(.mp-cartao:not([hidden])) .avatar-guia { visibility: hidden; } }
