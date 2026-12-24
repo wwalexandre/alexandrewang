@@ -578,7 +578,8 @@
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-app]'); if (a && uid && /^https:\/\/treino-(joule|raciocinio)\.vercel\.app(\/|$)/.test(a.href)) { const u = a.href.split('#')[0]; a.href = u + '#ligar=' + pegaCodigo(); setTimeout(() => { a.href = u; }, 500); } }, true);
 
   // ---------- Entrada ----------
-  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; };
+  let ia = null;
+  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; if (k === 'app' && !ia) ia = window.CentralIA.liga({ sb, h, bt, cria: t => salva('c_n' + Date.now(), { t, a: 'Assistente', col: 'semana', at: hj() }) }); else if (k !== 'app' && ia) { ia.some(); ia = null; } };
   async function abre(sessao) {
     let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* nada */ }
     try {

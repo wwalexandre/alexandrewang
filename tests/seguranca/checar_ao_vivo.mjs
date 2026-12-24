@@ -55,7 +55,7 @@ for (const p of ['/.env', '/.env.local', '/.git/config', '/.git/HEAD', '/.vercel
 
 // 3. Assistente
 const chat = SITE + '/api/chat';
-conferir('assistente recusa GET', (await pedir(chat)).status === 405);
+conferir('assistente privado recusa GET', (await pedir(chat)).status === 405);
 const corpoChat = (pergunta) => JSON.stringify({ pergunta, historico: [] });
 const deFora = await pedir(chat, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://site-malicioso.example' }, body: corpoChat('Oi') });
 conferir('assistente recusa chamada de outro site', deFora.status === 403, 'status ' + deFora.status);
@@ -68,6 +68,11 @@ conferir('agenda recusa GET', (await pedir(agenda)).status === 405);
 conferir('agenda recusa quem não entrou', (await pedir(agenda, { method: 'POST' })).status === 401);
 const falso = await pedir(agenda, { method: 'POST', headers: { authorization: 'Bearer aaa.bbb.ccc' } });
 conferir('agenda recusa sessão falsa', falso.status === 401, 'status ' + falso.status);
+const assistente = SITE + '/api/assistente';
+conferir('assistente privado recusa GET', (await pedir(assistente)).status === 405);
+conferir('assistente privado recusa quem não entrou', (await pedir(assistente, { method: 'POST' })).status === 401);
+const falsoIA = await pedir(assistente, { method: 'POST', headers: { authorization: 'Bearer aaa.bbb.ccc', 'content-type': 'application/json' }, body: JSON.stringify({ pergunta: 'Qual é o plano de hoje?' }) });
+conferir('assistente privado recusa sessão falsa', falsoIA.status === 401, 'status ' + falsoIA.status);
 
 // 4. Banco com a chave pública
 if (SB_URL && SB_KEY) {

@@ -1,0 +1,47 @@
+// Testa o assistente privado sem internet e sem gastar: banco e IA são simulados.
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const f = createRequire(import.meta.url)('../api/assistente.js');
+const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(Date.now()), gid = 'ia_' + hoje.slice(0, 7);
+let docs, ia, pedidos, custo;
+const base = () => ({
+  conteudo: { dias: [{ d: hoje, n: 'x', t: [['Treinar SQL', 'sql'], ['Consulta com o cardiologista', ''], ['Escrever 5 consultas SQL', '']] }], metas: [{ id: 'a', n: 'Meta A', m: 'provas', de: 0, ate: 3, por: 'MOTIVO SECRETO', q: ['Passo do trimestre'] }], cartoes: [['c1', 'fazendo', 'A', 'Cartão um']], livres: [], marcos: [], melhorar: [['Título', 'EVIDENCIA SECRETA', 'Dica']], futuro: [['Dinheiro', 'PATRIMONIO SECRETO']] },
+  agenda_copia: { em: hoje, ev: [{ d: hoje, f: hoje, h: '09:00', a: '10:00', t: 'Exame de sangue' }, { d: hoje, f: hoje, h: '11:00', a: '12:00', t: 'Reunião' }] }
+});
+globalThis.fetch = async (u, o = {}) => {
+  u = String(u); pedidos.push({ u, o });
+  const r = (s, b) => ({ ok: s < 400, status: s, json: async () => b, text: async () => JSON.stringify(b) });
+  if (u.includes('openrouter')) return r(ia.status || 200, ia.body || { choices: [{ message: { content: ia.t } }], usage: custo });
+  if (o.method === 'POST') { const b = JSON.parse(o.body); docs[b.id] = b.dados; return r(201, {}); }
+  return r(200, Object.entries(docs).map(([id, dados]) => ({ id, dados })));
+};
+const pede = async (body, cab = { authorization: 'Bearer aa.bb.cc' }, metodo = 'POST') => {
+  pedidos = []; const s = { h: {} }; const res = { setHeader: (k, v) => { s.h[k] = v; }, status: n => { s.n = n; return res; }, json: b => { s.b = b; return s; } };
+  await f({ method: metodo, headers: cab, body }, res); return s;
+};
+const chamouIA = () => pedidos.filter(p => p.u.includes('openrouter'));
+console.error = () => {};
+process.env.OPENROUTER_API_KEY_CENTRAL = 'chave-de-teste'; docs = base(); custo = { cost: 0.01 }; ia = { t: 'Comece pelo SQL \u2014 agora.\nACAO: Fazer 5 consultas' };
+
+let s = await pede({ pergunta: 'O que faço agora' }, {}); assert.equal(s.n, 401); assert.equal(pedidos.length, 0);
+s = await pede({ pergunta: 'oi oi' }, undefined, 'GET'); assert.equal(s.n, 405);
+docs = {}; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.n, 403); assert.equal(chamouIA().length, 0);
+docs = base(); s = await pede({ pergunta: 'x' }); assert.equal(s.n, 400);
+s = await pede({ pergunta: 'y'.repeat(5), lixo: 'z' }, { authorization: 'Bearer aa.bb.cc', 'content-length': '999999' }); assert.equal(s.n, 413);
+s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.n, 200);
+assert.equal(s.b.acao, 'Fazer 5 consultas'); assert.ok(!/ACAO|\u2014/.test(s.b.resposta)); assert.equal(s.b.modo, 'rapido'); assert.equal(docs[gid].usd, 0.01); assert.equal(s.h['Cache-Control'], 'no-store');
+const p = JSON.parse(chamouIA()[0].o.body), tudo = JSON.stringify(p);
+assert.deepEqual([p.provider.zdr, p.provider.data_collection], [true, 'deny']); assert.ok(p.provider.max_price.completion > 0);
+for (const x of ['SECRETO', 'SECRETA', 'cardiologista', 'Exame de sangue', 'chave-de-teste']) assert.ok(!tudo.includes(x), 'vazou ' + x);
+assert.ok(tudo.includes('Compromisso pessoal') && tudo.includes('Treinar SQL') && tudo.includes('5 consultas SQL') && tudo.includes('Reunião'));
+for (const x of ['carta', 'codigo', 'agenda,', 'id.eq.agenda']) assert.ok(!pedidos[0].u.includes(x), 'leu ' + x);
+s = await pede({ pergunta: 'Devo aceitar outro projeto?' }); assert.equal(s.b.modo, 'fundo');
+s = await pede({ pergunta: 'Devo aceitar outro projeto?', modo: 'rapido' }); assert.equal(s.b.modo, 'rapido');
+s = await pede({ pergunta: 'O que faço agora', modo: 'constructor' }); assert.equal(s.b.modo, 'rapido');
+docs.ia_config = { rapido: ['novo/modelo-1', 'ruim modelo', 'gratis/x:free'] }; await pede({ pergunta: 'O que faço agora' }); assert.deepEqual(JSON.parse(chamouIA()[0].o.body).models, ['novo/modelo-1']);
+custo = undefined; const antes = docs[gid].usd; await pede({ pergunta: 'O que faço agora' }); assert.ok(docs[gid].usd > antes);
+docs[gid] = { usd: 5, n: 1, dia: hoje }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'teto'); assert.equal(chamouIA().length, 0);
+docs[gid] = { usd: 1, n: 80, dia: hoje }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'dia'); assert.equal(chamouIA().length, 0);
+docs = base(); ia = { status: 402, body: { error: { code: 402 } } }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'credito');
+delete process.env.OPENROUTER_API_KEY_CENTRAL; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'desligado'); assert.equal(chamouIA().length, 0);
+console.log('Assistente: tudo certo.');

@@ -311,3 +311,9 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 ## 24/12/2026: painel de TV no navegador da própria TV Samsung
 
 - TVs Samsung de 2023 usam um Chromium 94, sem `dvh`, `subgrid`, `:has` nem a propriedade `translate`. Entraram alternativas em `central-tv.css` e `central-mundo.css`. Ao mexer no painel, manter as alternativas.
+
+## 24/12/2026: assistente privado da Central
+
+- `api/assistente.js`: separado do bot público. Só responde ao dono (o banco decide, por RLS), lê uma lista fechada de documentos, troca compromisso de saúde e salário por "Compromisso pessoal", usa só servidores sem retenção (`zdr`) e para em US$ 5 por mês. Pergunta e resposta não são gravadas.
+- Chave própria na Vercel: `OPENROUTER_API_KEY_CENTRAL`, com teto mensal também no OpenRouter. Sem ela, a tela avisa e nada é cobrado.
+- Modelos trocáveis sem publicar, no documento `ia_config`. Tela em `assets/js/central-ia.js`. Teste sem gasto: `node tests/assistente.mjs`.
