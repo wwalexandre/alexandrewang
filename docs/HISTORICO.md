@@ -321,3 +321,8 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 ## 24/12/2026: Desfazer na lista de hoje
 
 - A tarefa principal e o treino marcados como feitos ganharam o botão Desfazer. Antes, um toque sem querer não tinha volta na tela.
+
+## 24/12/2026: Atlas da Central com pedras brutas (aguarda aprovação do dono, aba escondida)
+
+- `assets/js/central-pedras.js`: seis pedras em 3D e o portal de nebulosa, em WebGL puro, sem biblioteca e sem imagem. As telas são criadas uma vez e reaproveitadas. Diminui a resolução se o aparelho ficar lento, para com a aba escondida, fica parado com movimento reduzido e vira círculos de luz sem WebGL.
+- `assets/js/central-atlas.js`: cada área é uma pedra, que cresce com o número de notas. O documento `atlas` ganhou `h`, a contagem por dia.

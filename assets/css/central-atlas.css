@@ -1,25 +1,22 @@
 /* Meu Atlas: mapa do céu com as notas */
-.atlas{position:relative;isolation:isolate;overflow:hidden;margin:0 calc(50% - 50vw);color:#fff;background:radial-gradient(90% 120% at 50% 118%,#3a3350 0,#1b2a4a 34%,#0e1828 72%)}
-.atlas .ceu{display:block;width:100%;height:auto;max-height:86vh;touch-action:manipulation}
+.atlas{position:relative;isolation:isolate;overflow:hidden;margin:0 calc(50% - 50vw);color:#fff;background:#090f1c}
+.nebulosa,.pedras{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.halo{opacity:0;pointer-events:none}.semfumo .halo{opacity:1}
+.atlas .ceu{display:block;width:100%;height:auto;max-height:max(560px,calc(100vh - 56px));touch-action:manipulation}
+@media(min-width:761px){.atlas .att{position:absolute;z-index:1;pointer-events:none;padding-left:3vw}.atlas .atv{left:3vw}.att p{max-width:13.5em}}
 .att{padding:24px max(16px,3vw,calc(50vw - 560px + 3vw)) 0;transition:opacity .3s}.att h1{font:700 clamp(44px,6vw,72px)/.95 "Barlow Condensed",Barlow,Arial,sans-serif}.att p{margin:4px 0 0;color:#cdd8ea}
 .perto .att{opacity:0}.atv{position:absolute;z-index:2;top:24px;left:max(16px,3vw,calc(50vw - 560px + 3vw));background:#f28c28;color:#0e1828}
-.anel{fill:none;stroke:#8fb0e0;stroke-opacity:.17;stroke-width:1;vector-effect:non-scaling-stroke}.raio{stroke-opacity:.08}.roda{transform-box:fill-box;transform-origin:center}
-.poeira{fill:#fff;opacity:.3}
 .const{cursor:pointer;transition:opacity .4s}.const:focus{outline:none}.alvo{fill:#8fb0e0;fill-opacity:0;stroke:#fff;stroke-opacity:0;stroke-width:3;vector-effect:non-scaling-stroke;transition:fill-opacity .25s}.const:focus-visible .alvo{stroke-opacity:1}
 @media(hover:hover){.atlas:not(.perto) .const:hover .alvo{fill-opacity:.1}}
-.fig{stroke:#f7b26b;stroke-opacity:.7;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-dasharray:1}
-.figura path{fill:none;stroke:#8fb0e0;stroke-opacity:.42;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;transition:stroke-opacity .4s}.sel .figura path{stroke-opacity:.26}.comnota .figura path{stroke-opacity:.12}
-.chega .figura path{animation:risca 1.6s calc(var(--i)*130ms + 200ms) ease-out both}
-@media(hover:hover){.atlas:not(.perto) .const:hover .figura path{stroke:#f28c28;stroke-opacity:.9}}
-.est{fill:#c7d6ee;fill-opacity:.62}.est.forte{fill:#fff;fill-opacity:1}
+.fig{stroke:#fff;stroke-opacity:0;transition:stroke-opacity .5s;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-dasharray:1}
+.est{fill-opacity:.72}.est.forte{fill-opacity:1}.sel .fig{stroke-opacity:.5}
 .perto .const:not(.sel){opacity:.22}.comnota .const.sel .est:not(.eu,.viz){fill-opacity:.24}.comnota .const:not(.sel){opacity:.55}.comnota .const:not(.sel) .est:not(.viz){fill-opacity:.15}.comnota .fig{stroke-opacity:.16}
-.est.viz{fill:#ffd9ab;fill-opacity:1}.est.eu{fill:#f28c28;fill-opacity:1;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
-.ligs path{fill:none;stroke:#f28c28;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-dasharray:1;animation:risca .7s ease-out both}
-.nomes text{fill:#fff;font-family:"Barlow Condensed",Barlow,Arial,sans-serif;font-weight:700;text-anchor:middle;pointer-events:none}.perto .nomes{opacity:0}.nomes{transition:opacity .3s}
-.rots text{fill:#fff;font-family:Barlow,Arial,sans-serif;font-weight:600;pointer-events:none;paint-order:stroke;stroke:#0e1828;stroke-width:2.4px;stroke-linejoin:round;animation:surge .5s .45s both}.rots .eu{fill:#ffbe7d}
-@keyframes risca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes surge{from{opacity:0}}@keyframes pisca{50%{fill-opacity:.7}}@keyframes gira{from{transform:rotate(-14deg)}}
+.est.viz{fill:#fff;fill-opacity:1}.est.eu{fill:#fff;fill-opacity:1;stroke:var(--jo);stroke-width:2;vector-effect:non-scaling-stroke}
+.ligs path{fill:none;stroke:#fff;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-dasharray:1;animation:risca .7s ease-out both}
+.nomes text{fill:#fff;font-family:"Barlow Condensed",Barlow,Arial,sans-serif;font-weight:700;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#090f1c;stroke-opacity:.75;stroke-width:5px;stroke-linejoin:round}.perto .nomes{opacity:0}.nomes{transition:opacity .3s}
+.rots text{fill:#fff;font-family:Barlow,Arial,sans-serif;font-weight:600;pointer-events:none;paint-order:stroke;stroke:#0e1828;stroke-width:2.4px;stroke-linejoin:round;animation:surge .5s .45s both}.rots .eu{font-weight:700}
+@keyframes risca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes surge{from{opacity:0}}@keyframes pisca{50%{fill-opacity:.7}}
 .pisca{animation:pisca 4.6s ease-in-out infinite}.const:nth-of-type(odd) .pisca{animation-delay:-2.1s}
-.chega .roda{animation:gira 1.8s cubic-bezier(.2,.8,.2,1) both}.chega .est:not(.pisca){animation:surge .7s calc(var(--i)*110ms) both}.chega .fig{animation:risca 1.1s calc(var(--i)*130ms + 350ms) ease-out both}.chega .nomes{animation:surge .6s .7s both}
+.chega .est:not(.pisca){animation:surge .7s calc(var(--i)*110ms) both}.chega .nomes{animation:surge .6s .7s both}
 #atP h2{margin-top:26px}#atP h2:focus{outline:none}#atP h3{margin:26px 0 8px}.atb{margin:22px 0 14px}
 .nts,.ats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:0 28px}
 .nt{display:grid;gap:2px;align-content:center;justify-items:start;justify-content:stretch;min-height:62px;padding:10px 0;border-radius:0;border-top:1px solid var(--l);background:none;color:var(--ink);text-align:left;font-weight:400}.nt b{font-size:18px;overflow-wrap:anywhere}.nt small{font-size:15px;color:var(--g)}.pr .row{margin-top:6px}
