@@ -268,3 +268,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - 23/12/2026 (Claude): Minha Central ganhou a aba BD (trilha por ferramenta, perguntas e pontos a treinar) e gráficos no Painel (curva de acerto, plano x feito, cascata, barras e colunas), em SVG e CSS, sem biblioteca. Treinar tem filtro por assunto e grava acertos por assunto. Todo o conteúdo fica no banco (`central_docs`), nada no repositório.
 - 23/12/2026: card do Microsoft AI Foundry ganhou o link do agente no Foundry, com o aviso de que pede login da Microsoft (PT e EN).
 - 23/12/2026 (Claude): Desafios Talentos e raciocínio lógico viraram uma atividade só na Minha Central, a pedido do Alexandre, porque o treino foi juntado em treino-raciocinio.
+- 24/12/2026 (Claude): bloco para recrutadores, base do assistente e `llms.txt` passam a dizer "Formado em Farmácia pela UFMG" ("Degree in Pharmacy" em inglês), a pedido do Alexandre, como pede a regra 5 do README.

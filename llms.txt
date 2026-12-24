@@ -1,6 +1,6 @@
 # Alexandre Wang
 
-> Portfólio de Alexandre Wang, profissional de supply chain em São Paulo: planejamento de demanda, S&OP/IBP, PCP e analytics, com foco em dados e automação (Power BI, Python, SQL, Power Automate). Farmacêutico pela UFMG.
+> Portfólio de Alexandre Wang, profissional de supply chain em São Paulo: planejamento de demanda, S&OP/IBP, PCP e analytics, com foco em dados e automação (Power BI, Python, SQL, Power Automate). Formado em Farmácia pela UFMG.
 
 Este arquivo é um guia curto para assistentes de busca com IA. O conteúdo do site é autoral, com todos os direitos reservados; pode ser citado em respostas, com link para a página de origem. O uso para treinar modelos não é permitido (ver robots.txt).
 
