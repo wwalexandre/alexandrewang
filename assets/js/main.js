@@ -1679,89 +1679,70 @@ const Textos = (function textos() {
   });
 })();
 
-// Projetos: o cartão vira e mostra a descrição no verso, sem mudar de tamanho.
-// Com imagem: a frente continua sendo o link do projeto e um botão vira o cartão.
-// Outros projetos: a frente mostra título, resultado e ferramentas; o verso, problema e solução.
-// Sem JavaScript, o cartão aparece inteiro, de um lado só.
-(function cartoesQueViram() {
+// Descrições sob demanda, cada parte com a forma mais simples para o conteúdo dela.
+// Outros projetos: lista; tocar na linha abre problema, solução e ferramentas logo abaixo.
+// Conquistas: o texto sobe por cima do certificado, com o título sempre à vista.
+// Sem JavaScript, tudo aparece aberto.
+(function descricoes() {
   const txt = LANG === 'en'
-    ? { desc: 'See description', caso: 'See problem and solution', voltar: 'Flip back' }
-    : { desc: 'Ver descrição', caso: 'Ver problema e solução', voltar: 'Voltar' };
-  const cria = (tag, classe, texto) => {
+    ? { ver: 'See description', foto: 'Back to the image', detalhe: 'Details' }
+    : { ver: 'Ver descrição', foto: 'Voltar para a imagem', detalhe: 'Detalhes' };
+  const cria = (tag, classe) => {
     const n = document.createElement(tag);
     n.className = classe;
-    if (texto) n.textContent = texto;
     return n;
   };
-  const botao = (texto, titulo) => {
-    const b = cria('button', 'vira-btn', texto);
-    b.type = 'button';
-    b.setAttribute('aria-label', texto + ': ' + titulo);
-    return b;
-  };
-  function montar(card, frente, verso, titulo, textoFrente) {
-    const giro = cria('div', 'vira-giro');
-    const ida = botao(textoFrente, titulo), volta = botao(txt.voltar, titulo);
-    frente.appendChild(ida);
-    verso.appendChild(volta);
-    verso.inert = true;
-    giro.append(frente, verso);
-    card.classList.add('vira');
-    card.appendChild(giro);
-    const virar = lado => {
-      card.classList.toggle('virado', lado);
-      frente.inert = lado;
-      verso.inert = !lado;
-      (lado ? volta : ida).focus({ preventScroll: true });
-      track('projeto_cartao', { item: card.dataset.item || titulo, acao: lado ? 'abrir' : 'fechar' });
-    };
-    ida.addEventListener('click', () => virar(true));
-    volta.addEventListener('click', () => virar(false));
-  }
+  const registrar = (item, abrir) => track('descricao', { item: item, acao: abrir ? 'abrir' : 'fechar' });
 
-  document.querySelectorAll('.featured > a.feat').forEach(link => {
-    const h = link.querySelector('h3'), p = link.querySelector('.feat-body > p'), mais = link.querySelector('.more');
-    if (!h || !p || !mais) return;
-    // o painel esconde projetos por data-item: a marca passa para o cartão inteiro
-    const card = cria('div', 'feat-vira');
-    card.dataset.item = link.dataset.item || '';
-    card.hidden = link.hidden;
-    link.removeAttribute('data-item');
-    link.hidden = false;
-    link.before(card);
-    const frente = cria('div', 'vira-face'), verso = cria('div', 'vira-face vira-verso');
-    frente.appendChild(link);
-    const abrir = cria('a', 'vira-link', mais.textContent);
-    abrir.href = link.getAttribute('href');
-    ['data-umami-event', 'data-umami-event-projeto'].forEach(k => { if (link.hasAttribute(k)) abrir.setAttribute(k, link.getAttribute(k)); });
-    verso.append(cria('h3', 'vira-titulo', h.textContent), p, abrir);
-    montar(card, frente, verso, h.textContent, txt.desc);
-  });
-
-  document.querySelectorAll('.proj').forEach(card => {
+  document.querySelectorAll('.proj-grid').forEach(g => g.classList.add('proj-lista'));
+  document.querySelectorAll('.proj').forEach((card, i) => {
     const h = card.querySelector('h3'), psi = card.querySelector('.psi');
     const partes = psi ? [...psi.children].slice(0, -1) : [];
     if (!h || !partes.length) return;
-    const frente = cria('div', 'vira-face'), verso = cria('div', 'vira-face vira-verso');
-    const caso = card.querySelector('.case-link');
-    const dl = cria('dl', 'psi');
+    const cab = cria('div', 'pl-cab'), corpo = cria('div', 'pl-corpo'), dentro = cria('div', 'pl-dentro'), dl = cria('dl', 'psi');
     dl.append(...partes);
-    verso.append(cria('h3', 'vira-titulo', h.textContent), dl);
-    if (caso) verso.appendChild(caso);
-    frente.append(...card.childNodes);
-    montar(card, frente, verso, h.textContent, txt.caso);
+    dentro.append(dl, ...[card.querySelector('.tags'), card.querySelector('.case-link')].filter(Boolean));
+    corpo.id = 'proj-corpo-' + (i + 1);
+    corpo.appendChild(dentro);
+    const b = cria('button', 'pl-btn');
+    b.type = 'button';
+    b.setAttribute('aria-label', txt.detalhe + ': ' + h.textContent);
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-controls', corpo.id);
+    cab.append(...card.childNodes, b);
+    card.append(cab, corpo);
+    b.addEventListener('click', () => {
+      const abrir = card.classList.toggle('aberto');
+      b.setAttribute('aria-expanded', String(abrir));
+      registrar(card.dataset.item || h.textContent, abrir);
+    });
   });
 
-  // Conquistas: na frente o certificado ou a foto, no verso o texto e o link. Quem não tem imagem
-  // tem texto curto e continua de um lado só.
+  // quem não tem certificado nem foto tem texto curto, que fica direto no cartão
   document.querySelectorAll('.ach-card').forEach(card => {
     const h = card.querySelector('h3'), doc = card.querySelector('.ach-doc');
     if (!h || !doc || !card.querySelector('p')) return;
-    const frente = cria('div', 'vira-face'), verso = cria('div', 'vira-face vira-verso');
-    const naFrente = [card.querySelector('.ach-top'), h, card.querySelector('.ach-org'), doc].filter(Boolean);
-    verso.append(cria('h3', 'vira-titulo', h.textContent), ...[...card.children].filter(n => !naFrente.includes(n)));
-    frente.append(...naFrente);
-    montar(card, frente, verso, h.textContent, txt.desc);
+    const fixos = [card.querySelector('.ach-top'), h, card.querySelector('.ach-org'), doc];
+    const texto = cria('div', 'ach-texto'), palco = cria('div', 'ach-palco');
+    texto.append(...[...card.children].filter(n => !fixos.includes(n)));
+    texto.inert = true;
+    palco.append(doc, texto);
+    const b = cria('button', 'ach-ver');
+    b.type = 'button';
+    const nomear = aberto => {
+      b.textContent = aberto ? txt.foto : txt.ver;
+      b.setAttribute('aria-label', b.textContent + ': ' + h.textContent);
+      b.setAttribute('aria-expanded', String(aberto));
+    };
+    nomear(false);
+    card.append(palco, b);
+    b.addEventListener('click', () => {
+      const abrir = card.classList.toggle('lendo');
+      texto.inert = !abrir;
+      doc.inert = abrir;
+      nomear(abrir);
+      registrar(h.textContent, abrir);
+    });
   });
 })();
 

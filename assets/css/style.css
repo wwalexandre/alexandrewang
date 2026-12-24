@@ -286,45 +286,46 @@ p { margin: 0 0 1em; }
 .psi dd { margin: 0; }
 .proj .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
 .proj .case-link { font-weight: 600; font-size: 14px; color: var(--orange-ink); text-decoration: none; }
-/* cartão que vira: frente e verso ocupam o mesmo espaço, então nada estica ao virar */
-.vira { perspective: 1400px; }
-.proj.vira, .proj.vira:hover { padding: 0; border: 0; background: none; box-shadow: none; }
-.vira-giro { display: grid; flex: 1; height: 100%; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3, .7, .2, 1); }
-.vira.virado .vira-giro { transform: rotateY(180deg); }
-.vira-face { grid-area: 1 / 1; min-width: 0; position: relative; display: flex; flex-direction: column; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.vira-verso { transform: rotateY(180deg); }
-.proj .vira-face, .feat-vira .vira-verso { gap: 10px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; transition: border-color .2s; }
-.proj .vira-face:hover, .vira .vira-verso { border-color: color-mix(in srgb, var(--orange) 55%, var(--line)); }
-.feat-vira .vira-verso { padding: 28px 26px 20px; gap: 14px; border-radius: var(--radius); box-shadow: var(--shadow); }
-.feat-vira .feat { flex: 1; }
-.feat-vira .feat:hover { transform: none; }
-.feat-vira .feat .more { padding-right: 130px; }
-.feat-vira .vira-titulo { font-size: 22px; }
-.feat-vira .vira-verso p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--muted); }
-.vira-link { align-self: flex-start; font-weight: 600; font-size: 15px; color: var(--orange-ink); text-decoration: none; }
-.vira-link::after { content: " \2192"; }
-.vira-btn { align-self: flex-start; min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--orange-ink); font: 600 14px/1.3 var(--font); cursor: pointer; }
-.vira-btn::before { content: "\21BB"; display: inline-block; margin-right: 6px; }
-.vira-verso .vira-btn { margin-top: auto; color: var(--muted); }
-.vira-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.feat-vira .vira-face:not(.vira-verso) .vira-btn { position: absolute; right: 20px; bottom: 14px; }
-/* em Outros projetos e em todo verso, tocar em qualquer ponto vira o cartão; os links ficam por cima */
-.proj .vira-btn::after, .vira-verso .vira-btn::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
-.vira-verso .case-link, .vira-link { position: relative; z-index: 1; }
-/* conquistas: a moldura do cartão passa para cada face */
-.ach-card.vira { padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
-.ach-card.vira::before, .ach-card.vira::after { display: none; }
-.ach-card .vira-face { gap: 12px; padding: 24px 22px 16px; overflow: hidden; background: var(--navy-2); border: 1px solid rgba(255, 255, 255, .1); border-top: 3px solid var(--k); border-radius: var(--radius); }
-.ach-card.is-active .vira-face { border-color: color-mix(in srgb, var(--k) 60%, transparent); border-top-color: var(--k); box-shadow: 0 14px 28px rgba(0, 0, 0, .32); }
-.ach-card .vira-face .ach-doc { flex: 1 1 190px; min-height: 190px; margin: 0; }
-.ach-card .vira-face .ach-doc img { position: absolute; inset: 0; height: 100%; }
-.ach-card .vira-btn { color: var(--orange); }
-.ach-card .vira-verso .vira-btn { color: #C9D3DD; }
-.ach-card .vira-verso .vira-titulo { font-size: 22px; }
-.ach-card .vira-verso .ach-link { margin-top: 0; position: relative; z-index: 1; }
-@media (max-width: 719px) { .ach-card .vira-face { padding: 20px 18px 14px; } }
-@media (prefers-reduced-motion: reduce) { .vira-giro { transition: none; } }
-@media print { .vira-giro, .vira.virado .vira-giro { display: block; transform: none; } .vira-verso { transform: none; } .vira-btn { display: none; } }
+/* projetos com imagem: duas linhas de descrição; o texto completo está na página do projeto */
+.featured .feat-body > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* outros projetos em lista: a linha abre o detalhe logo abaixo */
+.proj-grid.proj-lista { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--line); }
+.proj-lista .proj, .proj-lista .proj:hover { display: block; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.proj-lista .proj[hidden] { display: none; }
+.pl-cab { position: relative; display: grid; gap: 4px; padding: 16px 48px 16px 12px; transition: background .2s; }
+.pl-cab:hover, .proj.aberto .pl-cab { background: var(--surface); }
+.pl-cab .proj-top { justify-content: flex-start; }
+.pl-cab .psi div { display: block; }
+.pl-cab .psi dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (min-width: 900px) {
+  .pl-cab { grid-template-columns: 210px minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 24px; align-items: center; }
+  .pl-cab .proj-top { grid-column: 1; grid-row: 1; }
+  .pl-cab .award { grid-column: 2; grid-row: 2; }
+  .pl-cab h3 { grid-column: 2; grid-row: 1; margin: 0; }
+  .pl-cab .psi { grid-column: 3; grid-row: 1; }
+}
+.pl-btn { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; }
+.pl-btn::after { content: ""; position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; border: solid var(--orange-ink); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); transition: transform .25s; }
+.proj.aberto .pl-btn::after { transform: translateY(-20%) rotate(-135deg); }
+.pl-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+.pl-corpo { display: grid; grid-template-rows: 0fr; visibility: hidden; background: var(--surface); transition: grid-template-rows .28s cubic-bezier(.2, .7, .2, 1), visibility .28s; }
+.proj.aberto .pl-corpo { grid-template-rows: 1fr; visibility: visible; }
+.pl-dentro { min-height: 0; overflow: hidden; padding-inline: 12px 48px; display: grid; gap: 10px; }
+.pl-dentro::after { content: ""; height: 8px; }
+@media (min-width: 900px) { .pl-dentro { padding-left: 246px; } }
+.pl-dentro .tags { margin: 0; }
+/* conquistas: o texto sobe por cima do certificado */
+.ach-palco { flex: 1; display: grid; overflow: hidden; border-radius: 10px; }
+.ach-palco > * { grid-area: 1 / 1; min-width: 0; }
+.ach-palco .ach-doc { margin: 0; min-height: 190px; }
+.ach-palco .ach-doc img { position: absolute; inset: 0; height: 100%; }
+.ach-texto { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; background: var(--navy-2); transform: translateY(101%); visibility: hidden; transition: transform .32s cubic-bezier(.2, .7, .2, 1), visibility .32s; }
+.ach-card.lendo .ach-texto { transform: none; visibility: visible; }
+.ach-texto .ach-link { margin-top: 0; }
+.ach-ver { position: relative; z-index: 1; align-self: flex-start; min-height: 36px; padding: 6px 0; border: 0; background: none; color: var(--orange); font: 600 14px/1.3 var(--font); cursor: pointer; }
+.ach-ver:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pl-corpo, .ach-texto, .pl-btn::after { transition: none; } }
+@media print { .pl-corpo { display: block; visibility: visible; } .ach-palco { display: block; } .ach-texto { transform: none; visibility: visible; } .pl-btn, .ach-ver { display: none; } }
 
 /* ---------- PUBLICATIONS ---------- */
 .pub { display: grid; gap: 28px; align-items: center; }
