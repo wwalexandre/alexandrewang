@@ -64,7 +64,7 @@
   }
 
   // ---------- Contas ----------
-  const NOME = { hoje: 'Hoje', mural: 'Mural', atlas: 'Meu Atlas', treinar: 'Perguntas rápidas', tarefa: 'Atividade', sql: 'Exercícios de SQL', assistente: 'Assistente', bd: 'Trilha da BD', projetos: 'Projetos', quadro: 'Quadro', painel: 'Progresso', uso: 'Meu uso', mais: 'Semana e ajustes', joule: 'Joule Studio', raciocinio: 'Raciocínio lógico', cubo: 'Cubo mágico', desafios: 'Desafios Talentos' };
+  const NOME = { hoje: 'Hoje', cal: 'Calendário', mural: 'Mural', atlas: 'Meu Atlas', treinar: 'Perguntas rápidas', tarefa: 'Atividade', sql: 'Exercícios de SQL', assistente: 'Assistente', bd: 'Trilha da BD', projetos: 'Projetos', quadro: 'Quadro', painel: 'Progresso', uso: 'Meu uso', mais: 'Semana e ajustes', joule: 'Joule Studio', raciocinio: 'Raciocínio lógico', cubo: 'Cubo mágico', desafios: 'Desafios Talentos' };
   const FAZ = new Set(['treinar', 'tarefa', 'sql', 'bd', 'joule', 'raciocinio', 'cubo', 'desafios']);
   const num = v => (Number.isFinite(+v) && +v > 0 ? +v : 0);
   function resumo(de, ate) {

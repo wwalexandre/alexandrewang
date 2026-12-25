@@ -371,3 +371,9 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Cada espaço da consulta oferece três palavras para tocar (`OP` em `central-sql.js`). Digitar livremente continua valendo.
 - Conferir diz qual espaço está errado, mostra o resultado quando acerta e leva ao próximo. Antes, uma palavra errada em alguns espaços passava como certa.
 - `tests/sql.mjs` testa todas as combinações: só a certa passa, e ela dá no banco o mesmo resultado da resposta.
+
+## 25/12/2026: calendário na Minha Central
+
+- Aba nova, Calendário, com semana, mês e ano (`assets/js/central-cal.js`, `assets/css/central-cal.css`). Junta compromissos da agenda, passos do plano e a data de chegada de cada meta. O filtro por meta mostra só o caminho até ela.
+- "Repartir nos próximos dias" propõe novas datas para o que atrasou, só confirma com um toque e dá para desfazer.
+- Os arquivos continuam sem nenhum dado pessoal: tudo vem do banco, com login.
