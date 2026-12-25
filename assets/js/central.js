@@ -558,7 +558,7 @@
     $('nav').replaceChildren(...AB.filter(x => x[0] !== 'atlas' || aj().atlas).map(([k, n]) => bt(n, () => vai(k), '', { role: 'tab', id: 'tab-' + k, 'aria-selected': String(k === (DENTRO[aba] || aba)) })));
     $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, mural, atlas, treinar, tarefa, sql, bd, projetos, quadro, painel, uso, mais }[aba]()].flat(9).filter(Boolean));
     const fx = FAIXA[DENTRO[aba] || aba]; if (fx) $('app').prepend(CM.faixa(fx[1], h(aba === 'treinar' ? 'h2' : 'h1', null, fx[0])));
-    for (const id in txt) if ($(id) && txt[id][0] !== txt[id][1] && id !== 'gi') $(id).value = txt[id][0];
+    for (const id in txt) if ($(id) && txt[id][0] !== txt[id][1] && id !== 'gi') { $(id).value = txt[id][0]; if (/^sq\d/.test(id)) $(id).dispatchEvent(new Event('input')); }
     if (f && $(f) && document.activeElement !== $(f)) $(f).focus({ preventScroll: true });
     scrollTo(0, y); tic();
   }

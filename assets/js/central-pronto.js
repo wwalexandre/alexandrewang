@@ -153,7 +153,7 @@
     mural: ['O Mural mostra aonde você quer chegar em 2027.', 'Escolha uma meta e leia de cima para baixo: objetivo, meta, atividades. "Concluí 1" conta uma entrega pronta da meta, como uma prova feita.', 'Volte uma vez por semana. No dia a dia, a aba Hoje basta.'],
     atlas: ['O Atlas mostra o que você já registrou, em seis áreas. Cada pedra é uma área.', 'Toque em uma pedra para ver as notas dela. Toque em uma nota para ver com o que ela se liga.', 'Serve para achar algo antigo ou se lembrar do que já fez.'],
     treinar: ['Aqui você pratica, em rodadas curtas.', 'Toque em "Começar" para responder 5 perguntas. Leva uns 3 minutos.', 'Uma pergunta só conta como aprendida quando você acerta em três dias diferentes.'],
-    sql: ['Aqui você escreve SQL sem instalar nada.', 'Leia a pergunta, escreva a consulta e toque em conferir. Travou? Abra a dica.', 'As tabelas são inventadas, então pode errar à vontade.'],
+    sql: ['Aqui você escreve SQL sem instalar nada.', 'Leia a pergunta, toque nas palavras que completam a consulta e depois em Conferir. Travou? Abra "Como pensar".', 'As tabelas são inventadas, então pode errar à vontade.'],
     bd: ['A trilha da BD lista o que você vai usar no trabalho novo.', 'Marque só o que você já faz sem ajuda.', 'O que ficar sem marca é o que vale estudar primeiro.'],
     projetos: ['Aqui ficam os links de tudo o que você já criou.', 'Toque em "Abrir" no que você usa. Procura outro? Escreva o nome na busca.', 'Não precisa ler tudo. É uma gaveta, não uma lista de tarefas.'],
     quadro: ['O quadro mostra o que está para fazer, em andamento e pronto.', 'Puxe um cartão só quando terminar o anterior.', 'Poucos cartões em andamento fazem tudo andar mais rápido.'],

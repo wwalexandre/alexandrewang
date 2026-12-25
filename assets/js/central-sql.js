@@ -22,10 +22,19 @@
     { n: 12, t: 'RANK: fazer um ranking', q: 'Faça o ranking dos clientes pelo total comprado. O maior é o 1.', p: ['Some por cliente numa CTE.', 'RANK() OVER (ORDER BY total DESC) dá a posição.', 'Diferença: em empate, RANK repete a posição e ROW_NUMBER não.'], e: 'WITH t AS (\n  SELECT cliente_id, SUM(valor) AS total FROM vendas GROUP BY cliente_id\n)\nSELECT cliente_id, total,\n  ______() OVER (ORDER BY total ______) AS posicao\nFROM t;', c: [['SUM(valor)', /\bsum\s*\(\s*valor\s*\)/], ['RANK()', /\brank\s*\(\s*\)/], ['do maior para o menor', /order\s+by\s+[^)]*\bdesc\b/]], r: 'WITH t AS (\n  SELECT cliente_id, SUM(valor) AS total\n  FROM vendas\n  GROUP BY cliente_id\n)\nSELECT cliente_id, total,\n  RANK() OVER (ORDER BY total DESC) AS posicao\nFROM t\nORDER BY posicao;' },
     { n: 13, t: 'Mês contra mês', q: 'Some as vendas por mês e mostre a diferença para o mês anterior.', p: ['O mês são os 7 primeiros caracteres do dia: SUBSTR(dia, 1, 7).', 'Some por mês numa CTE.', 'Fora dela, faça total menos LAG(total).'], e: 'WITH m AS (\n  SELECT SUBSTR(dia, 1, 7) AS mes, SUM(valor) AS total\n  FROM vendas\n  GROUP BY SUBSTR(dia, 1, 7)\n)\nSELECT mes, total,\n  total - ______(total) OVER (ORDER BY ______) AS diferenca\nFROM m;', c: [['WITH', /\bwith\s+\w+\s+as\s*\(/], ['agrupar por mês', /\bgroup\s+by\b/], ['LAG', /\blag\s*\(/], ['ordem por mês', /order\s+by\s+(mes|substr)/]], r: 'WITH m AS (\n  SELECT SUBSTR(dia, 1, 7) AS mes, SUM(valor) AS total\n  FROM vendas\n  GROUP BY SUBSTR(dia, 1, 7)\n)\nSELECT mes, total,\n  total - LAG(total) OVER (ORDER BY mes) AS diferenca\nFROM m\nORDER BY mes;' }
   ];
+  // Palavras para tocar em cada espaço. A primeira é a certa; '' quer dizer deixar vazio.
+  const OP = { 1: [['clientes', 'vendas', 'produto'], ['cliente_id', 'id', 'valor']], 2: [['valor', 'cidade', 'id'], ['c.cidade', 'c.nome', 'v.valor']], 3: [['HAVING', 'WHERE', 'ORDER BY'], ['1000', '100', '0']], 4: [['700', '500', '0'], ['baixa', 'alta', 'valor']], 5: [['LEFT', 'INNER', 'RIGHT'], ['NULL', '0', 'id']], 6: [['cliente_id', 'total', 'produto'], ['totais', 'vendas', 'clientes']], 7: [['cliente_id', 'dia', 'valor'], ['dia', 'cliente_id', 'valor']], 8: [['n', 'vendas', 'clientes'], ['1', '0', '2']], 9: [['dia', 'valor', 'produto']], 10: [['LAG', 'LEAD', 'SUM']], 11: [['', 'produto', 'total'], ['p', 'vendas', 'clientes']], 12: [['RANK', 'SUM', 'LAG'], ['DESC', 'ASC', 'valor']], 13: [['LAG', 'SUM', 'RANK'], ['mes', 'total', 'dia']] };
+  const VAO = /_{3,}/, vaos = t => (t.match(/_{3,}/g) || []).length;
+  // Se a consulta ainda tem o desenho do exercício, diz quais espaços estão errados. Escrita livre devolve null.
+  function espacos(x, t) {
+    const lim = u => u.replace(/;\s*$/, '').trim(), re = new RegExp('^' + lim(x.e).split(VAO).map(y => y.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')).join('([^\\n]*?)') + '$', 'i'), m = re.exec(lim(t)); if (!m) return null;
+    const n = u => u.trim().toLowerCase().replace(/^\w+\./, '').replace(/^1\.000$/, '1000'); return m.slice(1).map((v, i) => [v.trim(), n(v) === n(OP[x.n][i][0])]);
+  }
   // Resultado esperado de cada um, na mesma ordem. Conferido por tests/sql.mjs
   const RES = window.CentralSQLRes || {};
   const plano = s => String(s).replace(/--.*$/gm, ' ').replace(/"/g, "'").replace(/\s+/g, ' ').toLowerCase();
   const confere = (x, s) => { const t = plano(s); return x.c.map(([n, r]) => [n, r.test(t)]); };
+  const passa = (x, s) => !VAO.test(s) && confere(x, s).every(c => c[1]) && (espacos(x, s) || []).every(e => e[1]);
   const tipo = (t, j) => (typeof T[t][1][j] === 'number' ? 'INT' : 'STRING'), val = v => (typeof v === 'number' ? v : "'" + v + "'");
   const criar = () => Object.keys(T).map(t => 'CREATE TABLE ' + t + ' (' + T[t][0].map((c, j) => c + ' ' + tipo(t, j)).join(', ') + ');\nINSERT INTO ' + t + ' VALUES\n' + T[t].slice(1).map(l => '  (' + l.map(val).join(', ') + ')').join(',\n') + ';').join('\n\n');
   function tela(o) {
@@ -33,21 +42,32 @@
     const tab = (cab, ls) => h('div.rola', null, h('table.tsql', null, h('thead', null, h('tr', null, cab.map(c => h('th', { scope: 'col' }, c)))), h('tbody', null, ls.map(r => h('tr', null, r.map(v => h('td', null, v == null ? 'vazio' : String(v))))))));
     const caixa = x => {
       const v = doc(x.n), campo = h('textarea', { id: 'sq' + x.n, rows: 6, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': 'Sua consulta do exercício ' + x.n }, v.x || x.e), fb = h('div.fbk', { role: 'status', id: 'fb' + x.n });
-      const mostra = cs => { const f = cs.filter(c => !c[1]); fb.replaceChildren(h('p', null, h('b', null, f.length ? 'Ainda falta: ' + f.map(c => c[0]).join(', ') + '.' : 'Tem todas as peças. Agora compare com a resposta.'))); };
+      // Tocar em vez de digitar: as palavras do próximo espaço vazio
+      const toque = h('div.toque'), pilha = [], prox = () => { const f = vaos(campo.value), i = vaos(x.e) - f, op = f && i >= 0 && OP[x.n][i];
+        if (!op) { toque.replaceChildren(...(pilha.length ? [h('p.g', null, 'Tudo preenchido. Toque em Conferir.'), bt('Desfazer a última', volta, 'lk', { id: 'dv' + x.n })] : [])); return; }
+        const g = (x.n + i) % op.length, l2 = [...op.slice(g), ...op.slice(0, g)];
+        toque.replaceChildren(h('p', null, h('b', null, 'O que entra no ' + (vaos(x.e) === 1 ? 'espaço' : i ? '2º espaço' : '1º espaço') + '?')), h('div.row', null, l2.map((w, j) => bt(w || '(nada)', () => { pilha.push(campo.value); campo.value = campo.value.replace(VAO, () => w); fb.replaceChildren(); prox(); const b = toque.querySelector('button'); if (b) b.focus({ preventScroll: true }); }, 'q', { id: 'tq' + x.n + '_' + j, 'data-u': 'SQL: tocar na palavra' })), pilha.length > 0 && bt('Desfazer a última', volta, 'lk', { id: 'dv' + x.n }))); };
+      const volta = () => { if (pilha.length) campo.value = pilha.pop(); prox(); };
+      campo.addEventListener('input', prox); prox();
+      const mostra = cs => { const f = cs.filter(c => !c[1]); const es = espacos(x, v.x) || [], mal = es.map((e, i) => [i + 1, ...e]).filter(e => !e[2]), seg = l[l.indexOf(x) + 1];
+        if (vaos(v.x)) fb.replaceChildren(h('p', null, h('b', null, 'Ainda há espaço vazio. Toque em uma palavra para preencher.')));
+        else if (mal.length) fb.replaceChildren(h('p', null, h('b', null, mal.map(e => (es.length > 1 ? 'O ' + e[0] + 'º espaço' : 'O espaço') + ' não é "' + (e[1] || 'nada') + '".').join(' ')), ' Abra "Como pensar" e tente outra. Errar aqui é treino.'));
+        else if (f.length) fb.replaceChildren(h('p', null, h('b', null, 'Ainda falta: ' + f.map(c => c[0]).join(', ') + '.')));
+        else fb.replaceChildren(h('p', null, h('b', null, 'Certo. '), 'Este é o resultado da consulta:'), ...(RES[x.n] ? [tab(RES[x.n][0], RES[x.n][1])] : []), ...(seg ? [h('div.row', null, bt('Ir para o ' + seg.n, () => { const y = document.getElementById('sq' + seg.n).closest('section'); y.scrollIntoView({ block: 'start' }); const b = y.querySelector('.toque button') || y.querySelector('button'); b.focus({ preventScroll: true }); }, '', { id: 'pr' + x.n }))] : [])); };
       if (v.x && v.v) mostra(confere(x, v.x));
-      const confira = () => { const s = campo.value, incompleto = /_{3,}/.test(s), cs = confere(x, s); o.salva('sql_' + x.n, { ...v, x: s, v: true, ok: !incompleto && cs.every(c => c[1]), at: o.hoje }); };
+      const confira = () => { const s = campo.value, certo = passa(x, s); campo.defaultValue = s; o.salva('sql_' + x.n, { ...v, x: s, v: true, ok: certo, at: o.hoje }); };
       return h('section.ex' + (v.ok ? '.ok' : ''), null, h('h2', { 'data-s': 'Exercício ' + x.n }, x.n + '. ' + x.t, v.ok && h('span.feito', null, 'Feito')), h('p.per', null, x.q),
         det('sqp' + x.n, 'Como pensar', h('ol', null, x.p.map(t => h('li', null, t)))),
-        h('p.g', null, 'Troque os traços e toque em Conferir. Pode apagar tudo e escrever do zero.'), campo,
+        campo, toque,
         h('div.row', null, bt('Conferir', confira, '', { id: 'cf' + x.n }), bt('Recomeçar este', () => { campo.value = x.e; o.salva('sql_' + x.n, { ok: false, at: o.hoje }); }, 'lk', { id: 'rc' + x.n })), fb,
-        det('sqr' + x.n, 'Ver a resposta e o resultado', h('pre', null, x.r), RES[x.n] && tab(RES[x.n][0], RES[x.n][1])));
+        det('sqr' + x.n, v.v ? 'Ver a resposta e o resultado' : 'Travou? Ver a resposta', !v.v && h('p', null, 'Leia uma vez, feche e monte você. Montar é o que faz lembrar.'), h('pre', null, x.r), RES[x.n] && tab(RES[x.n][0], RES[x.n][1])));
     };
-    return [h('h1', { 'data-s': 'Abertura' }, 'SQL: ' + l.length + ' perguntas para responder'), h('p', null, 'Consulta é uma pergunta escrita para uma tabela. Você lê a pergunta em português e completa a consulta. ' + certos + ' de ' + l.length + ' feitas.'),
+    return [h('h1', { 'data-s': 'Abertura' }, 'SQL: ' + l.length + ' perguntas para responder'), h('p', null, 'Consulta é uma pergunta escrita para uma tabela. Leia a pergunta em português e toque nas palavras que completam a consulta. Prefere escrever? Pode apagar tudo e digitar. ' + certos + ' de ' + l.length + ' feitas.'),
       h('h2', null, 'As duas tabelas'), h('div.duo', null, Object.keys(T).map(t => h('div', null, h('h3', null, t), tab(T[t][0], T[t].slice(1))))),
       det('sqb', 'Rodar de verdade no Databricks (opcional)', h('p', null, 'Copie as tabelas, cole em uma consulta nova no SQL Editor e rode. Depois rode as suas respostas lá.'), h('div.row', null, bt('Copiar as tabelas', e => copia(e.currentTarget, criar(), 'Copiado'), 'q'), h('a.b.q', { href: 'https://login.databricks.com', target: '_blank', rel: 'noopener' }, 'Abrir o Databricks')), h('pre', null, criar())),
       l.map(caixa),
-      h('p.g', null, 'Conferir olha se as peças certas estão na consulta. Ele não roda a consulta: o resultado de verdade está em "Ver a resposta".'),
+      h('p.g', null, 'Conferir olha as peças da consulta, sem rodar. O resultado mostrado é o da resposta certa, conferido num banco de verdade.'),
       certos > 0 && bt('Apagar minhas respostas e refazer sem olhar', () => o.varios(l.map(x => ['sql_' + x.n, { ok: false, at: o.hoje }])), 'q')];
   }
-  window.CentralSQL = { tela, EX, T, confere, criar, feitos: (M, ns) => (ns || EX.map(x => x.n)).filter(n => M['sql_' + n] && M['sql_' + n].ok).length };
+  window.CentralSQL = { tela, EX, T, OP, passa, confere, criar, feitos: (M, ns) => (ns || EX.map(x => x.n)).filter(n => M['sql_' + n] && M['sql_' + n].ok).length };
 })();

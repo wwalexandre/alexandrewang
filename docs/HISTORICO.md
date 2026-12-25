@@ -364,3 +364,10 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - `tests/pronto.mjs` ganhou 47 perguntas soltas e 7 que não podem ter resposta pronta, tudo inventado.
 - **Hoje:** a próxima data marcada (até 14 dias) aparece no topo, "Ficou para trás" subiu para junto da lista do dia, e o texto claro sobre o céu no celular ganhou contraste.
 - **Treino fixo com data:** `conteudo.treinos2 = { de, l }` troca o treino da semana sozinho a partir do dia `de`.
+
+## 25/12/2026: exercícios de SQL por toque
+
+- **Motivo:** no uso medido, "Ver a resposta" foi tocado várias vezes e "Conferir" nenhuma. Digitar consulta no celular travava o começo.
+- Cada espaço da consulta oferece três palavras para tocar (`OP` em `central-sql.js`). Digitar livremente continua valendo.
+- Conferir diz qual espaço está errado, mostra o resultado quando acerta e leva ao próximo. Antes, uma palavra errada em alguns espaços passava como certa.
+- `tests/sql.mjs` testa todas as combinações: só a certa passa, e ela dá no banco o mesmo resultado da resposta.
