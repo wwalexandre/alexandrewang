@@ -14,6 +14,64 @@
   const faltam = (d, h) => Math.round((Date.parse(d) - Date.parse(h)) / 864e5);
   const feito = (M, id) => !!(M[id] && M[id].ok);
   const abertas = (o, d) => CT.doDia(o.D, o.M, d).filter(t => !t.livre && !feito(o.M, t.id));
+  // Escrita solta: abreviação, erro comum e nome técnico com uma letra trocada. Texto entre aspas fica como está.
+  const GIRIA = { oq: 'o que', oque: 'o que', hj: 'hoje', qd: 'quando', qdo: 'quando', qnd: 'quando', qnt: 'quanto', qto: 'quanto', vc: 'voce', pra: 'para', pro: 'para', pros: 'para', pq: 'por que', td: 'tudo', tb: 'tambem', ta: 'esta', to: 'estou', tou: 'estou', cade: 'onde esta', aonde: 'onde', intendi: 'entendi', entedi: 'entendi', joim: 'join', trenar: 'treinar', treina: 'treinar', dps: 'depois', amnha: 'amanha', msm: 'mesmo' };
+  const NOMES = ['databricks', 'salesforce', 'snowflake', 'joule', 'genie', 'copilot', 'gitlab', 'trailhead', 'consignado', 'warehouse', 'carnaval', 'academia', 'entrevista', 'atividade', 'tarefa', 'amanha', 'projeto', 'guardrail', 'lakehouse', 'indicador'];
+  const perto = (a, b) => { // uma letra trocada, a mais, a menos ou duas vizinhas invertidas
+    if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++;
+    return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  };
+  function solta(q) {
+    let s = N(q).trim(); if (/["\u201c]/.test(q)) return s;
+    s = s.replace(/\b(o|q)\s+q\b/g, 'o que').replace(/\b(quando|como|onde|qual)\s+(e\s+)?(q|que)\b/g, '$1').replace(/^n\b/, 'nao').replace(/\bq\b/g, 'que');
+    return s.replace(/[a-z0-9]+/g, w => GIRIA[w] || (w.length < 5 || NOMES.includes(w) || NOMES.includes(w.replace(/s$/, '')) ? w : NOMES.find(x => x[0] === w[0] && perto(w, x)) || w));
+  }
+  // O dia citado: ontem, depois de amanhã, sábado, dia 4, 04/01, 4 de janeiro. Nulo se não houver.
+  const MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function qualDia(s, h) {
+    if (/depois de amanha/.test(s)) return soma(h, 2); if (/\banteontem\b/.test(s)) return soma(h, -2); if (/\bontem\b/.test(s)) return soma(h, -1); if (/\bamanha\b/.test(s)) return soma(h, 1);
+    let m = /\b(\d{1,2})\s*\/\s*(\d{1,2})\b/.exec(s) || null, d, mes;
+    if (m) { d = +m[1]; mes = +m[2]; } else if ((m = new RegExp('\\b(\\d{1,2}|primeiro) de (' + MESES.join('|') + ')').exec(s))) { d = m[1] === 'primeiro' ? 1 : +m[1]; mes = MESES.indexOf(m[2]) + 1; } else if ((m = /\bdia (\d{1,2})\b/.exec(s))) d = +m[1];
+    if (m) {
+      const val = (a, b, c) => { const x = a + '-' + String(b).padStart(2, '0') + '-' + String(c).padStart(2, '0'), t = new Date(x + 'T12:00:00Z'); return !isNaN(t) && t.toISOString().slice(0, 10) === x ? x : null; };
+      let a = +h.slice(0, 4), b = mes || +h.slice(5, 7), x = val(a, b, d);
+      for (let i = 0; i < 12 && (!x || x < h); i++) { if (mes) { if (i) return null; a++; } else if (++b > 12) { b = 1; a++; } x = val(a, b, d); }
+      return x;
+    }
+    m = /\b(domingo|segunda|terca|quarta|quinta|sexta|sabado)\b(?!\s+(vez|etapa|fase|parte|pergunta|entrevista|opcao|atividade|tarefa|semana|prova|aula))/.exec(s); if (!m) return null;
+    const n = (SEM.findIndex(x => N(x) === m[1]) - new Date(h + 'T12:00:00Z').getUTCDay() + 7) % 7; return soma(h, n || (/que vem|proxim/.test(s) ? 7 : 0));
+  }
+  const folga = (D, d) => (D.livres || []).some(l => l[0] <= d && l[1] >= d);
+  // O que ficou marcado num dia, para trás
+  function fizSemana(o) { const p = []; for (let i = 6; i >= 0; i--) { const d = soma(o.hoje, -i), l = fiz(d, o).p.filter(x => x.startsWith('- ')); if (l.length) p.push('- ' + M1(dia(d, o.hoje)) + ': ' + l.map(x => x.slice(2, -1)).join('; ') + '.'); } return { p: p.length ? ['Nos últimos 7 dias você marcou:', ...p] : ['Não há nada marcado nos últimos 7 dias.', 'Faça 10 minutos hoje e marque. Já conta.'], b: [['Ver o histórico', 'vai', 'painel']] }; }
+  function fiz(d, o) {
+    const T = CT.todas(o.D, o.M), l = [], F = { t: 'Treino do dia', ler: 'Leitura', corpo: 'Mexeu o corpo', pouco: 'Estudou um pouco' };
+    for (const [id, v] of Object.entries(o.M)) { if (!v || v.at !== d) continue; const t = T.find(x => x.id === id), f = /^\d{4}-\d\d-\d\d_(t|ler|corpo|pouco)$/.exec(id);
+      if (id.startsWith('q_') && v.n) l.push(v.n + (v.n === 1 ? ' pergunta' : ' perguntas') + ' no Treinar, ' + v.c + (v.c === 1 ? ' certa' : ' certas')); else if (v.ok && t) l.push(semTempo(t.t)); else if (v.ok && f) l.push(F[f[1]]); else if (v.ok && id.startsWith('r_') && v.t) l.push(v.t); }
+    return { p: l.length ? [M1(d === soma(o.hoje, -1) ? 'ontem' : dia(d, o.hoje)) + ' você marcou:', ...l.map(x => '- ' + x + '.')] : ['Não há nada marcado ' + (d === o.hoje ? 'hoje' : d === soma(o.hoje, -1) ? 'ontem' : 'em ' + d.slice(8) + '/' + d.slice(5, 7)) + '.', 'Fez e esqueceu de marcar? Em Progresso, toque em "Anotar com detalhes" e escolha o dia.'], b: [['Ver o histórico', 'vai', 'painel']] };
+  }
+  function atrasadas(o) {
+    const l = CT.todas(o.D, o.M).filter(t => !t.del && !t.livre && t.d < o.hoje && !folga(o.D, t.d) && !feito(o.M, t.id) && !(o.M[t.id] || {}).skip).sort((a, b) => (a.d < b.d ? -1 : 1));
+    if (!l.length) return { p: ['Não. Nada do plano ficou para trás.'], b: [['O que eu faço agora?', 'pergunta', 'O que eu faço agora?']] };
+    return { p: [l.length === 1 ? 'Ficou 1 atividade para trás:' : 'Ficaram ' + l.length + ' atividades para trás. As mais antigas:', ...l.slice(0, 3).map(t => '- ' + semTempo(t.t) + ', de ' + t.d.slice(8) + '/' + t.d.slice(5, 7) + '.'), 'Faça só a mais antiga, ou decida não fazer. Não dobre a carga de um dia.'], b: [['Abrir a mais antiga', 'tarefa', l[0].id]] };
+  }
+  const PARAR = /^(d[aeo]s?|n[ao]s?|em|eu|me|ao|os?|as?|um|uma|se|com|que|para|por|minha|meu|como|quero|preciso|posso|entrevistas?|provas?|ajud[ae]r?|prepar[aoe]r?|preparo|estud[ao]r?|o|e|voce|kai|sobre|melhor|bem|tecnica)$/;
+  // Preparo de entrevista ou prova: o que já está no plano para aquele nome
+  function preparo(s, o) {
+    const w = s.split(/[^a-z0-9]+/).filter(x => x.length > 1 && !PARAR.test(x)); if (!w.length) return null;
+    let l = CT.todas(o.D, o.M).filter(t => !t.del && !t.livre && t.d >= o.hoje && !feito(o.M, t.id) && w.some(x => new RegExp('(^|[^a-z0-9])' + x + '($|[^a-z0-9])').test(N(t.t)))).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.ord - b.ord)); const ini = l.filter(t => w.some(x => N(t.t).startsWith(x + ':'))); if (ini.length) l = ini;
+    l = l.filter((t, i) => l.findIndex(y => N(semTempo(y.t)) === N(semTempo(t.t))) === i); if (!l.length) return null;
+    return { p: ['O seu preparo já está no plano:', ...l.slice(0, 5).map(t => '- ' + M1(dia(t.d, o.hoje)) + ': ' + semTempo(t.t) + '.'), /entrevista/.test(s) ? 'Quer adiantar? Abra a primeira ou treine uma pergunta agora.' : 'Quer adiantar? Abra a primeira.'], b: [['Abrir a primeira', 'tarefa', l[0].id], ...(/entrevista/.test(s) ? [['Treinar uma pergunta', 'pergunta', 'Me faça uma pergunta de entrevista']] : [])] };
+  }
+  // Onde fica cada coisa: [palavras, resposta, rótulo, tela]
+  const ONDE = [
+    ['tempo|cliquei|cliques', 'O tempo por tela fica em Progresso, "Tempo e cliques".', 'Ver meu tempo', 'uso'], ['historico|ja fiz|que fiz', 'O que você já fez fica em Progresso, "Histórico dia a dia".', 'Ver o que já fiz', 'painel'],
+    ['agenda|calendario', 'A agenda se liga em Progresso, "Semana, agenda e ajustes". Faça uma vez, no computador. A página mostra os 3 passos e só lê, não muda nada no Google.', 'Ir para a agenda', 'mais'],
+    ['carta', 'A carta fica no fim do Mural.', 'Abrir o Mural', 'mural'], ['metas?|mural|objetivos?', 'As metas ficam no Mural.', 'Abrir o Mural', 'mural'], ['sql|exercicios?', 'Os exercícios de SQL ficam em Treinar e abrem aqui mesmo.', 'Abrir os exercícios', 'sql'],
+    ['ingles|espanhol|joule|raciocinio|cubo|treinos?|treinar|treino|perguntas', 'Todos os treinos ficam na aba Treinar, cada um com o botão de abrir.', 'Ir para Treinar', 'treinar'],
+    ['projetos?|sites?', 'Seus projetos ficam na aba Projetos, com busca pelo nome.', 'Ver projetos', 'projetos'], ['notas?|atlas|segundo cerebro', 'As notas ficam no Atlas, separadas por área.', 'Abrir o Atlas', 'atlas'],
+    ['quadro|cartao|cartoes|kanban|ideias?', 'O quadro fica dentro de Projetos.', 'Abrir o quadro', 'quadro'], ['revisao|semana|feriados?|ferias|viage[mn]s?', 'A revisão, os feriados e as viagens ficam em Progresso, "Semana, agenda e ajustes".', 'Abrir', 'mais']
+  ];
   // A tarefa citada: entre aspas, ou a que divide mais palavras com a pergunta
   function qual(q, o) {
     const T = CT.todas(o.D, o.M).filter(t => !t.del && !t.livre && t.d >= soma(o.hoje, -14)), a = /["“]([^"”]{6,})["”]/.exec(q);
@@ -57,9 +115,10 @@
   function quando(q, o) {
     const w = N(q).replace(/\bcomec(o|a|ar)\b/, 'inicio').split(/[^a-z0-9]+/).filter(x => x.length > 1 && !/^(n[ao]s?|em|eu|d[aeo]|ao|[eo]s|as|um|se|vou|la|quando|qual|dia|data|hora|horario|que|vai|ser|comeca|minha|meu|tenho|proxim[ao]|para|com|das?|dos?|uma?|sera|esta|marcad[ao]|agenda|compromissos?|falta|faltam|quantos|dias|ate|entrevistas?|provas?)$/.test(x)), gen = /entrevista|prova/.exec(N(q));
     const l = [...eventos(o).map(e => ({ d: e.d, f: e.f, t: e.t + (e.h ? ', ' + e.h : '') })), ...(o.D.marcos || []).map(m => ({ d: m[0], f: m[0], t: m[1] })), ...CT.todas(o.D, o.M).filter(t => !t.del && !t.livre && /entrevista|prova|aula|exame/.test(N(t.t)) && !/treino|simulado|ensaiar|preparar|refazer/.test(N(t.t))).map(t => ({ d: t.d, f: t.d, t: semTempo(t.t) }))].filter(e => e.f >= o.hoje);
-    const v = l.map(e => { const s = N(e.t), k = w.filter(x => new RegExp('(^|[^a-z0-9])' + x).test(s)).length; return [w.length ? k : gen && s.includes(gen[0]) ? 1 : !gen ? 1 : 0, e]; }).filter(x => x[0] >= Math.max(1, Math.ceil(w.length / 2)) && (!gen || N(x[1].t).includes(gen[0])));
+    const v = l.map(e => { const s = N(e.t), k = w.filter(x => new RegExp('(^|[^a-z0-9])' + x + (x.length < 4 ? '(?![a-z0-9])' : '')).test(s)).length; return [w.length ? k : gen && s.includes(gen[0]) ? 1 : !gen ? 1 : 0, e]; }).filter(x => x[0] >= Math.max(1, Math.ceil(w.length / 2)) && (!gen || N(x[1].t).includes(gen[0])));
     if (!v.length) return gen || w.length ? { p: ['Não achei ' + (gen ? gen[0] + ' ' : 'nada ') + (w.length ? 'com "' + w.join(' ') + '" ' : '') + 'na sua agenda nem no plano, daqui para a frente.', 'Pode estar com outro nome. Confira no Google Agenda antes de contar com isso.'], b: [['Ver minha semana', 'pergunta', 'O que tenho na semana?']] } : null;
-    const mx = Math.max(...v.map(x => x[0])), vistos = new Set(), r = v.filter(x => x[0] === mx).map(x => x[1]).sort((a, b) => (a.d < b.d ? -1 : 1)).filter(e => { const k = e.d + '|' + (w[0] || N(e.t).slice(0, 8)); return !vistos.has(k) && vistos.add(k); }).slice(0, 4);
+    const ms = !gen && v.filter(x => (o.D.marcos || []).some(m => m[0] === x[1].d && m[1] === x[1].t)); if (ms && ms.length) v.splice(0, v.length, ...ms);
+    const mx = Math.max(...v.map(x => x[0])), vistos = new Set(), r = v.filter(x => x[0] === mx).map(x => x[1]).sort((a, b) => (a.d < b.d ? -1 : 1)).filter(e => { const k = e.d + '|' + (w[0] || N(e.t).replace(/[^a-z0-9]+/g, ' ').slice(0, 8)); return !vistos.has(k) && vistos.add(k); }).slice(0, 4);
     return { p: r.map(e => (r.length > 1 ? '- ' : '') + e.t + ': ' + dia(e.d, o.hoje) + (faltam(e.d, o.hoje) > 1 ? ', faltam ' + faltam(e.d, o.hoje) + ' dias' : '') + '.').concat((o.M.agenda_copia || {}).em ? ['Olhei a cópia da sua agenda de ' + o.M.agenda_copia.em.slice(8) + '/' + o.M.agenda_copia.em.slice(5, 7) + '. Se mudou depois, confira lá.'] : []), b: [] };
   }
   function metas(o) {
@@ -103,16 +162,34 @@
     mais: ['Aqui você fecha a semana e ajusta feriados, viagens e agenda.', 'No domingo, responda às três perguntas do começo. Leva 20 minutos.', 'O resto você só mexe quando a rotina mudar.']
   };
   const PENSAR = /contraponto|red team|critic|vale a pena|\bdevo\b|deveria|melhor (opcao|forma|jeito)|planej|prioriz|estrateg|reorganiz|\bmonte\b|\bescreva\b|corrija|traduz/;
-  function responde(q, o) {
-    const s = N(q).trim(), c = s.length;
+  function responde(q0, o) {
+    const s = solta(q0).replace(/\b(primeira|segunda|terceira) (entrevista|prova)/, '$2'), c = s.length, q = /["\u201c]/.test(q0) ? q0 : s;
+    if (/^(muito )?(obrigad[ao]|valeu|brigad[ao]|tchau|ate (mais|logo|amanha)|ok|blz|beleza|legal|perfeito)\b[\s!.]*(kai)?[\s!.]*$/.test(s)) return { p: ['Por nada. Um passo por vez.'], b: [['O que eu faço agora?', 'pergunta', 'O que eu faço agora?']] };
+    if (/me matar|suicid|nao quero (mais )?viver|vontade de morrer|tirar minha vida/.test(s)) return { p: ['Isso é sério e você não precisa passar por isso sozinho.', 'Ligue agora para o CVV, no 188. É gratuito e atende 24 horas. Em perigo imediato, ligue 192.', 'Chame também uma pessoa de confiança e fique perto dela.'], b: [] };
+    if (/^que dia (e|estamos)( hoje)?\W*$|^(hoje e )?que dia e hoje\W*$|dia da semana e hoje/.test(s)) return { p: ['Hoje é ' + SEM[new Date(o.hoje + 'T12:00:00Z').getUTCDay()] + ', ' + o.hoje.slice(8) + '/' + o.hoje.slice(5, 7) + '/' + o.hoje.slice(0, 4) + '.'], b: [['O que tenho hoje?', 'pergunta', 'O que tenho hoje?']] };
+    if (/^que horas sao( agora)?\W*$/.test(s)) { const t = new Date(); return { p: ['São ' + t.getHours() + 'h' + String(t.getMinutes()).padStart(2, '0') + ' neste aparelho.'], b: [['O que eu faço agora?', 'pergunta', 'O que eu faço agora?']] }; }
+    if (/\b(medo|nervos[oa]|ansios[oa]|insegur[oa]|desistir)\b|nao vou (dar conta|conseguir)/.test(s) && !/carta|entrevista de/.test(s) && c < 120) { const t = abertas(o, o.hoje)[0]; return { p: ['Faz sentido sentir isso quando a coisa importa.', 'Separe em dois: o que depende de você hoje e o que não depende. Hoje só cabe o primeiro.', t ? 'De você, hoje, depende isto: ' + semTempo(t.t) + '. Só o começo já vale.' : 'Hoje não há nada aberto no plano. Descansar também é cuidar disso.', 'Se durar vários dias, converse com alguém de confiança ou leve para a terapia.'], b: t ? [['Fazer só 2 minutos', 'tarefa', t.id]] : [] }; }
+    if (/voce e (uma? )?(pessoa|gente|humano|robo|ia|real|de verdade)/.test(s)) return { p: ['Não sou uma pessoa. Sou um programa desta página, e posso errar.', 'Quase tudo eu leio do seu plano e da cópia da sua agenda. Data importante, confira também no Google Agenda.'], b: [] };
     if (/^(oi|ola|bom dia|boa (tarde|noite)|e ai|hey)\b[\s!.?]*(kai)?[\s!.?]*$/.test(s)) { const r = agora('', o); return { ...r, p: ['Oi! ' + r.p[0], ...r.p.slice(1)] }; }
     if (/(nesta|nessa|esta|essa|dessa|desta) (tela|aba|parte)|(o que|para que) .{0,12}(isso|isto) aqui/.test(s) && c < 90) { const t = TELA[o.tela || 'hoje'] || TELA.hoje; return { p: ['Para que serve: ' + t[0], 'O que fazer: ' + t[1], t[2]], b: o.tela && o.tela !== 'hoje' ? [['Ir para Hoje', 'vai', 'hoje']] : [] }; }
     if (/quem e voce|o que voce (faz|sabe)|como voce (ajuda|funciona)|^ajuda\W*$|^kai\W*$/.test(s)) return AJUDA();
     if (/(como|onde).{0,14}(uso|usa|usar|funciona|mexo|mexer).{0,14}(pagina|site|central|app|aplicativo|isso|aqui)|para que serve.{0,10}(pagina|site|central|app)/.test(s)) return USO();
-    if (/desfaz|desmarc|marquei (errado|sem querer)|(apagar|editar|mudar|mover|tirar|adiar).{0,20}(atividade|tarefa|marcacao)/.test(s)) return { p: ['Para desfazer: na aba Hoje, abra "O que você já fez hoje" e toque em Desfazer.', 'Para mudar o texto, o tempo ou o dia: toque no nome da atividade e depois em "Mudar esta atividade". Lá também dá para tirar do plano.', 'O que você tira fica guardado em Progresso, Semana e ajustes.'], b: [['Ir para Hoje', 'vai', 'hoje']] };
+    if (/desfaz|desmarc|marquei (errado|sem querer)|(apag|edit|mud|mov|tir|adi|remarc)[a-z]{1,3}\b.{0,20}(atividade|tarefa|marcacao)/.test(s)) return { p: ['Para desfazer o que marcou hoje: na aba Hoje, toque em Desfazer ao lado do passo. De outro dia: Progresso, "Histórico dia a dia", Desfazer.', 'Para mudar o texto, o tempo ou o dia: toque no nome da atividade e depois em "Mudar esta atividade". Lá também dá para tirar do plano.', 'O que você tira fica guardado em Progresso, Semana e ajustes.'], b: [['Ir para Hoje', 'vai', 'hoje']] };
+    if (/\b(cri|adicion|acrescent|coloc|inclu|bot)[a-z]{1,3}\b.{0,16}(atividade|tarefa)/.test(s)) return { p: ['Na aba Hoje, abra "Pôr uma atividade no plano". Escreva o que fazer, os minutos, o dia e a meta.', 'Regra sua: no máximo três por dia. Se uma entra, outra sai.'], b: [['Ir para Hoje', 'vai', 'hoje']] };
+    if (/\b(tv|televisao)\b/.test(s) && c < 90) return { p: ['Na TV, abra o navegador dela e entre em alexandrewang.vercel.app/central/tv.html, com o mesmo e-mail e senha.', 'Se o navegador da TV não abrir, projete a tela do computador: no Windows, aperte a tecla Windows junto com a letra K e escolha a TV.', 'Na TV de verdade isso ainda não foi testado.'], b: [['Abrir o Mural', 'vai', 'mural']] };
+    if ((/\bonde\b/.test(s) || /\b(lig|conect|sincroniz)[a-z]{1,3}\b.{0,14}(agenda|calendario)/.test(s)) && !/endereco|rua\b|lugar/.test(s) && c < 90) { const x = ONDE.find(l => new RegExp('\\b(' + l[0] + ')\\b').test(s)); if (x) return { p: [x[1]], b: [[x[2], 'vai', x[3]]] }; }
+    if (/\b(endereco|que rua|qual rua|onde (fica|e))\b/.test(s) && c < 90) {
+      const w = s.split(/[^a-z0-9]+/).filter(x => x.length > 1 && !PARAR.test(x) && !/^(endereco|qual|onde|fica|rua|lugar|dia|primeiro)$/.test(x)), nd = d => ((o.D.dias || []).find(x => x.d === d) || {}).n || '';
+      const t = w.length && CT.todas(o.D, o.M).find(x => !x.del && x.d >= o.hoje && /\b(rua|avenida|av\.|praca|alameda)/.test(N(x.t)) && w.every(y => new RegExp('(^|[^a-z0-9])' + y + '($|[^a-z0-9])').test(N(x.t + ' ' + nd(x.d))))); return t ? { p: [semTempo(t.t) + '.', 'É para ' + dia(t.d, o.hoje) + '. Confira no e-mail antes de sair.'], b: [['Abrir a atividade', 'tarefa', t.id]] } : { p: ['Não achei esse endereço no seu plano.', 'Procure no convite da agenda ou no e-mail.'], b: [] };
+    }
+    if (/(estou|esta|tem|tenho|ficou|ficaram).{0,14}(atrasad|para tras|pendente|acumulad)|^atrasad/.test(s) && c < 90) return atrasadas(o);
+    if (/(posso|quero|vou|preciso) (descansar|parar|folgar|dormir)|dia de folga/.test(s) && c < 90) { const l = abertas(o, o.hoje); return { p: l.length ? ['Pode. Um dia sem marcar não zera a sua sequência. Dois seguidos, sim.', 'Se quiser ficar leve, faça só 10 minutos da primeira. Ou passe a atividade para outro dia, sem dobrar a carga de amanhã.'] : ['Pode. Não há nada aberto no plano de hoje.'], b: l.length ? [['Passar para outro dia', 'tarefa', l[0].id]] : [] }; }
+    if (/^nao entend\w*( (nada|tudo|direito|bem))?\W*$/.test(s)) return { p: ['Sem problema. O que ficou confuso?'], b: [['Esta tela', 'pergunta', 'O que faço nesta tela?'], ['A atividade de hoje', 'pergunta', 'Não entendi a atividade de hoje'], ['A Central inteira', 'pergunta', 'Como uso esta página?']] };
+    if (/\b(o que|quais|quanto|quantas)\b.{0,24}\b(fiz|estudei|marquei|treinei)\b/.test(s) && !/sem querer|errado|cliquei/.test(s) && c < 90) { if (/\bsemana\b/.test(s)) return fizSemana(o); const d = qualDia(s, o.hoje); return fiz(d && d <= o.hoje ? d : /\b(domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/.test(s) && d ? soma(d, -7) : o.hoje, o); }
+    if (/entrevista|prova/.test(s) && /ajud|prepar|estud/.test(s) && !/pergunt|simul|corrij/.test(s) && c < 110) { const x = preparo(s, o); if (x) return x; }
     if (/\bcarta\b/.test(s) && !/apresentacao|recrutador|vaga/.test(s)) return { p: ['A carta é para o Alexandre de dezembro de 2027. Serve para você comparar o que queria com o que aconteceu.', 'Responda a 4 perguntas, uma ou duas frases cada. Eu junto tudo com as suas metas, sem inventar nada. Fica só com você.'], form: 'carta', b: [] };
     if (/entrevista/.test(s) && /pergunt|trein|simul|pratic/.test(s) && c < 140) { const i = o.sorteio == null ? Math.floor(Math.random() * ENT.length) : o.sorteio, m = (o.D.melhorar || [])[i % Math.max(1, (o.D.melhorar || []).length)]; return { p: ['Pergunta: ' + ENT[i % ENT.length], 'Monte em três partes: a conclusão, um exemplo com número e o que mudou. Até 90 segundos.', ...(m ? ['Seu ponto a cuidar: ' + m[0] + '. ' + m[2]] : [])], form: 'entrevista', pergunta: ENT[i % ENT.length], b: [] }; }
-    if (/nao entend|nao sei (como )?fazer|como (eu )?(faco|faz|fazer|comeco)|me expli|explique|explica|passo a passo|travei nes/.test(s) && !/^o que e\b/.test(s)) {
+    if (/nao entend|nao sei (como )?fazer|como (eu )?(faco|faz|fazer|comeco)|me expli|explique|explica|passo a passo|travei nes/.test(s) && !/^o que e\b/.test(s) && !(/o que (e|sao|significa|quer dizer)\b/.test(s) && TM.acha(s, false).length)) {
       const t = qual(q, o); if (t) return explica(t, o);
       const tm = TM.acha(q, false).filter(x => x.n !== 'Objetivo, meta e atividade'); if (tm.length && !/atividade|tarefa/.test(s)) return termo(tm);
       if (/atividade|tarefa|hoje|isso|isto/.test(s)) { const l = abertas(o, o.hoje); if (l.length) return explica(l[0], o); const pr = CT.todas(o.D, o.M).filter(x => !x.del && !x.livre && x.d > o.hoje && !feito(o.M, x.id)).sort((a, b) => (a.d < b.d ? -1 : 1))[0]; if (pr) { const r = explica(pr, o); r.p.unshift('Hoje está tudo feito. A próxima é ' + dia(pr.d, o.hoje) + ':'); return r; } }
@@ -120,17 +197,17 @@
     if (/(o que|oq|q) (e|sao|significa|quer dizer)\b|significado|diferenca entre|qual (e )?a diferenca|para que serve|defin/.test(s) && c < 160) { const tm = TM.acha(q, false); if (tm.length) return termo(tm.slice(0, 3)); }
     if (c < 26 && !PENSAR.test(s) && !/quando|que dia|data|hora/.test(s)) { const tm = TM.acha(q, false); if (tm.length === 1 && tm[0].n !== 'Objetivo, meta e atividade') return termo(tm); }
     if (PENSAR.test(s)) return null;
-    if (/\bquando\b|que dia|qual (e )?(a |o )?(data|horario|hora)|que horas|quantos dias (falta|ate)|proxim[ao]s? (entrevista|prova|compromisso)/.test(s)) { const r = quando(q, o); if (r) return r; }
-    if (/amanha/.test(s) && c < 90) return doDia(soma(o.hoje, 1), o);
+    if (/\bquando\b|que dia|quanto (tempo )?falta|faltam? quantos|qual (e )?(a |o )?(data|horario|hora)|que horas|quantos dias (faltam?|ate|para)|proxim[ao]s? (entrevista|prova|compromisso)/.test(s)) { const r = quando(q, o); if (r) return r; }
+    if (c < 60 && !/\b(se|porque|por que|problema)\b/.test(s) && /\b(tem|tenho|faco|fazer|plano|agenda|compromisso|marcado|vai ter|como (esta|fica|vai ser))\b|^(e )?(n[ao] |dia )?\S+( que vem)?\W*$/.test(s) || /^(o que|e|como|qual|me|mostr\w*|ver)?\b.{0,20}amanha/.test(s) && c < 60 && !/\b(se|porque|por que|problema)\b/.test(s)) { const d = qualDia(s, o.hoje); if (d) return d < o.hoje ? fiz(d, o) : doDia(d, o); if (/\bdia \d|\d\s*\/\s*\d/.test(s)) return { p: ['Essa data não existe no calendário. Confira o dia e o mês.'], b: [['Ver minha semana', 'pergunta', 'O que tenho na semana?']] }; }
     if (/semana/.test(s) && /o que|tenho|como (esta|ficou)|mostr|plano/.test(s) && c < 90) { const p = []; for (let i = 0; i < 7; i++) { const d = soma(o.hoje, i), l = CT.doDia(o.D, o.M, d); if (l.length) p.push('- ' + M1(dia(d, o.hoje)) + ': ' + l.map(t => semTempo(t.t) + (feito(o.M, t.id) ? ' (feita)' : '')).join('; ') + '.'); } return { p: ['Os próximos 7 dias:', ...p], b: [['O que eu faço agora?', 'pergunta', 'O que eu faço agora?']] }; }
     if (/cansad|preguica|sem (vontade|animo|energia|tempo)|desanim|procrastin|nao consigo comecar|travad/.test(s) && c < 160) { const l = abertas(o, o.hoje), t = l[0], g = t && CT.guia(o.D, t); return { p: ['Tudo bem. Então faça o menor pedaço que existe.', t ? 'Só isto: ' + (g && g.ps ? g.ps[0] : 'abra "' + semTempo(t.t) + '" e leia por 2 minutos.') : 'Hoje já está feito. Descanse sem culpa.', 'Depois de 2 minutos você pode parar. Se continuar, ótimo. Se parar, o dia já contou.', 'Se o cansaço for de vários dias, o plano é que está pesado: mova uma atividade em vez de se cobrar.'], b: t ? [['Fazer só 2 minutos', 'tarefa', t.id]] : [] }; }
-    if (/(o que|q|oq)( eu)? (faco|tenho|devo fazer|falta)|por onde (eu )?comeco|e agora\b|\bagora\b.*\b(faco|fazer)|proximo passo|tenho \d+ ?(min|h)/.test(s) && c < 120) return /\bhoje\b/.test(s) && !/faco|comeco/.test(s) ? doDia(o.hoje, o) : agora(q, o);
+    if (/(o que|q|oq)( eu)? (faco|tenho|tem|devo fazer|falta)|por onde (eu )?comec(o|ar)|e agora\b|\bagora\b.*\b(faco|fazer)|proximo passo|tenho \d+ ?(min|h)/.test(s) && c < 120) return /\bhoje\b/.test(s) && !/faco|fazer|comeco|agora/.test(s) ? doDia(o.hoje, o) : agora(q, o);
     if (/\bmetas?\b|\bobjetivos?\b/.test(s) && c < 80) return /diferenca/.test(s) ? termo(TM.acha('meta')) : metas(o);
     return null;
   }
   const termo = l => ({ p: l.flatMap(t => [t.n + ': ' + t.o, 'Exemplo: ' + t.e]), b: [] });
   // Quando a IA não responde: o mais perto que existe
   const reserva = (q, o) => { const t = TM.acha(q, true).slice(0, 2); if (t.length) return { ...termo(t), perto: true }; const x = qual(q, o); return x ? { ...explica(x, o), perto: true } : null; };
-  const api = { TELA, responde, reserva, confere, carta, PERG, ENT };
+  const api = { TELA, solta, qualDia, responde, reserva, confere, carta, PERG, ENT };
   if (node) module.exports = api; else raiz.CentralPronto = api;
 })(typeof window !== 'undefined' ? window : globalThis);

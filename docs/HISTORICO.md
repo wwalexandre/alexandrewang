@@ -355,3 +355,12 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Kai:** botão "O que faço nesta tela?" sempre visível, com uma explicação por tela em `TELA` (`central-pronto.js`), sem IA.
 - **Projetos** abre só com o que está em uso; a busca procura em todos e há um botão para ver a lista inteira.
 - **Mural:** os botões das metas dizem "Concluí 1" e "Tirar 1".
+
+## 25/12/2026: Kai entende fala solta e dia citado
+
+- **Defeito corrigido:** "o que tenho segunda?", "o que tenho dia 04/01?" e "depois de amanhã" respondiam com o dia de hoje ou de amanhã. Agora `qualDia` lê dia da semana, data e mês por extenso. Data que não existe é avisada.
+- `solta` troca abreviação e erro comum ("oq", "hj", "pra") e uma letra errada em nome técnico, só dentro de uma lista curta. Texto entre aspas fica como está.
+- Respostas prontas novas: o que ficou para trás, o que já fiz, descansar, onde fica cada coisa, TV, endereço, preparo de entrevista ou prova, medo e risco de vida (CVV 188). O que não tem resposta nos dados continua indo para a IA.
+- `tests/pronto.mjs` ganhou 47 perguntas soltas e 7 que não podem ter resposta pronta, tudo inventado.
+- **Hoje:** a próxima data marcada (até 14 dias) aparece no topo, "Ficou para trás" subiu para junto da lista do dia, e o texto claro sobre o céu no celular ganhou contraste.
+- **Treino fixo com data:** `conteudo.treinos2 = { de, l }` troca o treino da semana sozinho a partir do dia `de`.

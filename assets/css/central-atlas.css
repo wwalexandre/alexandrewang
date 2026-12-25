@@ -38,4 +38,4 @@
 .rs{display:inline-block;align-self:start;padding:1px 10px;border-radius:4px;background:#12704a;color:#fff;font-weight:600;font-size:15px;white-space:nowrap}.at .rs{background:#b04e00}
 .ideia{border-left-color:#12704a}
 .somapa{margin-top:34px;padding-top:22px}.somapa h2{margin:0;font:700 40px/1 "Barlow Condensed",Barlow,Arial,sans-serif}
-@media(max-width:760px){.dia0:not(.somapa){padding-bottom:20px!important}}
+@media(max-width:760px){.dia0:not(.somapa){padding-bottom:20px!important;background:linear-gradient(var(--c1) 40%,var(--c2) 230%)}}
