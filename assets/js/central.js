@@ -374,7 +374,7 @@
       h('h2', null, 'Um carimbo por mês'), h('p.g', null, 'Doze dias com algo feito já valem o carimbo. Não precisa ser perfeito.'),
       h('div.carimbos', null, MES.map((n, i) => { const m = '2027-' + p2(i + 1), q = [...at].filter(x => x.startsWith(m)).length, sim = q >= 12, agora = d.startsWith(m); return h('div' + (sim ? '.sim' : agora ? '.agora1' : ''), { 'aria-label': n + ': ' + (sim ? 'carimbado' : q + ' de 12 dias') }, h('b', null, n), h('i', { 'aria-hidden': 'true' }), h('span', null, sim ? 'Valeu' : agora || q ? q + ' de 12' : '')); })),
       h('h2', null, 'Carta para o Alexandre de dezembro'), ct.t && (abre || !ct.lac) && abre ? h('p.carta', null, ct.t) : ct.lac ? [h('p', null, 'Lacrada em ' + br(ct.at) + '. Abre em 20/12/2027.'), bt('Escrever outra', () => salva('carta_2027', { ...ct, lac: false }), 'lk')]
-        : h('form', { id: 'fcarta' }, h('p', null, 'O que você quer ter para contar no fim de 2027? Escreva, lacre e só leia em dezembro.'), h('textarea', { id: 'carta', rows: 5, maxlength: 4000, 'aria-label': 'Carta' }, ct.t || ''), h('div.row', null, h('button', null, 'Lacrar a carta'), bt('Escrever com a ajuda do assistente', () => window.CentralIA.pergunta('Me ajude a escrever a carta para mim em dezembro de 2027. Faça a primeira pergunta.'), 'q', { id: 'ctIa' }))),
+        : h('form', { id: 'fcarta' }, h('p', null, 'O que você quer ter para contar no fim de 2027? Escreva, lacre e só leia em dezembro.'), h('textarea', { id: 'carta', rows: 5, maxlength: 4000, 'aria-label': 'Carta' }, ct.t || ''), h('div.row', null, h('button', null, 'Lacrar a carta'), bt('Não sei o que escrever', () => window.CentralIA.pergunta('Me ajude a escrever a carta para 2027'), 'q', { id: 'ctIa' }))),
       futuro()];
   }
   // ---------- Tarefa, tempo e meta ----------
@@ -605,7 +605,7 @@
 
   // ---------- Entrada ----------
   let ia = null;
-  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; if (k === 'app' && !ia) ia = window.CentralIA.liga({ sb, h, bt, cria: t => salva('c_n' + Date.now(), { t, a: 'Assistente', col: 'semana', at: hj() }) }); else if (k !== 'app' && ia) { ia.some(); ia = null; } };
+  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; if (k === 'app' && !ia) ia = window.CentralIA.liga({ sb, h, bt, dados: () => ({ D, M: AG ? { ...M, agenda_copia: { em: hj(), ev: AG.ev } } : M, hoje: hj() }), faz: (a, v) => (a === 'tarefa' ? abreT(v) : a === 'sql' ? (sqlQ = v, vai('sql')) : vai(v)), leva: t => { const c = M.carta_2027 || {}; if (c.lac) return false; salva('carta_2027', { ...c, t: t.slice(0, 4000), lac: false, at: hj() }); return true; }, cria: t => salva('c_n' + Date.now(), { t, a: 'Assistente', col: 'semana', at: hj() }) }); else if (k !== 'app' && ia) { ia.some(); ia = null; } };
   async function abre(sessao) {
     let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* nada */ }
     try {

@@ -340,3 +340,11 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Exercícios de SQL com dados inventados (`central-sql.js`). `node tests/sql.mjs` roda as respostas num banco em memória; com `grava`, refaz os resultados.
 - Uso: tempo por parte da tela, toques em botões, aberturas, saídas em menos de 10 s e até onde rolou. Guarda nome de botão, nunca texto digitado.
 - Assistente só com modelo gratuito, preço máximo zero e servidor que não guarda a conversa. Usa `OPENROUTER_API_KEY_CENTRAL` ou, sem ela, a chave do bot público. A cota gratuita é por conta, então os dois dividem.
+
+## 24/12/2026: Kai, o assistente em duas camadas
+
+- `central-pronto.js` responde na hora, no navegador, sem IA e sem cota: o que fazer agora, hoje, amanhã e na semana, como fazer uma atividade, datas, metas, desânimo, carta para 2027 e treino de entrevista. `central-termos.js` é o dicionário.
+- Só vai para a IA o que pede raciocínio, ou quando o dono toca em "Não era isso". Se a IA falhar, aparece a resposta pronta mais próxima.
+- O servidor separa cota do dia (`cota`, com a hora da volta) de fila do modelo (`cheio`).
+- Data que não existe na agenda nem no plano responde "Não achei". Nunca trocar por algo parecido.
+- `node tests/pronto.mjs` faz as perguntas de quem nunca usou. Pergunta nova que falhar entra lá.

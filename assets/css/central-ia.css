@@ -10,8 +10,14 @@ dialog.ia[open]{display:flex;flex-direction:column;gap:10px}dialog.ia::backdrop{
 .ia-r{display:grid;gap:8px;padding:4px 0 12px}.ia-r .li{padding-left:18px;position:relative}.ia-r .li::before{content:"";position:absolute;left:3px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--r)}
 .ia button.ia-a{justify-self:start;background:#f28c28;color:#0e1828;text-align:left;line-height:1.25;padding:10px 16px;border-radius:8px}.ia button:disabled{opacity:.65;cursor:default}
 .ia-w{color:var(--g)}.ia-e{border-left:4px solid var(--r);padding:4px 0 4px 12px}
-.ia textarea{display:block;width:100%;resize:none;font-size:17px}.ia-b{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}.ia-m{display:flex;gap:4px;flex-wrap:wrap}.ia-m button{padding:0 10px;font-size:15px}.ia-m button[aria-pressed=true]{outline:2px solid var(--r);outline-offset:-2px}
+.ia textarea{display:block;width:100%;resize:none;font-size:17px}.ia-b{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}
 .ia-g{margin:0;font-size:14px;line-height:1.35;color:var(--g)}
 @media(prefers-color-scheme:dark){.ia-eu{background:#243650}}
 @media(prefers-reduced-motion:no-preference){dialog.ia[open]{animation:ia .28s cubic-bezier(.2,.8,.2,1) backwards}.ia-w{animation:iaw 1.1s ease-in-out infinite alternate}@keyframes ia{from{transform:translateX(60px);opacity:0}}@keyframes iaw{to{opacity:.4}}}
-@media(max-width:480px){.ia-m{width:100%}.ia-m button{flex:1}.ia-b>button{flex:1}}
+@media(max-width:480px){.ia-b>button{flex:1}}
+/* Kai: a marca é uma escada de três degraus, um passo por vez */
+.kai{display:inline-block;width:30px;height:30px;margin-right:10px;border-radius:8px;vertical-align:-3px;background:linear-gradient(#0e1828 0 0) 5px 100%/7px 9px no-repeat,linear-gradient(#0e1828 0 0) 12px 100%/7px 16px no-repeat,linear-gradient(#0e1828 0 0) 19px 100%/7px 23px no-repeat,#f28c28}
+.ia-h{margin:10px 0 -2px;font-size:16px}.ia-l pre{margin:0;padding:12px 14px;border-radius:8px;background:var(--s);font-size:15px;white-space:pre-wrap;width:100%}
+.ia-r{width:100%}.ia-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}.ia-o button{line-height:1.25;padding:8px 14px}
+.ia-f{display:grid;gap:12px;width:100%}.ia-f p{display:grid;gap:6px}.ia-f label{font-weight:600}.ia-f>button{justify-self:start}
+@media(prefers-reduced-motion:no-preference){dialog.ia[open] .kai{animation:kai .5s .15s cubic-bezier(.2,.8,.2,1) backwards}@keyframes kai{from{background-size:7px 0,7px 0,7px 0,auto}}}

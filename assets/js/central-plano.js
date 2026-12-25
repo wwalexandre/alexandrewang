@@ -18,7 +18,7 @@
       gi.pq && [h('h2', null, 'Por que fazer'), h('p', null, gi.pq)],
       ps.length > 0 && [h('h2', null, 'Passo a passo'), h('p.g', null, 'Marque cada um. Se parar no meio, você volta de onde estava.'), h('div.pps', null, ps.map((t, i) => h('label.t' + (i === ps.findIndex((_, j) => !fs.includes(j)) && !feito ? '.vez' : ''), null, h('input', { type: 'checkbox', id: 'pp' + i, checked: feito || fs.includes(i), disabled: feito, click: () => salva('pp_' + id, { f: fs.includes(i) ? fs.filter(y => y !== i) : [...fs, i], at: hoje }) }), h('span', null, h('b.npp', null, String(i + 1)), t))))],
       gi.tx && [h('h2', null, 'Texto pronto para copiar'), h('pre', null, gi.tx), bt('Copiar', e => copia(e.currentTarget, gi.tx, 'Copiado'), 'q')],
-      !ps.length && !x.treino && h('div.vazio', null, h('p', null, 'Esta atividade ainda não tem passo a passo. A revisão diária escreve um. Se quiser já, toque em "Não entendi, me explique".')),
+      !ps.length && !x.treino && h('div.vazio', null, h('p', null, 'Esta atividade ainda não tem passo a passo. Toque em "Não entendi, me explique" para ver por onde começar.')),
       h('h2', null, 'Terminou quando'), h('p', null, mc),
       h('h2', null, 'Para que serve'), g ? escada(h, [['Objetivo', 'aonde quero chegar', g.n], ['Meta', 'quanto e até quando', g.mt || g.ate + g.u + ' ' + g.m], ['Atividade', 'o que faço ' + quandoE(x.d), x.tt]]) : h('p', null, 'Ela não puxa nenhuma das suas metas. Veja se precisa mesmo ser feita, ou ligue a uma meta abaixo.'),
       pode && det('tEd', 'Mudar esta atividade', h('form', { id: 'fedt' }, h('p', null, h('label', { for: 'etT' }, 'O que fazer'), h('textarea', { id: 'etT', rows: 2, maxlength: 200 }, x.tt)),

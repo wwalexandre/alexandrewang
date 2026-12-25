@@ -43,6 +43,8 @@ custo = { cost: 0.06 }; await pede({ pergunta: 'O que faço agora' }); s = await
 docs[gid] = { usd: 5, n: 1, dia: hoje }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'teto'); assert.equal(chamouIA().length, 0);
 docs[gid] = { usd: 0, n: 45, dia: hoje }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'dia'); assert.equal(chamouIA().length, 0);
 docs = base(); ia = { status: 402, body: { error: { code: 402 } } }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'credito');
+docs = base(); ia = { status: 429, body: { error: { code: 429, message: 'Rate limit exceeded: free-models-per-day', metadata: { headers: { 'X-RateLimit-Reset': String(Date.now() + 36e5) } } } } }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'cota'); assert.ok(s.b.volta > Date.now());
+docs = base(); ia = { status: 429, body: { error: { code: 429 } } }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'cheio');
 // Atividade mudada, tirada e criada por ele, e o passo a passo, chegam ao assistente
 docs = base(); ia = { t: 'ok' }; docs.conteudo.guias = [['Treinar SQL', { pq: 'PORQUE DO GUIA', ps: ['PASSO UM'], fim: 'FIM DO GUIA' }]]; docs['ed_' + hoje + '_2'] = { del: true }; docs.tn_1 = { t: 'Atividade nova', d: hoje };
 await pede({ pergunta: 'O que faço agora' }); { const x = chamouIA()[0].o.body; for (const y of ['PORQUE DO GUIA', 'PASSO UM', 'FIM DO GUIA', 'Atividade nova']) assert.ok(x.includes(y), y); assert.ok(!x.includes('5 consultas SQL')); }

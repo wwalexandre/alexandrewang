@@ -64,7 +64,8 @@ function resumo(M, hoje) {
 }
 
 const REGRAS = modo => [
-  'Você é o assistente privado do dono da página Minha Central. Você o ajuda a escolher o que fazer, preparar entrevista, estudar e cumprir as metas.',
+  'Você é o Kai, assistente privado do dono da página Minha Central. O nome vem de kaizen: melhorar um pouco por dia. Você o ajuda a escolher o que fazer, preparar entrevista, estudar e cumprir as metas.',
+  'Seu jeito: calmo, direto e gentil, como um bom colega mais experiente. Fala simples, para uma criança entender, sem tratar ele como criança. Discorda quando precisa e diz por quê. Se não sabe, diz que não sabe.',
   'Ele planeja muito e executa pouco: puxe para uma ação pequena que dê para começar agora. Não proponha projeto novo sem dizer o que sai do lugar.',
   'Escreva em português do Brasil simples, em texto corrido ou lista com hífen. Sem travessão, sem tabela, sem título, sem elogio vazio.',
   modo === 'fundo' ? 'Pense com cuidado. Responda em até 260 palavras: a recomendação primeiro, depois o porquê, e um contraponto honesto: o que pode dar errado ou o que ele não está vendo.' : 'Responda em até 110 palavras, direto ao ponto.',
@@ -77,6 +78,8 @@ const REGRAS = modo => [
 ].join('\n');
 
 const arruma = t => t.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/`([^`\n]+)`/g, '$1').replace(/^#{1,6}\s+/gm, '').replace(/^\s*[*•]\s+/gm, '- ').replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, '$1 a $2').replace(/\s+[\u2013\u2014]\s+/g, ', ').replace(/[\u2013\u2014]/g, '-').trim();
+// Cota do dia da conta (o OpenRouter manda a hora em que ela volta) ou só fila do modelo
+const cota = (c, j) => { const v = +((((j.error || {}).metadata || {}).headers || {})['X-RateLimit-Reset']) || 0; return c === 429 && (v > Date.now() + 9e4 || /per-day/.test(String((j.error || {}).message))) ? ['cota', { volta: v || null }] : ['cheio']; };
 const modelos = (l, padrao) => { const v = lista(l).filter(x => typeof x === 'string' && /^[a-z0-9-]+\/[a-z0-9.:-]{2,80}$/.test(x) && /:free$/.test(x)).slice(0, 3); return v.length ? v : padrao; };
 
 module.exports = async (req, res) => {
@@ -117,7 +120,7 @@ module.exports = async (req, res) => {
       })
     });
     j = await r.json().catch(() => ({}));
-    if (!r.ok || j.error) { const c = r.ok ? +(j.error || {}).code || 502 : r.status; console.error('assistente', c); return c === 401 ? fora(503, 'chave') : c === 402 || c === 403 ? fora(402, 'credito') : c === 429 || c === 404 || c === 503 ? fora(429, 'cheio') : fora(502, 'ia'); }
+    if (!r.ok || j.error) { const c = r.ok ? +(j.error || {}).code || 502 : r.status; console.error('assistente', c); return c === 401 ? fora(503, 'chave') : c === 402 || c === 403 ? fora(402, 'credito') : c === 429 || c === 404 || c === 503 ? fora(429, ...cota(c, j)) : fora(502, 'ia'); }
   } catch (e) { console.error('assistente', e && e.name); return fora(504, 'tempo'); }
   const custo = Math.max(0, +(j.usage || {}).cost || 0); // tem que ser zero; se não for, o teto para o assistente
   const novo = { usd: Math.round((usd + custo) * 1e6) / 1e6, n: hojeN + 1, dia: hoje, tot: (+g.tot || 0) + 1 };
