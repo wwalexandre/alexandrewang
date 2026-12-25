@@ -348,3 +348,10 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - O servidor separa cota do dia (`cota`, com a hora da volta) de fila do modelo (`cheio`).
 - Data que não existe na agenda nem no plano responde "Não achei". Nunca trocar por algo parecido.
 - `node tests/pronto.mjs` faz as perguntas de quem nunca usou. Pergunta nova que falhar entra lá.
+
+## 24/12/2026: Central percorrida como iniciante
+
+- **Defeito corrigido:** ao entrar no Mural pelo menu, as fotos voavam de fora da tela, o celular alargava a página em cerca de 80 px, encolhia tudo e o botão do Kai deixava de receber o toque. O corte fica em `.colagem{overflow-x:clip}`. O teste de largura precisa comparar com a largura do aparelho (`screen.width`), não com `innerWidth`, que cresce junto.
+- **Kai:** botão "O que faço nesta tela?" sempre visível, com uma explicação por tela em `TELA` (`central-pronto.js`), sem IA.
+- **Projetos** abre só com o que está em uso; a busca procura em todos e há um botão para ver a lista inteira.
+- **Mural:** os botões das metas dizem "Concluí 1" e "Tirar 1".

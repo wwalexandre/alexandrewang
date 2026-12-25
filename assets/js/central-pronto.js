@@ -87,10 +87,26 @@
   }
   const AJUDA = () => ({ p: ['Eu sou o Kai. O nome vem de kaizen: melhorar um pouco todo dia.', 'Respondo na hora, sem gastar pergunta:', '- o que fazer agora, hoje, amanhã e na semana;', '- como fazer uma atividade, passo a passo;', '- o que quer dizer uma palavra difícil;', '- quando é uma entrevista, prova ou compromisso;', '- como estão as suas metas;', '- treino de entrevista e a carta para 2027.', 'O que pede raciocínio, como comparar ou criticar um plano, vai para a IA, que tem 45 perguntas por dia. Eu não envio mensagem nem mudo nada sozinho.'], b: [['O que eu faço agora?', 'pergunta', 'O que eu faço agora?'], ['Como uso esta página?', 'pergunta', 'Como uso esta página?']] });
   const USO = () => ({ p: ['São seis abas:', '- Hoje: o que fazer agora. Toque no nome da atividade para ver como.', '- Mural: seus objetivos, metas e a carta.', '- Atlas: tudo o que você sabe, por área.', '- Treinar: perguntas rápidas e exercícios de SQL.', '- Projetos: os links de tudo o que você criou.', '- Progresso: quanto tempo você usou e o que já fez.', 'Marcou errado? Toque em Desfazer. Mudou de ideia? Abra a atividade e escolha "Mudar esta atividade".', 'Só vai usar uma coisa hoje? Use a aba Hoje.'], b: [['Ir para Hoje', 'vai', 'hoje']] });
+  // Uma explicação por tela: para que serve, o primeiro toque e quando voltar
+  const TELA = {
+    hoje: ['Hoje mostra só o que fazer agora.', 'Toque no nome da primeira atividade para ver o passo a passo. Terminou? Toque em "Já fiz".', 'Volte uma vez por dia, no mesmo horário.'],
+    tarefa: ['Esta tela explica uma atividade: por que fazer, os passos e como saber que terminou.', 'Leia só o primeiro passo e faça. Depois volte para o segundo.', 'Quer trocar o texto, o tempo ou o dia? Use "Mudar esta atividade".'],
+    mural: ['O Mural mostra aonde você quer chegar em 2027.', 'Escolha uma meta e leia de cima para baixo: objetivo, meta, atividades. "Concluí 1" conta uma entrega pronta da meta, como uma prova feita.', 'Volte uma vez por semana. No dia a dia, a aba Hoje basta.'],
+    atlas: ['O Atlas mostra o que você já registrou, em seis áreas. Cada pedra é uma área.', 'Toque em uma pedra para ver as notas dela. Toque em uma nota para ver com o que ela se liga.', 'Serve para achar algo antigo ou se lembrar do que já fez.'],
+    treinar: ['Aqui você pratica, em rodadas curtas.', 'Toque em "Começar" para responder 5 perguntas. Leva uns 3 minutos.', 'Uma pergunta só conta como aprendida quando você acerta em três dias diferentes.'],
+    sql: ['Aqui você escreve SQL sem instalar nada.', 'Leia a pergunta, escreva a consulta e toque em conferir. Travou? Abra a dica.', 'As tabelas são inventadas, então pode errar à vontade.'],
+    bd: ['A trilha da BD lista o que você vai usar no trabalho novo.', 'Marque só o que você já faz sem ajuda.', 'O que ficar sem marca é o que vale estudar primeiro.'],
+    projetos: ['Aqui ficam os links de tudo o que você já criou.', 'Toque em "Abrir" no que você usa. Procura outro? Escreva o nome na busca.', 'Não precisa ler tudo. É uma gaveta, não uma lista de tarefas.'],
+    quadro: ['O quadro mostra o que está para fazer, em andamento e pronto.', 'Puxe um cartão só quando terminar o anterior.', 'Poucos cartões em andamento fazem tudo andar mais rápido.'],
+    painel: ['Aqui você vê o que aprendeu e o que já fez.', 'Fez um treino fora da Central? Toque em "Fiz hoje" ao lado dele.', 'Olhe no domingo. Durante a semana, faça em vez de olhar.'],
+    uso: ['Esta tela conta quanto tempo você passou em cada parte da Central.', 'Leia só a primeira frase grande: ela diz se você treinou ou só organizou.', 'A revisão das 7h33 usa estes números para melhorar o site.'],
+    mais: ['Aqui você fecha a semana e ajusta feriados, viagens e agenda.', 'No domingo, responda às três perguntas do começo. Leva 20 minutos.', 'O resto você só mexe quando a rotina mudar.']
+  };
   const PENSAR = /contraponto|red team|critic|vale a pena|\bdevo\b|deveria|melhor (opcao|forma|jeito)|planej|prioriz|estrateg|reorganiz|\bmonte\b|\bescreva\b|corrija|traduz/;
   function responde(q, o) {
     const s = N(q).trim(), c = s.length;
     if (/^(oi|ola|bom dia|boa (tarde|noite)|e ai|hey)\b[\s!.?]*(kai)?[\s!.?]*$/.test(s)) { const r = agora('', o); return { ...r, p: ['Oi! ' + r.p[0], ...r.p.slice(1)] }; }
+    if (/(nesta|nessa|esta|essa|dessa|desta) (tela|aba|parte)|(o que|para que) .{0,12}(isso|isto) aqui/.test(s) && c < 90) { const t = TELA[o.tela || 'hoje'] || TELA.hoje; return { p: ['Para que serve: ' + t[0], 'O que fazer: ' + t[1], t[2]], b: o.tela && o.tela !== 'hoje' ? [['Ir para Hoje', 'vai', 'hoje']] : [] }; }
     if (/quem e voce|o que voce (faz|sabe)|como voce (ajuda|funciona)|^ajuda\W*$|^kai\W*$/.test(s)) return AJUDA();
     if (/(como|onde).{0,14}(uso|usa|usar|funciona|mexo|mexer).{0,14}(pagina|site|central|app|aplicativo|isso|aqui)|para que serve.{0,10}(pagina|site|central|app)/.test(s)) return USO();
     if (/desfaz|desmarc|marquei (errado|sem querer)|(apagar|editar|mudar|mover|tirar|adiar).{0,20}(atividade|tarefa|marcacao)/.test(s)) return { p: ['Para desfazer: na aba Hoje, abra "O que você já fez hoje" e toque em Desfazer.', 'Para mudar o texto, o tempo ou o dia: toque no nome da atividade e depois em "Mudar esta atividade". Lá também dá para tirar do plano.', 'O que você tira fica guardado em Progresso, Semana e ajustes.'], b: [['Ir para Hoje', 'vai', 'hoje']] };
@@ -115,6 +131,6 @@
   const termo = l => ({ p: l.flatMap(t => [t.n + ': ' + t.o, 'Exemplo: ' + t.e]), b: [] });
   // Quando a IA não responde: o mais perto que existe
   const reserva = (q, o) => { const t = TM.acha(q, true).slice(0, 2); if (t.length) return { ...termo(t), perto: true }; const x = qual(q, o); return x ? { ...explica(x, o), perto: true } : null; };
-  const api = { responde, reserva, confere, carta, PERG, ENT };
+  const api = { TELA, responde, reserva, confere, carta, PERG, ENT };
   if (node) module.exports = api; else raiz.CentralPronto = api;
 })(typeof window !== 'undefined' ? window : globalThis);

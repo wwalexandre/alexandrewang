@@ -17,6 +17,8 @@ ia('Faça um contraponto ao meu plano desta semana'); ia('devo aceitar a vaga da
 assert.ok(P.reserva('vale a pena estudar Snowflake agora?', o).p[0].includes('nuvem')); assert.equal(P.reserva('me conte uma piada', o), null);
 const c = P.carta({ p1: 'foi difícil', p2: '', p3: 'falhar', p4: '' }, o); assert.ok(c.includes('Foi difícil.') && c.includes('3 provas') && c.includes('10/01/2030') && !c.includes('undefined'));
 assert.ok(P.confere('foi bom').join().includes('Curta')); assert.ok(P.confere('Eu reduzi o erro de 65 para 34. '.repeat(8)).join().includes('Tamanho bom'));
+for (const k of ['hoje', 'tarefa', 'mural', 'atlas', 'treinar', 'sql', 'bd', 'projetos', 'quadro', 'painel', 'uso', 'mais']) assert.ok(P.responde('O que faço nesta tela?', { ...o, tela: k }).p[0].includes(P.TELA[k][0]), k);
+assert.ok(!JSON.stringify(P.TELA).includes('\u2014')); tem('para que serve essa aba', 'o que fazer agora');
 const u = JSON.stringify(TM.todos.map(t => [t.n, t.o, t.e])); assert.ok(!u.includes('\u2014')); assert.equal(new Set(TM.todos.map(t => t.n)).size, TM.todos.length);
 for (const t of TM.todos) assert.ok(TM.acha('o que é ' + t.n.split(/ e |,/)[0] + '?').length, t.n);
 console.log('Kai: ' + TM.todos.length + ' termos e as perguntas certas.');

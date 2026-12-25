@@ -17,8 +17,8 @@
     const CP = window.CentralPronto;
     const falas = []; let ocupado = false;
     const fim = h('div.ia-l', { 'aria-live': 'polite' }), campo = h('textarea', { id: 'iaq', rows: 2, maxlength: 1200, 'aria-label': 'Sua pergunta', placeholder: 'Escreva do seu jeito, como se falasse com alguém' }), PE = 'Quase tudo eu respondo na hora, sem IA. Na parte com IA, a carta não é lida e compromissos de saúde e salário ficam escondidos.', pe = h('p.ia-g', null, PE);
-    const manda = h('button', { type: 'submit' }, 'Perguntar');
-    const form = h('form', { id: 'fia' }, campo, h('div.ia-b', null, manda));
+    const manda = h('button', { type: 'submit' }, 'Perguntar'), aqui = bt('O que faço nesta tela?', () => pergunta('O que faço nesta tela?'), 'q', { id: 'iaAqui' });
+    const form = h('form', { id: 'fia' }, campo, h('div.ia-b', null, aqui, manda));
     const titulo = h('h2', { id: 'iat', tabindex: '-1' }, h('i.kai', { 'aria-hidden': 'true' }), 'Kai');
     const dlg = h('dialog.ia', { 'aria-labelledby': 'iat' }, h('div.ia-t', null, titulo, bt('Limpar', () => { if (ocupado) return; falas.length = 0; inicio(); campo.focus(); }, 'lk'), bt('Fechar', () => dlg.close(), 'lk')), fim, form, pe);
     const abre = bt('Falar com o Kai', () => { if (!dlg.open) dlg.showModal(); (matchMedia('(hover:hover)').matches ? campo : titulo).focus(); }, 'ia-abre', { 'aria-haspopup': 'dialog' });

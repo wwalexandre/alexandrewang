@@ -31,7 +31,7 @@
   const sub = l => h('div.sub', { role: 'group', 'aria-label': 'Partes desta aba' }, l.map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k) })));
   const SUBP = [['painel', 'Meu progresso'], ['uso', 'Tempo e cliques'], ['mais', 'Semana, agenda e ajustes']];
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
-  let ficha = '', deT = 'hoje', sqlQ = null, dm = 0, D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = '', pend = {}, gat = false, mao = [], vira = false, feitas = 0, assunto = '', curva = '';
+  let ficha = '', deT = 'hoje', sqlQ = null, dm = 0, D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = 'uso', pend = {}, gat = false, mao = [], vira = false, feitas = 0, assunto = '', curva = '';
   const aberto = new Set(); let trilhaAberta = '';
 
   // ---------- Dados: cópia no aparelho e banco ----------
@@ -365,7 +365,7 @@
       h('h2', null, 'Metas do ano'), h('p', null, 'Leia de cima para baixo: o objetivo pede uma meta, e a meta pede atividades.'), CP.escada(h, [['Objetivo', 'aonde quero chegar', 'Não tem número. Diz a direção.'], ['Meta', 'quanto e até quando', 'Tem número e prazo. Diz se cheguei.'], ['Atividade', 'o que faço no dia', 'Tem hora para começar e um jeito de saber que acabou.']]), h('div.mts', null, D.metas.map((g, i) => {
         const v = val(g), ps = passosDe(g.id), px = ps.findIndex(x => !x.ok), poe = l => salva('ps_' + g.id, { l, at: d }), q = ritmo(g), prox = CT.todas(D, M).filter(x => !x.del && !x.livre && x.d >= d && !fora(x.id) && metaT(x) === g).sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : x.ord - y.ord)).map(x => ({ ...x, min: Math.round(horas(x.t) * 60) }));
         return h('article.mt', null, quadroFoto('fm_' + g.id, g.c || g.n, [0, 1, 4, 2][i % 4], 'mf'), h('div.mc', null,
-          h('p', null, h('span.et', null, 'Objetivo'), h('b.objn', null, g.n)), h('p', null, h('span.et', null, 'Meta'), metaTx(g)), h('div.row.entre', null, h('p', { style: 'margin:0' }, h('b.num', null, String(v)), ' de ' + g.ate + g.u), h('div.row', null, bt('\u22121', () => salva('g_' + g.id, { v: Math.max(g.de, v - 1), at: d }), 'q', { id: 'gm' + g.id, 'aria-label': 'Diminuir: ' + g.n }), bt('+1', () => salva('g_' + g.id, { v: Math.min(g.ate, v + 1), at: d }), '', { id: 'gp' + g.id, 'aria-label': 'Aumentar: ' + g.n }))), barra(v / g.ate * 100),
+          h('p', null, h('span.et', null, 'Objetivo'), h('b.objn', null, g.n)), h('p', null, h('span.et', null, 'Meta'), metaTx(g)), h('div.row.entre', null, h('p', { style: 'margin:0' }, h('b.num', null, String(v)), ' de ' + g.ate + g.u), h('div.row', null, bt('Tirar 1', () => salva('g_' + g.id, { v: Math.max(g.de, v - 1), at: d }), 'q', { id: 'gm' + g.id, 'aria-label': 'Diminuir: ' + g.n }), bt('Concluí 1', () => salva('g_' + g.id, { v: Math.min(g.ate, v + 1), at: d }), '', { id: 'gp' + g.id, 'aria-label': 'Aumentar: ' + g.n }))), barra(v / g.ate * 100),
           h('p.rp' + (q.atras > 0 ? '.at' : ''), null, h('span.et', null, 'Atividades'), h('span.rs', null, q.st)), prox.length ? prox.slice(0, 3).map(x => tkt(x, quandoE(x.d) + (x.min ? '. ' + dura(x.min) : ''))) : h('p', null, 'Nenhuma no plano. Ponha uma na tela Hoje.'), prox.length > 3 && det('pa' + g.id, 'Ver as outras ' + (prox.length - 3) + ' atividades desta meta', prox.slice(3).map(x => tkt(x, quandoE(x.d) + (x.min ? '. ' + dura(x.min) : '')))),
           h('p', { style: 'margin-top:16px' }, h('b', null, 'Para fechar o trimestre: '), g.q[tri]),
           ps.map((x, j) => h('label.t' + (j === px ? '.vez' : ''), null, h('input', { type: 'checkbox', id: 'ps' + g.id + j, checked: x.ok, click: () => poe(ps.map((y, k) => (k === j ? { ...y, ok: !y.ok } : y))) }), h('span', null, x.t))),
@@ -466,12 +466,13 @@
   const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function listaP() {
     const b = semAcento(busca).split(/\s+/).filter(Boolean);
-    const l = P.filter(p => (!filtro || p[2] === filtro) && b.every(x => semAcento([p[0], p[1], p[3], p[5]].join(' ')).includes(x)));
+    const l = P.filter(p => (b.length || !filtro || p[2] === filtro) && b.every(x => semAcento([p[0], p[1], p[3], p[5]].join(' ')).includes(x)));
     const gs = [...new Set(l.map(p => p[1]))];
     return [h('p.g', { role: 'status' }, l.length + (l.length === 1 ? ' projeto' : ' projetos')), gs.map(g => [h('h2', null, g), l.filter(p => p[1] === g).map(p => h('article.pj', null,
       h('div.row.entre', null, h('h3', null, p[0]), h('span.sit.' + p[2], null, SIT[p[2]])), h('p', null, p[3]),
       p[4].length > 0 && h('div.row', null, p[4].map((x, i) => h('a.b' + (i ? '.q' : ''), { href: url(x[1]), target: '_blank', rel: 'noopener' }, x[0]))),
-      p[5] && h('p', null, h('span.g', null, 'No computador: '), h('code', null, p[5]), ' ', bt('Copiar', e => { const b2 = e.currentTarget; navigator.clipboard.writeText(p[5]).then(() => { b2.textContent = 'Copiado'; }, () => { b2.textContent = 'Não copiou'; }); }, 'lk'))))])];
+      p[5] && h('p', null, h('span.g', null, 'No computador: '), h('code', null, p[5]), ' ', bt('Copiar', e => { const b2 = e.currentTarget; navigator.clipboard.writeText(p[5]).then(() => { b2.textContent = 'Copiado'; }, () => { b2.textContent = 'Não copiou'; }); }, 'lk'))))]),
+      !b.length && filtro && l.length < P.length && h('p', null, bt('Ver todos os ' + P.length + ' projetos', () => { filtro = ''; desenha(); }, 'q', { id: 'pjTodos' }))];
   }
   function projetos() {
     const i = h('input', { type: 'search', id: 'bp', placeholder: 'Buscar projeto', 'aria-label': 'Buscar projeto', value: busca });
@@ -605,7 +606,7 @@
 
   // ---------- Entrada ----------
   let ia = null;
-  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; if (k === 'app' && !ia) ia = window.CentralIA.liga({ sb, h, bt, dados: () => ({ D, M: AG ? { ...M, agenda_copia: { em: hj(), ev: AG.ev } } : M, hoje: hj() }), faz: (a, v) => (a === 'tarefa' ? abreT(v) : a === 'sql' ? (sqlQ = v, vai('sql')) : vai(v)), leva: t => { const c = M.carta_2027 || {}; if (c.lac) return false; salva('carta_2027', { ...c, t: t.slice(0, 4000), lac: false, at: hj() }); return true; }, cria: t => salva('c_n' + Date.now(), { t, a: 'Assistente', col: 'semana', at: hj() }) }); else if (k !== 'app' && ia) { ia.some(); ia = null; } };
+  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; if (k === 'app' && !ia) ia = window.CentralIA.liga({ sb, h, bt, dados: () => ({ D, tela: aba, M: AG ? { ...M, agenda_copia: { em: hj(), ev: AG.ev } } : M, hoje: hj() }), faz: (a, v) => (a === 'tarefa' ? abreT(v) : a === 'sql' ? (sqlQ = v, vai('sql')) : vai(v)), leva: t => { const c = M.carta_2027 || {}; if (c.lac) return false; salva('carta_2027', { ...c, t: t.slice(0, 4000), lac: false, at: hj() }); return true; }, cria: t => salva('c_n' + Date.now(), { t, a: 'Assistente', col: 'semana', at: hj() }) }); else if (k !== 'app' && ia) { ia.some(); ia = null; } };
   async function abre(sessao) {
     let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* nada */ }
     try {

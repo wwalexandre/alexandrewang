@@ -59,3 +59,5 @@ html[data-ir]::view-transition-old(root){animation:sair .38s cubic-bezier(.5,0,.
 html[data-ir="1"]{--ida:1}html[data-ir="-1"]{--ida:-1}
 @keyframes sair{to{opacity:0;transform:translateX(calc(var(--ida,1)*-14vw)) scale(.97)}}@keyframes chegar{from{opacity:0;transform:translateX(calc(var(--ida,1)*26vw))}}}
 @media(prefers-reduced-motion:reduce){.folha{display:none}.obj,.brilho,.jz{transition:none!important}}
+/* As fotos entram voando de fora: sem este corte o celular alarga a página inteira e encolhe tudo */
+.colagem{overflow-x:clip}
