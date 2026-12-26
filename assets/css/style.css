@@ -1620,3 +1620,6 @@ h2 .sec-ico svg { width: 26px; height: 26px; }
 .article.curto .assunto ul { list-style: none; padding: 0; margin: 0; }
 .article.curto .assunto li { font-size: 15px; line-height: 1.35; margin-bottom: 8px; }
 .assunto small { color: var(--muted); font-size: 11.5px; }
+
+/* Celular bem estreito: o menu cabe sem empurrar a página */
+@media (max-width: 359px) { .brand-mark + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } code { overflow-wrap: anywhere; } }
