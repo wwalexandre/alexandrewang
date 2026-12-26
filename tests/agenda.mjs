@@ -1,6 +1,6 @@
 // node tests/agenda.mjs : confere a leitura da agenda (repetição, exceção, fuso, dia inteiro)
 import { createRequire } from 'node:module';
-const { ler } = createRequire(import.meta.url)('../api/agenda.js');
+const { ler, junta, enderecos } = createRequire(import.meta.url)('../api/agenda.js');
 const ev = (...l) => 'BEGIN:VEVENT\r\n' + l.join('\r\n') + '\r\nEND:VEVENT\r\n';
 const SP = ';TZID=America/Sao_Paulo:';
 const ics = 'BEGIN:VCALENDAR\r\n'
@@ -17,3 +17,9 @@ const quer = ['2027-01-04 19:00 21:00 2027-01-04 Aula', '2027-01-11 10:00 11:00 
 const falta = quer.filter(x => !r.includes(x)), sobra = r.filter(x => !quer.includes(x));
 if (falta.length || sobra.length) { console.log({ falta, sobra }); process.exit(1); }
 console.log('Agenda: tudo certo (' + r.length + ' eventos).');
+// Duas agendas: o mesmo compromisso aparece uma vez, e o que tem nome vence o "Ocupado"
+const E = (t, h) => ({ t, d: '2027-01-04', f: '2027-01-04', h, a: '10:00' });
+const j = junta([[E('Entrevista Alfa', '09:00'), E('Busy', '08:00')], [E('Entrevista com a Alfa', '09:00'), E('Dentista', '08:00'), E('Almoço', '09:00')]]).map(x => x.h + ' ' + x.t).join('|');
+const ok2 = j === '08:00 Dentista|09:00 Entrevista Alfa|09:00 Almoço' && enderecos({ u: 'a' }).length === 1 && enderecos({ l: [{ u: 'a' }, { u: 'b' }, null] }).length === 2 && !enderecos({ u: '' }).length;
+if (!ok2) { console.log('junta', j); process.exit(1); }
+console.log('Duas agendas: tudo certo.');

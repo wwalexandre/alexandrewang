@@ -21,3 +21,4 @@ dialog.ia[open]{display:flex;flex-direction:column;gap:10px}dialog.ia::backdrop{
 .ia-r{width:100%}.ia-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}.ia-o button{line-height:1.25;padding:8px 14px}
 .ia-f{display:grid;gap:12px;width:100%}.ia-f p{display:grid;gap:6px}.ia-f label{font-weight:600}.ia-f>button{justify-self:start}
 @media(prefers-reduced-motion:no-preference){dialog.ia[open] .kai{animation:kai .5s .15s cubic-bezier(.2,.8,.2,1) backwards}@keyframes kai{from{background-size:7px 0,7px 0,7px 0,auto}}}
+@media(max-width:760px){body:has(.pl-top) .ia-abre{font-size:0;padding:0 15px;min-height:46px}body:has(.pl-top) .ia-abre::after{content:"Kai";font-size:16px}}

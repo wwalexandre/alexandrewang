@@ -1,4 +1,4 @@
-// Função da Vercel da Minha Central: lê a agenda do Google do dono do site.
+// Função da Vercel da Minha Central: lê e junta as agendas do Google do dono do site (até 4 e-mails).
 //
 // 1. exige a sessão do painel (token do Supabase). Quem decide se a pessoa é o admin é o banco:
 //    o endereço da agenda fica em central_docs, que só abre com is_admin();
@@ -109,6 +109,30 @@ function ler(ics, de, ate) {
   return o.sort((a, b) => ((a.d + (a.h || '')) < (b.d + (b.h || '')) ? -1 : 1)).slice(0, 600);
 }
 
+// Junta as agendas em uma lista só. O mesmo compromisso em dois e-mails aparece uma vez.
+const pal = t => new Set(String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(x => x.length > 2));
+const VAGO = /^(busy|ocupad[oa]|sem t[íi]tulo|compromisso( do outro e-mail)?)$/i;
+function junta(listas) {
+  const o = [];
+  listas.forEach((l, c) => l.forEach(e => {
+    const igual = o.find(x => x.c !== c && x.d === e.d && x.f === e.f && x.h === e.h && x.a === e.a && (VAGO.test(x.t) || VAGO.test(e.t) || [...pal(e.t)].some(p => pal(x.t).has(p))));
+    if (!igual) o.push({ ...e, c }); else if (VAGO.test(igual.t) && !VAGO.test(e.t)) igual.t = e.t;
+  }));
+  return o.sort((a, b) => ((a.d + (a.h || '')) < (b.d + (b.h || '')) ? -1 : 1)).slice(0, 900);
+}
+// Os endereços guardados: o formato novo (lista) ou o antigo (um só)
+const enderecos = d => (d && Array.isArray(d.l) ? d.l.map(x => x && x.u) : d && d.u ? [d.u] : []).filter(Boolean).slice(0, 4);
+async function busca(u, de, ate) {
+  if (typeof u !== 'string' || !ENDERECO.test(u)) return { erro: 'endereco' };
+  try {
+    const g = await fetch(u, { redirect: 'error', signal: AbortSignal.timeout(9000) });
+    if (!g.ok) return { erro: g.status === 404 ? 'endereco' : 'google' };
+    const ics = await g.text();
+    if (ics.length > MAX_BYTES || !ics.startsWith('BEGIN:VCALENDAR')) return { erro: 'google' };
+    return { ev: ler(ics, de, ate) };
+  } catch (e) { return { erro: 'google' }; }
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ erro: 'metodo' });
@@ -117,15 +141,15 @@ module.exports = async (req, res) => {
   try {
     const r = await fetch(SB_URL + '/rest/v1/central_docs?id=eq.agenda&select=dados', { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tk[1] }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return res.status(401).json({ erro: 'sessao' });
-    const l = await r.json(), u = l[0] && l[0].dados && l[0].dados.u;
-    if (!u) return res.status(404).json({ erro: 'sem-agenda' });
-    if (!ENDERECO.test(u)) return res.status(400).json({ erro: 'endereco' });
-    const g = await fetch(u, { redirect: 'error', signal: AbortSignal.timeout(9000) });
-    if (!g.ok) return res.status(502).json({ erro: g.status === 404 ? 'endereco' : 'google' });
-    const ics = await g.text();
-    if (ics.length > MAX_BYTES || !ics.startsWith('BEGIN:VCALENDAR')) return res.status(502).json({ erro: 'google' });
+    const l = await r.json(), us = enderecos(l[0] && l[0].dados);
+    if (!us.length) return res.status(404).json({ erro: 'sem-agenda' });
     const hoje = Math.floor((Date.now() + desvio(Date.now(), FUSO)) / DIA) * DIA;
-    return res.status(200).json({ ev: ler(ics, hoje - 7 * DIA, hoje + 200 * DIA) });
+    const rs = await Promise.all(us.map(u => busca(u, hoje - 7 * DIA, hoje + 200 * DIA)));
+    // Uma agenda com problema não derruba as outras: a tela diz qual falhou
+    if (rs.every(x => x.erro)) return res.status(502).json({ erro: rs[0].erro, cal: rs.map(x => ({ erro: x.erro })) });
+    return res.status(200).json({ ev: junta(rs.map(x => x.ev || [])), cal: rs.map(x => (x.erro ? { erro: x.erro } : { n: x.ev.length })) });
   } catch (e) { return res.status(502).json({ erro: 'google' }); }
 };
 module.exports.ler = ler;
+module.exports.junta = junta;
+module.exports.enderecos = enderecos;

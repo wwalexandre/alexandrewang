@@ -377,3 +377,11 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Aba nova, Calendário, com semana, mês e ano (`assets/js/central-cal.js`, `assets/css/central-cal.css`). Junta compromissos da agenda, passos do plano e a data de chegada de cada meta. O filtro por meta mostra só o caminho até ela.
 - "Repartir nos próximos dias" propõe novas datas para o que atrasou, só confirma com um toque e dá para desfazer.
 - Os arquivos continuam sem nenhum dado pessoal: tudo vem do banco, com login.
+
+## 26/12/2026: treinos com a cara das ferramentas, SQL em história e calendário novo
+
+- **Ferramentas** (`#lab`): 19 missões curtas em telas que lembram Salesforce, Databricks, TabNet do DataSUS e Power BI. Clicar no botão errado explica para que ele serve; "Mostrar onde é" marca o lugar. Uma tela por arquivo (`central-lab-sf.js`, `-dbx`, `-tab`, `-pbi`), o motor em `central-lab.js` e o visual em `central-lab.css`. Sem logotipo nem fonte das marcas. Dados inventados, menos os do DataSUS, que são públicos.
+- **SQL:** 20 exercícios em 7 capítulos, da tabela vazia ao número do painel, dentro da tela do Databricks. Cada um é conferido num banco próprio em `tests/sql.mjs`.
+- **Calendário:** refeito como planner. Celular com faixa da semana e lista do dia; computador com o mês à esquerda e o dia à direita. Junta mais de uma agenda (`api/agenda.js`, até 4 endereços) e mostra concursos com "Vou fazer" e "Não vou" (`conteudo.concursos`).
+- **O que não foi feito** muda de dia sozinho, uma atividade por dia livre, com "Desfazer" (`central-rola.js`, `ajd_<data>`). Depois de três mudanças ou sem espaço antes do prazo, a tela pergunta.
+- **Fechar o dia:** rendeu ou não, e o que atrapalhou (`av_<data>`). Falta de tempo ou cansaço deixam o dia seguinte com no máximo 90 minutos.
