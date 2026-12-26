@@ -1,6 +1,6 @@
 {
   "contagens": {
-    "innerHTML": 45,
+    "innerHTML": 42,
     "scriptEmbutido": 45,
     "blankSemNoopener": 0,
     "evalOuFunction": 5,
@@ -21,7 +21,7 @@
     "assets/js/atlas-bi-holo.js": 1,
     "assets/js/automacoes.js": 2,
     "assets/js/avatar.js": 2,
-    "assets/js/main.js": 15,
+    "assets/js/main.js": 12,
     "assets/js/mapa-pcp.js": 2,
     "assets/js/mapa.js": 1,
     "assets/js/ruptura.js": 4,
