@@ -1,0 +1,107 @@
+// Site de Dados (/dados): uma viagem só, do registro à decisão. Privado, com o mesmo login e o mesmo banco da Central,
+// então o que é feito aqui aparece lá. As missões são as de central-lab*.js e central-sql.js.
+// Arquivo público: exemplos inventados, nenhum dado pessoal.
+(function () {
+  'use strict';
+  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
+  const $ = i => document.getElementById(i), AR = window.DadosArte, CL = window.CentralLab, CS = window.CentralSQL;
+  const h = (t, p, ...c) => { const [tag, ...cl] = t.split('.'), n = document.createElement(tag); if (cl.length) n.className = cl.join(' '); for (const [k, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (k === 'click' || k === 'change' || k === 'submit') n.addEventListener(k, v); else if (k === 'value' || k === 'checked') n[k] = v; else n.setAttribute(k, v === true ? '' : v); } n.append(...c.flat(9).filter(x => x != null && x !== false)); return n; };
+  const bt = (t, f, cl, p) => h('button' + (cl ? '.' + cl.trim().split(/\s+/).join('.') : ''), { type: 'button', click: f, ...p }, t), p2 = n => String(n).padStart(2, '0'), hj = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  const calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches, CH = 'dados_v1';
+  let M = {}, pend = {}, uid = '', i = 0, dentro = '', enviando = false, aviso = '', gesto = 0;
+  const aberto = new Set();
+
+  // ---------- Banco: o mesmo da Central ----------
+  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, M, pend })); } catch (e) { /* sem espaço */ } }, st = t => { $('st').textContent = t; aviso = t; const a = $('avD'); if (a) a.textContent = t; };
+  async function envia() {
+    if (enviando || !Object.keys(pend).length) return; enviando = true; const lote = { ...pend }; let error = true;
+    try { ({ error } = await sb.from('central_docs').upsert(Object.keys(lote).map(id => ({ user_id: uid, id, dados: M[id], atualizado_em: new Date().toISOString() })), { onConflict: 'user_id,id' })); } catch (e) { /* sem internet */ }
+    enviando = false; if (error) { st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); return; }
+    for (const k in lote) if (pend[k] === lote[k]) delete pend[k]; guarda(); st('Salvo aqui e na Central.'); if (Object.keys(pend).length) envia();
+  }
+  const varios = l => { l.forEach(([k, v]) => { M[k] = v; pend[k] = Math.random(); }); guarda(); desenha(); envia(); }, salva = (k, v) => varios([[k, v]]);
+  async function baixa() {
+    const { data, error } = await sb.from('central_docs').select('id,dados').or('id.like.lab_*,id.like.sql_*,id.eq.caso_dados,id.eq.bingo'); if (error) throw error;
+    const n = {}; for (const x of data) n[x.id] = x.dados; for (const k in pend) n[k] = M[k]; M = n; guarda();
+  }
+
+  // ---------- As sete paradas ----------
+  const CASO = [['Baixe do TabNet as internações por estado, em CSV.', '27 linhas, uma por estado.'], ['Na conta de treino do Salesforce, exporte as contas por estado.', 'Estado e número de clientes.'], ['Suba os dois arquivos no Databricks como tabelas.', 'As duas aparecem no Catalog.'], ['Junte pelo estado e calcule internações por cliente.', '27 linhas, nenhuma repetida.'], ['Monte uma página com um ranking e um cartão.', 'Alguém entende em dez segundos.'], ['Escreva a decisão em uma frase, com dono e prazo.', 'Dá para cobrar na sexta.']];
+  const P = [
+    { t: 'Do dado à decisão', x: 'Um dado nasce esta noite, em um hospital. Siga até ele virar uma decisão. Cada missão que você faz acende uma luz no caminho.' },
+    { k: 'tab', c: 'Nasce', t: 'O dado nasce aqui', x: 'Uma cirurgia é feita e o hospital registra. O DataSUS soma os registros do SUS de todo o Brasil e deixa qualquer pessoa consultar.', pg: 'O que eu respondo com isso: onde estão as cirurgias?' },
+    { k: 'sf', c: 'Venda', t: 'Alguém visita o hospital', x: 'O vendedor anota quem visitou, o que ofereceu e quanto pode vender. Isso é o Salesforce. Se ele não anota, ninguém sabe.', pg: 'O que eu respondo com isso: quem é cliente e o que está em negociação?' },
+    { k: 'dbx', c: 'Guarda', t: 'Tudo entra no mesmo armazém', x: 'As duas histórias chegam em formatos diferentes. No Databricks elas viram tabelas limpas, lado a lado.', pg: 'O que eu respondo com isso: este dado é confiável e de onde veio?' },
+    { k: 'sql', c: 'Pergunta', t: 'Agora dá para perguntar', x: 'SQL é o jeito de pedir: destas tabelas, quero só isto, somado assim. É a base de todas as outras paradas.', pg: 'O que eu respondo com isso: em quais estados há muita cirurgia e pouco cliente?' },
+    { k: 'pbi', c: 'Mostra', t: 'A resposta aparece na tela', x: 'O Power BI transforma a tabela em uma página que se entende em dez segundos. Um painel, uma pergunta.', pg: 'O que eu respondo com isso: melhorou ou piorou?' },
+    { k: 'dec', c: 'Decide', t: 'Alguém faz alguma coisa', x: 'Dado que não muda uma decisão é só armazenamento. Aqui você junta as cinco paradas em um caso só, com dados públicos e clientes inventados.', pg: 'Em quais estados há muita internação e pouco cliente?' }
+  ];
+  const caso = () => (M.caso_dados || {}).f || {}, lab = k => window.LabDados.find(x => x.k === k);
+  function conta(k) {
+    if (k === 'sql') { const x = CS.EX.find(y => !(M['sql_' + y.n] || {}).ok); return { f: CS.feitos(M), t: CS.EX.length, un: 'exercícios', px: x && x.t, n: 'SQL' }; }
+    if (k === 'dec') { const j = CASO.findIndex((_, y) => !caso()[y]); return { f: CASO.filter((_, y) => caso()[y]).length, t: CASO.length, un: 'passos', px: j < 0 ? '' : CASO[j][0], n: 'Caso' }; }
+    const l = lab(k), f = (M['lab_' + k] || {}).f || {}, x = l.M.find(m => !f[m.id]); return { f: CL.feitas(M, k), t: l.M.length, un: 'missões', px: x && x.t, min: x && x.min, id: x && x.id, n: l.n, real: l.real };
+  }
+  const total = () => P.slice(1).map(p => conta(p.k)).reduce((a, c) => [a[0] + c.f, a[1] + c.t], [0, 0]), vez = () => { const j = P.findIndex((p, n) => n && conta(p.k).f < conta(p.k).t); return j < 0 ? 6 : j; };
+
+  // ---------- O mundo ----------
+  let mundo = null, luzes = '';
+  function monta() {
+    mundo = h('div.d-mundo', null, P.map((p, n) => h('div.d-quadro', { 'data-q': n }, AR.cena(n, n ? conta(p.k).f : 0))));
+    $('palco').replaceChildren(h('div.ceu'), h('div.astro.lua'), h('div.astro.sol'), AR.morros(), mundo, AR.dado(), h('div', { id: 'pn' }), h('nav.trilho', { id: 'tr', 'aria-label': 'Paradas' })); luzes = estadoL();
+  }
+  const estadoL = () => P.slice(1).map(p => conta(p.k).f).join();
+  function painel() {
+    const p = P[i], c = i && conta(p.k), [f, t] = total();
+    return h('section.d-pn' + (i ? '' : '.capa'), { key: i }, h('h1', { id: 'tit', tabindex: '-1' }, p.t), h('p', null, p.x), p.pg && h('p.pg', null, p.pg),
+      i ? [h('p.pc', null, h('b', null, c.f + ' de ' + c.t + ' ' + c.un + ' no ' + c.n), h('span.ls', { 'aria-hidden': 'true' }, Array.from({ length: c.t }, (_, n) => h('i' + (n < c.f ? '.on' : ''))))), h('div.row', null, bt(c.f === c.t ? 'Refazer' : c.f ? 'Continuar' : 'Entrar', () => entra(p.k), 'p', { id: 'bE', 'data-u': 'Dados: entrar' }), i < 6 && bt('Seguir o dado', () => anda(i + 1), 'o', { id: 'bS' })), c.px && c.f < c.t && h('p.g', null, 'Próximo: ' + c.px.replace(/\.$/, '') + (c.min ? ' (' + c.min + ' min)' : ''))]
+        : [h('div.row', null, bt(f ? 'Continuar em ' + conta(P[vez()].k).n : 'Seguir o dado', () => anda(f ? vez() : 1), 'p', { id: 'bE' }), f > 0 && bt('Ver do começo', () => anda(1), 'o', { id: 'bS' })), h('p.g', null, f + ' de ' + t + ' luzes acesas.')]);
+  }
+  function trilho() {
+    $('tr').replaceChildren(h('a.sai', { href: '/central/#treinar' }, 'Central'), h('div.tl2', { style: '--p:' + i / 6 }, P.map((p, n) => { const c = n && conta(p.k); return h('button' + (n && c.f === c.t ? '.cheia' : ''), { type: 'button', id: 'pa' + n, 'aria-current': n === i ? 'step' : null, 'aria-label': n ? p.t + ', ' + c.f + ' de ' + c.t : 'Começo', click: () => anda(n) }, h('i', { style: '--f:' + (n ? c.f / c.t : i ? 1 : 0) }), h('span', null, n ? p.c : 'Começo')); })), h('div.set', null, bt('\u2039', () => anda(i - 1), 'o', { id: 'pA', 'aria-label': 'Parada anterior', disabled: i === 0 }), bt('\u203A', () => anda(i + 1), 'o', { id: 'pP', 'aria-label': 'Próxima parada', disabled: i === 6 })));
+  }
+  function pinta() { $('palco').style.setProperty('--i', i); $('palco').dataset.i = i; document.querySelectorAll('.dado [data-f]').forEach(g => g.classList.toggle('on', +g.dataset.f === i)); document.querySelectorAll('.d-quadro').forEach((q, n) => q.classList.toggle('aqui', n === i)); $('pn').replaceChildren(painel()); trilho(); }
+  function anda(n) { n = Math.max(0, Math.min(6, n)); if (n === i || dentro) return; const id = (document.activeElement || {}).id; $('palco').dataset.v = n > i ? '1' : '0'; const pl = $('palco'); pl.classList.remove('indo'); void pl.offsetWidth; pl.classList.add('indo'); clearTimeout(anda.t); anda.t = setTimeout(() => pl.classList.remove('indo'), 1300); i = n; try { history.replaceState(null, '', '#' + n); } catch (e) { /* nada */ } pinta(); if (id && $(id) && !$(id).disabled) $(id).focus({ preventScroll: true }); else $('tit').focus({ preventScroll: true }); }
+
+  // ---------- Dentro de uma parada ----------
+  function entra(k) {
+    const c = conta(k); if (c.id) CL.abre(k, c.id); else if (k !== 'sql' && k !== 'dec') CL.abre(k, lab(k).M[0].id);
+    dentro = k; $('fora').hidden = false; desenha(); scrollTo(0, 0); $('app').classList.remove('abre'); void $('app').offsetWidth; $('app').classList.add('abre'); setTimeout(() => { if (dentro) $('palco').hidden = true; const t = $('app').querySelector('h1,h2,#lbAgora'); if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } }, calmo() ? 0 : 620);
+  }
+  function sai() { CL.abre(); dentro = ''; $('palco').hidden = false; $('app').hidden = true; $('fora').hidden = true; if (estadoL() !== luzes) { monta(); document.querySelectorAll('.d-quadro.aqui,.d-quadro[data-q="' + i + '"]').forEach(q => q.classList.add('acende')); } pinta(); $('tit').focus({ preventScroll: true }); }
+  const det = (id, t, ...c) => { const d = h('details', { id, open: aberto.has(id) }, h('summary', null, t), ...c); d.addEventListener('toggle', () => (d.open ? aberto.add(id) : aberto.delete(id))); return d; };
+  async function copia(b, t, ok) { try { await navigator.clipboard.writeText(t); b.textContent = ok || 'Copiado'; } catch (e) { b.textContent = 'Não copiou'; } }
+  const barra = v => h('div.bar', null, h('i', { style: 'width:' + Math.max(0, Math.min(100, v)) + '%' }));
+  function telaCaso() { const c = caso(), n = CASO.findIndex((_, y) => !c[y]); return [h('h1', null, P[6].pg), h('p', null, 'Seis passos. Quem termina sabe explicar as cinco ferramentas em uma conversa.'), h('ol.caso', null, CASO.map((x, y) => h('li' + (c[y] ? '.fez' : y === n ? '.vez' : ''), null, h('label', null, h('input', { type: 'checkbox', id: 'dc' + y, checked: !!c[y], change: () => { const f = { ...c }; if (f[y]) delete f[y]; else f[y] = hj(); salva('caso_dados', { f, at: hj() }); } }), h('span', null, h('b', null, x[0]), h('small', null, 'Pronto quando: ' + x[1])))))), n < 0 && h('p.okk', { role: 'status' }, h('b', null, 'Caso completo. '), 'Escreva em cinco linhas o que descobriu e guarde como projeto.')]; }
+  function desenha() {
+    if (!dentro) { if ($('palco').hidden === false && mundo) { if (estadoL() !== luzes) monta(); pinta(); } return; }
+    const f = document.activeElement, id = f && f.id, y = scrollY, val = {}; document.querySelectorAll('#app textarea').forEach(e => { if (e.id && e.value !== e.defaultValue) val[e.id] = e.value; });
+    // "Sair" da missão volta para o caminho
+    if (dentro !== 'sql' && dentro !== 'dec' && !CL.na()) { sai(); return; }
+    const o = { h, bt, det, M, salva, varios, desenha, barra, copia, hoje: hj() }, c = conta(dentro);
+    const corpo = dentro === 'dec' ? telaCaso() : dentro === 'sql' ? CS.tela({ ...o, quais: null, casca: q => CL.acha('dbx').casca({ h, ic: CL.ic, k: (i2, x, cl, nm) => h('button' + (cl ? '.' + cl.trim().split(/\s+/).join('.') : ''), { type: 'button', 'data-lb': i2, 'aria-label': nm || null, click: () => st(CL.acha('dbx').G[i2] || 'Este botão é só da tela de treino.') }, x) }, 'sb-sql', q, '.dbsql') }) : CL.tela({ ...o, sql: () => { CL.abre(); dentro = 'sql'; desenha(); }, sqlF: CS.feitos(M), sqlN: CS.EX.length, volta: null });
+    $('app').hidden = false; $('app').replaceChildren(h('div.topoD', null, bt('Voltar ao caminho', sai, 'q', { id: 'bV' }), h('span', null, c.f + ' de ' + c.t + ' ' + c.un), h('span', { id: 'avD', role: 'status' }, aviso)), ...[corpo].flat(9).filter(x => x != null && x !== false));
+    for (const k in val) if ($(k)) $(k).value = val[k]; if (id && $(id)) $(id).focus({ preventScroll: true }); scrollTo(0, y);
+  }
+  addEventListener('keydown', e => { if (dentro) { if (e.key === 'Escape') sai(); return; } if ($('palco').hidden || e.target.matches('input,textarea')) return; if (e.key === 'ArrowRight') anda(i + 1); if (e.key === 'ArrowLeft') anda(i - 1); });
+  $('palco').addEventListener('wheel', e => { const v = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, pn = e.target.closest && e.target.closest('.d-pn'); if (pn && pn.scrollHeight > pn.clientHeight + 4) return; if (Math.abs(v) < 12 || Date.now() - gesto < 1150) return; gesto = Date.now(); anda(i + (v > 0 ? 1 : -1)); }, { passive: true });
+  let x0 = null; $('palco').addEventListener('touchstart', e => { x0 = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true }); $('palco').addEventListener('touchend', e => { if (!x0) return; const a = e.changedTouches[0].clientX - x0[0], b = e.changedTouches[0].clientY - x0[1]; x0 = null; if (Math.abs(a) > 45 && Math.abs(a) > Math.abs(b) * 1.400) anda(i + (a < 0 ? 1 : -1)); }, { passive: true });
+
+  // ---------- Entrada ----------
+  const tela = k => { ['boot', 'login', 'mfa'].forEach(x => { $(x).hidden = x !== k; }); $('app').hidden = true; $('fora').hidden = k === 'ok'; $('palco').hidden = k !== 'ok'; };
+  const mostra = () => { const n = parseInt(location.hash.slice(1), 10), k = location.hash.slice(1); tela('ok'); if (n >= 0 && n <= 6) i = n; else { const j = P.findIndex(p => p.k === k); if (j > 0) i = j; } monta(); pinta(); };
+  async function abre(sessao) {
+    try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; } } catch (e) { /* sem internet: segue com a cópia */ }
+    uid = sessao.user.id; let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* cópia ruim */ } const tem = c && c.uid === uid; if (tem) { M = c.M || {}; pend = c.pend || {}; mostra(); }
+    // Quem decide se a conta é a dona é o banco: sem o documento, não há acesso
+    try { const { data: dono, error } = await sb.from('central_docs').select('id').eq('id', 'conteudo'); if (error) throw error; if (!dono.length) { try { localStorage.removeItem(CH); } catch (e) { /* nada */ } tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } await baixa(); if (!tem) mostra(); else desenha(); envia(); }
+    catch (e) { if (!tem) { tela('boot'); $('boot').textContent = 'Não consegui carregar. Confira a internet e abra de novo.'; } }
+  }
+  document.addEventListener('submit', async e => {
+    e.preventDefault(); const b = e.target.querySelector('button');
+    if (e.target.id === 'login') { const er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); }
+    if (e.target.id === 'mfa') { const er = $('mfaErr'), code = $('cod').value.replace(/\D/g, ''); er.textContent = ''; if (code.length !== 6) { er.textContent = 'Digite os 6 números do app.'; return; } b.disabled = true; const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0], { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true }; b.disabled = false; if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; } $('cod').value = ''; const { data: q } = await sb.auth.getSession(); if (q.session) abre(q.session); }
+  });
+  addEventListener('online', envia);
+  sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else tela('login'); }, () => tela('login'));
+})();

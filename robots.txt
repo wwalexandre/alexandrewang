@@ -3,6 +3,8 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /central/
+Disallow: /londres/
+Disallow: /dados/
 Disallow: /api/
 
 # Robôs que varrem o site inteiro para vender dados de SEO. Não trazem visita,
@@ -65,6 +67,8 @@ User-agent: Claude-User
 Allow: /
 Disallow: /admin/
 Disallow: /central/
+Disallow: /londres/
+Disallow: /dados/
 Disallow: /api/
 
 Sitemap: https://alexandrewang.vercel.app/sitemap.xml
