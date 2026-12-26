@@ -1,123 +1,94 @@
-// Meu Atlas: cada área da vida é uma pedra bruta dentro do portal (central-pedras.js). Cada nota é uma centelha em volta.
-// A pedra cresce com o número de notas.
-// Arquivo público e sem nenhum dado: títulos e ligações chegam de central_docs, só para o admin logado.
+// Meu Atlas: a roda das áreas é a entrada. Cada área abre uma página só dela, com o próximo passo, a meta em uma pasta e as notas guardadas por assunto.
+// Arquivo público e sem nenhum dado: metas, títulos e projetos chegam do banco, só para o dono logado.
 (function () {
   'use strict';
-  const { s } = window.CentralCenas, reduz = () => matchMedia('(prefers-reduced-motion:reduce)').matches, G = (p, ...c) => s('g', p, ...c);
-  const TAU = Math.PI * 2, semAcento = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  // Na ordem das áreas: carreira, estudos, metas, projetos, pessoas e vida
-  const PEDRAS = ['roxa', 'amarela', 'verde', 'vermelha', 'laranja', 'azul'], COR = [['#a92bff', '#eccbff'], ['#ffc21c', '#fff0b8'], ['#23e070', '#c2ffd9'], ['#ff2d33', '#ffc4c0'], ['#ff7a26', '#ffd6b8'], ['#2f86ff', '#c8e2ff']];
-  const LARGO = { w: 1200, h: 704, k: 7.4, j: [32, 6.6], fu: 118, anel: [600, 352, 334], lado: [-52, 452, 226, 1262, 236, 214], c: [[600, 322], [424, 176], [664, 548], [842, 410], [420, 474], [776, 168]], nome: 27, nota: 8.2 };
-  const ALTO = { w: 400, h: 704, k: 4.5, j: [27, 4.4], fu: 80, anel: [200, 352, 338], lado: null, c: [[178, 330], [90, 144], [236, 588], [318, 424], [88, 494], [310, 130]], nome: 22, nota: 7.2 };
-  let area = -1, nota = -1, busca = '', cam = null, anima = 0, tudo = false, F = null, FD = null, FL = null;
-
-  // Posições: a nota mais citada fica no meio da constelação, as outras abrem em espiral
-  function forma(D, L) {
-    if (F && FD === D && FL === L) return F;
-    const n = D.n.length, viz = Array.from({ length: n }, () => []);
-    D.l.forEach((l, a) => { if (l) l.forEach(b => { viz[a].push(b); viz[b].push(a); }); });
-    const pos = [], ordem = D.areas.map((_, a) => D.n.map((x, i) => i).filter(i => D.n[i][2] === a).sort((p, q) => viz[q].length - viz[p].length || p - q));
-    const gema = ordem.map(l => L.j[0] + L.j[1] * Math.sqrt(l.length)), dist = (a, j) => Math.sqrt(gema[a] * gema[a] * 1.02 + L.k * L.k * (j + 0.4)), raio = ordem.map((l, a) => dist(a, l.length));
-    ordem.forEach((l, a) => l.forEach((i, j) => {
-      const t = j * 2.39996 + a * 1.1, r = dist(a, j) * (0.97 + 0.09 * Math.sin(i * 7.3));
-      pos[i] = [L.c[a][0] + Math.cos(t) * r * 1.06, L.c[a][1] + Math.sin(t) * r * 0.94];
-    }));
-    // O desenho da constelação: a menor linha que une as notas mais citadas da área
-    const fig = ordem.map(l => { const top = l.slice(0, 9), dentro = [top[0]], o = []; while (dentro.length < top.length) { let m = null; for (const a of dentro) for (const b of top) if (!dentro.includes(b)) { const d = Math.hypot(pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]); if (!m || d < m[0]) m = [d, a, b]; } dentro.push(m[2]); o.push([m[1], m[2]]); } return o; });
-    FD = D; FL = L; F = { viz, pos, ordem, raio, gema, fig }; return F;
+  const { s } = window.CentralCenas, reduz = () => matchMedia('(prefers-reduced-motion:reduce)').matches, limpo = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // k, nome, cor, a meta que mora aqui, a pasta do Atlas e o desenho (traço de 24 por 24)
+  const AR = [
+    ['car', 'Carreira', '#2458b8', 'bd', 0, 'M3 8h18v12H3zM9 8V5h6v3M3 13h18'],
+    ['est', 'Estudos', '#b04e00', 'tec', 1, 'M2 9l10-5 10 5-10 5zM6 11.500v5c3 3 9 3 12 0v-5M22 9v6'],
+    ['idi', 'Idiomas', '#0b706b', 'idi', -1, 'M3 4h13v10H9l-4 4v-4H3zM19 9h2v9h-1v3l-3-3h-5v-1'],
+    ['pro', 'Projetos', '#8f2440', '', 3, 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'],
+    ['din', 'Dinheiro', '#7d6100', '', -1, 'M5 8h14l1 12H4zM8 8c0-6 8-6 8 0M12 11v6M10 12.500h3a1.300 1.300 0 010 3h-3'],
+    ['gen', 'Pessoas', '#6a3fa0', '', 4, 'M8 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2 20c0-8 12-8 12 0M16 11a3 3 0 100-6M17 14c3 0 5 2 5 6'],
+    ['vid', 'Vida', '#26734a', 'vid', 5, 'M12 21C5 16 2 12 2 8.500 2 3 9 2 12 7c3-5 10-4 10 1.500 0 3.500-3 7.500-10 12.500z']
+  ];
+  const ANO = ['ano', 'Meu ano', '#0e1828', '', 2, 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4'], TODAS = [...AR, ANO], IDI = /ingl|espan|idioma|cambridge|linguaskill/;
+  const S = { k: '', pasta: '', busca: '', de: null };
+  const acha = k => TODAS.find(a => a[0] === k);
+  // A nota mora em uma área; as de língua saem de onde estiverem e vão para Idiomas
+  const mora = (D, x) => (IDI.test(limpo(x[0] + ' ' + D.pastas[x[1]])) ? 'idi' : (TODAS.find(a => a[4] === x[2]) || ANO)[0]);
+  function agrupa(D) {
+    const o = {}; TODAS.forEach(a => { o[a[0]] = {}; });
+    D.n.forEach((x, i) => { const p = D.pastas[x[1]].split('/').filter(Boolean), nm = (p[1] || p[0] || '').replace(/^\d\d /, ''), g = o[mora(D, x)]; (g[nm] = g[nm] || []).push(i); });
+    return o;
   }
-  const tam = (f, i, L) => (L === ALTO ? 0.9 : 1.2) + Math.min(L === ALTO ? 1.5 : 2.4, Math.sqrt(f.viz[i].length) * (L === ALTO ? 0.36 : 0.56));
+  const ic = (d, p) => s('svg', { viewBox: '0 0 24 24', class: 'ai', 'aria-hidden': 'true', ...p }, s('path', { d }));
+
+  // A roda: sete fatias, uma por área. O arco de fora mostra o que já foi feito do plano, só onde existe meta.
+  function roda(o, abre, chega) {
+    const n = AR.length, P = (r, a) => (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1), passo = Math.PI * 2 / n, ini = -Math.PI / 2 - passo / 2;
+    const anel = (r0, r1, a, b) => 'M' + P(r1, a) + 'A' + r1 + ' ' + r1 + ' 0 0 1 ' + P(r1, b) + 'L' + P(r0, b) + 'A' + r0 + ' ' + r0 + ' 0 0 0 ' + P(r0, a) + 'Z';
+    const bot = (k, nome, rot, ...c) => { const g = s('g', { class: 'fat', id: 'rd' + k, role: 'button', tabindex: 0, 'aria-label': rot, 'data-u': 'Roda: ' + nome }, ...c), vai = e => { const r = g.getBoundingClientRect(); abre(k, r.x + r.width / 2, r.y + r.height / 2, e); }; g.addEventListener('click', vai); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(e); } }); return g; };
+    const fat = AR.map((a, i) => {
+      const x = ini + i * passo + 0.016, y = x + passo - 0.032, m = (x + y) / 2, [px, py] = P(127, m).split(' ').map(Number), pl = o.plano(a[3]), pc = pl.tot ? pl.fez / pl.tot : 0, arco = 2 * Math.PI * 189 * (y - x) / (2 * Math.PI);
+      const g = bot(a[0], a[1], a[1] + (pl.tot ? ', ' + pl.fez + ' de ' + pl.tot + ' atividades feitas' : ''),
+        s('path', { d: anel(68, 178, x, y), fill: a[2], class: 'fp' }), s('path', { d: a[5], class: 'fi', transform: 'translate(' + (px - 15) + ' ' + (py - 27) + ') scale(1.25)' }), s('text', { x: px, y: py + 22 }, a[1]),
+        pl.tot > 0 && s('path', { d: 'M' + P(189, x) + 'A189 189 0 0 1 ' + P(189, y), class: 'fa' }), pl.tot > 0 && pc > 0 && s('path', { d: 'M' + P(189, x) + 'A189 189 0 0 1 ' + P(189, y), class: 'fa sim', 'stroke-dasharray': (arco * pc).toFixed(1) + ' 999' }));
+      g.style.setProperty('--dx', (Math.cos(m) * 7).toFixed(1) + 'px'); g.style.setProperty('--dy', (Math.sin(m) * 7).toFixed(1) + 'px'); g.style.setProperty('--i', i); return g;
+    });
+    return s('svg', { viewBox: '-202 -202 404 404', class: 'roda' + (chega ? ' gira' : ''), role: 'group', 'aria-label': 'Áreas da vida' }, s('circle', { r: 183, class: 'luz' }), s('g', { class: 'fats' }, fat), bot('ano', 'Meu ano', 'Meu ano de 2027', s('circle', { r: 60, class: 'mi' }), s('text', { y: 8, class: 'mt27' }, '2027'), s('text', { y: 29, class: 'mts' }, 'Meu ano')));
+  }
+  const fagulhas = h => h('div.fag', { 'aria-hidden': 'true' }, Array.from({ length: 14 }, (_, i) => h('i', { style: 'left:' + (i * 37 + 9) % 100 + '%;animation-delay:-' + (i * 1.7 % 11).toFixed(1) + 's;--t:' + (9 + i % 5 * 2) + 's;--z:' + (3 + i % 3 * 2) + 'px' })));
+  // Porcentagem em anel
+  const anelP = (p, t) => { const c = 2 * Math.PI * 34, v = Math.max(0, Math.min(1, p)); return s('svg', { viewBox: '0 0 80 80', class: 'anp', role: 'img', 'aria-label': t }, s('circle', { cx: 40, cy: 40, r: 34 }), v > 0 && s('circle', { cx: 40, cy: 40, r: 34, class: 'sim', 'stroke-dasharray': (c * v).toFixed(1) + ' 999', transform: 'rotate(-90 40 40)' }), s('text', { x: 40, y: 47 }, Math.round(v * 100) + '%')); };
 
   function tela(o) {
-    const { h, url } = o, D = o.dados, L = matchMedia('(max-width:760px)').matches ? ALTO : LARGO, f = forma(D, L);
-    if (nota >= D.n.length) nota = -1;
-    const caminho = i => D.pastas[D.n[i][1]] + '/' + D.n[i][0];
-    const alvo = () => { if (area < 0) return [0, 0, L.w, L.h]; const z = L === ALTO ? 0.5 : 0.56, w = L.w * z, hh = L.h * z, [x, y] = L.c[area]; return [Math.max(-20, Math.min(L.w - w + 20, x - w / 2)), Math.max(-20, Math.min(L.h - hh + 20, y - hh / 2)), w, hh]; };
-    if (!cam || cam.L !== L) cam = { L, v: alvo() };
-    const linhas = G({ class: 'ligs' }), rotulos = G({ class: 'rots', 'aria-hidden': 'true' }), estrelas = [];
-    const consts = D.areas.map((a, k) => {
-      const [x, y] = L.c[k], g = G({ class: 'const', id: 'at' + k, role: 'button', tabindex: 0, 'aria-label': a[0] + ', ' + f.ordem[k].length + ' notas', style: '--i:' + k },
-        s('circle', { cx: x, cy: y, r: f.raio[k] + 12, class: 'alvo' }),
-        s('circle', { cx: x, cy: y, r: f.gema[k], fill: 'url(#jh' + k + ')', class: 'halo' }),
-        f.fig[k].map(([p, q]) => s('line', { x1: f.pos[p][0], y1: f.pos[p][1], x2: f.pos[q][0], y2: f.pos[q][1], class: 'fig', pathLength: 1 })),
-        f.ordem[k].map((i, j) => (estrelas[i] = s('circle', { cx: f.pos[i][0].toFixed(1), cy: f.pos[i][1].toFixed(1), r: tam(f, i, L).toFixed(2), fill: COR[k][1], class: 'est' + (j < 9 ? ' forte' : '') + (j < 2 ? ' pisca' : '') }))));
-      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); escolhe(k, -1, true); } });
-      return g;
-    });
-    const nomes = G({ class: 'nomes', 'aria-hidden': 'true' }, D.areas.map((a, k) => { const t = a[0].split(' e '); return s('text', { x: L.c[k][0], y: L.c[k][1] + f.raio[k] + (L === ALTO ? 19 : 24), 'font-size': L.nome }, L === ALTO && t[1] ? t[0] : a[0]); }));
-    const svg = s('svg', { viewBox: cam.v.join(' '), class: 'ceu', role: 'group', 'aria-label': 'Mapa das notas. Escolha uma área.' }, s('defs', {}, COR.map((c, k) => s('radialGradient', { id: 'jh' + k }, s('stop', { offset: 0, 'stop-color': c[1] }), s('stop', { offset: 0.5, 'stop-color': c[0], 'stop-opacity': 0.8 }), s('stop', { offset: 1, 'stop-color': c[0], 'stop-opacity': 0 })))), linhas, consts, rotulos, nomes);
-    const painel = h('div', { id: 'atP' }), volta = h('button.atv', { type: 'button', id: 'atv', click: () => escolhe(-1, -1, true) }, 'Ver tudo');
-    const caixa = h('section.atlas', null, h('div.att', null, h('h1', null, 'Meu Atlas'), h('p', null, 'Seis pedras, uma por área. Cada uma cresce com o que você registra: ' + D.n.length + ' notas até agora.')), svg, volta);
+    const { h, bt, D, hoje, br, url, desenha } = o, A = o.dados, G = agrupa(A), dif = d => Math.round((o.dt(d) - o.dt(hoje)) / 864e5), em = d => (dif(d) === 0 ? 'hoje' : dif(d) === 1 ? 'amanhã' : br(d));
+    const T = o.todas(), daMeta = id => (id ? T.filter(x => o.metaId(x) === id && !x.livre) : []);
+    const quadro = { ...o, plano: id => { const l = daMeta(id); return { tot: l.length, fez: l.filter(x => o.ok(x.id)).length }; } };
+    const abre = (k, x, y) => { S.k = k; S.pasta = ''; S.busca = ''; S.de = x == null ? null : [x, y]; desenha(); S.de = null; scrollTo(0, 0); const t = document.getElementById('atT'); if (t) t.focus({ preventScroll: true }); if (o.mudou) o.mudou(); };
+    const nota = (i, onde) => { const c = A.pastas[A.n[i][1]] + '/' + A.n[i][0]; return h('li', null, h('a', { href: url('v:' + c), target: '_blank', rel: 'noopener' }, A.n[i][0]), onde && h('small', null, onde)); };
+    const projeto = p => h('li', null, h('b', null, p[0]), h('small', null, p[3]), p[4].length > 0 && h('span.row', null, p[4].slice(0, 2).map(x => h('a', { href: url(x[1]), target: '_blank', rel: 'noopener', 'aria-label': x[0] + ': ' + p[0] }, x[0]))));
+    const conta = k => Object.values(G[k]).reduce((t, l) => t + l.length, 0);
 
-    let sobre = -1; consts.forEach((g, k) => { g.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') sobre = k; }); g.addEventListener('pointerleave', () => { sobre = -1; }); });
-    let liga = null;
-    // Depois da primeira pintura, para a tela abrir na hora
-    setTimeout(() => { if (!caixa.isConnected) return; liga = window.CentralPedras.liga(caixa, svg, { pedras: PEDRAS, c: L.c, gema: f.gema, raio: f.raio, anel: L.anel, lado: L.lado, fumo: L.fu, foco: () => L.c.map((_, k) => (area < 0 ? (sobre < 0 ? 0.9 : sobre === k ? 1.35 : 0.6) : area === k ? 1.05 : 0.3)) }); caixa.classList.toggle('semfumo', !liga); if (liga) liga(); }, 30);
+    // ---------- Entrada ----------
+    if (!S.k) {
+      const r = h('div', { id: 'atR', 'aria-live': 'polite' }), i = h('input', { type: 'search', id: 'atB', placeholder: 'Procurar nota ou projeto', 'aria-label': 'Procurar nota ou projeto', value: S.busca, autocomplete: 'off' });
+      const mostra = () => {
+        const b = limpo(S.busca).split(/\s+/).filter(Boolean); if (!b.length) { r.replaceChildren(); return; }
+        const ns = A.n.map((x, j) => j).filter(j => b.every(q => limpo(A.n[j][0] + ' ' + A.pastas[A.n[j][1]]).includes(q))), ps = o.projetos.filter(p => b.every(q => limpo(p[0] + ' ' + p[3]).includes(q)));
+        r.replaceChildren(h('p', null, ns.length + ps.length ? (ns.length === 1 ? '1 nota' : ns.length + ' notas') + ' e ' + (ps.length === 1 ? '1 projeto' : ps.length + ' projetos') : 'Nada com esse nome. Tente uma palavra só.'), h('ul.anl', null, ps.slice(0, 5).map(projeto), ns.slice(0, 20).map(j => nota(j, acha(mora(A, A.n[j]))[1]))));
+      };
+      i.addEventListener('input', () => { S.busca = i.value; mostra(); }); mostra();
+      const px = T.filter(x => x.d >= hoje && !o.fora(x.id) && !x.livre)[0], hr = new Date().getHours();
+      return [h('section.entra', { style: o.ceu }, fagulhas(h), h('div.enT', null, h('h1', { id: 'atT', tabindex: -1 }, (hr < 5 ? 'Boa noite' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite') + ', Alexandre'),
+        px ? [h('p', null, px.d === hoje ? 'Hoje, comece por aqui:' : 'O próximo passo é ' + em(px.d) + ':'), h('p.enP', null, px.tt), h('div.row', null, bt('Começar', () => o.abreT(px.id), '', { id: 'enC' }), bt('Ver o dia', () => o.vai('hoje'), 'q', { id: 'enH' }))] : [h('p', null, 'Nada marcado para agora.'), h('div.row', null, bt('Ver o dia', () => o.vai('hoje'), '', { id: 'enH' }))],
+        h('p.enD', null, 'Ou toque em uma área. A faixa clara em volta enche com o que você faz.')), roda(quadro, abre, o.chega)),
+      h('section.enB', null, h('h2', null, 'Procurar em tudo'), i, r, h('p.g', null, A.n.length + ' notas e ' + o.projetos.length + ' projetos, atualizados em ' + br(A.em) + '. O texto das notas abre no seu GitHub privado.'), h('label.enL', null, (() => { const c = h('input', { type: 'checkbox', id: 'enS', checked: o.entrada() }); c.addEventListener('change', () => o.entrada(c.checked)); return c; })(), h('span', null, 'Abrir a Central por esta roda, uma vez por dia')))];
+    }
 
-    function voa(suave) {
-      cancelAnimationFrame(anima); const de = cam.v.slice(), ate = alvo();
-      if (!suave || reduz()) { cam.v = ate; svg.setAttribute('viewBox', ate.join(' ')); if (liga) liga(); return; }
-      const t0 = performance.now(), dur = 820, passo = t => { const p = Math.min(1, (t - t0) / dur), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, arco = area >= 0 && de[2] < L.w * 0.9 ? Math.sin(p * Math.PI) * 0.16 : 0; const v = de.map((x, i) => x + (ate[i] - x) * e); cam.v = [v[0] - v[2] * arco / 2, v[1] - v[3] * arco / 2, v[2] * (1 + arco), v[3] * (1 + arco)]; svg.setAttribute('viewBox', cam.v.join(' ')); if (p < 1 && svg.isConnected) anima = requestAnimationFrame(passo); else cam.v = ate; };
-      anima = requestAnimationFrame(passo);
-    }
-    // Nomes das notas sem um cobrir o outro: tenta quatro lados e desiste se não couber
-    function escreve() {
-      rotulos.replaceChildren(); if (area < 0) return;
-      const [vx, vy, vw, vh] = alvo(), fs = L.nota, cx = [], lista = nota >= 0 ? [nota, ...f.viz[nota]] : f.ordem[area];
-      for (const i of lista) {
-        if (rotulos.childElementCount >= (nota >= 0 ? 12 : L === ALTO ? 9 : 14)) break;
-        const t = D.n[i][0].length > 28 ? D.n[i][0].slice(0, 26).replace(/[\s(,-]+$/, '') + '\u2026' : D.n[i][0], w = t.length * fs * 0.52, [x, y] = f.pos[i], r = tam(f, i, L) + 2.5;
-        const [px, py] = L.c[D.n[i][2]], pg = f.gema[D.n[i][2]] * 0.86, dd = [x + r, y + fs * 0.35, 'start', x + r], es = [x - r, y + fs * 0.35, 'end', x - r - w];
-        const op = [...(x >= px ? [dd, es] : [es, dd]), [x, y - r - 1, 'middle', x - w / 2], [x, y + r + fs, 'middle', x - w / 2]]
-          .find(q => { const b = [q[3], q[1] - fs, q[3] + w, q[1] + fs * 0.3]; if (b[0] < vx + 5 || b[2] > vx + vw - 5 || b[1] < vy + vh * 0.13 || b[3] > vy + vh - 5 || Math.hypot(Math.max(b[0], Math.min(px, b[2])) - px, Math.max(b[1], Math.min(py, b[3])) - py) < pg) return false; if (cx.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) return false; cx.push(b); return true; });
-        if (op) rotulos.append(s('text', { x: op[0], y: op[1], 'text-anchor': op[2], 'font-size': fs, class: i === nota ? 'eu' : '' }, t));
-      }
-    }
-    function pinta() {
-      caixa.classList.toggle('perto', area >= 0); caixa.classList.toggle('comnota', nota >= 0); volta.hidden = area < 0;
-      consts.forEach((g, k) => { g.classList.toggle('sel', k === area); g.setAttribute('aria-pressed', String(k === area)); });
-      estrelas.forEach((e, i) => { e.classList.toggle('eu', i === nota); e.classList.toggle('viz', nota >= 0 && f.viz[nota].includes(i)); });
-      linhas.replaceChildren(...(nota < 0 ? [] : f.viz[nota].map(b => { const [x, y] = f.pos[nota], [p, q] = f.pos[b]; return s('path', { d: 'M' + x + ' ' + y + 'Q' + ((x + p) / 2 + (q - y) * 0.16) + ' ' + ((y + q) / 2 - (p - x) * 0.16) + ' ' + p + ' ' + q, pathLength: 1 }); })));
-      caixa.style.setProperty('--jo', area < 0 ? '#f28c28' : COR[area][0]); escreve(); painel.replaceChildren(...conteudo());
-    }
-    function escolhe(a, n, foco) {
-      if (a !== area) tudo = false;
-      area = a; nota = n; busca = ''; pinta(); voa(true); if (o.mudou) o.mudou();
-      if (foco) { const t = painel.querySelector('h2'); if (t && a >= 0) { t.tabIndex = -1; t.focus({ preventScroll: true }); } else if (a < 0) consts[0].focus({ preventScroll: true }); }
-    }
-    // Toque: na vista geral escolhe a área; de perto, a estrela mais próxima do dedo
-    svg.addEventListener('click', e => {
-      const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse());
-      const perto = L.c.map(([x, y], k) => [Math.hypot(x - q.x, y - q.y) - f.raio[k], k]).sort((a, b) => a[0] - b[0])[0];
-      if (area < 0 || (perto[1] !== area && perto[0] < 6)) { if (perto[0] < 26) escolhe(perto[1], -1); return; }
-      let m = [1e9, -1]; f.pos.forEach((x, i) => { const d = Math.hypot(x[0] - q.x, x[1] - q.y); if (d < m[0]) m = [d, i]; });
-      if (m[0] < (L === ALTO ? 13 : 17)) escolhe(D.n[m[1]][2], m[1] === nota ? -1 : m[1]); else if (nota >= 0) escolhe(area, -1);
-    });
-    svg.addEventListener('keydown', e => { if (e.key === 'Escape' && area >= 0) { nota >= 0 ? escolhe(area, -1) : escolhe(-1, -1, true); } });
-
-    const abre = i => h('div.row', null, h('a.b', { href: url('v:' + caminho(i)), target: '_blank', rel: 'noopener' }, 'Ler a nota'), L === LARGO && h('a.b.q', { href: 'obsidian://open?vault=' + encodeURIComponent('Segundo Cérebro') + '&file=' + encodeURIComponent(caminho(i)) }, 'Abrir no Obsidian'));
-    const linha = (i, comArea) => h('button.nt', { type: 'button', click: () => { escolhe(D.n[i][2], i, true); caixa.scrollIntoView({ block: 'start', behavior: reduz() ? 'auto' : 'smooth' }); } }, h('b', null, D.n[i][0]), h('small', null, comArea ? D.areas[D.n[i][2]][0] : D.pastas[D.n[i][1]].split('/').slice(1).join(', ') || D.pastas[D.n[i][1]].slice(3)));
-    // Crescimento: compara com a contagem mais antiga dos últimos 7 dias guardada junto do Atlas
-    const cresceu = a => { const c = Object.entries(D.h || {}).sort((x, y) => (x[0] < y[0] ? -1 : 1)).slice(-8), v = c.length > 1 ? f.ordem[a].length - c[0][1][a] : 0; return v > 0 ? ', ' + v + (v === 1 ? ' nova' : ' novas') + ' desde ' + c[0][0].slice(8) + '/' + c[0][0].slice(5, 7) + '. A pedra cresceu.' : '.'; };
-    const projeto = p => h('div.nt.pr', null, h('b', null, p[0]), h('small', null, p[3]), p[4].length > 0 && h('div.row', null, p[4].slice(0, 2).map(x => h('a.b.q', { href: url(x[1]), target: '_blank', rel: 'noopener', 'aria-label': x[0] + ': ' + p[0] }, x[0]))));
-    function achados() {
-      const b = semAcento(busca).split(/\s+/).filter(Boolean); if (!b.length) return null;
-      const ns = D.n.map((x, i) => i).filter(i => b.every(q => semAcento(D.n[i][0] + ' ' + D.pastas[D.n[i][1]]).includes(q))).sort((p, q) => f.viz[q].length - f.viz[p].length), ps = o.projetos.filter(p => b.every(q => semAcento(p[0] + ' ' + p[3]).includes(q)));
-      return [h('p.g', { role: 'status' }, ns.length + ps.length ? (ns.length === 1 ? '1 nota' : ns.length + ' notas') + ' e ' + (ps.length === 1 ? '1 projeto' : ps.length + ' projetos') : 'Nada com esse nome. Tente uma palavra só.'), h('div.nts', null, ps.slice(0, 6).map(projeto), ns.slice(0, 24).map(i => linha(i, true)))];
-    }
-    function conteudo() {
-      if (nota >= 0) { const v = f.viz[nota].slice().sort((p, q) => f.viz[q].length - f.viz[p].length); return [h('h2', null, D.n[nota][0]), h('p.g', null, D.areas[area][0] + ', pasta ' + D.pastas[D.n[nota][1]].split('/').pop().replace(/^\d\d /, '')), abre(nota), v.length ? h('h3', null, 'Ligada a') : h('p', null, 'Esta nota ainda não se liga a outra.'), h('div.nts', null, v.map(i => linha(i, D.n[i][2] !== area))), h('p', null, h('button.lk', { type: 'button', click: () => escolhe(area, -1, true) }, 'Voltar para ' + D.areas[area][0]))].filter(Boolean); }
-      if (area >= 0) {
-        const l = f.ordem[area], q = tudo ? l : l.slice(0, 8);
-        return [h('h2', null, D.areas[area][0]), h('p', null, D.areas[area][1]), h('p.g', null, l.length + ' notas' + cresceu(area)), o.atalho && o.atalho(area), h('h3', null, 'As notas que mais se ligam'), h('div.nts', null, q.map(i => linha(i))), l.length > 8 && !tudo && h('p', null, h('button.q', { type: 'button', click: () => { tudo = true; painel.replaceChildren(...conteudo()); } }, 'Ver as ' + l.length + ' notas'))].filter(Boolean);
-      }
-      const r = h('div', { id: 'atR' }), lista = h('div.ats', null, D.areas.map((a, k) => h('button.nt', { type: 'button', click: () => { escolhe(k, -1, true); caixa.scrollIntoView({ block: 'start', behavior: reduz() ? 'auto' : 'smooth' }); } }, h('b', null, a[0]), h('small', null, a[1]))));
-      const i = h('input', { type: 'search', id: 'atB', placeholder: 'Buscar nota ou projeto', 'aria-label': 'Buscar nota ou projeto', value: busca });
-      const mostra = () => r.replaceChildren(...(achados() || [lista]).flat()); i.addEventListener('input', () => { busca = i.value; mostra(); }); mostra();
-      return [h('div.atb', null, i), r, h('p.g', null, 'Atualizado em ' + D.em.split('-').reverse().join('/') + '. Aqui só aparecem títulos e ligações. O texto abre no seu GitHub privado, com o seu login. Saúde e finanças ficam de fora.')];
-    }
-    pinta();
-    return [caixa, painel];
+    // ---------- Página de uma área ----------
+    const a = acha(S.k), g = D.metas.find(x => x.id === a[3]), l = daMeta(a[3]), prox = l.filter(x => x.d >= hoje && !o.fora(x.id)), seg = o.soma(hoje, -((o.dt(hoje).getDay() + 6) % 7)), sem = l.filter(x => x.d >= seg && x.d <= o.soma(seg, 6)), pz = g ? o.chegadas.filter(x => x.g === g.id && !x.tri && x.d >= hoje) : [];
+    const abas = h('div.idx', { role: 'group', 'aria-label': 'Áreas' }, TODAS.map(x => h('button', { type: 'button', id: 'ix' + x[0], style: '--ac:' + x[2], 'aria-pressed': String(x[0] === S.k), click: () => abre(x[0]) }, ic(x[5]), h('span', null, x[1]))));
+    const num = (v, t) => h('p', null, h('b', null, String(v)), ' ', t);
+    const FR = { car: 'O trabalho e o que faz ele crescer.', est: 'Uma certificação por vez.', idi: 'Falar sem ler.', pro: 'O que está no ar, o que anda e o que parou.', din: 'Quanto custa cada meta e quanto falta por mês.', gen: 'Quem está com você em cada fase.', vid: 'O que sustenta todo o resto.', ano: 'O ano inteiro em uma tela.' };
+    const cab = h('header.atz' + (S.de ? '.cresce' : ''), { style: S.de ? '--x:' + Math.round(S.de[0]) + 'px;--y:' + Math.round(S.de[1]) + 'px' : null }, h('div', null, bt('Voltar para a roda', () => abre(''), 'lk', { id: 'atv' }), h('h1', { id: 'atT', tabindex: -1 }, ic(a[5]), a[1]), h('p', null, g ? g.n + '.' : FR[S.k])),
+      h('div.atn', null, g && sem.length > 0 && num(sem.filter(x => o.ok(x.id)).length + ' de ' + sem.length, 'atividades feitas nesta semana'), pz[0] && num(dif(pz[0].d) || 'Hoje', (dif(pz[0].d) ? (dif(pz[0].d) === 1 ? 'dia para: ' : 'dias para: ') : '') + pz[0].t), S.k === 'pro' && num(o.projetos.filter(p => p[2] === 'uso').length, 'em uso agora'), S.k === 'pro' && num(o.projetos.filter(p => p[2] === 'ar').length, 'no ar'), !['din', 'ano'].includes(S.k) && num(conta(S.k), 'notas guardadas')));
+    const agora = prox[0] && h('section.ag1', null, h('h2', null, 'Agora, só isto'), o.tkt(prox[0], em(prox[0].d) + (prox[0].min ? ', ' + o.dura(prox[0].min) : '')));
+    const pasta = m => { const li = daMeta(m.id), fz = li.filter(x => o.ok(x.id)).length, px = li.filter(x => x.d >= hoje && !o.fora(x.id)), v = o.val(m), tri = hoje < '2027' ? 0 : Math.floor(o.dt(hoje).getMonth() / 3);
+      return h('article.pst', { style: '--ac:' + (AR.find(x => x[3] === m.id) || a)[2] }, h('div.pab', null, m.c || m.n), h('div.pco', null, h('div.pto', null, anelP(v / m.ate, 'Meta: ' + v + ' de ' + m.ate), h('div', null, h('h3', null, m.mt || m.n), h('p', null, v + ' de ' + m.ate + (m.u || '') + '. ' + (fz === 1 ? '1 atividade feita' : fz + ' atividades feitas') + ' de ' + li.length + ' no plano.'))),
+        px.length > 0 && [h('h4', null, 'Próximos passos'), px.slice(S.k === 'ano' ? 0 : prox[0] === px[0] ? 1 : 0, S.k === 'ano' ? 2 : 4).map(x => o.tkt(x, em(x.d) + (x.min ? ', ' + o.dura(x.min) : '')))],
+        h('p.ptr', null, h('b', null, 'Neste trimestre: '), (m.q || [])[tri]), h('p.ppq', null, h('b', null, 'Por quê: '), m.por), h('div.row', null, bt('Atualizar no Mural', () => o.vai('mural'), 'q', { 'aria-label': 'Atualizar no Mural: ' + m.n })))); };
+    const nots = () => { const ps = Object.entries(G[S.k]).sort((x, y) => y[1].length - x[1].length); if (!ps.length) return null; if (!G[S.k][S.pasta]) S.pasta = '';
+      return h('section', null, h('h2', null, 'Notas por assunto'), h('div.fds', null, ps.map(([n, q], i) => h('button.fd', { type: 'button', id: 'fd' + i, 'aria-expanded': String(S.pasta === n), 'data-u': 'Pasta do Atlas', click: () => { S.pasta = S.pasta === n ? '' : n; desenha(); } }, h('b', null, n), h('small', null, q.length === 1 ? '1 nota' : q.length + ' notas')))),
+        S.pasta && h('div.fda', null, h('h3', null, S.pasta), h('ul.anl', null, G[S.k][S.pasta].slice().sort((x, y) => A.n[x][0].localeCompare(A.n[y][0], 'pt')).map(i => nota(i))))); };
+    const futuro = ns => { const f = (D.futuro || []).filter(x => ns.includes(x[0])); return f.length > 0 && h('section', null, h('h2', null, 'Aonde isto leva'), h('div.fut', null, f.map(x => h('div', null, h('h3', null, x[0]), h('p', null, h('b', null, 'Em 5 anos: '), x[1]), h('p', null, h('b', null, 'O passo de agora: '), x[4]))))); };
+    const PROJ = () => [['uso', 'Em uso'], ['ar', 'No ar'], ['parado', 'Parados']].map(([k, n]) => { const q = o.projetos.filter(p => p[2] === k); return q.length > 0 && h('section', null, h('h2', null, n + ' (' + q.length + ')'), h('ul.anl', null, q.map(projeto))); });
+    const cart = () => { const q = o.cartoes().filter(c => c.col === 'fazendo' || c.col === 'semana').slice(0, 5); return q.length > 0 && h('section', null, h('h2', null, 'O que está andando'), h('ul.anl', null, q.map(c => h('li', null, h('b', null, c.t), h('small', null, c.col === 'fazendo' ? 'Fazendo' : 'A seguir')))), h('p', null, bt('Abrir o quadro', () => o.vai('quadro'), 'lk'))); };
+    const corpo = { pro: () => [cart(), PROJ()], din: () => [o.cofres(), futuro(['Dinheiro'])], vid: () => [g && pasta(g), futuro(['Corpo', 'Mente', 'Relação e viagens'])], ano: () => [h('section', null, h('h2', null, 'Cada quadradinho é um dia'), o.quadros()), h('section', null, h('h2', null, 'As quatro metas'), h('div.psts', null, D.metas.map(pasta)))] }[S.k] || (() => [g && pasta(g), S.k === 'car' && futuro(['Carreira'])]);
+    setTimeout(() => { const i = document.getElementById('ix' + S.k); if (i && i.parentNode.scrollWidth > i.parentNode.clientWidth) i.parentNode.scrollLeft = i.offsetLeft - 60; }, 0);
+    return [h('div.at2', { style: '--ac:' + a[2] }, cab, h('div.atc', null, h('div.atm', null, S.k !== 'ano' && agora, corpo(), nots()), abas))];
   }
-  window.CentralAtlas = { tela, onde: d => (area >= 0 && d ? d.areas[area][0] : '') };
+  window.CentralAtlas = { tela, roda, agrupa, onde: () => (S.k ? acha(S.k)[1] : 'Roda'), abre: k => { S.k = k; S.pasta = ''; } };
 })();

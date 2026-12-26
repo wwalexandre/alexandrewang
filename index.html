@@ -27,8 +27,10 @@
 <link rel="preload" href="assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/apresentar.css">
 <script src="assets/js/main.js" defer></script>
 <script src="assets/js/vitrine.js" defer></script>
+<script src="assets/js/apresentar.js" defer></script>
 <script src="assets/js/topo-vivo.js" defer></script>
 <script src="assets/js/mascotes.js" defer></script>
 <script src="assets/js/mapa.js" defer></script>
@@ -43,8 +45,8 @@
     <a href="#" class="brand"><span class="brand-mark">AW</span><span>Alexandre Wang</span></a>
     <div class="nav-links">
       <a href="#trajetoria">Trajetória</a>
-      <a href="#conquistas">Conquistas</a>
       <a href="#projetos">Projetos</a>
+      <a href="#conquistas">Conquistas</a>
       <a href="#publicacoes">Publicações</a>
       <a href="assistente.html">Pergunte</a>
       <a href="#contato">Contato</a>
@@ -62,8 +64,8 @@
   </div>
   <div class="mobile-menu" id="mobileMenu">
     <a href="#trajetoria">Trajetória</a>
-    <a href="#conquistas">Conquistas</a>
     <a href="#projetos">Projetos</a>
+    <a href="#conquistas">Conquistas</a>
     <a href="#publicacoes">Publicações</a>
     <a href="assistente.html">Pergunte</a>
     <a href="#contato">Contato</a>
@@ -83,6 +85,7 @@
           <a class="btn btn-primary" href="#" data-cv data-umami-event="curriculo-clique">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Baixar currículo</a>
           <a class="btn btn-ghost" href="#contato">Falar comigo</a>
+          <button class="btn btn-ghost ap-abre" type="button" hidden data-umami-event="apresentacao-abrir"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg>Apresentar em 40 s</button>
         </div>
       </div>
       <div class="hero-photo">
@@ -108,8 +111,8 @@
     </aside>
     <nav class="jump" aria-label="Seções do portfólio">
       <a href="#trajetoria"><b>Trajetória</b><span>Sanofi, Hering, Hypera, Abbott e FUNED</span></a>
-      <a href="#conquistas"><b>Conquistas</b><span>Prêmios e certificados</span></a>
       <a href="#projetos"><b>Projetos</b><span>Dashboards e automações, com demos</span></a>
+      <a href="#conquistas"><b>Conquistas</b><span>Prêmios e certificados</span></a>
       <a href="#publicacoes"><b>Publicações</b><span>Vídeos e artigos sobre supply chain</span></a>
     </nav>
   </div>
@@ -304,171 +307,6 @@
       </article>
     </div>
 
-    <div class="traj-extra">
-      <div>
-        <h3 class="sub-h">Formação</h3>
-        <div class="edu-list">
-          <div class="edu-item"><div class="edu-year">2024 a 2026</div><div><h3>Pós-graduação em Supply Chain, Gestão da Qualidade e Auditoria na Indústria Farmacêutica</h3><p>PUC Goiás</p></div></div>
-          <div class="edu-item"><div class="edu-year">2019 a 2024</div><div><h3>Bacharelado em Farmácia</h3><p>Universidade Federal de Minas Gerais (UFMG)</p></div></div>
-          <div class="edu-item"><div class="edu-year">2023</div><div><h3>Certificado A3 de Melhoria Contínua</h3><p>Abbott, programa de 3 meses</p></div></div>
-          <div class="edu-item"><div class="edu-year">2024</div><div><h3>Lean Six Sigma Yellow Belt</h3><p>Melhoria contínua</p></div></div>
-        </div>
-        <h3 class="sub-h">Idiomas</h3>
-        <div class="langs">
-          <div class="lang-row">Português <span>Nativo</span></div>
-          <div class="lang-row">Inglês <span>Avançado</span></div>
-          <div class="lang-row">Mandarim <span>Básico</span></div>
-        </div>
-      </div>
-      <div>
-        <h3 class="sub-h">Habilidades</h3>
-        <div class="skill-rows">
-          <div class="skill-row"><h4>BI e reporting</h4><div class="tags"><span class="tag">Power BI</span><span class="tag">DAX</span><span class="tag">Power Query</span><span class="tag">Power Pivot</span><span class="tag">Excel</span><span class="tag">SAP BO</span></div></div>
-          <div class="skill-row"><h4>Automação e dados</h4><div class="tags"><span class="tag">Power Automate</span><span class="tag">Power Apps</span><span class="tag">Python</span><span class="tag">pandas</span><span class="tag">SQL</span><span class="tag">Snowflake</span><span class="tag">VBA</span></div></div>
-          <div class="skill-row"><h4>Sistemas</h4><div class="tags"><span class="tag">SAP ECC PP/MM</span><span class="tag">Kinaxis</span><span class="tag">TM1</span><span class="tag">SharePoint</span></div></div>
-          <div class="skill-row"><h4>Planejamento</h4><div class="tags"><span class="tag">IBP / S&amp;OP</span><span class="tag">Demand Review</span><span class="tag">MPS</span><span class="tag">MAPE</span><span class="tag">Bias</span><span class="tag">FVA</span><span class="tag">ABC/XYZ</span><span class="tag">Ruptura, giro, cobertura</span></div></div>
-          <div class="skill-row"><h4>Comércio exterior</h4><div class="tags"><span class="tag">Incoterms 2020</span><span class="tag">Documentos de importação</span><span class="tag">Despachante e 3PL</span><span class="tag">Anuência ANVISA</span></div></div>
-          <div class="skill-row"><h4>Indústria e melhoria</h4><div class="tags"><span class="tag">RDC 658</span><span class="tag">GMP</span><span class="tag">Lean Six Sigma YB</span><span class="tag">A3</span><span class="tag">5S</span></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- CONQUISTAS -->
-<section class="section dark" id="conquistas" aria-labelledby="t-conq">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <h2 id="t-conq">Conquistas</h2>
-        <p>Prêmios e reconhecimentos que recebi pelos projetos, e as certificações que fiz pelo caminho. Do mais recente ao mais antigo, com SAP e IA na frente.</p>
-      </div>
-      <div class="ach-nums" aria-hidden="true"><span><b>7</b>prêmios e reconhecimentos</span><span><b>10</b>certificações</span></div>
-    </div>
-
-    <div class="ach" data-carousel role="region" aria-roledescription="carrossel" aria-label="Conquistas">
-      <div class="ach-track" tabindex="0">
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">dez 2026</span></div>
-          <h3>Criação de Agentes de IA com o Microsoft AI Foundry</h3>
-          <div class="ach-org">SENAI São Paulo</div>
-          <p>Curso de 40 horas, de 13/11 a 02/12/2026, sobre o Microsoft Foundry, a plataforma do Azure para criar agentes de IA: escolha do modelo, instruções, ferramentas, busca em documentos (RAG), testes, avaliação e publicação.</p>
-          <p><b>Projeto:</b> o “Conferente de Caixa”, agente que lê os QR codes de pedidos em PDF, compara com o cash report exportado do SAP e gera um Excel com o que bate, o que está repetido e o que falta. Se um código não dá para ler, ele avisa em vez de inventar. Testado com dados fictícios e gabarito.</p>
-          <a class="ach-doc" href="assets/img/conquistas/senai-ai-foundry-2026.jpg"><img src="assets/img/conquistas/senai-ai-foundry-2026.jpg" width="600" height="850" alt="Certificado: Criação de Agentes de IA com o Microsoft AI Foundry" loading="lazy"><b class="sr-only">Criação de Agentes de IA com o Microsoft AI Foundry</b><i>Ver o certificado</i></a>
-          <a class="ach-link" href="https://ai.azure.com/nextgen/agents/0180c7e1-a2f2-493f-9104-1a056d292de4/preview?version=12" target="_blank" rel="noopener">Abrir o agente no Foundry (pede login da Microsoft)</a>
-        </article>
-        <article class="ach-card" data-kind="reconhecimento">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Reconhecimento</span><span class="ach-date">dez 2026</span></div>
-          <h3>Finalista do Hack Brasil 2026</h3>
-          <div class="ach-org">Hack Brasil, trilha Cultura e economia criativa</div>
-          <p>Um dos 23 finalistas, com o IFOMME, aplicativo que liga doadores a ONGs do bairro. Feito em dupla, com código aberto e final presencial em São Paulo.</p>
-          <a class="ach-doc" href="assets/img/conquistas/hack-brasil-2026-final.jpg"><img src="assets/img/conquistas/hack-brasil-2026-card.jpg" width="900" height="710" style="object-position:center 42%" alt="Alexandre Wang ao lado do banner da final do Hack Brasil 2026" loading="lazy"><b class="sr-only">Final do Hack Brasil 2026</b><i style="left:auto;right:10px">Ver a foto</i></a>
-          <a class="ach-link" href="projetos/ifomme.html">Ver o projeto</a>
-        </article>
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">nov 2026</span></div>
-          <h3>SAP para Iniciantes</h3>
-          <div class="ach-org">Ka Solution</div>
-          <p>Curso introdutório de SAP, com 8 horas, em 28/11/2026.</p>
-          <a class="ach-doc" href="assets/img/conquistas/ka-solution-sap-2026.jpg"><img src="assets/img/conquistas/ka-solution-sap-2026.jpg" width="600" height="472" alt="Certificado: SAP para Iniciantes" loading="lazy"><b class="sr-only">SAP para Iniciantes</b><i>Ver o certificado</i></a>
-        </article>
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">nov 2026</span></div>
-          <h3>SITTech SP 2026: do iFlow ao agente de IA</h3>
-          <div class="ach-org">Moovi Education</div>
-          <p>Trilha do SAP Inside Track São Paulo: integração no SAP BTP e um agente de IA que responde em linguagem natural sobre dados do SAP.</p>
-          <a class="ach-link" href="https://quests.moovi.education/certificados/MQ-6DBH-MEY9" target="_blank" rel="noopener">Ver a credencial</a>
-        </article>
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">nov 2026</span></div>
-          <h3>Desenvolvimento de Aplicações com IA Generativa utilizando Google Antigravity</h3>
-          <div class="ach-org">SENAI São Paulo</div>
-          <p>Curso de 40 horas, de 22/10 a 26/11/2026, sobre criar aplicações com IA generativa: prompts estruturados, protótipos com Gemini na Vertex AI, geração de código com agentes no Antigravity, testes e IA responsável.</p>
-          <p><b>Projetos:</b> um site feito do zero, com showroom digital de carro em React, e um jogo de arcade para navegador. <span data-fora-do-assistente>O caminho completo passou por telas no Google Stitch, banco de dados no Supabase, publicação na Vercel e primeiros passos no Cloudflare.</span></p>
-          <a class="ach-doc" href="assets/img/conquistas/senai-ia-antigravity-2026.jpg"><img src="assets/img/conquistas/senai-ia-antigravity-2026.jpg" width="600" height="850" alt="Certificado: Desenvolvimento de Aplicações com IA Generativa utilizando Google Antigravity" loading="lazy"><b class="sr-only">Desenvolvimento de Aplicações com IA Generativa utilizando Google Antigravity</b><i>Ver o certificado</i></a>
-        </article>
-        <article class="ach-card" data-kind="reconhecimento">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM9 13.2L7.5 21l4.5-2.5 4.5 2.5L15 13.2"/></svg></span><span class="ach-kind">Reconhecimento</span><span class="ach-date">jul 2025</span></div>
-          <h3>Trabalho em Equipe</h3>
-          <div class="ach-org"><span class="ach-logo"><img src="assets/img/brainfarma-hypera-pharma.png" width="320" height="93" alt="" width="320" height="93" loading="lazy"></span>Hypera Pharma (Brainfarma)</div>
-          <p>Pelo alerta no Teams que avisa o time quando uma ordem de produção passa 1 hora sem material separado, para agir antes de a linha parar.</p>
-          <a class="ach-link" href="projetos/automacoes.html#hypera-alerta">Ver o fluxo</a>
-        </article>
-        <article class="ach-card" data-kind="reconhecimento">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM9 13.2L7.5 21l4.5-2.5 4.5 2.5L15 13.2"/></svg></span><span class="ach-kind">Reconhecimento</span><span class="ach-date">out 2024</span></div>
-          <h3>Trabalho em Equipe</h3>
-          <div class="ach-org"><span class="ach-logo"><img src="assets/img/brainfarma-hypera-pharma.png" width="320" height="93" alt="" width="320" height="93" loading="lazy"></span>Hypera Pharma (Brainfarma)</div>
-          <p>Pelo dashboard de qualidade do almoxarifado em Power BI, que juntou indicadores espalhados e deu a todos os mesmos números.</p>
-        </article>
-        <article class="ach-card" data-kind="premio">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Prêmio</span><span class="ach-date">jun 2024</span></div>
-          <h3>Abbott Excellence Award, Achieving</h3>
-          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" width="300" height="158" loading="lazy"></span>Abbott</div>
-          <p>Pelo app em Power Apps e o dashboard de KPIs da equipe técnica: os treinadores passaram a enxergar os desvios e agir mais cedo.</p>
-          <a class="ach-doc" href="assets/img/conquistas/abbott-achieving-2024.jpg"><img src="assets/img/conquistas/abbott-achieving-2024.jpg" width="451" height="306" alt="Cartão do Abbott Excellence Award Achieving" loading="lazy"><b class="sr-only">Abbott Excellence Award, Achieving</b><i>Ver o prêmio</i></a>
-          <a class="ach-link" href="projetos/automacoes.html#abbott-app">Ver o fluxo</a>
-        </article>
-        <article class="ach-card" data-kind="premio">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Prêmio</span><span class="ach-date">jun 2024</span></div>
-          <h3>Abbott Excellence Award, Enduring</h3>
-          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" loading="lazy"></span>Abbott</div>
-          <p>Reconhecimento pela contribuição ao time de produção da Abbott.</p>
-          <a class="ach-doc" href="assets/img/conquistas/abbott-enduring-2024.jpg"><img src="assets/img/conquistas/abbott-enduring-2024.jpg" width="452" height="306" alt="Cartão do Abbott Excellence Award Enduring" loading="lazy"><b class="sr-only">Abbott Excellence Award, Enduring</b><i>Ver o prêmio</i></a>
-        </article>
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">jun 2024</span></div>
-          <h3>Power BI: Formação Básica</h3>
-          <div class="ach-org">LinkedIn Learning</div>
-          <p>Curso de 3 horas sobre análise de dados, inteligência de negócios e Microsoft Power BI.</p>
-          <a class="ach-doc" href="assets/img/conquistas/powerbi-formacao-basica-2024.jpg"><img src="assets/img/conquistas/powerbi-formacao-basica-2024.jpg" width="484" height="374" alt="Certificado Power BI: Formação Básica" loading="lazy"><b class="sr-only">Power BI: Formação Básica</b><i>Ver o certificado</i></a>
-        </article>
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">2024</span></div>
-          <h3>Lean Six Sigma Yellow Belt</h3>
-          <div class="ach-org">Melhoria contínua</div>
-          <p>Base de Lean Six Sigma para mapear processos, medir variação e cortar desperdício.</p>
-        </article>
-        <article class="ach-card" data-kind="premio">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Prêmio</span><span class="ach-date">set 2023</span></div>
-          <h3>Abbott Excellence Award, Pioneering</h3>
-          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" width="300" height="158" loading="lazy"></span>Abbott</div>
-          <p>Pelo A3 de desgargalamento: análise de causa raiz e rebalanceamento de carga entre etapas produtivas, tirando da etapa restritiva uma atividade que não agregava valor nela. Resultado: capacidade liberada, redução de custo anual e melhor A3 do mês.</p>
-          <a class="ach-doc" href="assets/img/conquistas/abbott-pioneering-a3-2023.jpg"><img src="assets/img/conquistas/abbott-pioneering-a3-2023.jpg" width="450" height="306" alt="Cartão do Abbott Excellence Award Pioneering, A3" loading="lazy"><b class="sr-only">Abbott Excellence Award, Pioneering</b><i>Ver o prêmio</i></a>
-        </article>
-        <article class="ach-card" data-kind="premio">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Prêmio</span><span class="ach-date">ago 2023</span></div>
-          <h3>Abbott Excellence Award, Pioneering</h3>
-          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" loading="lazy"></span>Abbott</div>
-          <p>Pela automação da roteirização dos funcionários no sistema de táxis da empresa, com Power Automate, VBA e coleta de dados do site do fornecedor: menos erro na montagem dos grupos e menos tempo gasto toda semana.</p>
-          <a class="ach-doc" href="assets/img/conquistas/abbott-pioneering-taxi-2023.jpg"><img src="assets/img/conquistas/abbott-pioneering-taxi-2023.jpg" width="450" height="306" alt="Cartão do Abbott Excellence Award Pioneering, automação do táxi" loading="lazy"><b class="sr-only">Abbott Excellence Award, Pioneering</b><i>Ver o prêmio</i></a>
-        </article>
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">2023</span></div>
-          <h3>Certificado A3 de Melhoria Contínua</h3>
-          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" width="300" height="158" loading="lazy"></span>Abbott, programa de 3 meses</div>
-          <p>Programa da Abbott sobre o método A3: definir o problema, achar a causa raiz, testar contramedidas e acompanhar o resultado.</p>
-          <a class="ach-doc" href="assets/img/conquistas/abbott-certificado-a3-2023.jpg"><img src="assets/img/conquistas/abbott-certificado-a3-2023.jpg" width="448" height="329" alt="Certificado Certificado A3 de Melhoria Contínua" loading="lazy"><b class="sr-only">Certificado A3 de Melhoria Contínua</b><i>Ver o certificado</i></a>
-        </article>
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">jun 2021</span></div>
-          <h3>Excel Avançado 2.0</h3>
-          <div class="ach-org">Sigma Treinamentos</div>
-          <p>Curso concluído na Sigma Treinamentos. Código da credencial 013093.</p>
-        </article>
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">mai 2021</span></div>
-          <h3>Gerenciamento de processos</h3>
-          <div class="ach-org">Pipefy</div>
-          <p>Curso de gerenciamento de processos da Pipefy. Código da credencial cert_ky8yt3r3.</p>
-        </article>
-        <article class="ach-card" data-kind="certificacao">
-          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">mai 2020</span></div>
-          <h3>Fundamentos de Administração Financeira</h3>
-          <div class="ach-org">FGV Online</div>
-          <p>Curso online da Fundação Getulio Vargas, feito durante a graduação.</p>
-        </article>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -720,8 +558,178 @@
   </div>
 </section>
 
+<!-- CONQUISTAS -->
+<section class="section dark" id="conquistas" aria-labelledby="t-conq">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2 id="t-conq">Conquistas</h2>
+        <p>Prêmios e reconhecimentos que recebi pelos projetos, e as certificações que fiz pelo caminho. Do mais recente ao mais antigo, com SAP e IA na frente.</p>
+      </div>
+      <div class="ach-nums" aria-hidden="true"><span><b>7</b>prêmios e reconhecimentos</span><span><b>10</b>certificações</span></div>
+    </div>
+
+    <div class="ach" data-carousel role="region" aria-roledescription="carrossel" aria-label="Conquistas">
+      <div class="ach-track" tabindex="0">
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">dez 2026</span></div>
+          <h3>Criação de Agentes de IA com o Microsoft AI Foundry</h3>
+          <div class="ach-org">SENAI São Paulo</div>
+          <p>Curso de 40 horas, de 13/11 a 02/12/2026, sobre o Microsoft Foundry, a plataforma do Azure para criar agentes de IA: escolha do modelo, instruções, ferramentas, busca em documentos (RAG), testes, avaliação e publicação.</p>
+          <p><b>Projeto:</b> o “Conferente de Caixa”, agente que lê os QR codes de pedidos em PDF, compara com o cash report exportado do SAP e gera um Excel com o que bate, o que está repetido e o que falta. Se um código não dá para ler, ele avisa em vez de inventar. Testado com dados fictícios e gabarito.</p>
+          <a class="ach-doc" href="assets/img/conquistas/senai-ai-foundry-2026.jpg"><img src="assets/img/conquistas/senai-ai-foundry-2026.jpg" width="600" height="850" alt="Certificado: Criação de Agentes de IA com o Microsoft AI Foundry" loading="lazy"><b class="sr-only">Criação de Agentes de IA com o Microsoft AI Foundry</b><i>Ver o certificado</i></a>
+          <a class="ach-link" href="https://ai.azure.com/nextgen/agents/0180c7e1-a2f2-493f-9104-1a056d292de4/preview?version=12" target="_blank" rel="noopener">Abrir o agente no Foundry (pede login da Microsoft)</a>
+        </article>
+        <article class="ach-card" data-kind="reconhecimento">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Reconhecimento</span><span class="ach-date">dez 2026</span></div>
+          <h3>Finalista do Hack Brasil 2026</h3>
+          <div class="ach-org">Hack Brasil, trilha Cultura e economia criativa</div>
+          <p>Um dos 23 finalistas, com o IFOMME, aplicativo que liga doadores a ONGs do bairro. Feito em dupla, com código aberto e final presencial em São Paulo.</p>
+          <a class="ach-doc" href="assets/img/conquistas/hack-brasil-2026-final.jpg"><img src="assets/img/conquistas/hack-brasil-2026-card.jpg" width="900" height="710" style="object-position:center 42%" alt="Alexandre Wang ao lado do banner da final do Hack Brasil 2026" loading="lazy"><b class="sr-only">Final do Hack Brasil 2026</b><i style="left:auto;right:10px">Ver a foto</i></a>
+          <a class="ach-link" href="projetos/ifomme.html">Ver o projeto</a>
+        </article>
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">nov 2026</span></div>
+          <h3>SAP para Iniciantes</h3>
+          <div class="ach-org">Ka Solution</div>
+          <p>Curso introdutório de SAP, com 8 horas, em 28/11/2026.</p>
+          <a class="ach-doc" href="assets/img/conquistas/ka-solution-sap-2026.jpg"><img src="assets/img/conquistas/ka-solution-sap-2026.jpg" width="600" height="472" alt="Certificado: SAP para Iniciantes" loading="lazy"><b class="sr-only">SAP para Iniciantes</b><i>Ver o certificado</i></a>
+        </article>
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">nov 2026</span></div>
+          <h3>SITTech SP 2026: do iFlow ao agente de IA</h3>
+          <div class="ach-org">Moovi Education</div>
+          <p>Trilha do SAP Inside Track São Paulo: integração no SAP BTP e um agente de IA que responde em linguagem natural sobre dados do SAP.</p>
+          <a class="ach-link" href="https://quests.moovi.education/certificados/MQ-6DBH-MEY9" target="_blank" rel="noopener">Ver a credencial</a>
+        </article>
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">nov 2026</span></div>
+          <h3>Desenvolvimento de Aplicações com IA Generativa utilizando Google Antigravity</h3>
+          <div class="ach-org">SENAI São Paulo</div>
+          <p>Curso de 40 horas, de 22/10 a 26/11/2026, sobre criar aplicações com IA generativa: prompts estruturados, protótipos com Gemini na Vertex AI, geração de código com agentes no Antigravity, testes e IA responsável.</p>
+          <p><b>Projetos:</b> um site feito do zero, com showroom digital de carro em React, e um jogo de arcade para navegador. <span data-fora-do-assistente>O caminho completo passou por telas no Google Stitch, banco de dados no Supabase, publicação na Vercel e primeiros passos no Cloudflare.</span></p>
+          <a class="ach-doc" href="assets/img/conquistas/senai-ia-antigravity-2026.jpg"><img src="assets/img/conquistas/senai-ia-antigravity-2026.jpg" width="600" height="850" alt="Certificado: Desenvolvimento de Aplicações com IA Generativa utilizando Google Antigravity" loading="lazy"><b class="sr-only">Desenvolvimento de Aplicações com IA Generativa utilizando Google Antigravity</b><i>Ver o certificado</i></a>
+        </article>
+        <article class="ach-card" data-kind="reconhecimento">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM9 13.2L7.5 21l4.5-2.5 4.5 2.5L15 13.2"/></svg></span><span class="ach-kind">Reconhecimento</span><span class="ach-date">jul 2025</span></div>
+          <h3>Trabalho em Equipe</h3>
+          <div class="ach-org"><span class="ach-logo"><img src="assets/img/brainfarma-hypera-pharma.png" width="320" height="93" alt="" width="320" height="93" loading="lazy"></span>Hypera Pharma (Brainfarma)</div>
+          <p>Pelo alerta no Teams que avisa o time quando uma ordem de produção passa 1 hora sem material separado, para agir antes de a linha parar.</p>
+          <a class="ach-link" href="projetos/automacoes.html#hypera-alerta">Ver o fluxo</a>
+        </article>
+        <article class="ach-card" data-kind="reconhecimento">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM9 13.2L7.5 21l4.5-2.5 4.5 2.5L15 13.2"/></svg></span><span class="ach-kind">Reconhecimento</span><span class="ach-date">out 2024</span></div>
+          <h3>Trabalho em Equipe</h3>
+          <div class="ach-org"><span class="ach-logo"><img src="assets/img/brainfarma-hypera-pharma.png" width="320" height="93" alt="" width="320" height="93" loading="lazy"></span>Hypera Pharma (Brainfarma)</div>
+          <p>Pelo dashboard de qualidade do almoxarifado em Power BI, que juntou indicadores espalhados e deu a todos os mesmos números.</p>
+        </article>
+        <article class="ach-card" data-kind="premio">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Prêmio</span><span class="ach-date">jun 2024</span></div>
+          <h3>Abbott Excellence Award, Achieving</h3>
+          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" width="300" height="158" loading="lazy"></span>Abbott</div>
+          <p>Pelo app em Power Apps e o dashboard de KPIs da equipe técnica: os treinadores passaram a enxergar os desvios e agir mais cedo.</p>
+          <a class="ach-doc" href="assets/img/conquistas/abbott-achieving-2024.jpg"><img src="assets/img/conquistas/abbott-achieving-2024.jpg" width="451" height="306" alt="Cartão do Abbott Excellence Award Achieving" loading="lazy"><b class="sr-only">Abbott Excellence Award, Achieving</b><i>Ver o prêmio</i></a>
+          <a class="ach-link" href="projetos/automacoes.html#abbott-app">Ver o fluxo</a>
+        </article>
+        <article class="ach-card" data-kind="premio">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Prêmio</span><span class="ach-date">jun 2024</span></div>
+          <h3>Abbott Excellence Award, Enduring</h3>
+          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" loading="lazy"></span>Abbott</div>
+          <p>Reconhecimento pela contribuição ao time de produção da Abbott.</p>
+          <a class="ach-doc" href="assets/img/conquistas/abbott-enduring-2024.jpg"><img src="assets/img/conquistas/abbott-enduring-2024.jpg" width="452" height="306" alt="Cartão do Abbott Excellence Award Enduring" loading="lazy"><b class="sr-only">Abbott Excellence Award, Enduring</b><i>Ver o prêmio</i></a>
+        </article>
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">jun 2024</span></div>
+          <h3>Power BI: Formação Básica</h3>
+          <div class="ach-org">LinkedIn Learning</div>
+          <p>Curso de 3 horas sobre análise de dados, inteligência de negócios e Microsoft Power BI.</p>
+          <a class="ach-doc" href="assets/img/conquistas/powerbi-formacao-basica-2024.jpg"><img src="assets/img/conquistas/powerbi-formacao-basica-2024.jpg" width="484" height="374" alt="Certificado Power BI: Formação Básica" loading="lazy"><b class="sr-only">Power BI: Formação Básica</b><i>Ver o certificado</i></a>
+        </article>
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">2024</span></div>
+          <h3>Lean Six Sigma Yellow Belt</h3>
+          <div class="ach-org">Melhoria contínua</div>
+          <p>Base de Lean Six Sigma para mapear processos, medir variação e cortar desperdício.</p>
+        </article>
+        <article class="ach-card" data-kind="premio">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Prêmio</span><span class="ach-date">set 2023</span></div>
+          <h3>Abbott Excellence Award, Pioneering</h3>
+          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" width="300" height="158" loading="lazy"></span>Abbott</div>
+          <p>Pelo A3 de desgargalamento: análise de causa raiz e rebalanceamento de carga entre etapas produtivas, tirando da etapa restritiva uma atividade que não agregava valor nela. Resultado: capacidade liberada, redução de custo anual e melhor A3 do mês.</p>
+          <a class="ach-doc" href="assets/img/conquistas/abbott-pioneering-a3-2023.jpg"><img src="assets/img/conquistas/abbott-pioneering-a3-2023.jpg" width="450" height="306" alt="Cartão do Abbott Excellence Award Pioneering, A3" loading="lazy"><b class="sr-only">Abbott Excellence Award, Pioneering</b><i>Ver o prêmio</i></a>
+        </article>
+        <article class="ach-card" data-kind="premio">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM17 6h3v1a3 3 0 01-3 3M7 6H4v1a3 3 0 003 3"/></svg></span><span class="ach-kind">Prêmio</span><span class="ach-date">ago 2023</span></div>
+          <h3>Abbott Excellence Award, Pioneering</h3>
+          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" loading="lazy"></span>Abbott</div>
+          <p>Pela automação da roteirização dos funcionários no sistema de táxis da empresa, com Power Automate, VBA e coleta de dados do site do fornecedor: menos erro na montagem dos grupos e menos tempo gasto toda semana.</p>
+          <a class="ach-doc" href="assets/img/conquistas/abbott-pioneering-taxi-2023.jpg"><img src="assets/img/conquistas/abbott-pioneering-taxi-2023.jpg" width="450" height="306" alt="Cartão do Abbott Excellence Award Pioneering, automação do táxi" loading="lazy"><b class="sr-only">Abbott Excellence Award, Pioneering</b><i>Ver o prêmio</i></a>
+        </article>
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">2023</span></div>
+          <h3>Certificado A3 de Melhoria Contínua</h3>
+          <div class="ach-org"><span class="ach-logo"><img src="assets/img/abbott.png" width="300" height="158" alt="" width="300" height="158" loading="lazy"></span>Abbott, programa de 3 meses</div>
+          <p>Programa da Abbott sobre o método A3: definir o problema, achar a causa raiz, testar contramedidas e acompanhar o resultado.</p>
+          <a class="ach-doc" href="assets/img/conquistas/abbott-certificado-a3-2023.jpg"><img src="assets/img/conquistas/abbott-certificado-a3-2023.jpg" width="448" height="329" alt="Certificado Certificado A3 de Melhoria Contínua" loading="lazy"><b class="sr-only">Certificado A3 de Melhoria Contínua</b><i>Ver o certificado</i></a>
+        </article>
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">jun 2021</span></div>
+          <h3>Excel Avançado 2.0</h3>
+          <div class="ach-org">Sigma Treinamentos</div>
+          <p>Curso concluído na Sigma Treinamentos. Código da credencial 013093.</p>
+        </article>
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">mai 2021</span></div>
+          <h3>Gerenciamento de processos</h3>
+          <div class="ach-org">Pipefy</div>
+          <p>Curso de gerenciamento de processos da Pipefy. Código da credencial cert_ky8yt3r3.</p>
+        </article>
+        <article class="ach-card" data-kind="certificacao">
+          <div class="ach-top"><span class="ach-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6M14 3l5 5v2M14 3v5h5M8 12h5M8 16h3M18 13a3 3 0 100 6 3 3 0 000-6zM16.5 18.6L16 22l2-1 2 1-.5-3.4"/></svg></span><span class="ach-kind">Certificação</span><span class="ach-date">mai 2020</span></div>
+          <h3>Fundamentos de Administração Financeira</h3>
+          <div class="ach-org">FGV Online</div>
+          <p>Curso online da Fundação Getulio Vargas, feito durante a graduação.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="formacao" aria-label="Formação, idiomas e habilidades">
+  <div class="wrap">
+    <div class="traj-extra">
+      <div>
+        <h3 class="sub-h">Formação</h3>
+        <div class="edu-list">
+          <div class="edu-item"><div class="edu-year">2024 a 2026</div><div><h3>Pós-graduação em Supply Chain, Gestão da Qualidade e Auditoria na Indústria Farmacêutica</h3><p>PUC Goiás</p></div></div>
+          <div class="edu-item"><div class="edu-year">2019 a 2024</div><div><h3>Bacharelado em Farmácia</h3><p>Universidade Federal de Minas Gerais (UFMG)</p></div></div>
+          <div class="edu-item"><div class="edu-year">2023</div><div><h3>Certificado A3 de Melhoria Contínua</h3><p>Abbott, programa de 3 meses</p></div></div>
+          <div class="edu-item"><div class="edu-year">2024</div><div><h3>Lean Six Sigma Yellow Belt</h3><p>Melhoria contínua</p></div></div>
+        </div>
+        <h3 class="sub-h">Idiomas</h3>
+        <div class="langs">
+          <div class="lang-row">Português <span>Nativo</span></div>
+          <div class="lang-row">Inglês <span>Avançado</span></div>
+          <div class="lang-row">Mandarim <span>Básico</span></div>
+        </div>
+      </div>
+      <div>
+        <h3 class="sub-h">Habilidades</h3>
+        <div class="skill-rows">
+          <div class="skill-row"><h4>BI e reporting</h4><div class="tags"><span class="tag">Power BI</span><span class="tag">DAX</span><span class="tag">Power Query</span><span class="tag">Power Pivot</span><span class="tag">Excel</span><span class="tag">SAP BO</span></div></div>
+          <div class="skill-row"><h4>Automação e dados</h4><div class="tags"><span class="tag">Power Automate</span><span class="tag">Power Apps</span><span class="tag">Python</span><span class="tag">pandas</span><span class="tag">SQL</span><span class="tag">Snowflake</span><span class="tag">VBA</span></div></div>
+          <div class="skill-row"><h4>Sistemas</h4><div class="tags"><span class="tag">SAP ECC PP/MM</span><span class="tag">Kinaxis</span><span class="tag">TM1</span><span class="tag">SharePoint</span></div></div>
+          <div class="skill-row"><h4>Planejamento</h4><div class="tags"><span class="tag">IBP / S&amp;OP</span><span class="tag">Demand Review</span><span class="tag">MPS</span><span class="tag">MAPE</span><span class="tag">Bias</span><span class="tag">FVA</span><span class="tag">ABC/XYZ</span><span class="tag">Ruptura, giro, cobertura</span></div></div>
+          <div class="skill-row"><h4>Comércio exterior</h4><div class="tags"><span class="tag">Incoterms 2020</span><span class="tag">Documentos de importação</span><span class="tag">Despachante e 3PL</span><span class="tag">Anuência ANVISA</span></div></div>
+          <div class="skill-row"><h4>Indústria e melhoria</h4><div class="tags"><span class="tag">RDC 658</span><span class="tag">GMP</span><span class="tag">Lean Six Sigma YB</span><span class="tag">A3</span><span class="tag">5S</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- 03 PUBLICAÇÕES -->
-<section class="section" id="publicacoes" aria-labelledby="t-pub">
+<section class="section alt" id="publicacoes" aria-labelledby="t-pub">
   <div class="wrap">
     <div class="sec-head">
       <div>
