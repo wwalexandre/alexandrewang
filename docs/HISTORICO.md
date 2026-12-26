@@ -394,3 +394,8 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Central:** calendário com filtro por assunto, Fila, cofres, bingo e fila de pedidos (`fila_<n>`).
 - **Site público:** modo Apresentar e Projetos logo depois da Trajetória.
 - **Correções:** página comprida cortada pela animação de abertura em `/dados/`; rolagem para o lado em telas de 320 px; aviso quando a abertura demora mais de 9 segundos.
+
+## 26/12/2026: Atualizações na Central
+
+- Notinha em Hoje e tela Atualizações, dentro de Projetos (`assets/js/central-novo.js`): o que chegou, quando cada fonte foi lida e as versões de cada site, com o pedido para voltar a uma anterior.
+- O conteúdo vem do documento privado `novidades`, escrito só pelas rotinas. A tela grava apenas `nv_visto`. Fonte que passa do limite de dias aparece como "Atrasada". Regras testadas em `tests/novo.mjs`.

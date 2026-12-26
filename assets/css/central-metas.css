@@ -32,3 +32,9 @@
 @media(max-width:760px){.mzs{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.mzd{grid-template-columns:minmax(0,1fr);padding:16px}.mzf{max-width:210px}.dhero,.dpar>li,.dcaso ol{grid-template-columns:minmax(0,1fr)}.rol b{height:72px;font-size:27px;padding:0 16px}}
 .fas figure{background:none;overflow:visible}.fas figure>svg{position:static;height:auto;object-fit:initial}.fas figcaption{position:static;padding:8px 0 0;background:none;color:var(--ink)}
 .ate form>.l{display:flex;gap:8px;align-items:center}.ate .l input{flex:1;min-width:0}
+
+/* Atualizações: a notinha em Hoje e a tela com fontes, novidades e versões */
+.nvn{margin:18px 0;padding:14px 18px;background:var(--s);border-radius:4px}.nvn .row{margin-top:10px}.nvn .q{background:var(--bg);box-shadow:inset 0 0 0 1px var(--l)}.nvq{font-size:16px}
+.nvf,.nvl{list-style:none;margin:10px 0 0;padding:0}.nvf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 32px}.nvf li,.nvl li{border-top:1px solid var(--l);padding:12px 0}
+.nvf div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.nvf span{font-size:15px;font-weight:600;padding:1px 9px;border-radius:4px;white-space:nowrap;background:#d7efe0;color:#0d4a2a}.nvf .f-atras span,.nvf .f-nunca span{background:#fbd9d5;color:#7d1710}.nvf .f-parada span{background:#ffe3c2;color:#6b3300}
+.nvl li p:first-child{margin-top:0}.nvl .nova{border-left:6px solid #f28c28;padding-left:14px}.nvt{margin-left:10px;font-weight:600;color:var(--r)}

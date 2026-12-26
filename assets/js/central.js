@@ -26,9 +26,10 @@
   const COL = [['fazendo', 'Fazendo'], ['semana', 'A seguir'], ['espera', 'Esperando'], ['ideias', 'Ideias'], ['feito', 'Feito']];
   const AB = [['hoje', 'Hoje'], ['cal', 'Calendário'], ['mural', 'Mural'], ['atlas', 'Atlas'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['painel', 'Progresso']];
   // Telas que moram dentro de uma aba. Os endereços antigos continuam valendo.
-  const DENTRO = { tarefa: 'hoje', sql: 'treinar', bd: 'treinar', lab: 'treinar', dados: 'treinar', quadro: 'projetos', mais: 'painel', uso: 'painel' }, TELAS = ['hoje', 'cal', 'tarefa', 'mural', 'atlas', 'treinar', 'dados', 'sql', 'bd', 'lab', 'projetos', 'quadro', 'painel', 'uso', 'mais'];
-  const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo, CA = window.CentralAtlas, CU = window.CentralUso, CT = window.CentralTarefas, CP = window.CentralPlano, CS = window.CentralSQL, CC = window.CentralCal, CL = window.CentralLab, CR = window.CentralRola, CF = window.CentralCofres, CB = window.CentralBingo, CI = window.CentralIdeias, CD = window.CentralDados, CO = window.CentralComando;
+  const DENTRO = { tarefa: 'hoje', sql: 'treinar', bd: 'treinar', lab: 'treinar', dados: 'treinar', quadro: 'projetos', novo: 'projetos', mais: 'painel', uso: 'painel' }, TELAS = ['hoje', 'cal', 'tarefa', 'mural', 'atlas', 'treinar', 'dados', 'sql', 'bd', 'lab', 'projetos', 'quadro', 'novo', 'painel', 'uso', 'mais'];
+  const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo, CA = window.CentralAtlas, CU = window.CentralUso, CT = window.CentralTarefas, CP = window.CentralPlano, CS = window.CentralSQL, CC = window.CentralCal, CL = window.CentralLab, CR = window.CentralRola, CF = window.CentralCofres, CB = window.CentralBingo, CI = window.CentralIdeias, CD = window.CentralDados, CO = window.CentralComando, CN = window.CentralNovo;
   const sub = l => h('div.sub', { role: 'group', 'aria-label': 'Partes desta aba' }, l.map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k || (k === 'dados' && (aba === 'lab' || aba === 'sql'))) })));
+  const SUBJ = [['projetos', 'Seus sites e projetos'], ['quadro', 'Quadro'], ['novo', 'Atualizações']];
   const SUBP = [['painel', 'Meu progresso'], ['uso', 'Tempo e cliques'], ['mais', 'Semana, agenda e ajustes']];
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
   let deLab = false, ficha = '', deT = 'hoje', sqlQ = null, dm = 0, D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = 'uso', pend = {}, gat = false, mao = [], vira = false, feitas = 0, assunto = '', curva = '';
@@ -144,7 +145,7 @@
   const horaAg = () => new Date(AG.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const irAg = () => { vai('mais'); setTimeout(() => $('agenda') && $('agenda').scrollIntoView(), 60); };
   // De onde vem o calendário, em uma linha
-  const fonteAg = () => { const n = agendas().length; return n && AG ? [n === 1 ? 'Uma agenda ao vivo, lida às ' : n + ' agendas ao vivo, lidas às ', horaAg(), '. ', agMsg, n < 2 && bt('Ligar o outro e-mail', irAg, 'lk', { id: 'agL' })] : M.agenda_copia ? ['Suas duas agendas, copiadas em ' + br(M.agenda_copia.em) + '. A cópia sai uma vez por dia. ', bt('Ligar as duas ao vivo', irAg, 'lk', { id: 'agL' })] : [bt('Ligar minhas agendas', irAg, 'lk', { id: 'agL' })]; };
+  const fonteAg = () => { const n = agendas().length; return n && AG ? [n === 1 ? 'Uma agenda ao vivo, lida às ' : n + ' agendas ao vivo, lidas às ', horaAg(), '. ', agMsg, n < 2 && bt('Ligar o outro e-mail', irAg, 'lk', { id: 'agL' })] : M.agenda_copia ? ['Suas duas agendas, copiadas em ' + br(M.agenda_copia.em) + '. A principal é copiada uma vez por dia. A outra só muda quando for ligada ao vivo. ', bt('Ligar as duas ao vivo', irAg, 'lk', { id: 'agL' })] : [bt('Ligar minhas agendas', irAg, 'lk', { id: 'agL' })]; };
   async function puxaAgenda() {
     if (!agendas().length) return;
     try {
@@ -510,6 +511,7 @@
       amanha,
       !folga && CI.melhora({ h, bt, D, M, hoje: d, br, decide: calO().decide, vai, ok, marca }),
       h('p', null, bt('Ver a semana e o mês no calendário', () => vai('cal'), 'lk', { id: 'hCal' })),
+      CN.nota(oNovo()),
       ideia(),
       cel && h('section.agora.dia0.somapa', { style: CM.ceu() }, h('h2', null, 'Como foi o dia?'), mapa(d)),
       h('section.rms', null, h('h2', null, 'Suas metas: estou no ritmo?'), h('p.g', null, 'Objetivo é aonde quer chegar. Meta é quanto e até quando. Atividade é o que você faz.'), D.metas.map(linhaMeta), h('p', null, bt('Abrir as metas no Mural', () => vai('mural'), 'lk'), ' ', bt('Ver as datas no calendário', () => vai('cal'), 'lk'))),
@@ -534,10 +536,16 @@
       p[5] && h('p', null, h('span.g', null, 'No computador: '), h('code', null, p[5]), ' ', bt('Copiar', e => { const b2 = e.currentTarget; navigator.clipboard.writeText(p[5]).then(() => { b2.textContent = 'Copiado'; }, () => { b2.textContent = 'Não copiou'; }); }, 'lk'))))]),
       !b.length && filtro && l.length < P.length && h('p', null, bt('Ver todos os ' + P.length + ' projetos', () => { filtro = ''; desenha(); }, 'q', { id: 'pjTodos' }))];
   }
+  // Notinha de atualizações: o que chegou desde a última visita e se alguma leitura atrasou
+  const vivo = () => ({ n: AG && !agMsg ? agendas().length : 0 });
+  let vistoAntes = null;
+  const oNovo = () => ({ h, bt, det, D, M, hoje: hj(), vai, salva, vivo: vivo(), TELAS, irAg, sites: CO.sites, antes: vistoAntes, pede: (s, tx) => { const id = 'fila_' + Date.now(); M[id] = { t: tx.slice(0, 600), site: s, st: 'novo', at: hj() }; pend[id] = Date.now() + Math.random(); guarda(); envia(); } });
+  // Abrir a tela já conta como visto. A marca "Nova" fica até ele sair dela.
+  function novo() { if (vistoAntes == null) { vistoAntes = CN.visto(M); const u = CN.lista(M)[0]; if (u && u.em > vistoAntes) { M.nv_visto = { em: u.em }; pend.nv_visto = Date.now() + Math.random(); guarda(); envia(); } } return [sub(SUBJ), CN.tela(oNovo())]; }
   function projetos() {
     const i = h('input', { type: 'search', id: 'bp', placeholder: 'Buscar projeto', 'aria-label': 'Buscar projeto', value: busca });
     i.addEventListener('input', () => { busca = i.value; $('lp').replaceChildren(...listaP().flat(9)); });
-    return [sub([['projetos', 'Seus sites e projetos'], ['quadro', 'Quadro']]), CO.tela({ h, bt, det, D, M, hoje: hj(), salva, varios, copia, url }), h('h2', null, 'Todos os projetos'), i, h('div.filtro', null, [['', 'Todos'], ...Object.entries(SIT)].map(([k, n]) => bt(n, () => { filtro = k; desenha(); }, 'q', { id: 'f' + k, 'aria-pressed': String(filtro === k) }))), h('div', { id: 'lp' }, listaP())];
+    return [sub(SUBJ), CO.tela({ h, bt, det, D, M, hoje: hj(), salva, varios, copia, url }), h('h2', null, 'Todos os projetos'), i, h('div.filtro', null, [['', 'Todos'], ...Object.entries(SIT)].map(([k, n]) => bt(n, () => { filtro = k; desenha(); }, 'q', { id: 'f' + k, 'aria-pressed': String(filtro === k) }))), h('div', { id: 'lp' }, listaP())];
   }
   // Decisão com motivo, ação e prazo. No prazo, a pergunta é o que aconteceu e o que ficou de lição.
   function decisoes() {
@@ -550,7 +558,7 @@
   }
   function quadro() {
     const cs = cartoes();
-    return [sub([['projetos', 'Seus sites e projetos'], ['quadro', 'Quadro']]), h('h2', null, 'Quadro'), h('p', null, 'No máximo 2 em Fazendo. Para começar outro, termine ou devolva um.'), avisoQ && h('p.erro', { role: 'alert' }, avisoQ),
+    return [sub(SUBJ), h('h2', null, 'Quadro'), h('p', null, 'No máximo 2 em Fazendo. Para começar outro, termine ou devolva um.'), avisoQ && h('p.erro', { role: 'alert' }, avisoQ),
       h('form.l', { id: 'fc' }, h('input', { type: 'text', id: 'novoc', maxlength: 200, autocomplete: 'off', 'aria-label': 'Novo cartão' }), h('button', null, 'Criar cartão')),
       h('div.quadro', null, COL.map(([k, n]) => {
         let l = cs.filter(c => c.col === k); const tot = l.length;
@@ -614,14 +622,14 @@
     document.querySelectorAll('#app input[type=text],#app textarea').forEach(x => { txt[x.id] = [x.value, x.defaultValue]; });
     if (aba === 'atlas' && !aj().atlas) aba = 'hoje'; // o Atlas só aparece depois de aprovado pelo dono
     $('nav').replaceChildren(...AB.filter(x => x[0] !== 'atlas' || aj().atlas).map(([k, n]) => bt(n, () => vai(k), '', { role: 'tab', id: 'tab-' + k, 'aria-selected': String(k === (DENTRO[aba] || aba)) })));
-    $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, cal, mural, atlas, treinar, dados, tarefa, sql, bd, lab, projetos, quadro, painel, uso, mais }[aba]()].flat(9).filter(Boolean));
+    $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, cal, mural, atlas, treinar, dados, tarefa, sql, bd, lab, projetos, quadro, novo, painel, uso, mais }[aba]()].flat(9).filter(Boolean));
     const fx = FAIXA[DENTRO[aba] || aba]; if (fx && !(aba === 'lab' && CL.na())) $('app').prepend(CM.faixa(fx[1], h(aba === 'treinar' ? 'h2' : 'h1', null, fx[0])));
     for (const id in txt) if ($(id) && txt[id][0] !== txt[id][1] && id !== 'gi') { $(id).value = txt[id][0]; if (/^sq\d/.test(id)) $(id).dispatchEvent(new Event('input')); }
     if (f && $(f) && document.activeElement !== $(f)) $(f).focus({ preventScroll: true });
     scrollTo(0, y); tic();
   }
   let chegou = false;
-  const vai = k => { const antes = aba; aba = k; CU.entra(k); edit = ''; avisoQ = ''; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { chegou = true; desenha(); chegou = false; scrollTo(0, 0); }, R0 = document.documentElement, i = x => AB.findIndex(y => y[0] === (DENTRO[x] || x)); CM.fecha(); if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) { f(); return; } R0.dataset.ir = i(k) >= i(antes) ? '1' : '-1'; const vt = document.startViewTransition(f); vt.ready.catch(() => {}); vt.finished.catch(() => {}).finally(() => { delete R0.dataset.ir; }); };
+  const vai = k => { const antes = aba; aba = k; if (k !== 'novo') vistoAntes = null; CU.entra(k); edit = ''; avisoQ = ''; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { chegou = true; desenha(); chegou = false; scrollTo(0, 0); }, R0 = document.documentElement, i = x => AB.findIndex(y => y[0] === (DENTRO[x] || x)); CM.fecha(); if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) { f(); return; } R0.dataset.ir = i(k) >= i(antes) ? '1' : '-1'; const vt = document.startViewTransition(f); vt.ready.catch(() => {}); vt.finished.catch(() => {}).finally(() => { delete R0.dataset.ir; }); };
   const fala = t => { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-419'; u.rate = 0.9; const v = speechSynthesis.getVoices().find(x => x.lang.startsWith('es')); if (v) u.voice = v; speechSynthesis.speak(u); };
   let fim = 0; try { fim = +localStorage.getItem('central_fim') || 0; } catch (e) { /* nada */ } if (fim < Date.now() - 36e5) fim = 0;
   const poeFim = v => { fim = v; try { localStorage.setItem('central_fim', v); } catch (e) { /* nada */ } tic(); };
