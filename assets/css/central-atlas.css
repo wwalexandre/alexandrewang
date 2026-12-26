@@ -41,3 +41,6 @@
 .ideia{border-left-color:#12704a}
 .somapa{margin-top:34px;padding-top:22px}.somapa h2{margin:0;font:700 40px/1 "Barlow Condensed",Barlow,Arial,sans-serif}
 @media(max-width:760px){.dia0:not(.somapa){padding-bottom:20px!important;background:linear-gradient(var(--c1) 40%,var(--c2) 230%)}}
+
+/* Celular: na roda, o botão do Kai fica curto e o título deixa espaço para ele */
+@media(max-width:760px){body:is(:has(.entra),:has(.at2)) .ia-abre{font-size:0;padding:0 15px;min-height:46px}body:is(:has(.entra),:has(.at2)) .ia-abre::after{content:"Kai";font-size:16px}:is(.entra,.at2) h1{padding-right:76px}}
