@@ -385,3 +385,12 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Calendário:** refeito como planner. Celular com faixa da semana e lista do dia; computador com o mês à esquerda e o dia à direita. Junta mais de uma agenda (`api/agenda.js`, até 4 endereços) e mostra concursos com "Vou fazer" e "Não vou" (`conteudo.concursos`).
 - **O que não foi feito** muda de dia sozinho, uma atividade por dia livre, com "Desfazer" (`central-rola.js`, `ajd_<data>`). Depois de três mudanças ou sem espaço antes do prazo, a tela pergunta.
 - **Fechar o dia:** rendeu ou não, e o que atrapalhou (`av_<data>`). Falta de tempo ou cansaço deixam o dia seguinte com no máximo 90 minutos.
+
+## 26/12/2026: Dados, Londres, fila de pedidos e modo Apresentar
+
+- **`/dados/`** (privado): uma viagem em oito paradas, do pedido à decisão, com o login e o banco da Central. Cenas em `dados-arte.js`, viagem em `dados.js`, missões em `central-lab-*.js`. A lista "O que esperam de mim" vem do documento privado `dados_trilha`; o arquivo público só tem o desenho da tela.
+- **Missões novas** (`central-lab-neg.js`): Negócio (pedido vago, canal e consignado, cadastro, cobertura e frequência, bowler) e Paciente (funil, previsão, evento, procedimento). Números e pessoas inventados.
+- **`/londres/`** (privado): conteúdo só no documento `londres`.
+- **Central:** calendário com filtro por assunto, Fila, cofres, bingo e fila de pedidos (`fila_<n>`).
+- **Site público:** modo Apresentar e Projetos logo depois da Trajetória.
+- **Correções:** página comprida cortada pela animação de abertura em `/dados/`; rolagem para o lado em telas de 320 px; aviso quando a abertura demora mais de 9 segundos.
