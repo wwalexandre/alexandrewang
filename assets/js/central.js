@@ -27,7 +27,7 @@
   const AB = [['hoje', 'Hoje'], ['cal', 'Calendário'], ['mural', 'Mural'], ['atlas', 'Atlas'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['painel', 'Progresso']];
   // Telas que moram dentro de uma aba. Os endereços antigos continuam valendo.
   const DENTRO = { tarefa: 'hoje', sql: 'treinar', bd: 'treinar', lab: 'treinar', dados: 'treinar', quadro: 'projetos', mais: 'painel', uso: 'painel' }, TELAS = ['hoje', 'cal', 'tarefa', 'mural', 'atlas', 'treinar', 'dados', 'sql', 'bd', 'lab', 'projetos', 'quadro', 'painel', 'uso', 'mais'];
-  const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo, CA = window.CentralAtlas, CU = window.CentralUso, CT = window.CentralTarefas, CP = window.CentralPlano, CS = window.CentralSQL, CC = window.CentralCal, CL = window.CentralLab, CR = window.CentralRola, CF = window.CentralCofres, CB = window.CentralBingo, CI = window.CentralIdeias, CD = window.CentralDados;
+  const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo, CA = window.CentralAtlas, CU = window.CentralUso, CT = window.CentralTarefas, CP = window.CentralPlano, CS = window.CentralSQL, CC = window.CentralCal, CL = window.CentralLab, CR = window.CentralRola, CF = window.CentralCofres, CB = window.CentralBingo, CI = window.CentralIdeias, CD = window.CentralDados, CO = window.CentralComando;
   const sub = l => h('div.sub', { role: 'group', 'aria-label': 'Partes desta aba' }, l.map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k || (k === 'dados' && (aba === 'lab' || aba === 'sql'))) })));
   const SUBP = [['painel', 'Meu progresso'], ['uso', 'Tempo e cliques'], ['mais', 'Semana, agenda e ajustes']];
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
@@ -413,7 +413,7 @@
   const metaTx = g => g.mt || g.ate + g.u + ' ' + g.m;
   // ---------- Atividade: a ficha de uma tarefa ----------
   const abreT = id => { ficha = id; aberto.delete('tEd'); if (aba !== 'tarefa') deT = aba; vai('tarefa'); };
-  const achaT = id => { if (/_t$/.test(id)) { const d = id.slice(0, 10), x = treinoDe(d); return { ...x, d, de: d, tt: x.t, treino: true, orig: x.t }; } const x = CT.todas(D, M).find(y => y.id === id); return x && { ...x, tt: semTempo(x.t), min: Math.round(horas(x.t) * 60) }; };
+  const achaT = id => { if (/_t$/.test(id)) { const d = id.slice(0, 10), x = treinoDe(d); return { ...x, d, de: d, tt: x.t, treino: true, orig: x.t }; } const x = CT.todas(D, M).find(y => y.id === id); return x && { ...x, tt: semTempo(x.t), min: Math.round(horas(x.t) * 60), as: (M[chaveT(x)] || {}).as }; };
   // Linha de lista: caixa de feito e o nome que abre a ficha
   const tkt = (x, q) => h('div.tl', null, h('input', { type: 'checkbox', id: 'k' + x.id, 'data-k': x.id, checked: ok(x.id), 'aria-label': 'Feito: ' + semTempo(x.t) }), h('div', null, bt(semTempo(x.t), () => abreT(x.id), 'lk tt', { id: 'a' + x.id, 'data-u': 'Abrir atividade' }), q && h('small', null, q)));
   // Próximo dia que não é folga, viagem nem férias
@@ -428,9 +428,9 @@
   const chaveT = x => (x.nova ? 'tn_' + x.id.slice(2) : 'ed_' + x.id);
   const cal = () => CC.tela(calO());
   function calO() {
-    const hoje = hj(), todas = () => CT.todas(D, M).filter(x => !x.del && !(M[x.id] && M[x.id].skip)).map(x => ({ ...x, tt: semTempo(x.t), min: Math.round(horas(x.t) * 60) })).sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : x.ord - y.ord));
+    const hoje = hj(), todas = () => CT.todas(D, M).filter(x => !x.del && !(M[x.id] && M[x.id].skip)).map(x => ({ ...x, tt: semTempo(x.t), min: Math.round(horas(x.t) * 60), as: (M[chaveT(x)] || {}).as })).sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : x.ord - y.ord));
     const poe = l => { l.forEach(([k, v]) => { M[k] = v; pend[k] = Math.random(); }); guarda(); desenha(); envia(); };
-    const at = ativos(); return { move: (x, d) => salva(chaveT(x), { ...M[chaveT(x)], d: x.nova || d !== x.de ? d : undefined, mv: undefined, at: hoje }), h, bt, det, salva, D, M, hoje, soma, dt, iso, br, dura, desenha, todas, ok, fora, tkt, parado, poe, fonte: fonteAg(), cel: matchMedia('(max-width:760px)').matches, ativo: x => at.has(x), agenda: agendaDia, tipo: tipoDia, metaId: x => (metaT(x) || {}).id || '',
+    const at = ativos(); return { move: (x, d) => salva(chaveT(x), { ...M[chaveT(x)], d: x.nova || d !== x.de ? d : undefined, mv: undefined, at: hoje }), h, bt, det, salva, D, M, hoje, soma, dt, iso, br, dura, desenha, todas, ok, fora, tkt, parado, poe, fonte: fonteAg(), cel: matchMedia('(max-width:760px)').matches, ativo: x => at.has(x), agenda: agendaDia, eventos: eventosAg, tipo: tipoDia, livre: tempoLivre, cartoes, chave: chaveT, A, metaId: x => (metaT(x) || {}).id || '',
       decide: (c, v) => { const k = 'cc_' + c.id, a = M[k] || {}, l = []; let tn = a.tn || ''; if (v === 'sim') { let n = c.abre && c.abre > hoje ? c.abre : soma(hoje, 1); while (parado(n) && n < c.fecha) n = soma(n, 1); tn = tn || 'tn_' + Date.now(); l.push([tn, { t: 'Fazer a inscrição: ' + c.n + ' (30 min)', d: n, g: '', at: hoje }]); } else if (tn) l.push([tn, { ...M[tn], del: true, at: hoje }]); poe([...l, [k, { v, tn, at: hoje }]]); } };
   }
   // Uma vez por dia, o que ficou para trás muda de dia sozinho (regras em central-rola.js). Dá para desfazer.
@@ -537,7 +537,7 @@
   function projetos() {
     const i = h('input', { type: 'search', id: 'bp', placeholder: 'Buscar projeto', 'aria-label': 'Buscar projeto', value: busca });
     i.addEventListener('input', () => { busca = i.value; $('lp').replaceChildren(...listaP().flat(9)); });
-    return [sub([['projetos', 'Meus projetos'], ['quadro', 'Quadro']]), h('h2', null, 'Meus projetos'), i, h('div.filtro', null, [['', 'Todos'], ...Object.entries(SIT)].map(([k, n]) => bt(n, () => { filtro = k; desenha(); }, 'q', { id: 'f' + k, 'aria-pressed': String(filtro === k) }))), h('div', { id: 'lp' }, listaP())];
+    return [sub([['projetos', 'Seus sites e projetos'], ['quadro', 'Quadro']]), CO.tela({ h, bt, det, D, M, hoje: hj(), salva, varios, copia, url }), h('h2', null, 'Todos os projetos'), i, h('div.filtro', null, [['', 'Todos'], ...Object.entries(SIT)].map(([k, n]) => bt(n, () => { filtro = k; desenha(); }, 'q', { id: 'f' + k, 'aria-pressed': String(filtro === k) }))), h('div', { id: 'lp' }, listaP())];
   }
   // Decisão com motivo, ação e prazo. No prazo, a pergunta é o que aconteceu e o que ficou de lição.
   function decisoes() {
@@ -550,7 +550,7 @@
   }
   function quadro() {
     const cs = cartoes();
-    return [sub([['projetos', 'Meus projetos'], ['quadro', 'Quadro']]), h('h2', null, 'Quadro'), h('p', null, 'No máximo 2 em Fazendo. Para começar outro, termine ou devolva um.'), avisoQ && h('p.erro', { role: 'alert' }, avisoQ),
+    return [sub([['projetos', 'Seus sites e projetos'], ['quadro', 'Quadro']]), h('h2', null, 'Quadro'), h('p', null, 'No máximo 2 em Fazendo. Para começar outro, termine ou devolva um.'), avisoQ && h('p.erro', { role: 'alert' }, avisoQ),
       h('form.l', { id: 'fc' }, h('input', { type: 'text', id: 'novoc', maxlength: 200, autocomplete: 'off', 'aria-label': 'Novo cartão' }), h('button', null, 'Criar cartão')),
       h('div.quadro', null, COL.map(([k, n]) => {
         let l = cs.filter(c => c.col === k); const tot = l.length;
@@ -652,14 +652,15 @@
     if (id === 'fedt') {
       const x = achaT(ficha), n = $('etT').value.trim(), m = parseInt($('etM').value, 10), dd = $('etD').value, T = n + (m > 0 ? ' (' + dura(m) + ')' : ''); if (!x || !n) { $('etT').focus(); return; }
       const ddo = /^\d{4}-\d\d-\d\d$/.test(dd) ? dd : x.d; $('etT').defaultValue = $('etT').value; $('etM').defaultValue = $('etM').value; aberto.delete('tEd');
-      if (x.nova) salva('tn_' + x.id.slice(2), { ...M['tn_' + x.id.slice(2)], t: T, d: ddo, g: $('etG').value, at: hj() }); else salva('ed_' + x.id, { t: T === x.orig ? undefined : T, d: ddo === x.de ? undefined : ddo, at: hj() });
+      if (x.nova) salva('tn_' + x.id.slice(2), { ...M['tn_' + x.id.slice(2)], t: T, d: ddo, g: $('etG').value, as: $('etS').value ? [$('etS').value] : [], at: hj() }); else salva('ed_' + x.id, { t: T === x.orig ? undefined : T, d: ddo === x.de ? undefined : ddo, as: $('etS').value ? [$('etS').value] : undefined, at: hj() });
       return;
     }
     if (CI.envia(id, { M, hoje: hj(), salva, desenha })) return;
+    if (CO.envia(id, { $, D, M, hoje: hj(), salva })) return;
     if (CF.envia(id, { $, D, M, hoje: hj(), salva, abre: (k, v) => (v ? aberto.add(k) : aberto.delete(k)) })) return;
-    if (id.startsWith('fcd_')) { const d = id.slice(4), i = $('nd' + d), n = i.value.trim(); if (!n) { i.focus(); return; } i.value = ''; salva('tn_' + Date.now(), { t: n, d, g: '', at: hj() }); return; }
+    if (id.startsWith('fcd_')) { const d = id.slice(4), i = $('nd' + d), n = i.value.trim(); if (!n) { i.focus(); return; } i.value = ''; salva('tn_' + Date.now(), { t: n, d, g: '', as: CC.marcados(), at: hj() }); return; }
     if (id.startsWith('ftw_')) { const i = $('ntw'), n = i.value.trim(); if (!n) { i.focus(); return; } i.value = ''; CC.poeTres(calO(), id.slice(4), n); return; }
-    if (id === 'fcal') { const n = $('ncT').value.trim(); if (!n) { $('ncT').focus(); return; } $('ncT').value = ''; salva('tn_' + Date.now(), { t: n, d: CC.dia() || hj(), g: '', at: hj() }); return; }
+    if (id === 'fcal') { const n = $('ncT').value.trim(); if (!n) { $('ncT').focus(); return; } $('ncT').value = ''; salva('tn_' + Date.now(), { t: n, d: CC.dia() || hj(), g: '', as: CC.marcados(), at: hj() }); return; }
     if (id === 'fnt') { const n = $('ntT').value.trim(), m = parseInt($('ntM').value, 10); if (!n) { $('ntT').focus(); return; } const v = { t: n + (m > 0 ? ' (' + dura(m) + ')' : ''), d: $('ntD').value || hj(), g: $('ntG').value, at: hj() }; $('ntT').value = ''; $('ntM').value = ''; aberto.delete('novaT'); salva('tn_' + Date.now(), v); return; }
     if (id === 'fg') { const g = $('gi').value.trim(); gat = false; if (g) salva('pref', { g }); else desenha(); return; }
     if (id === 'fdc') { const g = i => $(i).value.trim(), dec = g('dcd'); if (!dec) { $('dcd').focus(); return; } const v = { dec, por: g('dcp'), acao: g('dca'), ate: $('dct').value || soma(hj(), 14), at: hj() }; ['dcd', 'dcp', 'dca'].forEach(i => { $(i).value = ''; }); aberto.delete('novadc'); salva('dc_' + Date.now(), v); return; }
@@ -675,7 +676,7 @@
 
   // ---------- Entrada ----------
   let ia = null;
-  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; if (k === 'app' && !ia) ia = window.CentralIA.liga({ sb, h, bt, dados: () => ({ D, tela: aba, M: AG ? { ...M, agenda_copia: { em: hj(), ev: AG.ev } } : M, hoje: hj() }), faz: (a, v) => (a === 'tarefa' ? abreT(v) : a === 'sql' ? (sqlQ = v, vai('sql')) : vai(v)), leva: t => { const c = M.carta_2027 || {}; if (c.lac) return false; salva('carta_2027', { ...c, t: t.slice(0, 4000), lac: false, at: hj() }); return true; }, cria: t => salva('c_n' + Date.now(), { t, a: 'Assistente', col: 'semana', at: hj() }) }); else if (k !== 'app' && ia) { ia.some(); ia = null; } };
+  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; if (k === 'app' && !ia) ia = window.CentralIA.liga({ sb, h, bt, dados: () => ({ D, tela: aba, M: AG ? { ...M, agenda_copia: { em: hj(), ev: AG.ev } } : M, hoje: hj() }), faz: (a, v) => (a === 'tarefa' ? abreT(v) : a === 'sql' ? (sqlQ = v, vai('sql')) : vai(v)), aplica: l => varios(l), leva: t => { const c = M.carta_2027 || {}; if (c.lac) return false; salva('carta_2027', { ...c, t: t.slice(0, 4000), lac: false, at: hj() }); return true; }, cria: t => salva('c_n' + Date.now(), { t, a: 'Assistente', col: 'semana', at: hj() }) }); else if (k !== 'app' && ia) { ia.some(); ia = null; } };
   async function abre(sessao) {
     let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* nada */ }
     try {

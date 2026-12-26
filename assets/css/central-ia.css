@@ -22,3 +22,12 @@ dialog.ia[open]{display:flex;flex-direction:column;gap:10px}dialog.ia::backdrop{
 .ia-f{display:grid;gap:12px;width:100%}.ia-f p{display:grid;gap:6px}.ia-f label{font-weight:600}.ia-f>button{justify-self:start}
 @media(prefers-reduced-motion:no-preference){dialog.ia[open] .kai{animation:kai .5s .15s cubic-bezier(.2,.8,.2,1) backwards}@keyframes kai{from{background-size:7px 0,7px 0,7px 0,auto}}}
 @media(max-width:760px){body:has(.pl-top) .ia-abre{font-size:0;padding:0 15px;min-height:46px}body:has(.pl-top) .ia-abre::after{content:"Kai";font-size:16px}}
+/* Proposta de mudança do Kai e fila de pedidos dos sites */
+.ia-m{border-left:5px solid #f28c28;padding:6px 0 8px 14px}
+.cmd form{max-width:720px;margin:14px 0 0}.cmd textarea{width:100%;font-size:18px;resize:vertical}.cmd .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}.cmd .fld select{min-height:44px;max-width:240px}
+.cmapa{display:block;width:100%;height:auto;margin:26px 0 6px;overflow:visible}.cfio{fill:none;stroke:var(--c);stroke-width:5;stroke-linecap:round;stroke-dasharray:100 100}.cfio.vivo{stroke-width:9}.cbase{fill:light-dark(#0e1828,#dfe7f5)}.ccen{font:700 26px "Barlow Condensed",Barlow,Arial,sans-serif;fill:light-dark(#fff,#0e1828);text-anchor:middle}.cnom{font:700 23px "Barlow Condensed",Barlow,Arial,sans-serif;fill:var(--ink);text-anchor:middle}.cnum{font:700 24px Barlow,Arial,sans-serif;fill:#fff;text-anchor:middle}
+.cst{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:22px 28px;margin:14px 0 34px}.cst article{border-top:6px solid var(--c);padding-top:8px;display:flex;flex-direction:column}.cst h3{font:700 26px/1.1 "Barlow Condensed",Barlow,Arial,sans-serif;margin:0}.cst .row{margin-top:auto;padding-top:10px}.cst .b{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600}
+.fq{list-style:none;margin:8px 0;padding:0}.fq li{border-top:1px solid var(--l);padding:12px 0}.fq b{display:block;overflow-wrap:anywhere}.fq small{color:var(--g);font-size:15px;display:block}.fq .st-ver{border-left:6px solid #f28c28;padding-left:14px}
+@media(prefers-color-scheme:dark){.cfio{stroke:color-mix(in srgb,var(--c) 60%,#fff)}.cst article{border-color:color-mix(in srgb,var(--c) 60%,#fff)}}
+@media(prefers-reduced-motion:no-preference){.cfio{animation:fio .9s calc(var(--i)*70ms) cubic-bezier(.3,.7,.2,1) both}@keyframes fio{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}}
+@media(max-width:760px){.cmapa{display:none}}

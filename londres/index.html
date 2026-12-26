@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0e1828">
+<title>Londres</title>
+<link rel="icon" href="/londres/icone-192.png">
+<link rel="apple-touch-icon" href="/londres/icone-180.png">
+<link rel="manifest" href="/londres/manifest.webmanifest">
+<link rel="stylesheet" href="/assets/css/londres.css">
+<script src="/assets/js/vendor/supabase-js.umd.js" defer></script>
+<script src="/assets/js/central-cenas.js" defer></script>
+<script src="/assets/js/londres-arte.js" defer></script>
+<script src="/assets/js/londres.js" defer></script>
+</head>
+<body>
+<nav id="nav" aria-label="Partes da viagem" hidden></nav>
+<main>
+  <p id="boot" role="status">Abrindo...</p>
+  <form id="login" class="entrar" hidden novalidate>
+    <h1>Londres</h1>
+    <p>Use o mesmo e-mail e senha da Central.</p>
+    <label for="em">E-mail</label><input id="em" type="email" autocomplete="username" required>
+    <label for="se">Senha</label><input id="se" type="password" autocomplete="current-password" required>
+    <p class="erro" id="loginErr" role="alert"></p>
+    <button>Entrar</button>
+  </form>
+  <form id="mfa" class="entrar" hidden novalidate>
+    <h1>Código de acesso</h1>
+    <label for="cod">Os 6 números do app autenticador</label><input id="cod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    <p class="erro" id="mfaErr" role="alert"></p>
+    <button>Confirmar</button>
+  </form>
+  <div id="app" hidden></div>
+  <p id="st" role="status"></p>
+</main>
+</body>
+</html>
