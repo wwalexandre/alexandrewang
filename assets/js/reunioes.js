@@ -81,7 +81,8 @@
   }
   async function umaParte(r, p, dur) {
     const audio = await A.guarda.audio(p); if (!audio) return A.guarda.parte({ ...p, estado: 'ok', em: Date.now() });
-    const { falas, uri } = await A.transcreve({ audio, mime: p.mime, dur, vocab: palavras(r), liga: ligado, api: (a, x) => api(a, r, x), manda: x => manda(r, x) });
+    const viu = (G && G.id === r ? G.linhas.filter(f => f.t >= p.t0 && f.t < p.t0 + dur) : certo(await sb.from('reunioes').select('falas').eq('id', r).single()).falas.filter(f => f.n === p.n && f.v)).map(f => ({ ...f, t: f.t - p.t0 }));
+    const { falas, uri } = await A.transcreve({ pista: viu, audio, mime: p.mime, dur, vocab: palavras(r), liga: ligado, api: (a, x) => api(a, r, x), manda: x => manda(r, x) });
     await mudaFalas(r, l => T.encaixa(l, p.n, p.t0, falas)); await A.guarda.parte({ ...p, estado: 'ok', em: Date.now() }); if (uri && falas.length) revisa(r, p, uri);
   }
   const fase = (r, f, erro) => { proc[r] = f || erro ? { fase: f, erro } : null; if (M && M.id === r && !G) desenha(); else if (!M && !G && !/^#\/(preparo|treino)/.test(location.hash)) desenha(); };
@@ -118,6 +119,8 @@
   async function resume(r, titulo, nomes) {
     fase(r, 'Resumindo'); let j; try { j = await pensa('resumir', r); } catch (e) { if (e.message !== 'vazia') throw e; await muda(r, { estado: 'pronta' }); return fase(r); } const v = { resumo: j.resumo, nomes: { ...j.nomes, ...nomes }, estado: 'pronta' };
     if (/^Reunião de \d/.test(titulo) && j.resumo.titulo) v.titulo = j.resumo.titulo; await muda(r, v); fase(r);
+    // Com o resumo pronto, a conversa vira melhoria. Se falhar, o botão da aba continua lá
+    setTimeout(async () => { try { EN.sozinha(certo(await sb.from('reunioes').select('*').eq('id', r).single())).catch(() => {}); } catch (e) { /* fica para o botão */ } }, 3000);
   }
   // Áudio que ficou para trás (página fechada, sem internet): retoma sozinho
   async function retoma() { const ids = [...new Set((await A.guarda.partes()).filter(p => p.estado !== 'ok' && !(G && G.id === p.r)).map(p => p.r).concat(devo.l()))]; for (const r of ids) await processa(r); }
@@ -135,7 +138,7 @@
     } catch (e) { G = null; form.abrindo = false; form.erro = GERRO[e.message] || 'Não consegui começar a gravar. Tente de novo.'; return desenha(); }
     form.abrindo = false; G.g = g; desenha(); window.addEventListener('beforeunload', segura);
     if (ent) EN.marca(id, m.titulo.replace(/^Entrevista: /, ''), ent.prep).catch(() => {});
-    try { await cria(m); if (L) L.unshift({ ...m, estado: 'gravando', duracao_s: 0, resumo: null }); if (G && G.id === id && !G.fim) vivo.liga = A.legenda({ token: () => api('vivo', id, { vocab: palavras(id), idiomas: ['pt-BR', 'en-US'] }), texto: (t, fim) => { if (!G || G.id !== id) return; const s = G.g.tempo(); if (G.comeco === null) G.comeco = Math.max(0, s - 1); if (fim) { G.linhas.push({ t: Math.round(G.comeco * 10) / 10, d: Math.round((s - G.comeco) * 10) / 10, x: t.trim() }); G.comeco = null; G.texto = (G.texto + ' ' + t.trim()).slice(-6000); G.parcial = ''; } else G.parcial = t; pinta(); if (G.dica) EN.ouve(); }, aviso: t => { if (G) { G.av = t; pinta(); } } }); }
+    try { await cria(m); if (L) L.unshift({ ...m, estado: 'gravando', duracao_s: 0, resumo: null }); if (G && G.id === id && !G.fim) vivo.liga = A.legenda({ token: () => api('vivo', id, { vocab: palavras(id), idiomas: A.IDIOMAS }), reserva: async x => (await A.transcreve({ curto: true, audio: new Blob([T.wav(x)], { type: 'audio/wav' }), mime: 'audio/wav', dur: x.length / 16000, vocab: palavras(id), liga: ligado, api: (a, y) => api(a, id, y), manda: y => manda(id, y) })).falas.map(f => f.x).join(' '), texto: (t, fim) => { if (!G || G.id !== id) return; const s = G.g.tempo(); if (G.comeco === null) G.comeco = Math.max(0, s - 1); if (fim) { G.linhas.push({ t: Math.round(G.comeco * 10) / 10, d: Math.round((s - G.comeco) * 10) / 10, x: t.trim() }); G.comeco = null; G.texto = (G.texto + ' ' + t.trim()).slice(-6000); G.parcial = ''; } else G.parcial = t; pinta(); if (G.dica) EN.ouve(); }, aviso: t => { if (G) { G.av = t; pinta(); } } }); }
     catch (e) { if (G) { G.av = 'Sem conexão com o banco. O áudio está sendo guardado neste aparelho.'; pinta(); } }
   }
   const segura = e => { e.preventDefault(); e.returnValue = ''; };
@@ -162,14 +165,15 @@
         opcao('so', false, form.sistema, 'Só o microfone', 'Reunião presencial, aula ou uma ideia sua.', som(false)));
   }
   function painel() {
-    const ja = T.agora(ev, diaSP(new Date()), horaSP(new Date())), pode = ligado.google || ligado.deepgram || ligado.reserva;
-    return h('section.grava', { 'aria-labelledby': 'tit' }, h('h1', { id: 'tit', tabindex: '-1' }, 'Gravar uma reunião'),
-      h('label', { for: 'gT' }, 'Assunto'), h('input', { id: 'gT', type: 'text', maxlength: 200, autocomplete: 'off', value: form.titulo, placeholder: 'Pode deixar em branco', input: e => { form.titulo = e.target.value; } }),
+    const ja = T.agora(ev, diaSP(new Date()), horaSP(new Date())), pode = ligado.google || ligado.deepgram || ligado.reserva, vai = !pode || form.abrindo || form.lendo;
+    return h('section.grava', { 'aria-labelledby': 'tit' }, h('h1', { id: 'tit', tabindex: '-1' }, 'Gravar'),
       ja && ja.t !== form.titulo && h('p.ja', null, 'Na agenda agora: ' + ja.t + ' ', bt('Usar este nome', () => { form.titulo = ja.t; desenha(); }, 'lk')),
-      h('label', { for: 'gD' }, 'Dicas para responder'), h('select', { id: 'gD', change: e => { form.dica = e.target.value; localStorage.setItem('reunioes_dica', form.dica === 'nao' ? 'nao' : 'sim'); } }, EN.fontes().map(([v, t]) => h('option', { value: v, selected: v === form.dica }, t))), h('p.g.dic', null, 'Quando alguém faz uma pergunta, a resposta aparece na tela enquanto grava.'),
-      somOps(),
       form.erro && h('p.erro', { role: 'alert' }, form.erro),
-      h('div.row', null, bt(form.abrindo ? 'Abrindo o microfone' : 'Gravar', () => comeca(), 'rec', { id: 'gVai', disabled: !pode || form.abrindo || form.lendo }), h('label.arq' + (pode && !form.lendo ? '' : '.off'), null, form.lendo ? 'Lendo o arquivo' : 'Importar um áudio', h('input', { type: 'file', accept: 'audio/*,video/mp4,video/webm,.m4a', disabled: !pode || form.lendo, change: e => traz(e.target.files[0]) }))),
+      bt([h('span.bola', { 'aria-hidden': 'true' }), form.abrindo ? 'Abrindo o microfone' : 'Gravar agora'], () => comeca(), 'rec ja1', { id: 'gVai', disabled: vai }),
+      h('div.duo', null, h('a.q', { href: '#/preparo' }, 'Preparar e treinar'), h('label.arq.q' + (pode && !form.lendo ? '' : '.off'), null, form.lendo ? 'Lendo o arquivo' : 'Importar um áudio', h('input', { type: 'file', accept: 'audio/*,video/mp4,video/webm,.m4a', disabled: !pode || form.lendo, change: e => traz(e.target.files[0]) }))),
+      somOps(),
+      h('details.mais', { open: form.mais, toggle: e => { form.mais = e.target.open; } }, h('summary', null, 'Assunto e dicas'), h('label', { for: 'gT' }, 'Assunto'), h('input', { id: 'gT', type: 'text', maxlength: 200, autocomplete: 'off', value: form.titulo, placeholder: 'Pode deixar em branco', input: e => { form.titulo = e.target.value; } }),
+        h('label', { for: 'gD' }, 'Dicas para responder'), h('select', { id: 'gD', change: e => { form.dica = e.target.value; localStorage.setItem('reunioes_dica', form.dica === 'nao' ? 'nao' : 'sim'); } }, EN.fontes().map(([v, t]) => h('option', { value: v, selected: v === form.dica }, t))), h('p.g.dic', null, 'Quando alguém faz uma pergunta, a resposta aparece na tela enquanto grava.')),
       h('p.g', null, 'Avise quem está na conversa. O áudio vai para serviços gratuitos, que podem usá-lo para melhorar os produtos deles.'));
   }
   function inicio() {
@@ -251,7 +255,7 @@
   const nomeArq = m => diaSP(new Date(m.inicio)) + ' ' + m.titulo.replace(/[\\/:*?"<>|#^[\]]/g, '').slice(0, 80) + '.md';
   function baixa(m) { if (window.AppReunioes) { st(window.AppReunioes.salvar(nomeArq(m), T.markdown(m)) ? 'Salvo na pasta Downloads.' : 'Não consegui salvar.'); return; } const a = h('a', { href: URL.createObjectURL(new Blob([T.markdown(m)], { type: 'text/markdown' })), download: nomeArq(m) }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   function reuniao(m) {
-    const p = proc[m.id], abas = [['resumo', 'Resumo', resumo], ['conversa', 'Conversa', conversa], ['perguntar', 'Perguntar', perguntar], ...(EN.eh(m.id) ? [['entrevista', 'Entrevista', x => EN.depois(x, vaiPara)]] : [])];
+    const p = proc[m.id], abas = [['resumo', 'Resumo', resumo], ['conversa', 'Conversa', conversa], ['perguntar', 'Perguntar', perguntar], ...(m.falas.length ? [['entrevista', EN.eh(m.id) ? 'Entrevista' : 'Melhorar', x => EN.depois(x, vaiPara)]] : [])];
     return [h('p', null, h('a.volta', { href: '#/' }, 'Todas as reuniões')), h('header.mt', null, h('h1', { id: 'tit', tabindex: '-1', contenteditable: 'plaintext-only', spellcheck: 'false', 'aria-label': 'Título, toque para mudar', blur: e => { const t = e.target.textContent.trim().slice(0, 200); if (t && t !== m.titulo) salva(m.id, { titulo: t }, 'Título salvo.'); else e.target.textContent = m.titulo; }, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } }, m.titulo), h('p.g', null, [nomeDia(new Date(m.inicio)) + ' às ' + horaSP(new Date(m.inicio)), minutos(m.duracao_s)].filter(Boolean).join(', '))),
       p && p.fase ? h('p.anda', { role: 'status' }, p.fase + '...') : [...revendo].some(k => k.startsWith(m.id)) && h('p.anda', { role: 'status' }, 'Ouvindo de novo para corrigir palavras. Você já pode usar o texto.'), p && p.erro && h('p.erro', { role: 'alert' }, p.erro + ' ', bt('Tentar de novo', () => { proc[m.id] = null; processa(m.id); }, 'lk')),
       !m.falas.some(f => f.v) && faixa(m), h('div.abas', { role: 'tablist' }, abas.map(([k, n]) => bt(n, () => { aba = k; desenha(); $('ab_' + k).focus(); }, '', { role: 'tab', id: 'ab_' + k, 'aria-selected': String(aba === k), 'aria-controls': 'pan' }))), h('div.pan', { id: 'pan', role: 'tabpanel', 'aria-labelledby': 'ab_' + aba }, abas.find(x => x[0] === aba)[2](m)),
@@ -275,7 +279,7 @@
     if (G && G.g) { if (!$('gN')) { app.replaceChildren(gravando()); pinta(); scrollTo(0, 0); } return; }
     // Quem está digitando não perde o texto: sair do campo salva, e o foco volta para o mesmo lugar
     const el = document.activeElement, f = el && el.id, sel = el && f && /^(notas|per)$/.test(f) ? [el.value, el.selectionStart] : null, y = scrollY; if (el && app.contains(el) && (f === 'notas' || el.isContentEditable)) el.blur();
-    const k = location.hash; app.replaceChildren(...[!M && !/^#\/(ligar|preparo|treino)/.test(k) && h('nav.sobe', null, h('a.ent', { href: '#/preparo' }, 'Preparar e treinar'), h('a', { href: '#/ligar' }, 'Ligar às suas IAs')), k === '#/ligar' ? conectar() : /^#\/(preparo|treino)/.test(k) ? EN.tela(k) : k.startsWith('#/r/') ? (M ? reuniao(M) : h('p.vazio', null, 'Abrindo a reunião...')) : inicio()].flat(9).filter(Boolean)); scrollTo(0, y); if (f && $(f) && f !== 'tit') { $(f).focus({ preventScroll: true }); if (sel) { $(f).value = sel[0]; $(f).setSelectionRange(sel[1], sel[1]); } }
+    const k = location.hash; app.replaceChildren(...[!M && !/^#\/(ligar|preparo|treino)/.test(k) && h('nav.sobe', null, h('a', { href: '#/ligar' }, 'Ligar às suas IAs')), k === '#/ligar' ? conectar() : /^#\/(preparo|treino)/.test(k) ? EN.tela(k) : k.startsWith('#/r/') ? (M ? reuniao(M) : h('p.vazio', null, 'Abrindo a reunião...')) : inicio()].flat(9).filter(Boolean)); scrollTo(0, y); if (f && $(f) && f !== 'tit') { $(f).focus({ preventScroll: true }); if (sel) { $(f).value = sel[0]; $(f).setSelectionRange(sel[1], sel[1]); } }
   }
   async function rota() {
     if (G) { if (location.hash !== '#/') history.replaceState(null, '', '#/'); return; }

@@ -2,6 +2,7 @@
 // fechar no meio, o que foi gravado continua aqui e é transcrito depois. Some sozinho em 7 dias.
 (function () {
   'use strict';
+  const IDIOMAS = ['pt-BR', 'en-US', 'es-US'];
   const PARTE = 13 * 60, TAXA = 5000, GUARDA = 7 * 864e5, VIVO_MAX = 9 * 6e4; // o serviço separa quem fala em até 15 min por parte
   const WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
   const mimeLimpo = m => { const t = String(m || '').split(';')[0]; return t === 'audio/mp4' || t === 'audio/x-m4a' ? 'audio/m4a' : t; };
@@ -22,24 +23,58 @@
 
   // ---------- Legenda ao vivo ----------
   // Só para ler na hora. O texto que fica é o da transcrição completa, que separa quem fala.
-  function legenda({ token, texto, aviso }) {
-    let ws = null, pronto = false, fim = false, fila = [], falhas = 0, troca;
-    const b64 = p => { const u = new Uint8Array(p.buffer); let s = ''; for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(s); };
-    const manda = (w, p) => w.send(JSON.stringify({ realtimeInput: { audio: { data: b64(p), mimeType: 'audio/pcm;rate=16000' } } }));
-    async function liga() {
-      if (fim) return; let c; try { c = await token(); } catch (e) { return cai(e); } if (fim) return;
-      const w = new WebSocket(WS + encodeURIComponent(c.token)), velho = ws;
-      w.onopen = () => w.send(JSON.stringify({ setup: c.setup }));
-      w.onmessage = async e => {
-        let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()); } catch (x) { return; }
-        if (m.setupComplete) { ws = w; pronto = true; falhas = 0; aviso(''); fila.splice(0).forEach(p => manda(w, p)); if (velho && velho.readyState === 1) { velho.send('{"realtimeInput":{"audioStreamEnd":true}}'); setTimeout(() => velho.close(), 4000); } clearTimeout(troca); troca = setTimeout(liga, VIVO_MAX); return; }
-        const s = m.serverContent || {}; if (s.interimInputTranscription && s.interimInputTranscription.text) texto(s.interimInputTranscription.text, false); if (s.inputTranscription && s.inputTranscription.text) texto(s.inputTranscription.text, true);
-      };
-      w.onclose = () => { if (w === ws || !pronto) { pronto = false; ws = null; cai(); } };
+  // `recente` guarda o som desde a última frase fechada: se o serviço cair, ele é reenviado e nada do que foi dito some.
+  // Duas quedas ou travadas seguidas: a reserva transcreve de 10 em 10 segundos até o serviço voltar.
+  const PEDACO = 100, SOBRA = 8, VOZ = 600; // pedaços de 0,1 s
+  function legenda({ token, texto: escreve, aviso, reserva }) {
+    let ws = null, pronto = false, fim = false, recente = [], base = 0, falhas = 0, troca, religa, mudo = 0, limite = 80, ocupada = false, ligando = false, parcial = '', dito = '', emenda = false, solta = '';
+    // `emenda`: a primeira frase depois de uma queda pode repetir o fim da anterior. `solta`: frase guardada sem o serviço ter fechado
+    const X = window.ReunioesTexto, fecha = x => { parcial = ''; emenda = false; dito = (dito + ' ' + x).slice(-600); if (x) escreve(x, true); };
+    function texto(cru, f) {
+      if (f && solta && X.lembra(cru, solta) > 0.7) { solta = ''; return; } // o fechamento atrasado do que já foi guardado
+      if (!/\*/.test(cru) && X.virou(parcial, cru)) { solta = parcial; fecha(parcial); }
+      const t = X.fala(cru, parcial, f); if (t === null) return; const x = emenda ? X.semRepetir(dito, t) : t; if (f) { solta = ''; return fecha(x); } parcial = x; if (x) escreve(x, false);
     }
-    function cai() { if (fim) return; clearTimeout(troca); falhas++; if (falhas > 5) { fila = []; aviso('Texto ao vivo fora do ar agora. A gravação continua normal e o texto sai no fim.'); return void setTimeout(liga, 6e4); } aviso('Reconectando o texto ao vivo. A gravação continua normal.'); setTimeout(liga, 1000 * falhas); }
+    const b64 = p => { const u = new Uint8Array(p.buffer); let s = ''; for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(s); };
+    const tira = n => { if (n > 0) base += recente.splice(0, n).length; };
+    const manda = (w, p) => { w.foram++; w.send(JSON.stringify({ realtimeInput: { audio: { data: b64(p), mimeType: 'audio/pcm;rate=16000' } } })); };
+    // Depois de um reenvio o serviço fica atrasado e escreve a cerca do dobro da velocidade. Só descarta o som que ele já teve tempo de ouvir
+    const ouvido = w => w.de + Math.min(w.foram, (performance.now() - w.em) / 50);
+    const temVoz = p => { for (let i = 0; i < p.length; i += 8) if (p[i] > VOZ || p[i] < -VOZ) return true; return false; };
+    async function liga() {
+      if (fim || ligando) return; ligando = true; let c; try { c = await token(); } catch (e) { ligando = false; return pronto ? void 0 : cai(); } if (fim) return;
+      const w = new WebSocket(WS + encodeURIComponent(c.token)), velho = ws, demora = setTimeout(() => w.close(), 9000); w.binaryType = 'arraybuffer';
+      w.onopen = () => w.send(JSON.stringify({ setup: c.setup }));
+      w.onmessage = e => {
+        let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : new TextDecoder().decode(e.data)); } catch (x) { return; }
+        if (m.setupComplete) {
+          clearTimeout(demora); ligando = false; if (fim) return w.close(); const troquei = velho && velho === ws && velho.readyState === 1; ws = w; pronto = true; mudo = 0; w.foram = 0; w.em = performance.now(); w.de = troquei ? base + recente.length : base; aviso('');
+          if (troquei) { velho.send('{"realtimeInput":{"audioStreamEnd":true}}'); setTimeout(() => velho.close(), 4000); } else recente.forEach(p => manda(w, p));
+          clearTimeout(troca); troca = setTimeout(liga, VIVO_MAX); return;
+        }
+        const s = m.serverContent || {}, i = s.interimInputTranscription && s.interimInputTranscription.text, t = s.inputTranscription && s.inputTranscription.text;
+        if (i || t) { mudo = 0; limite = 80; falhas = 0; } if (i) texto(i, false); if (t) { texto(t, true); tira(Math.floor(ouvido(w)) - SOBRA - base); }
+      };
+      w.onclose = () => { clearTimeout(demora); if (w === ws) { pronto = false; ws = null; salva(w); cai(); } else if (ligando && ws === velho) { ligando = false; if (!pronto) cai(); } };
+    }
+    // Caiu no meio da frase: o que já apareceu fica, e só o som que faltava ouvir vai de novo
+    function salva(w) { if (parcial) { texto(parcial, true); tira(Math.floor(ouvido(w)) - SOBRA - base); } emenda = true; }
+    function cai() { if (fim) return; clearTimeout(troca); clearTimeout(religa); falhas++; aviso(falhas > 1 && reserva ? 'Texto ao vivo na reserva: chega de 10 em 10 segundos. A gravação continua normal.' : falhas > 5 ? 'Texto ao vivo fora do ar agora. A gravação continua normal e o texto sai no fim.' : 'Reconectando o texto ao vivo. A gravação continua normal.'); religa = setTimeout(liga, falhas > 1 && reserva ? Math.min(20000, 6000 * (falhas - 1)) : Math.min(15000, 700 * falhas * falhas)); }
+    async function socorro() {
+      if (ocupada || pronto || fim || falhas < 2 || !reserva || recente.length < PEDACO) return; ocupada = true; const l = recente.slice(0, PEDACO); tira(PEDACO);
+      try { if (l.some(temVoz)) { const x = new Float32Array(l.reduce((s, p) => s + p.length, 0)); let k = 0; for (const p of l) for (const v of p) x[k++] = v / 32768; const t = await reserva(x); if (t && !fim) texto(t, true); } }
+      catch (e) { /* sem reserva agora: o texto sai no fim */ } finally { ocupada = false; }
+    }
     liga();
-    return { som(p) { if (fim) return; if (pronto && ws.readyState === 1) manda(ws, p); else { fila.push(p); if (fila.length > 300) fila.shift(); } }, para() { fim = true; clearTimeout(troca); if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } } };
+    return {
+      som(p) {
+        if (fim) return; recente.push(p); if (recente.length > 600) tira(1);
+        if (!pronto || ws.readyState !== 1) return void socorro(); manda(ws, p);
+        // Ligado, com voz chegando e nenhum texto: começa de novo. Com música ou ruído, espera cada vez mais
+        if (temVoz(p) && ++mudo > limite) { limite = Math.min(1200, limite * 2); const w = ws; pronto = false; ws = null; w.close(); salva(w); cai(); }
+      },
+      para() { fim = true; clearTimeout(troca); clearTimeout(religa); if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } }
+    };
   }
 
   // ---------- Gravador ----------
@@ -94,10 +129,10 @@
   }
 
   // Só ouve e escreve, para o treino: nada é guardado
-  async function escuta({ token, texto, aviso, nivel }) {
+  async function escuta({ token, texto, aviso, nivel, reserva }) {
     let mic, ctx; const solta = () => { if (mic) mic.getTracks().forEach(t => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, autoGainControl: true, channelCount: 1 } }).catch(e => { throw new Error(e.name === 'NotFoundError' ? 'sem-microfone' : 'microfone'); }); ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.audioWorklet.addModule('/assets/js/reunioes-pcm.js'); } catch (e) { solta(); throw e; }
-    const no = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 1 }), mudo = ctx.createGain(), l = legenda({ token, texto, aviso }); mudo.gain.value = 0; no.connect(mudo).connect(ctx.destination); ctx.createMediaStreamSource(mic).connect(no); ctx.resume().catch(() => {});
+    const no = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 1 }), mudo = ctx.createGain(), l = legenda({ token, texto, aviso, reserva }); mudo.gain.value = 0; no.connect(mudo).connect(ctx.destination); ctx.createMediaStreamSource(mic).connect(no); ctx.resume().catch(() => {});
     no.port.onmessage = e => { nivel(e.data.nivel); l.som(e.data.pcm); };
     return { para() { l.para(); solta(); } };
   }
@@ -122,11 +157,11 @@
     const b = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await audio.arrayBuffer()), c = b.getChannelData(0), l = [];
     for (let i = 0; i < c.length; i += CORTE * 16000) { const x = c.subarray(i, i + CORTE * 16000); l.push({ b: new Blob([window.ReunioesTexto.wav(x)]), mime: 'audio/wav', t: i / 16000, d: x.length / 16000 }); } return l;
   }
-  async function transcreve({ audio, mime, dur, vocab, liga, api, manda }) {
+  async function transcreve({ audio, mime, dur, vocab, liga, api, manda, pista, curto }) {
     let uri = '', erro = null; const fila = [];
     const google = via => async () => {
       if (!uri) { const { url } = await api('subir', { mime, tamanho: audio.size }), e = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: audio }); if (!e.ok) throw new Error('servico'); uri = (await e.json()).file.uri; }
-      return (await api('transcrever', { uri, mime, vocab, via, idiomas: ['pt-BR', 'en-US'] })).falas;
+      return (await api('transcrever', { uri, mime, vocab, via, idiomas: IDIOMAS })).falas;
     };
     const deepgram = async () => {
       const { token } = await api('deepgram'), q = new URLSearchParams({ model: 'nova-3', language: 'multi', smart_format: 'true', diarize_model: 'latest', utterances: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
@@ -134,14 +169,21 @@
       return (((await x.json()).results || {}).utterances || []).map(u => ({ p: String(u.speaker || 0), t: Math.round(u.start * 10) / 10, d: Math.round((u.end - u.start) * 10) / 10, x: u.transcript })).filter(f => f.x);
     };
     const reserva = async () => { const o = []; for (const p of await pedacos(audio, mime, dur)) o.push(...(await manda(p)).falas.map(f => ({ ...f, t: Math.round((f.t + p.t) * 10) / 10 }))); return o; };
-    if (liga.google) fila.push(['g0', google(0)], ['g1', google(1)], ['g2', google(2)]); if (liga.deepgram) fila.push(['dg', deepgram]); if (liga.reserva) fila.push(['rs', reserva]);
+    if (liga.google) fila.push(['g0', google(0)], ['g2', google(2)], ['g1', google(1)]); if (liga.deepgram) fila.push(['dg', deepgram]); if (liga.reserva) fila.push(['rs', reserva]);
+    if (curto) fila.splice(0, 9, ...(liga.google ? [['c2', google(2)]] : []), ...(liga.reserva ? [['cr', reserva]] : [])); // reserva do texto ao vivo: não gasta a cota da versão final
     // Todos descansando: tenta a fila inteira mesmo assim
     const livres = fila.filter(([k]) => !(descansa[k] > Date.now()));
     for (const [k, f] of livres.length ? livres : fila) {
-      try { const falas = await f(); delete descansa[k]; return { falas: window.ReunioesTexto.ajusta(falas, dur), uri, via: k }; }
+      try {
+        let falas = window.ReunioesTexto.ajusta(await f(), dur); delete descansa[k];
+        // Em conversa com vários idiomas, um modelo pode pular trechos. Se o texto ao vivo ouviu algo no vazio, outro modelo completa
+        const vazios = /^g[01]$/.test(k) ? window.ReunioesTexto.vazios(falas, dur, k === 'g1' ? null : pista || []) : [];
+        if (vazios.length) try { falas = window.ReunioesTexto.completa(falas, window.ReunioesTexto.ajusta(await google(2)(), dur), vazios); } catch (e) { /* fica o que já veio */ }
+        return { falas, uri, via: k };
+      }
       catch (e) { if (/^(sessao|rede|dono|id|banco)$/.test(e.message) || !navigator.onLine) throw e; if (e.message !== 'audio') descansa[k] = Date.now() + 6e5; erro = e.message in { cota: 1, tempo: 1, audio: 1 } ? e : erro || e; }
     }
     throw erro || new Error('desligado');
   }
-  window.ReunioesAudio = { guarda, grava, escuta, legenda, importa, transcreve, podeSistema };
+  window.ReunioesAudio = { IDIOMAS, guarda, grava, escuta, legenda, importa, transcreve, podeSistema };
 })();

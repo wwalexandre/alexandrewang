@@ -28,6 +28,33 @@
   const encaixa = (falas, n, t0, novas) => (falas || []).filter(f => f.n !== n).concat(novas.map(f => ({ ...f, n, t: Math.round((f.t + t0) * 10) / 10 }))).sort((a, b) => a.n - b.n || a.t - b.t);
   // Modelo de texto erra a hora: se passar do fim do áudio, encolhe tudo na mesma proporção
   function ajusta(falas, dur) { const u = Math.max(0, ...falas.map(f => f.t)); if (!(dur > 0) || u <= dur) return falas; const k = dur / (u + 1), r = x => Math.round(x * k * 10) / 10; return falas.map(f => ({ ...f, t: r(f.t), d: r(f.d || 0) })); }
+  // Depois de uma queda, o som reenviado repete um pouco do que já está escrito: corta até onde as últimas palavras aparecem de novo
+  function semRepetir(antes, novo) {
+    const lim = t => simples(t).replace(/[^a-z0-9%]/g, ''), a = String(antes).split(/\s+/).map(lim).filter(Boolean).slice(-40), b = String(novo).trim().split(/\s+/), n = b.map(lim);
+    // Fim de `antes`, descontando até 2 palavras que saíram cortadas
+    for (let fora = 0; fora < 3; fora++) for (let q = Math.min(4, a.length - fora); q >= (fora ? 3 : 2); q--) {
+      const f = a.slice(a.length - fora - q, a.length - fora); if (f.join('').length < 6) continue;
+      for (let i = Math.min(n.length - q, 70); i >= 0; i--) if (f.every((w, k) => w === n[i + k])) return b.slice(i + q).join(' ');
+    }
+    return b.join(' ');
+  }
+  // Quando o som acaba, o modelo ao vivo às vezes escreve anotação própria ("*Context:* The user...") no lugar da fala.
+  // Asterisco nunca é fala. E a frase fechada tem de lembrar o que já aparecia na tela; se não lembra, vale a da tela
+  const lembra = (a, b) => { const w = x => simples(x).match(/[a-z0-9]+/g) || [], l = w(a), m = new Set(w(b)); return l.length ? l.filter(x => m.has(x)).length / l.length : 0; }, compr = t => (String(t).match(/\S+/g) || []).length;
+  function fala(t, tela, fim) {
+    if (/\*/.test(t)) return fim ? tela : null; return fim && compr(tela) > 5 && lembra(tela, t) < 0.3 ? tela : t;
+  }
+  // O serviço às vezes começa outra frase sem fechar a anterior: a da tela precisa ser guardada antes de sumir
+  const virou = (tela, t) => compr(tela) > 5 && lembra(tela, t) < 0.3;
+  // Trechos de 8 s ou mais sem nenhuma fala. Com pista (o texto ao vivo), só conta o vazio em que ele ouviu alguma coisa
+  function vazios(falas, dur, pista) {
+    const l = []; let fim = 0; for (const f of falas.slice().sort((a, b) => a.t - b.t).concat({ t: dur, d: 0 })) { if (f.t - fim >= 8) l.push([fim, f.t]); fim = Math.max(fim, f.t + (f.d || 0)); }
+    return pista ? l.filter(([a, b]) => pista.some(q => { const m = q.t + (q.d || 0) / 2; return m > a + 1 && m < b - 1 && (q.x.match(/\S+/g) || []).length > 2; })) : l;
+  }
+  // Põe nos vazios o que o outro modelo ouviu, como outra pessoa: não dá para saber de quem era a voz
+  function completa(falas, outras, vz) {
+    const p = String(Math.max(-1, ...falas.map(f => +f.p || 0)) + 1); return falas.concat(outras.filter(f => vz.some(([a, b]) => f.t >= a - 1 && f.t < b - 1)).map(f => ({ ...f, p }))).sort((a, b) => a.t - b.t);
+  }
   // Correções da segunda escuta. i: posição da fala dentro da parte. r guarda [antes, depois] para poder desfazer
   function troca(falas, n, trocas) {
     const pos = []; falas.forEach((f, i) => { if (f.n === n && !f.v) pos.push(i); }); const l = falas.slice();
@@ -59,5 +86,5 @@
     for (let i = 0; i < am.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, am[i])) * 32767, true);
     return b.buffer;
   }
-  return { relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, troca, desfaz, markdown, agenda, agora, wav, dataBR };
+  return { relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, desfaz, markdown, agenda, agora, wav, dataBR };
 });

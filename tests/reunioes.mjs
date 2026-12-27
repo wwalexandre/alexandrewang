@@ -100,6 +100,7 @@ await t('nome que ninguém citou cai, e o arquivo entrega tudo sobre o nome cita
 await t('conceitos: toda conta de exemplo fecha, e a pergunta acha o conceito certo', () => {
   const K = req('../assets/js/reunioes-conceitos.js'); for (const x of K.L) for (const e of x.x) assert.equal(K.confere(e).erradas, 0, e);
   assert.equal(K.confere('10 × 5 = 60').erradas, 1); for (const [q, id] of [['Como é que é calculado o MAP?', 'mape'], ['How do you calculate safety stock?', 'seguranca'], ['Qual a diferença entre MAPE e WMAPE?', 'mape+wmape']]) assert.equal(K.acha(q).id, id, q);
+  assert.equal(K.acha('Como você calcula o MAPE?').so, true); for (const q of ['Como definir a cobertura para um item importado?', 'Como calcular o MAPE se vendi 100 e previ 80?']) assert.equal(K.acha(q).so, false, q);
   for (const q of ['me mostra o mapa do site', 'Conte sua experiência com MRP']) assert.equal(K.acha(q), null, q);
 });
 await t('ajudar: contraponto não inventa número nem experiência', async () => {
@@ -108,16 +109,30 @@ await t('ajudar: contraponto não inventa número nem experiência', async () =>
   texto = JSON.stringify({ abre: 'Eu já fiz isso e deu errado.', l: ['Um risco.'] }); assert.equal((await P(C)).s, 502); assert.equal((await P({ ...C, trecho: 'Oi.' })).s, 400);
 });
 await t('ajudar: escolhe o cartão, e resposta com número inventado não passa', async () => {
-  texto = '{"k":[1,9],"serve":"sim","abre":"Quero 20 mil."}'; assert.deepEqual((await P(PA)).j, { k: [1], serve: 'sim' });
-  texto = JSON.stringify({ k: [2], serve: 'perto', abre: 'Eu corrigi um erro no relatório.', l: ['Reduzi 40% do prazo', 'Avisei o time', 'Está no cartão 2'] }); assert.deepEqual((await P(PA)).j, { k: [2], serve: 'perto', abre: 'Eu corrigi um erro no relatório.', l: ['Avisei o time'] });
+  texto = '{"k":[1,9],"serve":"sim","abre":"Quero 20 mil."}'; assert.deepEqual((await P(PA)).j, { k: [1], serve: 'sim', tipo: 'ela' });
+  texto = JSON.stringify({ k: [2], serve: 'perto', abre: 'Eu corrigi um erro no relatório.', l: ['Reduzi 40% do prazo', 'Avisei o time', 'Está no cartão 2'] }); assert.deepEqual((await P(PA)).j, { k: [2], serve: 'nao', tipo: 'ela', abre: 'Eu corrigi um erro no relatório.', l: ['Avisei o time'] });
   assert.equal((await P({ ...PA, trecho: '' })).s, 400); assert.equal((await P({ ...PA, id: 'x' })).s, 400); assert.equal((await P(PA, { authorization: 'Bearer x.y.z' })).s, 401);
 });
 await t('ajudar: cartões em texto valem igual, e resposta em outro idioma cai', async () => {
-  texto = '{"k":"1, 2","serve":"sim"}'; assert.deepEqual((await P(PA)).j, { k: [1, 2], serve: 'sim' }); texto = '{"k":2,"serve":"sim"}'; assert.deepEqual((await P(PA)).j.k, [2]);
+  texto = '{"k":"1, 2","serve":"sim"}'; assert.deepEqual((await P(PA)).j, { k: [1, 2], serve: 'sim', tipo: 'ela' }); texto = '{"k":2,"serve":"sim"}'; assert.deepEqual((await P(PA)).j.k, [2]);
   texto = JSON.stringify({ k: [], serve: 'nao', ideia: true, abre: 'Eu faria uma campanha para os produtos.', l: ['Um combo com o campeão', 'Mais prazo para o distribuidor', 'Kit de balcão'] }); assert.equal((await P({ ...PA, trecho: 'How would you sell more?', idioma: 'en' })).s, 502);
 });
+await t('melhorias: conta em quantas conversas cada ponto apareceu', () => {
+  const l = EN.repete([{ nome: 'B', em: '2', r: { treinar: ['Fale menos.', 'Traga número.'], temas: ['curta', 'numero'] } }, { nome: 'C', em: '3', r: { treinar: ['Corte pela metade.'], temas: ['curta'] } }, { nome: 'velha', em: '1', nums: {} }], [{ tema: 'curta', x: 'Seja breve.', de: 'A', em: '0' }]);
+  assert.deepEqual(l.map(z => [z.tema, z.onde.length, z.x]), [['curta', 3, 'Corte pela metade.'], ['numero', 1, 'Traga número.']]);
+});
+await t('avaliar: reunião traz tema de cada ponto e o que estudar', async () => {
+  texto = JSON.stringify({ bom: ['Ok.'], treinar: [{ x: 'Feche com dono e data.', tema: 'combinado' }, { x: 'Corte os vícios.', tema: 'xx' }], estudar: [{ t: 'MAPE', x: 'Erro ÷ real: 20 ÷ 100 = 20%.' }, { t: 'Giro', x: '10 ÷ 5 = 9.' }], antes: 'Melhorou.', perguntas: [], cartas: [] });
+  const r = await P({ acao: 'avaliar', id: ID, tipo: 'reuniao', eu: 'Ana', codigos: ['1-0'], cartas: LC, antes: ['Antes: fale menos.'] }); assert.equal(r.s, 200); assert.deepEqual(r.j.temas, ['combinado', '']); assert.deepEqual(r.j.estudar.map(x => x.t), ['MAPE']); assert.equal(r.j.antes, 'Melhorou.');
+});
+await t('ajudar: conceito traz a conta, e conta errada ou caso inventado sai', async () => {
+  const C = { ...PA, trecho: 'Como se calcula o MAPE?', memoria: ['Na Sanofi, eu acompanhava MAPE em Lag 1.'] }, J = { tipo: 'conceito', k: [1], serve: 'sim', abre: 'MAPE é o erro percentual médio.', l: ['Quanto menor, melhor.'], conta: 'erro ÷ real × 100', ex: '20 ÷ 100 = 20%', minha: 1 };
+  texto = JSON.stringify(J); let j = (await P(C)).j; assert.equal(j.serve, 'nao'); assert.equal(j.ex, J.ex); assert.equal(j.minha, C.memoria[0]);
+  texto = JSON.stringify({ ...J, ex: '20 ÷ 100 = 25%', minha: 'Na Sanofi, eu reduzi o MAPE em 12%.' }); j = (await P(C)).j; assert.equal(j.ex, undefined); assert.equal(j.minha, undefined);
+  texto = '{"tipo":"fora","abre":"Nada."}'; assert.deepEqual((await P(PA)).j, { k: [], serve: 'nao', tipo: 'fora' });
+});
 await t('ajudar: ideia de mercado passa, mas nunca como coisa já feita', async () => {
-  texto = JSON.stringify({ k: [], serve: 'nao', ideia: true, abre: 'Eu testaria por canal.', l: ['Combo com um campeão de venda', 'Eu já fiz essa ação antes', 'Subiria 35% a venda'] }); assert.deepEqual((await P({ ...PA, trecho: 'Que promoção você faria?' })).j, { k: [], serve: 'nao', ideia: true, abre: 'Eu testaria por canal.', l: ['Combo com um campeão de venda'] });
+  texto = JSON.stringify({ k: [], serve: 'nao', ideia: true, abre: 'Eu testaria por canal.', l: ['Combo com um campeão de venda', 'Eu já fiz essa ação antes', 'Subiria 35% a venda'] }); assert.deepEqual((await P({ ...PA, trecho: 'Que promoção você faria?' })).j, { k: [], serve: 'nao', tipo: 'ideia', ideia: true, abre: 'Eu testaria por canal.', l: ['Combo com um campeão de venda'] });
 });
 await t('preparar: só o dono, e cartão inexistente vira zero', async () => {
   const pr = { acao: 'preparar', cartas: LC, vaga: { empresa: 'Zeta', cargo: 'Analista', idioma: 'pt' } }; texto = JSON.stringify({ foco: ['Clareza.'], perguntas: [{ p: 'Por que a Zeta?', k: 77, dica: 'Seja direto.' }, { p: 'Pretensão?', k: 1, dica: 'Peça 30 mil.' }], historias: [], perguntar: ['Qual é o maior desafio?'], faltam: [] });
@@ -163,6 +178,52 @@ await t('arquivos: Word, PowerPoint e Excel viram texto, e aba oculta fica fora'
   const q = AQ.partes(('linha de texto\n').repeat(6000)); assert.ok(q.l.length > 1 && !q.sobra && q.l.join('').length === 90000);
 });
 
+await t('texto final: trecho pulado é completado, silêncio de verdade não', () => {
+  const f = [{ p: '0', t: 0, d: 14, x: 'bom dia' }, { p: '0', t: 60, d: 10, x: 'até mais' }];
+  assert.deepEqual(T.vazios(f, 75, null), [[14, 60]]); assert.deepEqual(T.vazios(f, 75, []), []); assert.deepEqual(T.vazios(f, 75, [{ t: 20, d: 5, x: 'tenemos un quiebre de stock' }]), [[14, 60]]);
+  assert.deepEqual(T.completa(f, [{ p: '1', t: 2, d: 1, x: 'repetida' }, { p: '1', t: 20, d: 5, x: 'tenemos un quiebre' }], [[14, 60]]).map(x => [x.p, x.x]), [['0', 'bom dia'], ['1', 'tenemos un quiebre'], ['0', 'até mais']]);
+});
+await t('ao vivo: anotação do modelo não vira fala', () => {
+  const tela = 'Walking into the local supermarket only to find empty shelves'; assert.equal(T.fala('* *Context:* The user is asking about a job', tela, true), tela); assert.equal(T.fala('*   *Action', tela, false), null);
+  assert.equal(T.fala('The user wants a remote job in another country', tela, true), tela); assert.equal(T.fala(tela + ' and no paper.', tela, true), tela + ' and no paper.'); assert.equal(T.fala('Oi, bom dia.', '', true), 'Oi, bom dia.');
+});
+await t('emenda depois da queda não repete nem engole', () => {
+  assert.equal(T.semRepetir('vídeos que a gente vai começar a Buenas tardes, gracias por ve', 'começar. Buenas tardes, gracias por venir. Para empezar, cuénteme'), 'venir. Para empezar, cuénteme');
+  assert.equal(T.semRepetir('fechou o forecast do mês', 'E o estoque de segurança?'), 'E o estoque de segurança?'); assert.equal(T.semRepetir('', 'Oi, tudo bem?'), 'Oi, tudo bem?'); assert.equal(T.semRepetir('a cobertura está em 12 dias', 'está em 12 dias'), '');
+});
+await t('ao vivo: queda reenvia o som, silêncio não derruba, reserva entra', async () => {
+  const { readFileSync } = await import('node:fs'), vm = await import('node:vm'), S = [], fila = []; let agora = 0;
+  class WS { constructor() { this.readyState = 0; this.m = []; S.push(this); } send(x) { this.m.push(x); } close() { if (this.readyState !== 3) { this.readyState = 3; this.onclose({}); } } abre() { this.readyState = 1; this.onopen(); this.diz({ setupComplete: {} }); } diz(o) { this.onmessage({ data: JSON.stringify(o) }); } sons() { return this.m.filter(x => x.includes('audio/pcm')).length; } }
+  const relogio = (f, ms) => { const o = { f, em: agora + ms }; fila.push(o); return o; }, anda = async ms => { const ate = agora + ms; for (;;) { const o = fila.filter(x => x.f && x.em <= ate).sort((a, b) => a.em - b.em)[0]; if (!o) break; agora = o.em; const f = o.f; o.f = null; f(); await new Promise(r => setImmediate(r)); } agora = ate; await new Promise(r => setImmediate(r)); };
+  const w = { indexedDB: {}, ReunioesTexto: T }, cx = vm.createContext({ window: w, navigator: { userAgent: '' }, IDBKeyRange: {}, WebSocket: WS, btoa: x => x.slice(0, 4), TextDecoder, setTimeout: relogio, clearTimeout: o => { if (o) o.f = null; }, performance: { now: () => agora }, console });
+  vm.runInContext(readFileSync(new URL('../assets/js/reunioes-audio.js', import.meta.url), 'utf8'), cx);
+  const voz = () => new Int16Array(1600).fill(4000), quieto = () => new Int16Array(1600), dito = []; let av = '', pediu = 0;
+  const l = w.ReunioesAudio.legenda({ token: async () => ({ token: 'x', setup: {} }), texto: (x, f) => dito.push([x, f]), aviso: x => { av = x; }, reserva: async x => { pediu++; assert.equal(x.length, 160000); return 'da reserva'; } });
+  const fala = async (k, f = voz) => { for (let i = 0; i < k; i++) { l.som(f()); await anda(100); } };
+  await anda(0); for (let i = 0; i < 20; i++) l.som(voz()); S[0].abre(); assert.equal(S[0].sons(), 20, 'o que foi dito antes de ligar');
+  await fala(10); S[0].diz({ serverContent: { inputTranscription: { text: 'primeira frase' } } }); await fala(30); S[0].close(); assert.match(av, /Reconectando/);
+  for (let i = 0; i < 5; i++) l.som(voz()); await anda(800); S[1].abre(); assert.equal(S[1].sons(), 18 + 30 + 5, 'reenvia tudo que o serviço ainda podia não ter ouvido'); assert.equal(av, '');
+  await anda(500); S[1].diz({ serverContent: { inputTranscription: { text: 'segunda' } } }); S[1].close(); await anda(800); S[2].abre(); assert.equal(S[2].sons(), 53 - 2, 'atrasado: a frase fechada não joga fora o que falta ouvir');
+  S[2].diz({ serverContent: { interimInputTranscription: { text: 'oi' } } }); await fala(300, quieto); assert.equal(S.length, 3, 'silêncio não derruba');
+  await fala(82); await anda(800); assert.equal(S.length, 4, 'voz sem texto começa de novo'); S[3].abre(); await fala(162); assert.match(av, /reserva/); assert.ok(pediu >= 1, 'travou duas vezes: reserva'); assert.deepEqual(dito.at(-1), ['da reserva', true]);
+  const L2 = [], l2 = w.ReunioesAudio.legenda({ token: async () => ({ token: 'x', setup: {} }), texto: (x, f) => { if (f) L2.push(x); }, aviso: () => {} }), z = S.length; await anda(0); const W2 = S.at(-1); assert.equal(S.length, z + 1); W2.abre();
+  const di = (k, x) => W2.diz({ serverContent: { [k]: { text: x } } }); di('interimInputTranscription', 'only to find empty shelves and no toilet paper'); di('interimInputTranscription', 'Nosotros tenemos una'); assert.deepEqual(L2, ['only to find empty shelves and no toilet paper'], 'frase trocada sem fechar');
+  di('inputTranscription', 'Only to find empty shelves and no toilet paper.'); assert.equal(L2.length, 1, 'fechamento atrasado não repete'); di('inputTranscription', 'Nosotros tenemos una ruptura.'); di('inputTranscription', '* *Context:* The user'); assert.deepEqual(L2.slice(1), ['Nosotros tenemos una ruptura.']); l2.para();
+  l.para(); const q = S.length; await anda(6e5); assert.equal(S.length, q, 'parou de vez');
+});
+await t('ideias de mercado: três idiomas, só quando pedem sugestão', () => {
+  const I = req('../assets/js/reunioes-ideias.js'), E = req('../assets/js/reunioes-entrevista.js');
+  for (const x of I.L) for (const k of ['pt', 'en', 'es']) { assert.equal(x[k].length, 4, x.id); assert.ok(!E.trocouIdioma(x[k].join(' '), k), x.id + k); }
+  for (const [q, i] of [['Como você venderia um produto que perde espaço para o genérico?', 'generico'], ['¿Qué haría si el competidor baja el precio un 20%?', 'guerra'], ['How would you win back a big customer we lost?', 'perdido'], ['Como aumentar a adesão do paciente ao tratamento?', 'adesao']]) assert.equal(I.acha(q).id, i, q);
+  for (const q of ['O que é estoque de segurança?', 'Como calcula o giro de estoque?', 'Quem são os concorrentes da empresa?', 'What is your experience with freight?']) assert.equal(I.acha(q), null, q); assert.match(I.guia('O que você faria para reduzir o frete?', ''), /transportadoras/);
+});
+await t('espanhol e mistura: idioma da pergunta, conceito e resposta', () => {
+  const E = req('../assets/js/reunioes-entrevista.js'), C = req('../assets/js/reunioes-conceitos.js');
+  for (const [q, i] of [['¿Cómo se calcula el MAPE?', 'es'], ['Cuénteme de su experiencia con SAP', 'es'], ['Entendi. And what is the current coverage for this product?', 'en'], ['Mas como ustedes calculam o estoque de segurança aí?', 'pt'], ['Como se calcula o MAPE?', 'pt']]) assert.equal(E.idioma(q), i, q);
+  for (const c of C.L) { for (const k of 'npcxw') assert.equal(c[k].length, 3, c.id + ' ' + k); for (const x of c.x) assert.equal(C.confere(x).erradas, 0, c.id + ' ' + x); }
+  assert.equal(C.acha('¿Cómo se calcula el MAPE?', []).id, 'mape'); for (const q of ['O que você faz quando tem ruptura?', 'How do you handle a stockout?', '¿Qué hace cuando hay un quiebre de stock?', 'What do you do quando tem ruptura?']) assert.equal(C.cita(q)[0].id, 'falta', q);
+  assert.ok(E.trocouIdioma('Você pode contar como foi o projeto da empresa', 'es')); assert.ok(!E.trocouIdioma('Yo calculo la cobertura con la venta de los últimos meses', 'es'));
+});
 const X = (method, params, id = 1, k = K) => chama(MCP, { headers: { authorization: 'Bearer ' + k }, body: { jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params } });
 await t('mcp: sem chave e chave errada', async () => { assert.equal((await chama(MCP, { body: {} })).s, 401); assert.equal((await X('tools/list', {}, 1, 'x'.repeat(43))).s, 401); assert.equal((await chama(MCP, { method: 'GET' })).s, 405); });
 await t('mcp: só leitura', async () => { const l = (await X('tools/list')).j.result.tools; assert.equal(l.length, 3); assert.ok(l.every(f => f.annotations.readOnlyHint && !('acao' in f))); });
