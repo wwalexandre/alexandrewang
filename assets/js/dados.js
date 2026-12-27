@@ -28,7 +28,7 @@
   // ---------- As paradas ----------
   const CASO = [['Baixe do TabNet as internações por estado, em CSV.', '27 linhas, uma por estado.'], ['Na conta de treino do Salesforce, exporte as contas por estado.', 'Estado e número de clientes.'], ['Suba os dois arquivos no Databricks como tabelas.', 'As duas aparecem no Catalog.'], ['Junte pelo estado e calcule internações por cliente.', '27 linhas, nenhuma repetida.'], ['Monte uma página com um ranking e um cartão.', 'Alguém entende em dez segundos.'], ['Escreva a decisão em uma frase, com dono e prazo.', 'Dá para cobrar na sexta.']];
   const P = [
-    { t: 'Do pedido à decisão', x: 'Alguém faz uma pergunta. Siga até ela virar uma decisão. Cada missão que você faz acende uma luz no caminho.' },
+    { t: 'Do dado à decisão', x: 'Alguém faz uma pergunta. Siga até ela virar uma decisão. Cada missão que você faz acende uma luz no caminho.' },
     { k: 'neg', c: 'Pedido', t: 'Tudo começa com um pedido', x: 'Alguém pede um painel. Antes de abrir qualquer ferramenta, descubra a decisão por trás e entenda como a caixa sai da indústria e chega ao hospital.', pg: 'O que eu respondo com isso: que decisão muda com este número?' },
     { k: 'tab', c: 'Nasce', t: 'O dado nasce aqui', x: 'Uma cirurgia é feita e o hospital registra. O DataSUS soma os registros do SUS de todo o Brasil e deixa qualquer pessoa consultar.', pg: 'O que eu respondo com isso: onde estão as cirurgias?' },
     { k: 'sf', c: 'Venda', t: 'Alguém visita o hospital', x: 'O vendedor anota quem visitou, o que ofereceu e quanto pode vender. Isso é o Salesforce. Se ele não anota, ninguém sabe.', pg: 'O que eu respondo com isso: quem é cliente e o que está em negociação?' },
