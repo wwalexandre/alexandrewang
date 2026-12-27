@@ -97,6 +97,11 @@ await t('nome que ninguém citou cai, e o arquivo entrega tudo sobre o nome cita
   assert.equal(EN.nomeNovo('Podemos usar o estoque de Barueri.', f), true); assert.equal(EN.nomeNovo('Podemos olhar Extrema com a Marina. Qual o prazo?', f), false); assert.equal(EN.nomeNovo('Qual o MAPE do SKU em Extrema?', f), false); assert.equal(EN.nomeNovo('What happens in January if we wait?', f), false);
   const F = ['O estoque do Norvex é 310000', 'O Zentro vende bem', 'O Norvex atrasou 12 dias na importação']; assert.deepEqual(EN.fatosDe('Por que o Norvex caiu?', F, [], ['O Zentro vende bem']), [F[0], F[2], F[1]]);
 });
+await t('conceitos: toda conta de exemplo fecha, e a pergunta acha o conceito certo', () => {
+  const K = req('../assets/js/reunioes-conceitos.js'); for (const x of K.L) for (const e of x.x) assert.equal(K.confere(e).erradas, 0, e);
+  assert.equal(K.confere('10 × 5 = 60').erradas, 1); for (const [q, id] of [['Como é que é calculado o MAP?', 'mape'], ['How do you calculate safety stock?', 'seguranca'], ['Qual a diferença entre MAPE e WMAPE?', 'mape+wmape']]) assert.equal(K.acha(q).id, id, q);
+  for (const q of ['me mostra o mapa do site', 'Conte sua experiência com MRP']) assert.equal(K.acha(q), null, q);
+});
 await t('ajudar: contraponto não inventa número nem experiência', async () => {
   const C = { ...PA, pedido: 'contra', trecho: 'A gente decidiu dobrar o estoque do canal para não faltar produto no verão.' };
   texto = JSON.stringify({ abre: 'Antes de dobrar, eu olharia a cobertura de cada cliente.', l: ['O excesso pode vencer no canal.', 'Reduzi 37% assim em outra empresa.', 'Qual cobertura cada cliente tem hoje?'] }); let r = await P(C); assert.equal(r.s, 200); assert.equal(r.j.l.length, 2); assert.equal(r.j.k, undefined);
