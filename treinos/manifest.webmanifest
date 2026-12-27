@@ -1,0 +1,23 @@
+{
+ "id": "/treinos/",
+ "name": "Treinos",
+ "short_name": "Treinos",
+ "lang": "pt-BR",
+ "start_url": "/treinos/",
+ "scope": "/treinos/",
+ "display": "standalone",
+ "background_color": "#0e1828",
+ "theme_color": "#0e1828",
+ "icons": [
+  {
+   "src": "/treinos/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/treinos/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

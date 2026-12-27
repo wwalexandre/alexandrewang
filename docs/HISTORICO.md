@@ -416,3 +416,11 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Fim rápido:** o texto ao vivo entra na hora como rascunho; uma segunda escuta corrige palavras com travas e dá para desfazer.
 - **App Android** fora deste repositório, feito sobre a mesma página. Falta testar em um celular.
 - **Aprendido:** campo do JSON sem acento no pedido (`acoes`) fazia o modelo escrever o resumo inteiro sem acento (6 de 6). Com `ações`, 0 de 6.
+
+## 27/12/2026: Londres refeita, Treinos e links de acesso
+
+- **Londres:** abas Início, Roteiro, Lugares, Dicas, Eventos e Planejar; 31 fotos reais de licença livre, com crédito, no lugar das ilustrações; mapa real do OpenStreetMap.
+- **Treinos (`/treinos/`, privado):** planos, academias no mapa, calendário mês a mês e conta por treino. Conteúdo só no banco.
+- **Compartilhar:** link de acesso por pessoa, com partes escolhidas, prazo e botão de desligar. A Central abre em `/ver/`.
+- **Leaflet:** os 10 pontos de `innerHTML` da biblioteca viraram texto puro, para não piorar a linha de base do vigia.
+- **Vigia:** a CSP própria de Londres e Treinos só pode diferir da geral em `img-src` (OpenStreetMap) e em `script-src 'self'`, que é mais fechado. Conferência nova do banco, dos títulos e do `robots.txt`, que antes entregava o endereço de Londres.
