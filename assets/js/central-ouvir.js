@@ -60,10 +60,10 @@
   const minutos = p => Math.max(1, Math.round(p.reduce((s, x) => s + x.l.reduce((a, y) => a + y.t.length, 0), 0) / 840));
   function tela(o) {
     const { h, bt, det, re, monta, liga, mus, setMus, ouvi, abrir } = o, ok = typeof window.speechSynthesis !== 'undefined';
-    if (!ok) return null; if (!P || !tocando && !i && !j) P = roteiro(monta());
+    if (!ok) return null; if (!P || !tocando && !i && !j) { P = roteiro(monta()); if (vozes('pt').length && !vozes('en').length) P.pop(); } // sem voz em inglês, a parte em inglês sairia lida com som de português
     avisar = re; fimOk = ouvi; const at = P[i], x = at.l[j], meio = i > 0 || j > 0;
     if (!abrir && !tocando && !meio) return h('p.ouv-l', null, bt('Ouvir meu dia, ' + minutos(P) + ' min', () => { liga(true); if (mus) musica.liga(); toca(); }, 'q', { id: 'ouT', 'data-u': 'Ouvir meu dia' }));
-    return h('section.ouv', { id: 'ouvir' }, h('h2', { 'data-s': 'Ouvir meu dia' }, 'Ouvir meu dia'), !tocando && !meio && h('p', null, 'Hoje, uma ideia para guardar, para onde você está indo, o que melhorar e um resumo em inglês britânico. Cerca de ' + minutos(P) + ' minutos.'),
+    return h('section.ouv', { id: 'ouvir' }, h('h2', { 'data-s': 'Ouvir meu dia' }, 'Ouvir meu dia'), !tocando && !meio && h('p', null, 'Hoje, uma ideia para guardar, para onde você está indo, o que melhorar e um resumo em inglês britânico. Cerca de ' + pl(minutos(P), 'minuto', 'minutos') + '.'),
       (tocando || meio) && h('p.ouv-t' + (x.v ? '.r' : ''), { lang: x.en ? 'en' : null }, x.t),
       h('div.row', null, tocando ? bt('Pausar', () => { para(); re(); }, 'p', { id: 'ouT' }) : bt(meio ? 'Continuar' : 'Tocar', () => { liga(true); if (mus) musica.liga(); toca(); }, 'p', { id: 'ouT', 'data-u': 'Ouvir meu dia' }), bt('Velocidade ' + String(vel).replace('.', ','), () => { vel = vel === 1 ? 1.2 : vel === 1.2 ? 1.4 : 1; const t = tocando; if (t) { para(); toca(); } else re(); }, 'q', { id: 'ouV', 'data-u': 'Ouvir: velocidade' }), musica.tem() && bt(mus ? 'Música calma: ligada' : 'Música calma: desligada', () => { setMus(!mus); mus ? musica.desliga() : tocando && (musica.liga(), musica.baixa(true)); re(); }, 'q', { id: 'ouM', 'aria-pressed': String(!!mus), 'data-u': 'Música' }), bt('Fechar', () => { para(); i = j = 0; musica.desliga(); liga(false); re(); }, 'lk', { id: 'ouF' })),
       h('div.ouv-p', { role: 'group', 'aria-label': 'Partes' }, P.map((y, n) => bt(y.n, () => pula(n), 'q', { id: 'ouP' + n, 'aria-pressed': String(n === i && (tocando || meio)), 'data-u': 'Ouvir: parte' }))),

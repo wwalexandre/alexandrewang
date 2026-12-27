@@ -24,3 +24,4 @@
 .ouv-t{font-size:20px;line-height:1.45;min-height:4.4em;margin:14px 0;padding-left:14px;border-left:5px solid var(--l)}.ouv-t.r{border-color:var(--r)}.mus{margin:10px 0}
 /* No celular o botão de ajuda fica sempre pequeno, para não cobrir o texto */
 @media(max-width:760px){body .ia-abre.ia-abre{font-size:0;padding:0 14px;min-height:44px}body .ia-abre.ia-abre::after{content:"Ajuda";font-size:16px}#app{padding-bottom:84px}}
+.ouv{scroll-margin-top:72px}
