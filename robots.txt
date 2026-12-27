@@ -5,6 +5,7 @@ Disallow: /admin/
 Disallow: /central/
 Disallow: /londres/
 Disallow: /dados/
+Disallow: /reunioes/
 Disallow: /api/
 
 # Robôs que varrem o site inteiro para vender dados de SEO. Não trazem visita,
@@ -69,6 +70,7 @@ Disallow: /admin/
 Disallow: /central/
 Disallow: /londres/
 Disallow: /dados/
+Disallow: /reunioes/
 Disallow: /api/
 
 Sitemap: https://alexandrewang.vercel.app/sitemap.xml

@@ -1,0 +1,116 @@
+// Gravador de /reunioes. O áudio é guardado neste aparelho (IndexedDB) em pedaços de 5 segundos: se a página
+// fechar no meio, o que foi gravado continua aqui e é transcrito depois. Some sozinho em 7 dias.
+(function () {
+  'use strict';
+  const PARTE = 13 * 60, TAXA = 5000, GUARDA = 7 * 864e5, VIVO_MAX = 9 * 6e4; // o serviço separa quem fala em até 15 min por parte
+  const WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
+  const mimeLimpo = m => { const t = String(m || '').split(';')[0]; return t === 'audio/mp4' || t === 'audio/x-m4a' ? 'audio/m4a' : t; };
+
+  // ---------- Guardar no aparelho ----------
+  let bd;
+  const abre = () => bd || (bd = new Promise((ok, ruim) => { const r = indexedDB.open('reunioes', 1); r.onupgradeneeded = () => { r.result.createObjectStore('partes', { keyPath: ['r', 'n'] }); r.result.createObjectStore('pedacos', { keyPath: ['r', 'n', 'i'] }); }; r.onsuccess = () => ok(r.result); r.onerror = () => { bd = null; ruim(r.error); }; }));
+  const faz = async (loja, modo, f) => { const d = await abre(); return new Promise((ok, ruim) => { const t = d.transaction(loja, modo), q = f(t.objectStore(loja)); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => ruim(t.error); }); };
+  const daParte = (r, n) => IDBKeyRange.bound([r, n, -1], [r, n, 1e9]), daReuniao = r => IDBKeyRange.bound([r, -1], [r, 1e9]);
+  const guarda = {
+    parte: p => faz('partes', 'readwrite', s => s.put(p)), partes: r => faz('partes', 'readonly', s => (r ? s.getAll(daReuniao(r)) : s.getAll())),
+    pedaco: p => faz('pedacos', 'readwrite', s => s.put(p)),
+    async audio(p) { const l = await faz('pedacos', 'readonly', s => s.getAll(daParte(p.r, p.n))); return l.length ? new Blob(l.map(x => x.b), { type: p.mime }) : null; },
+    async apaga(r) { for (const p of await guarda.partes(r)) await faz('pedacos', 'readwrite', s => s.delete(daParte(p.r, p.n))); await faz('partes', 'readwrite', s => s.delete(daReuniao(r))); },
+    // Só limpa o que já virou texto há mais de 7 dias. Áudio sem transcrição nunca é apagado sozinho.
+    async limpa() { for (const p of await guarda.partes()) if (p.estado === 'ok' && Date.now() - p.em > GUARDA) { await faz('pedacos', 'readwrite', s => s.delete(daParte(p.r, p.n))); await faz('partes', 'readwrite', s => s.delete([p.r, p.n])); } }
+  };
+
+  // ---------- Legenda ao vivo ----------
+  // Só para ler na hora. O texto que fica é o da transcrição completa, que separa quem fala.
+  function legenda({ token, texto, aviso }) {
+    let ws = null, pronto = false, fim = false, fila = [], falhas = 0, troca;
+    const b64 = p => { const u = new Uint8Array(p.buffer); let s = ''; for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(s); };
+    const manda = (w, p) => w.send(JSON.stringify({ realtimeInput: { audio: { data: b64(p), mimeType: 'audio/pcm;rate=16000' } } }));
+    async function liga() {
+      if (fim) return; let c; try { c = await token(); } catch (e) { return cai(e); } if (fim) return;
+      const w = new WebSocket(WS + encodeURIComponent(c.token)), velho = ws;
+      w.onopen = () => w.send(JSON.stringify({ setup: c.setup }));
+      w.onmessage = async e => {
+        let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()); } catch (x) { return; }
+        if (m.setupComplete) { ws = w; pronto = true; falhas = 0; aviso(''); fila.splice(0).forEach(p => manda(w, p)); if (velho && velho.readyState === 1) { velho.send('{"realtimeInput":{"audioStreamEnd":true}}'); setTimeout(() => velho.close(), 4000); } clearTimeout(troca); troca = setTimeout(liga, VIVO_MAX); return; }
+        const s = m.serverContent || {}; if (s.interimInputTranscription && s.interimInputTranscription.text) texto(s.interimInputTranscription.text, false); if (s.inputTranscription && s.inputTranscription.text) texto(s.inputTranscription.text, true);
+      };
+      w.onclose = () => { if (w === ws || !pronto) { pronto = false; ws = null; cai(); } };
+    }
+    function cai() { if (fim) return; clearTimeout(troca); falhas++; if (falhas > 5) { fim = true; fila = []; return aviso('Legenda ao vivo indisponível agora. A gravação continua normal.'); } aviso('Reconectando a legenda. A gravação continua normal.'); setTimeout(liga, 1000 * falhas); }
+    liga();
+    return { som(p) { if (fim) return; if (pronto && ws.readyState === 1) manda(ws, p); else { fila.push(p); if (fila.length > 300) fila.shift(); } }, para() { fim = true; clearTimeout(troca); if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } } };
+  }
+
+  // ---------- Gravador ----------
+  const podeSistema = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+  async function grava({ r, sistema, nivel, parte, vivo, aviso }) {
+    if (!window.MediaRecorder || !navigator.mediaDevices) throw new Error('sem-gravador');
+    const abertos = []; let tela = null, mic, ctx;
+    const solta = () => { abertos.forEach(s => s.getTracks().forEach(t => t.stop())); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
+    try {
+      // A tela vem primeiro: o navegador só deixa escolher logo depois do toque
+      if (sistema) { tela = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1, width: 320 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', windowAudio: 'system' }).catch(() => { throw new Error('tela'); }); abertos.push(tela); if (!tela.getAudioTracks().length) throw new Error('sem-som'); }
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !!sistema, noiseSuppression: false, autoGainControl: true, channelCount: 1 } }).catch(e => { throw new Error(e.name === 'NotFoundError' ? 'sem-microfone' : 'microfone'); }); abertos.push(mic);
+      ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.audioWorklet.addModule('/assets/js/reunioes-pcm.js');
+    } catch (e) { solta(); throw e; }
+    const no = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 1 }), mudo = ctx.createGain(); mudo.gain.value = 0; no.connect(mudo).connect(ctx.destination);
+    const fontes = [ctx.createMediaStreamSource(mic)]; let som = mic;
+    if (tela) { const d = ctx.createMediaStreamDestination(); d.channelCount = 1; fontes.push(ctx.createMediaStreamSource(new MediaStream(tela.getAudioTracks()))); fontes.forEach(f => f.connect(d)); som = d.stream; }
+    fontes.forEach(f => f.connect(no));
+    ctx.resume().catch(() => {});
+
+    const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    let n = 0, rec = null, gravado = 0, desde = 0, pausado = false, acabou = false, tiq, trava = null; const espera = [];
+    const tempo = () => gravado + (desde ? (performance.now() - desde) / 1000 : 0);
+    function nova() {
+      n++; const m = n, t0 = tempo(), x = new MediaRecorder(som, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: /mp4/.test(mime) ? 64000 : 32000 }), p = { r, n: m, t0, mime: mimeLimpo(x.mimeType || mime), estado: 'gravando', em: Date.now() }; let i = 0, cad = guarda.parte(p);
+      const grav = f => { cad = cad.then(f).catch(() => aviso('disco')); };
+      x.ondataavailable = e => { if (e.data && e.data.size) { const k = i++; grav(() => guarda.pedaco({ r, n: m, i: k, b: e.data })); grav(() => guarda.parte({ ...p, em: Date.now() })); } };
+      espera.push(new Promise(ok => { x.onstop = () => { grav(() => guarda.parte({ ...p, estado: 'fila', em: Date.now() })); cad.then(() => { parte(m); ok(); }); }; }));
+      x.t0 = t0; x.start(TAXA); return x;
+    }
+    // A parte nova começa antes de a velha parar, para não perder palavra na troca
+    const vira = () => { const velho = rec; rec = nova(); velho.stop(); };
+    const acorda = async () => { try { if (!acabou && navigator.wakeLock && document.visibilityState === 'visible') trava = await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte ou bateria fraca */ } };
+    const volta = () => { if (document.visibilityState !== 'visible' || acabou) return; acorda(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); };
+    no.port.onmessage = e => { if (pausado || acabou) return; nivel(e.data.nivel); if (vivo) vivo.som(e.data.pcm); };
+    const caiu = q => () => { if (!acabou) aviso(q); };
+    mic.getAudioTracks()[0].onended = caiu('microfone'); mic.getAudioTracks()[0].onmute = caiu('mudo'); mic.getAudioTracks()[0].onunmute = caiu('');
+    if (tela) tela.getAudioTracks()[0].onended = caiu('sistema');
+    document.addEventListener('visibilitychange', volta);
+    let destrava = () => {}; if (navigator.locks) navigator.locks.request('gravando-' + r, () => new Promise(ok => { destrava = ok; })).catch(() => {});
+    desde = performance.now(); rec = nova(); acorda();
+    tiq = setInterval(() => { if (!pausado && tempo() - rec.t0 >= PARTE) vira(); }, 1000);
+    return {
+      tempo, pausado: () => pausado,
+      pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; rec.pause(); nivel(0); },
+      continua() { if (!pausado || acabou) return; pausado = false; desde = performance.now(); rec.resume(); },
+      async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); if (vivo) vivo.para(); document.removeEventListener('visibilitychange', volta); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); destrava(); return gravado; }
+    };
+  }
+
+  // ---------- Importar um arquivo ----------
+  async function importa(r, arq) {
+    let b; try { b = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await arq.arrayBuffer()); } catch (e) { throw new Error('arquivo'); }
+    const c = Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i)), tam = PARTE * 16000; let n = 0;
+    for (let i = 0; i < b.length; i += tam) {
+      const am = c[0].slice(i, i + tam); if (c[1]) { const d = c[1].subarray(i, i + tam); for (let k = 0; k < am.length; k++) am[k] = (am[k] + d[k]) / 2; }
+      n++; await guarda.pedaco({ r, n, i: 0, b: new Blob([window.ReunioesTexto.wav(am)], { type: 'audio/wav' }) }); await guarda.parte({ r, n, t0: i / 16000, mime: 'audio/wav', estado: 'fila', em: Date.now() });
+    }
+    return b.duration;
+  }
+
+  // ---------- Transcrever uma parte ----------
+  async function transcreve({ audio, mime, reservada, vocab, api }) {
+    if (reservada) {
+      const { token } = await api('reservado'), q = new URLSearchParams({ model: 'nova-3', language: 'pt-BR', smart_format: 'true', diarize_model: 'latest', utterances: 'true', mip_opt_out: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
+      const x = await fetch('https://api.deepgram.com/v1/listen?' + q, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': mime === 'audio/m4a' ? 'audio/mp4' : mime }, body: audio }); if (!x.ok) throw new Error(x.status === 402 || x.status === 429 ? 'cota' : 'servico');
+      return (((await x.json()).results || {}).utterances || []).map(u => ({ p: String(u.speaker || 0), t: Math.round(u.start * 10) / 10, d: Math.round((u.end - u.start) * 10) / 10, x: u.transcript })).filter(f => f.x);
+    }
+    const { url } = await api('subir', { mime, tamanho: audio.size });
+    const e = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: audio }); if (!e.ok) throw new Error('servico');
+    const { file } = await e.json(); return (await api('transcrever', { uri: file.uri, mime, vocab, idiomas: ['pt-BR'] })).falas;
+  }
+  window.ReunioesAudio = { guarda, grava, legenda, importa, transcreve, podeSistema };
+})();

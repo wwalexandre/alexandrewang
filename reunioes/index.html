@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0e1828">
+<title>Reuniões</title>
+<link rel="icon" href="/reunioes/icone-192.png">
+<link rel="apple-touch-icon" href="/reunioes/icone-180.png">
+<link rel="manifest" href="/reunioes/manifest.webmanifest">
+<link rel="stylesheet" href="/assets/css/reunioes.css">
+<script src="/assets/js/vendor/supabase-js.umd.js" defer></script>
+<script src="/assets/js/reunioes-texto.js" defer></script>
+<script src="/assets/js/reunioes-audio.js" defer></script>
+<script src="/assets/js/reunioes.js" defer></script>
+</head>
+<body>
+<main>
+  <p id="boot" role="status">Abrindo...</p>
+  <form id="login" class="entrar" hidden novalidate>
+    <h1>Reuniões</h1>
+    <p>Use o mesmo e-mail e senha da Central.</p>
+    <label for="em">E-mail</label><input id="em" type="email" autocomplete="username" required>
+    <label for="se">Senha</label><input id="se" type="password" autocomplete="current-password" required>
+    <p class="erro" id="loginErr" role="alert"></p>
+    <button>Entrar</button>
+  </form>
+  <form id="mfa" class="entrar" hidden novalidate>
+    <h1>Código de acesso</h1>
+    <label for="cod">Os 6 números do app autenticador</label><input id="cod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    <p class="erro" id="mfaErr" role="alert"></p>
+    <button>Confirmar</button>
+  </form>
+  <div id="app" hidden></div>
+</main>
+<p id="st" role="status"></p>
+</body>
+</html>

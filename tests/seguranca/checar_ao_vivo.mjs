@@ -46,6 +46,12 @@ conferir('painel fora do Google', /noindex/i.test(adm.headers.get('x-robots-tag'
 const cen = await pedir(SITE + '/central/');
 conferir('central abre e fica fora do Google', cen.status === 200 && /noindex/i.test(cen.headers.get('x-robots-tag') || ''), 'status ' + cen.status);
 
+const cspReu = vercel.headers.find(h => h.source === '/reunioes(.*)').headers.find(h => h.key === 'Content-Security-Policy').value;
+const reu = await pedir(SITE + '/reunioes/');
+conferir('reuniões abre e fica fora do Google', reu.status === 200 && /noindex/i.test(reu.headers.get('x-robots-tag') || ''), 'status ' + reu.status);
+conferir('reuniões: CSP própria igual à do vercel.json', reu.headers.get('content-security-policy') === cspReu, 'CSP diferente ou ausente');
+conferir('microfone só em reuniões', /microphone=\(self\)/.test(reu.headers.get('permissions-policy') || '') && /microphone=\(\)/.test(cen.headers.get('permissions-policy') || ''));
+
 // 2. Arquivos que não podem abrir
 for (const p of ['/.env', '/.env.local', '/.git/config', '/.git/HEAD', '/.vercel/project.json']) {
   const r = await pedir(SITE + p);
@@ -74,10 +80,18 @@ conferir('assistente privado recusa quem não entrou', (await pedir(assistente, 
 const falsoIA = await pedir(assistente, { method: 'POST', headers: { authorization: 'Bearer aaa.bbb.ccc', 'content-type': 'application/json' }, body: JSON.stringify({ pergunta: 'Qual é o plano de hoje?' }) });
 conferir('assistente privado recusa sessão falsa', falsoIA.status === 401, 'status ' + falsoIA.status);
 
+for (const c of ['reuniao', 'mcp']) {
+  const u = SITE + '/api/' + c, post = (h, b) => pedir(u, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(b) });
+  conferir(`${c} recusa GET`, (await pedir(u)).status === 405);
+  conferir(`${c} recusa quem não tem acesso`, (await post({}, {})).status === 401);
+  const r = c === 'mcp' ? await post({ authorization: 'Bearer ' + 'A'.repeat(43) }, { jsonrpc: '2.0', id: 1, method: 'tools/list' }) : await post({ authorization: 'Bearer aaa.bbb.ccc' }, { acao: 'resumir', id: '11111111-1111-4111-8111-111111111111' });
+  conferir(`${c} recusa acesso falso`, r.status === 401, 'status ' + r.status);
+}
+
 // 4. Banco com a chave pública
 if (SB_URL && SB_KEY) {
   const sb = (caminho, op = {}) => pedir(SB_URL + caminho, { ...op, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json', ...(op.headers || {}) } });
-  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps']) {
+  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'reunioes', 'reuniao_chaves']) {
     const r = await sb(`/rest/v1/${t}?select=*&limit=1`);
     const j = await r.json().catch(() => null);
     const fechado = r.status === 401 || r.status === 403 || r.status === 404 || (Array.isArray(j) && j.length === 0);
@@ -95,6 +109,11 @@ if (SB_URL && SB_KEY) {
     const r = await sb('/rest/v1/rpc/app_progresso', { method: 'POST', body: JSON.stringify({ p_codigo: c, p_app: 'joule' }) });
     const j = await r.json().catch(() => null);
     conferir('banco: progresso dos treinos recusa código errado', r.status >= 400 || (j && j.erro === 'codigo' && !('estado' in j)), 'status ' + r.status);
+  }
+  for (const c of ['A'.repeat(43), '', "' or 1=1 --"]) {
+    const r = await sb('/rest/v1/rpc/mcp_reunioes', { method: 'POST', body: JSON.stringify({ p_chave: c, p_acao: 'listar', p_args: {} }) });
+    const j = await r.json().catch(() => null);
+    conferir('banco: reuniões recusa chave errada', r.status >= 400 || (j && j.erro === 'chave' && !('reunioes' in j)), 'status ' + r.status);
   }
   const isAdm = await sb('/rest/v1/rpc/is_admin', { method: 'POST', body: '{}' });
   const vAdm = await isAdm.text();

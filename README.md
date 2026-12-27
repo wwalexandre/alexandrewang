@@ -25,7 +25,7 @@ Este README serve para duas coisas: explicar o site e permitir que **qualquer pe
 
 ## Estado atual (leia primeiro)
 
-Atualizado em 26/12/2026.
+Atualizado em 27/12/2026.
 
 | Item | Situação |
 |---|---|
@@ -35,6 +35,7 @@ Atualizado em 26/12/2026.
 | Segurança | Revisão de 24/11/2026 contra os 10 ataques mais comuns e teste de ataque de 26/11/2026 com a chave pública, tudo barrado (`docs/SUPABASE.md`). Tabelas de loja (`produtos`, `vendas`, `itens_venda`, vazias e sem uso) só para o admin. Cadastro de contas novas desligado no Supabase. `.env`, `.git` e arquivos de configuração dão 404 no site. Painel com verificação em duas etapas pronta, **ainda não ativada** |
 | Minha Central | Desde 23/12/2026. Página privada em `/central/`, com o mesmo login do painel. O repositório só tem a casca: os dados ficam na tabela `central_docs`, que só o admin lê e grava (`docs/SUPABASE.md`). O Painel junta o histórico do que foi feito, e os dois sites de treino gravam o progresso em `central_apps`. Fora do Google e sem cache |
 | Sites privados novos | Desde 26/12/2026: `/dados/` (treino de dados, do pedido à decisão) e `/londres/` (viagem), com o login e o banco da Central (documentos `dados_trilha` e `londres`). A Central ganhou filtro por assunto no calendário, Fila e pedidos por site. Falta testar em iPhone e TV de verdade |
+| Reuniões | Feito em 27/12/2026. Página privada `/reunioes/` (mesmo login da Central) que grava, transcreve separando quem fala, resume e guarda. Áudio fica só no aparelho e some em 7 dias depois de virar texto. Conversa pessoal usa o Gemini gratuito; conversa **reservada nunca vai ao Google**: usa o Deepgram, que só liga com `DEEPGRAM_API_KEY` na Vercel. Outras IAs leem por `api/mcp.js` com chave criada na tela. Decisões e limites em `docs/REUNIOES.md`. Falta testar em iPhone de verdade e o Deepgram com chave real |
 | Modo Apresentar | Desde 26/12/2026. Botão na abertura do site público, em português e inglês |
 | Vigia de segurança | Desde 22/12/2026. `tests/seguranca/checar_codigo.mjs` (segredos, cabeçalhos, CSP, scripts de fora, base do assistente, ataques ao chat com IA simulada e linha de base que não pode piorar) e `checar_ao_vivo.mjs` (57 ataques ao site publicado: cabeçalhos, arquivos proibidos, chat e banco com a chave pública). Rodam no GitHub Actions a cada push e todo dia às 7h (`.github/workflows/seguranca.yml`, falha vira e-mail do GitHub). Toda segunda às 10h a tarefa agendada `red-team-site` faz a revisão crítica do que mudou e escreve o relatório na nota "Segurança do Site" do vault |
 | Proteção do conteúdo | Texto não selecionável, cópia bloqueada, marca d'água (opacidade 3% desde 09/12/2026) e impressão desativada (`style.css` e `main.js`). Desencoraja, não impede |
@@ -315,3 +316,4 @@ Em ordem de prioridade.
 6. Avaliar deixar o repositório privado no GitHub (Settings, General, Change visibility). Ele é público, então qualquer pessoa lê o código e estas instruções; a Vercel continua publicando normalmente.
 7. Sempre que mudar texto do site ou publicar projeto novo, rodar `python scripts/gerar_conhecimento.py` para o assistente aprender a versão nova.
 8. **Mapa 3D, fase 3 em diante** (branch `mapa-3d-pcp`): as imagens dos 3 níveis foram aprovadas pelo Alexandre em 14/12/2026 e os blocos 1 a 5 da fase 3 (Incoterm, canais, estados, filtro e IBP com RACI) e o realismo (contornos reais e modelos 3D) estão na branch; a página em inglês `projetos/mapa-pcp-en.html` também está feita; o card na página inicial também; agora, a fase do Power BI. Só publicar com o "Publica" dele.
+9. **Reuniões:** criar a conta no Deepgram e pôr `DEEPGRAM_API_KEY` na Vercel para liberar conversa de trabalho; testar uma gravação longa no iPhone; criar a chave em "Ligar às suas IAs" e ligar no Claude.

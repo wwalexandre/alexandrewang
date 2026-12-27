@@ -28,6 +28,8 @@ O site continua sendo HTML estático na Vercel. O Supabase entra só para **guar
 - `central_uso` (24/12/2026): segundos por tela e assunto, uma linha por dia, app e aparelho. Só o dono admin lê. A Central grava logada; os treinos gravam pela função `app_uso`, com o mesmo código do `app_progresso`.
 - `admins`: `user_id` de quem pode usar o painel. A função `is_admin()` consulta essa tabela.
 
+- `reunioes` (27/12/2026): transcrições e resumos de `/reunioes/`. RLS exige ser o dono e `is_admin()`; anônimo sem permissão. O tipo (`pessoal` ou `reservada`) não pode ser alterado depois de criado. `reuniao_chaves` guarda só o SHA-256 da chave de cada IA. A função `mcp_reunioes` é aberta ao público de propósito, como `app_progresso`: sem a chave de 43 caracteres não devolve nada, só lê, e a reunião reservada só sai para chave criada com essa permissão. Migração `20261227120000_reunioes_privadas.sql`.
+
 ## Segurança (o que protege os dados)
 
 - A chave que aparece em `main.js` e `admin.js` é a **publicável**. Ela é pública por design. A proteção real é o **RLS** de todas as tabelas.

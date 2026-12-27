@@ -73,6 +73,21 @@ if (diretiva('frame-ancestors') !== "'none'") falha("CSP: frame-ancestors precis
 if (!diretiva('base-uri')) falha('CSP: falta base-uri');
 const hostsConexao = (diretiva('connect-src').match(/https?:\/\/[^\s]+/g) || []).sort();
 
+// Página com CSP própria: só pode abrir conexão a mais com os serviços desta lista, e nunca afrouxar script
+const PROPRIA = { '/reunioes(.*)': ['https://api.deepgram.com', 'https://generativelanguage.googleapis.com', 'wss://generativelanguage.googleapis.com'] };
+for (const h of vercel.headers || []) {
+  if (h.source === '/(.*)') continue;
+  const c = Object.fromEntries(h.headers.map(x => [x.key.toLowerCase(), x.value]));
+  if (/microphone=\((?!\))|camera=\((?!\))|geolocation=\((?!\))/.test(c['permissions-policy'] || '') && (!PROPRIA[h.source] || !/microphone=\(self\)/.test(c['permissions-policy']) || /camera=\((?!\))|geolocation=\((?!\))/.test(c['permissions-policy']))) falha(`Permissão de aparelho aberta em ${h.source}`);
+  const p = c['content-security-policy']; if (!p) continue;
+  if (/^default-src 'none'(; (frame-ancestors|base-uri|form-action|sandbox)( 'none')?)*;?$/.test(p.trim())) continue; // mais fechada que a geral
+  if (!PROPRIA[h.source]) { falha(`CSP própria não prevista em ${h.source}`); continue; }
+  const d = (n, t) => (t.split(';').map(s => s.trim()).find(s => s.startsWith(n + ' ')) || '').slice(n.length).trim();
+  if (d('script-src', p) !== "'self'") falha(`CSP de ${h.source}: script-src precisa ser só 'self'`);
+  for (const n of ['default-src', 'object-src', 'frame-ancestors', 'base-uri', 'form-action']) if (d(n, p) !== d(n, csp)) falha(`CSP de ${h.source}: ${n} diferente da geral`);
+  for (const x of p.match(/(https?|wss?):\/\/[^\s;]+|https?:(?=[\s;])|wss?:(?=[\s;])/g) || []) if (!csp.includes(x) && !PROPRIA[h.source].includes(x)) falha(`CSP de ${h.source} passou a permitir ${x}`);
+}
+
 // ---------- 3. Páginas e scripts ----------
 const paginas = arquivos.filter(f => /\.html?$/.test(f));
 const scripts = arquivos.filter(f => /^assets\/js\/.*\.m?js$/.test(f) || /^(api\/|middleware\.js)/.test(f));
@@ -101,10 +116,10 @@ for (const f of scripts) {
 }
 
 // ---------- 4. Painel fora do Google ----------
-for (const f of paginas.filter(f => /^(admin|central)\//.test(f))) {
+for (const f of paginas.filter(f => /^(admin|central|dados|londres|reunioes)\//.test(f))) {
   if (!/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(ler(f))) falha(`Página do painel sem noindex: ${f}`);
 }
-if (existsSync(join(RAIZ, 'sitemap.xml')) && /\/(admin|central)/.test(ler('sitemap.xml'))) falha('O sitemap lista o painel');
+if (existsSync(join(RAIZ, 'sitemap.xml')) && /\/(admin|central|dados|londres|reunioes)\//.test(ler('sitemap.xml'))) falha('O sitemap lista o painel');
 
 // ---------- 5. Base do assistente só com texto público ----------
 if (existsSync(join(RAIZ, 'api/_conhecimento.js'))) {
@@ -125,6 +140,10 @@ for (const t of ['chat_blindagem.js', 'chat_idioma.js']) {
     falha(`Teste ${t} não passou: ${linhas || 'sem saída'}`);
   }
 }
+
+// ---------- 7. Reuniões: conversa reservada nunca vai ao Google, MCP só lê ----------
+const reu = spawnSync(process.execPath, [join(RAIZ, 'tests', 'reunioes.mjs')], { encoding: 'utf8', timeout: 60000 });
+if (reu.status !== 0) falha(`Teste de Reuniões não passou: ${((reu.stdout || '') + (reu.stderr || '')).split('\n').filter(l => /FALHA|Error/.test(l)).slice(0, 6).join(' | ')}`);
 
 // ---------- Linha de base ----------
 const atual = { contagens: conta, hostsExternos: [...hostsExternos].sort(), hostsConexao, ondeInnerHTML: ondeInner };

@@ -394,3 +394,10 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Central:** calendário com filtro por assunto, Fila, cofres, bingo e fila de pedidos (`fila_<n>`).
 - **Site público:** modo Apresentar e Projetos logo depois da Trajetória.
 - **Correções:** página comprida cortada pela animação de abertura em `/dados/`; rolagem para o lado em telas de 320 px; aviso quando a abertura demora mais de 9 segundos.
+
+## 27/12/2026: Reuniões
+
+- **`/reunioes/`** (privado): grava no navegador, mostra a legenda ao vivo, transcreve separando quem fala, resume e responde perguntas. Pega o nome da reunião na agenda e põe os prazos no Google Agenda.
+- **Para as IAs:** `api/mcp.js`, só leitura, com chave que dá para cortar na hora.
+- **Reservada:** conversa de trabalho nunca vai ao Gemini gratuito; o servidor recusa. Precisa do Deepgram.
+- **Aprendido:** campo do JSON sem acento no pedido (`acoes`) fazia o modelo escrever o resumo inteiro sem acento (6 de 6). Com `ações`, 0 de 6.
