@@ -57,5 +57,13 @@
   const trocouIdioma = (t, en) => { const s = simples(t), a = (s.match(INGLES) || []).length, b = (s.match(PORTUGUES) || []).length; return en ? b > a && b > 1 : a > b && a > 1; };
   // O texto ao vivo às vezes repete o fim da frase anterior: junta sem dobrar (2 palavras ou mais)
   function junta(a, b) { const x = a.trim().split(/\s+/), y = b.trim().split(/\s+/), n = w => simples(w).replace(/[^a-z0-9]/g, ''); for (let k = Math.min(10, x.length, y.length); k > 1; k--) if (y.slice(0, k).every((w, i) => n(w) === n(x[x.length - k + i]))) return x.concat(y.slice(k)).join(' '); return (a.trim() + ' ' + b.trim()).trim(); }
-  return { junta, pergunta, indice, acha, idioma, pedeCaso, trocouIdioma, simples, mesma, mede, candidato };
+  // A pergunta cita algo que só existe no arquivo (um produto, um cliente)? Então quem responde é o arquivo, e não uma história antiga
+  const soDoArquivo = (q, fatos, meus) => { const f = new Set(raizes(fatos.join(' '))), m = new Set(raizes(meus.map(c => [c.p, c.q, c.v, c.ap, c.pt, c.ae, c.en].flat().join(' ')).join(' '))); return raizes(q).some(w => f.has(w) && !m.has(w)); };
+  // Tudo o que o arquivo diz sobre o nome citado vai junto, na frente do resto: a causa pode estar num dado que não repete as palavras da pergunta
+  const fatosDe = (q, fatos, meus, resto) => { const f = new Set(raizes(fatos.join(' '))), m = new Set(raizes(meus.map(c => [c.p, c.q, c.v, c.ap, c.pt, c.ae, c.en].flat().join(' ')).join(' '))), w = raizes(q).filter(x => f.has(x) && !m.has(x)); return [...new Set(fatos.filter(x => { const r = raizes(x); return w.some(y => r.includes(y)); }).slice(0, 16).concat(resto))].slice(0, 24); };
+  // Nome próprio que ninguém disse e nenhum arquivo traz é invenção: a linha cai. Mês, dia da semana e sigla passam
+  const nomeNovo = (t, fonte) => { const f = simples(fonte); return [...String(t).matchAll(/(?<=[^.!?:"\s]\s+)[A-ZÀ-Ú][a-zà-ú]{2,}/g)].map(x => simples(x[0])).some(x => !f.includes(x) && !/^(january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|excel|natal|carnaval)$/.test(x)); };
+  // Dado de um produto que ninguém citou não entra no contraponto
+  const doAssunto = (fatos, nomes, conversa) => { const t = simples(conversa), l = nomes.map(simples).filter(n => n.length > 2); return fatos.filter(x => { const s = simples(x), n = l.filter(y => s.includes(y)); return !n.length || n.some(y => t.includes(y)); }); };
+  return { soDoArquivo, fatosDe, nomeNovo, doAssunto, junta, pergunta, indice, acha, idioma, pedeCaso, trocouIdioma, simples, mesma, mede, candidato };
 });

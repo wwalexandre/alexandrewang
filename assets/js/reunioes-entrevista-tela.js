@@ -167,24 +167,52 @@
     // ---------- Durante ----------
     const PONTE = { pt: 'Boa pergunta. Deixa eu pensar no melhor exemplo.', en: 'Good question. Let me think of the best example.' }, PONTE_R = { pt: 'Boa pergunta. Deixa eu conferir esse ponto.', en: 'Good question. Let me check that point.' };
     let G = null, S = null, rel;
-    function nova(g, prep) { G = g; const l = conj(prep), f = (prep && prep.fatos) || []; S = { prep, l, ix: E.indice(l), fx: E.indice(f.map((x, i) => ({ k: i, p: x.x }))), ultima: '', vez: 0, em: 0, atual: null, antes: [], muda: null }; clearTimeout(rel); }
+    // leve: gravação comum. Mostra dica só quando os cartões ajudam, e não chama a IA a toda hora
+    function nova(g, prep, leve) { G = g; const l = conj(prep), f = (prep && prep.fatos) || []; S = { prep, l, ix: E.indice(l), fx: E.indice(f.map((x, i) => ({ k: i, p: x.x }))), ultima: '', vez: 0, em: 0, atual: null, antes: [], muda: null, leve: !!leve }; clearTimeout(rel); if (!base) carrega().then(() => { if (base && G === g && !g.fim) { nova(g, prep, leve); pinta(); } }).catch(() => {}); }
+    const desliga = () => { S = null; clearTimeout(rel); };
     const resumoPrep = p => (p ? [(ehEnt(p) ? 'Empresa: ' : 'Assunto: ') + p.empresa, (ehEnt(p) ? 'Cargo: ' : 'Objetivo: ') + p.cargo, 'Com quem: ' + p.pessoa, 'O que quer ouvir: ' + ((p.r && p.r.foco) || []).join(' ')].join('\n').slice(0, 1500) : '');
     // O texto ao vivo chama isto a cada mudança. Espera a frase parar de crescer e só então responde
     function ouve() {
       if (!S || !G || !G.g || G.g.outroCalado()) return; const q = E.pergunta((G.texto + ' ' + G.parcial).slice(-900)); if (!q || E.mesma(S.ultima, q)) return;
-      if (S.muda === q) return; S.muda = q; clearTimeout(rel); rel = setTimeout(() => { S.muda = null; responde(q); }, Math.max(/\?\s*$/.test(q) ? 600 : 1500, 2500 - (Date.now() - S.em)));
+      if (S.muda === q) return; S.muda = q; clearTimeout(rel); rel = setTimeout(() => { S.muda = null; responde(q); }, Math.max(/\?\s*$/.test(q) ? 600 : 1500, (S.leve ? 8000 : 2500) - (Date.now() - S.em)));
     }
-    function ajuda() { if (!S) return; const t = (G.texto + ' ' + G.parcial).trim().slice(-900); if (t.length < 6) { S.atual = { aviso: 'Ainda não ouvi nada. Fale ou espere a pergunta.' }; return pinta(); } clearTimeout(rel); S.muda = null; responde(E.pergunta(t) || t.slice(-300), t); }
+    function ajuda() { if (!S) return; const t = (G.texto + ' ' + G.parcial).trim().slice(-900); if (t.length < 6) { S.atual = { aviso: 'Ainda não ouvi nada. Fale ou espere a pergunta.' }; return pinta(); } clearTimeout(rel); S.muda = null; responde(E.pergunta(t) || t.slice(-300), t, true); }
+    // Pergunta escrita: vale mesmo quando o texto ao vivo não pegou
+    function escrita(e) { e.preventDefault(); const c = $('eP'), t = c.value.trim(); if (!S || t.length < 6) return; c.value = ''; clearTimeout(rel); S.muda = null; responde(t, t, true, true); }
+    // O serviço grátis recusa de vez em quando: tenta mais uma vez antes de avisar
+    async function socorro(id, v) { try { return await api('ajudar', id, v); } catch (e) { if (!/^(servico|tempo|cota)$/.test(e.message)) throw e; await new Promise(ok => setTimeout(ok, 1500)); return api('ajudar', id, v); } }
+    // Contraponto e perguntas olham os últimos minutos da conversa, não só a última frase
+    async function conselho(pedido) {
+      if (!S) return; const s = S, t = (G.texto + ' ' + G.parcial).trim().slice(-3000), en = E.idioma(t.slice(-600)) === 'en', q = pedido === 'contra' ? 'Contraponto' : 'O que perguntar agora'; clearTimeout(rel); s.muda = null; const vez = ++s.vez;
+      if (t.length < 40) { troca({ aviso: 'Ainda ouvi pouco. Espere a conversa andar e toque de novo.' }); return pinta(); }
+      const at = { q, en, conselho: true, fixa: true, desde: Date.now(), espera: true, outras: [] }; troca(at); pinta();
+      try { const r = await socorro(G.id, { pedido, trecho: t, idioma: en ? 'en' : 'pt', fatos: E.doAssunto(E.acha(s.fx, t.slice(-900), 30).map(x => x.c.p), (s.prep && s.prep.nomes) || [], t).slice(0, 12), preparo: resumoPrep(s.prep) }); at.a = r.abre; at.l = r.l; } catch (e) { at.aviso = 'A IA não respondeu. Toque de novo em alguns segundos.'; }
+      at.espera = false; if (S === s && vez === s.vez) pinta();
+    }
+    // Arquivo que chega no meio da conversa: estuda, junta aos cartões e, se havia pergunta sem resposta, responde de novo
+    async function arquivoAgora(arqs) {
+      if (!S || !arqs.length || S.lendo) return; const g = G, diz = x => { if (S && G === g) { S.lendo = x; const n = $('eF'); if (n) n.textContent = x; } }; diz('Lendo');
+      const velho = S.prep, p = velho ? structuredClone(velho) : { ...VAZIA(), id: 'prep_' + crypto.randomUUID(), empresa: ('Arquivos de ' + g.titulo).slice(0, 160), criado: agoraISO(), cartas: [], fatos: [], nomes: [], r: { foco: [], perguntas: [], historias: [], perguntar: [], faltam: [] } }, ruim = []; let n = 0;
+      for (const f of [...arqs].slice(0, 8)) try { await estuda(p, f, diz); n++; } catch (x) { ruim.push(f.name + ': ' + (FALHA[x.message] || (x.message === 'vazio' ? 'Não achei texto.' : erro(x)))); }
+      if (n) { p.em = agoraISO(); preps = [p, ...preps.filter(x => x.id !== p.id)]; grava1(p).catch(() => st('O arquivo vale nesta conversa, mas não foi salvo para depois.', true)); }
+      if (!S || G !== g) return; if (n) { S.prep = p; S.l = conj(p); S.ix = E.indice(S.l); S.fx = E.indice(p.fatos.map((x, i) => ({ k: i, p: x.x }))); }
+      S.lendo = ''; const e = $('eF'); if (e) e.textContent = [n && (n === 1 ? 'Arquivo estudado. As respostas já usam o que está nele.' : n + ' arquivos estudados. As respostas já usam o que está neles.'), ...ruim].filter(Boolean).join(' ');
+      const a = S.atual; if (n && a && a.q && !a.c && !a.conselho && !a.espera) responde(a.q, a.q, true);
+    }
     const troca = a => { if (S.atual && (S.atual.c || S.atual.a)) S.antes = [S.atual, ...S.antes.filter(x => x.q !== S.atual.q)].slice(0, 4); S.atual = a; };
-    async function responde(q, trecho) {
-      const vez = ++S.vez, s = S, en = E.idioma(q) === 'en', caso = E.pedeCaso(q), top = E.acha(S.ix, q, 14).filter(x => !(caso && x.c.i)).slice(0, 12), forte = top[0] && top[0].nota >= LOCAL ? top[0].c : null, ks = new Set(top.map(x => x.c.k)); S.ultima = q; S.em = Date.now();
-      troca({ q, en, c: forte, espera: true, outras: top.slice(forte ? 1 : 0, 3).map(x => x.c), desde: Date.now() }); pinta(); const at = S.atual;
+    async function responde(q, trecho, pediu, fixa) {
+      // O que ele pediu por botão ou por escrito fica 15 segundos na tela: a pergunta nova entra como botão
+      if (!pediu && S.atual && S.atual.fixa && Date.now() - S.atual.desde < 15000) { S.ultima = q; S.atual.nova = q; return pinta(); }
+      const vez = ++S.vez, s = S, en = E.idioma(q) === 'en', caso = E.pedeCaso(q), fp = (S.prep && S.prep.fatos) || [], arq = fp.length > 0 && E.soDoArquivo(q, fp.map(x => x.x), S.l.filter(c => !c.a)), top = E.acha(S.ix, q, 14).filter(x => !(caso && x.c.i) && !(arq && !x.c.a)).slice(0, 12), forte = top[0] && top[0].nota >= LOCAL && !top[0].c.a ? top[0].c : null, ks = new Set(top.map(x => x.c.k)); S.ultima = q; S.em = Date.now();
+      troca({ q, en, fixa, c: forte, espera: true, outras: top.slice(forte ? 1 : 0, 3).map(x => x.c), desde: Date.now() }); pinta(); const at = S.atual;
+      const perto = E.acha(s.fx, q + ' ' + top.slice(0, 2).map(x => x.c.p).join(' '), 12).map(x => x.c.p), fatos = arq ? E.fatosDe(q, fp.map(x => x.x), s.l.filter(c => !c.a), perto) : perto;
       try {
-        const r = await api('ajudar', G.id, { tipo: ehEnt(s.prep) ? 'entrevista' : 'reuniao', fatos: E.acha(s.fx, q + ' ' + top.slice(0, 2).map(x => x.c.p).join(' '), 12).map(x => x.c.p), cartas: s.l.filter(c => !(caso && c.i)).map(c => ({ i: c.i, k: c.k, p: lado(c, en).q, ...(ks.has(c.k) ? { x: [lado(c, en).a, ...lado(c, en).l].join(' ') } : {}) })), trecho: (trecho || q), idioma: en ? 'en' : 'pt', preparo: resumoPrep(s.prep) });
-        if (S !== s) return; const l = r.k.map(k => s.l.find(c => c.k === k)).filter(Boolean); at.espera = false; const parece = top.find(x => x.c === l[0]), veio = r.serve === 'sim' || !r.abre || (parece && parece.nota >= CERTO) ? { c: l[0] } : { a: r.abre, l: r.l || [], ideia: r.ideia };
+        const r = await socorro(G.id, { tipo: ehEnt(s.prep) ? 'entrevista' : 'reuniao', fatos, cartas: s.l.filter(c => !(caso && c.i) && !arq).map(c => ({ i: c.i, k: c.k, p: lado(c, en).q, ...(ks.has(c.k) ? { x: [lado(c, en).a, ...lado(c, en).l].join(' ') } : {}) })), trecho: (trecho || q), idioma: en ? 'en' : 'pt', preparo: resumoPrep(s.prep) });
+        if (S !== s) return; const l = r.k.map(k => s.l.find(c => c.k === k)).filter(Boolean); at.espera = false; const parece = top.find(x => x.c === l[0]), veio = r.serve === 'sim' || !r.abre || (parece && parece.nota >= CERTO && !l[0].a) ? { c: l[0] } : { a: r.abre, l: r.l || [], ideia: r.ideia };
         // Se você já começou a ler o cartão, ele não troca embaixo dos seus olhos: a outra opção vira um botão
         if (at.c && veio.c === at.c) at.outras = l.slice(1).concat(at.outras).filter((c, i, z) => c !== at.c && z.indexOf(c) === i).slice(0, 3); else if (at.c && Date.now() - at.desde > 2500) { if (veio.c) at.outras = [veio.c, ...at.outras.filter(c => c !== veio.c)].slice(0, 3); else at.alt = veio; }
         else { at.outras = l.concat(at.c || [], at.outras).filter((c, i, z) => c !== veio.c && z.indexOf(c) === i).slice(0, 3); at.c = veio.c || null; at.a = veio.a; at.l = veio.l; at.ideia = veio.ideia; if (!at.c && !at.a) at.aviso = ehEnt(s.prep) ? 'Não achei uma resposta pronta. Conte o caso mais próximo.' : 'Não está nos seus arquivos. Diga que vai confirmar e volte com a resposta.'; }
+        if (s.leve && !pediu && r.serve === 'nao' && !r.ideia && !forte && !fatos.length) { at.c = null; at.a = ''; at.outras = []; at.aviso = 'Isso não está nos seus cartões. Se quiser uma ideia, toque em Me ajuda.'; }
         at.ms = Date.now() - at.desde;
       } catch (e) { at.espera = false; if (!at.c) { at.c = top[0] && top[0].nota >= 0.3 ? top[0].c : null; at.outras = top.slice(at.c ? 1 : 0, 3).map(x => x.c); at.aviso = at.c ? 'Sem confirmação da IA. Este é o cartão mais parecido.' : 'A IA não respondeu. Veja se um destes ajuda ou toque em Me ajuda de novo.'; } }
       if (S === s && vez === S.vez) pinta(); else if (S === s) pinta();
@@ -194,12 +222,17 @@
       if (!a) { n.replaceChildren(h('p.esp', null, 'A resposta aparece aqui quando fizerem uma pergunta.'), h('p.g', null, 'Se ele não perceber a pergunta, toque em Me ajuda.')); return; }
       const c = a.c && lado(a.c, a.en), vai = (t, f, p) => bt(t, f, 'chip', p), abre = x => { troca({ q: S.atual.q, en: S.atual.en, c: x, outras: [S.atual.c, ...(S.atual.outras || [])].filter(y => y && y !== x).slice(0, 3) }); pinta(); };
       n.replaceChildren(...[a.q && h('p.perg', { lang: l }, a.q.length > 170 ? '...' + a.q.slice(-165) : a.q), a.aviso && h('p.g', null, a.aviso), (a.c ? a.c.i : a.ideia) && h('p.ideia', null, a.en ? 'Ideia de mercado. Diga "I would", não "I did".' : 'Ideia de mercado. Diga "eu testaria", não "eu fiz".'),
-        c ? h('div', { lang: l }, resposta(c.a, c.l), a.c.a && a.c.onde && h('p.g', null, 'De ' + a.c.a + ', ' + a.c.onde)) : a.a ? h('div', { lang: l }, resposta(a.a, a.l)) : a.espera && h('div', { lang: l }, h('p.abre.ponte', null, (ehEnt(S.prep) ? PONTE : PONTE_R)[l])),
-        h('p.sts', { role: 'status' }, a.espera ? (c ? 'Conferindo' : 'Buscando a sua resposta. Diga a frase acima e respire.')   : a.a && !c && !a.ideia ? ehEnt(S.prep) ? 'Montada agora com os seus fatos. Confira antes de dizer.' : 'Montada agora com os seus arquivos. Confira antes de dizer.' : ''),
-        h('div.chips', null, a.c && vai(a.en ? 'Ver em português' : 'Ver em inglês', () => { a.en = !a.en; pinta(); }), a.alt && vai('Outra resposta', () => { const x = a.alt; a.alt = null; a.outras = [a.c, ...a.outras].slice(0, 3); a.c = null; a.a = x.a; a.l = x.l; a.ideia = x.ideia; pinta(); }), (a.outras || []).map(x => vai(lado(x, a.en).q, () => abre(x), { lang: l }))),
+        c ? h('div', { lang: l }, resposta(c.a, c.l), a.c.a && a.c.onde && h('p.g', null, 'De ' + a.c.a + ', ' + a.c.onde)) : a.a ? h('div', { lang: l }, resposta(a.a, a.l)) : a.espera && !a.conselho && h('div', { lang: l }, h('p.abre.ponte', null, (ehEnt(S.prep) ? PONTE : PONTE_R)[l])),
+        h('p.sts', { role: 'status' }, a.conselho ? (a.espera ? 'Pensando no que foi dito' : a.a ? 'Sugestão da IA. Use se fizer sentido.' : '') : a.espera ? (c ? 'Conferindo' : 'Buscando a sua resposta. Diga a frase acima e respire.')   : a.a && !c && !a.ideia ? ehEnt(S.prep) ? 'Montada agora com os seus fatos. Confira antes de dizer.' : 'Montada agora com os seus arquivos. Confira antes de dizer.' : ''),
+        h('div.chips', null, a.nova && bt('Perguntaram: ' + a.nova.slice(-110), () => { const x = a.nova; a.nova = ''; responde(x, x, true); }, 'chip.novo'), a.c && vai(a.en ? 'Ver em português' : 'Ver em inglês', () => { a.en = !a.en; pinta(); }), a.alt && vai('Outra resposta', () => { const x = a.alt; a.alt = null; a.outras = [a.c, ...a.outras].slice(0, 3); a.c = null; a.a = x.a; a.l = x.l; a.ideia = x.ideia; pinta(); }), (a.outras || []).map(x => vai(lado(x, a.en).q, () => abre(x), { lang: l }))),
         S.antes.length > 0 && h('div.chips.ant', null, h('span', null, 'Antes:'), S.antes.map(x => vai((x.c ? lado(x.c, x.en).q : x.q).slice(0, 60), () => { S.antes = S.antes.filter(y => y !== x); troca(x); pinta(); })))].filter(Boolean));
     }
-    const aoVivo = () => h('div.memoria', { id: 'eA' });
+    const aoVivo = sem => [h('div.memoria', { id: 'eA' }),
+      h('div.ajudas', null, !sem && bt('Me ajuda', ajuda, '', { id: 'eMe' }), bt('Contraponto', () => conselho('contra'), 'q'), bt('O que perguntar', () => conselho('perguntar'), 'q'),
+        h('label.arq', null, 'Subir arquivo', h('input', { type: 'file', multiple: true, accept: ACEITA, change: e => { arquivoAgora([...e.target.files]); e.target.value = ''; } }))),
+      h('form.pede', { submit: escrita }, h('input', { id: 'eP', type: 'text', maxlength: 400, autocomplete: 'off', 'aria-label': 'Escreva uma pergunta', placeholder: 'Ou escreva a pergunta aqui' }), h('button.q', null, 'Responder')), h('p.sts', { id: 'eF', role: 'status' })];
+    // Escolha na tela de gravar: de onde vêm as dicas
+    const fontes = () => [['cartoes', 'Sim, dos seus cartões'], ...preps.filter(p => p.tipo !== 'trilha').slice(0, 6).map(p => [p.id, 'Sim, do preparo ' + nomeVaga(p)]), ['nao', 'Não, só transcrever']];
 
     // ---------- Depois ----------
     const marca = (id, nome, prep) => { avs[id] = { nome, em: agoraISO(), prep: prep ? prep.id : '', tipo: ehEnt(prep) ? 'entrevista' : prep.tipo }; return guarda('av_' + id, avs[id]); };
@@ -224,6 +257,6 @@
         r.perguntas.length > 0 && h('section', null, h('h2', null, 'Pergunta por pergunta'), r.perguntas.map(x => h('details.carta', null, h('summary', null, h('span', null, x.p, h('small.n_' + x.nota, null, NOTA[x.nota]))), h('div', null, h('p', null, x.porque), x.abre && [h('p.g', null, 'Uma resposta melhor'), resposta(x.abre, x.l)], x.t && bt('Ver na conversa, ' + x.t, () => vai(x.t.split(':').reduce((s, y) => s * 60 + +y, 0)), 'lk'))))),
         r.cartas.some(c => !c.fim) && h('section', null, h('h2', null, 'Cartões novos para você aprovar'), h('p.g', null, 'Só entram na sua memória se você guardar.'), r.cartas.map((c, i) => !c.fim && h('article.prop', null, h('h3', null, c.p), carta(c.k) && h('p.g', null, 'Hoje: ' + carta(c.k).ap), resposta(c.ap, c.pt), h('details', null, h('summary', null, 'Em inglês'), h('div', { lang: 'en' }, resposta(c.ae, c.en))), h('div.row', null, bt(carta(c.k) ? 'Trocar o cartão' : 'Guardar cartão', () => decide(i, true)), bt('Descartar', () => decide(i, false), 'q'))))), pede];
     }
-    return { carrega, tela, nova, ouve, ajuda, pinta, aoVivo, marca, depois, naCentral, eh: id => !!avs[id] && (avs[id].tipo || 'entrevista') === 'entrevista', nomes: id => { const p = avs[id] && preps.find(x => x.id === avs[id].prep); return (p && p.nomes) || []; }, limpa(k) { apagando = ''; quem = ''; if (!fazendo) falhou = ''; if (R && R.chave !== k) { paraTreino(); R = null; } }, titulo: p => (ehEnt(p) ? 'Entrevista: ' : '') + (p ? nomeVaga(p) : data(new Date())) };
+    return { carrega, tela, nova, desliga, fontes, prep: id => preps.find(p => p.id === id) || null, ouve, ajuda, pinta, aoVivo, marca, depois, naCentral, eh: id => !!avs[id] && (avs[id].tipo || 'entrevista') === 'entrevista', nomes: id => { const p = avs[id] && preps.find(x => x.id === avs[id].prep); return (p && p.nomes) || []; }, limpa(k) { apagando = ''; quem = ''; if (!fazendo) falhou = ''; if (R && R.chave !== k) { paraTreino(); R = null; } }, titulo: p => (ehEnt(p) ? 'Entrevista: ' : '') + (p ? nomeVaga(p) : data(new Date())) };
   };
 })();

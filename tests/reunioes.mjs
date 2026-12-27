@@ -87,6 +87,21 @@ await t('entrevista: conta o jeito de falar e descobre quem é o candidato', () 
   const m = EN.mede(f, x => x.q === 'C'); assert.equal(m.respostas, 2); assert.equal(m.longas, 1); assert.equal(m.numero, 2); assert.equal(m.gente, 15); assert.equal(EN.candidato(f, x => x.q), 'C'); assert.equal(EN.mede([], () => true), null);
 });
 const LC = [{ k: 1, p: 'Qual a sua pretensão?', x: 'Entre 5 e 6 mil.' }, { k: 2, p: 'Conte um erro.' }], PA = { acao: 'ajudar', id: ID, cartas: LC, trecho: 'E qual é a sua pretensão salarial?', idioma: 'pt' };
+await t('arquivo na hora: nome que só existe no arquivo não puxa história antiga', () => {
+  const F = ['A cobertura do Norvex gel é 18 dias', 'O desvio do Zentro veio de um pedido grande', 'A reunião fecha dia 8'], M = [{ p: 'Como evitar rupturas?', q: 'How do you avoid stockouts?', v: '', ap: 'Meço cobertura.', pt: ['Vejo o desvio.'], ae: '', en: [] }];
+  assert.equal(EN.soDoArquivo('Por que a cobertura do Norvex está tão baixa?', F, M), true); assert.equal(EN.soDoArquivo('Como você mede cobertura?', F, M), false);
+  assert.deepEqual(EN.doAssunto(F, ['Norvex', 'Zentro'], 'O desvio foi no SKU 4021.'), [F[2]]); assert.equal(EN.doAssunto(F, ['Norvex', 'Zentro'], 'E o Zentro?').length, 2);
+});
+await t('nome que ninguém citou cai, e o arquivo entrega tudo sobre o nome citado', () => {
+  const f = 'O desvio foi no centro de Extrema, disse a Marina.';
+  assert.equal(EN.nomeNovo('Podemos usar o estoque de Barueri.', f), true); assert.equal(EN.nomeNovo('Podemos olhar Extrema com a Marina. Qual o prazo?', f), false); assert.equal(EN.nomeNovo('Qual o MAPE do SKU em Extrema?', f), false); assert.equal(EN.nomeNovo('What happens in January if we wait?', f), false);
+  const F = ['O estoque do Norvex é 310000', 'O Zentro vende bem', 'O Norvex atrasou 12 dias na importação']; assert.deepEqual(EN.fatosDe('Por que o Norvex caiu?', F, [], ['O Zentro vende bem']), [F[0], F[2], F[1]]);
+});
+await t('ajudar: contraponto não inventa número nem experiência', async () => {
+  const C = { ...PA, pedido: 'contra', trecho: 'A gente decidiu dobrar o estoque do canal para não faltar produto no verão.' };
+  texto = JSON.stringify({ abre: 'Antes de dobrar, eu olharia a cobertura de cada cliente.', l: ['O excesso pode vencer no canal.', 'Reduzi 37% assim em outra empresa.', 'Qual cobertura cada cliente tem hoje?'] }); let r = await P(C); assert.equal(r.s, 200); assert.equal(r.j.l.length, 2); assert.equal(r.j.k, undefined);
+  texto = JSON.stringify({ abre: 'Eu já fiz isso e deu errado.', l: ['Um risco.'] }); assert.equal((await P(C)).s, 502); assert.equal((await P({ ...C, trecho: 'Oi.' })).s, 400);
+});
 await t('ajudar: escolhe o cartão, e resposta com número inventado não passa', async () => {
   texto = '{"k":[1,9],"serve":"sim","abre":"Quero 20 mil."}'; assert.deepEqual((await P(PA)).j, { k: [1], serve: 'sim' });
   texto = JSON.stringify({ k: [2], serve: 'perto', abre: 'Eu corrigi um erro no relatório.', l: ['Reduzi 40% do prazo', 'Avisei o time', 'Está no cartão 2'] }); assert.deepEqual((await P(PA)).j, { k: [2], serve: 'perto', abre: 'Eu corrigi um erro no relatório.', l: ['Avisei o time'] });

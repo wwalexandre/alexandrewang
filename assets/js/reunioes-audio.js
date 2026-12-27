@@ -85,8 +85,8 @@
     tiq = setInterval(() => { if (!pausado && tempo() - rec.t0 >= PARTE) vira(); }, 1000);
     return {
       tempo, pausado: () => pausado,
-      // Só dá para saber no computador, onde o som da chamada chega separado do microfone
-      outroCalado: () => !!olho && performance.now() - ouviu > 4000,
+      // Só dá para saber no computador, onde o som da chamada chega separado do microfone. Enquanto a chamada não fez som nenhum, vale o microfone
+      outroCalado: () => !!olho && ouviu > 0 && performance.now() - ouviu > 4000,
       pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; rec.pause(); nivel(0); },
       continua() { if (!pausado || acabou) return; pausado = false; desde = performance.now(); rec.resume(); },
       async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); if (vivo) vivo.para(); document.removeEventListener('visibilitychange', volta); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); destrava(); if (app) app.gravando(false); return gravado; }

@@ -11,7 +11,7 @@
   const fSP = o => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', ...o }), diaSP = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d), horaSP = d => fSP({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
   const minutos = s => (s < 60 ? 'menos de 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + 'h' + String(Math.round(s % 3600 / 60)).padStart(2, '0'));
   const nomeDia = d => { const x = diaSP(d), hj = diaSP(new Date()); return x === hj ? 'Hoje' : x === diaSP(new Date(Date.now() - 864e5)) ? 'Ontem' : fSP({ weekday: 'long', day: 'numeric', month: 'long', ...(x.slice(0, 4) !== hj.slice(0, 4) ? { year: 'numeric' } : {}) }).format(d); };
-  let uid = '', L = null, M = null, G = null, ev = [], ligado = { google: true, deepgram: false, reserva: false }, vocab = PADRAO, busca = '', achados = null, form = { titulo: '', sistema: A.podeSistema() && localStorage.getItem('reunioes_som') !== 'mic' }, chaves = null, nova = null, aba = 'resumo', renomeia = '', apagar = false, conversaIA = [];
+  let uid = '', L = null, M = null, G = null, ev = [], ligado = { google: true, deepgram: false, reserva: false }, vocab = PADRAO, busca = '', achados = null, form = { titulo: '', sistema: A.podeSistema() && localStorage.getItem('reunioes_som') !== 'mic', dica: localStorage.getItem('reunioes_dica') === 'nao' ? 'nao' : 'cartoes' }, chaves = null, nova = null, aba = 'resumo', renomeia = '', apagar = false, conversaIA = [];
   const revendo = new Set(); // partes sendo ouvidas de novo
   const proc = {}; // o que está acontecendo com cada reunião: { fase, erro }
   let relog; const st = (t, fica) => { $('st').textContent = t; clearTimeout(relog); if (t && !fica) relog = setTimeout(() => { $('st').textContent = ''; }, 5000); };
@@ -125,16 +125,17 @@
   // ---------- Gravar ----------
   const GERRO = { 'sem-gravador': 'Este navegador não grava áudio. Use o Chrome, o Edge ou o Safari atualizado.', microfone: 'O navegador não liberou o microfone. Toque no cadeado ao lado do endereço, permita o microfone e tente de novo.', 'sem-microfone': 'Não achei microfone neste aparelho. Ligue um fone ou microfone e tente de novo.', tela: 'Você fechou a janela de compartilhar. Para gravar o som do computador, escolha a aba ou a tela da reunião.', 'sem-som': 'A tela foi escolhida sem o som. Tente de novo e ligue a opção de compartilhar o áudio, no rodapé da janela.' };
   async function comeca(ent) {
+    const pr = !ent && EN.prep(form.dica); if (pr) { ent = { prep: pr }; if (!form.titulo.trim()) form.titulo = EN.titulo(pr); } const dica = ent ? 'ent' : form.dica === 'nao' ? '' : 'leve';
     const agora = new Date(), id = crypto.randomUUID(), m = { id, titulo: form.titulo.trim().slice(0, 200) || 'Reunião de ' + fSP({ day: '2-digit', month: '2-digit' }).format(agora) + ', ' + horaSP(agora).replace(':', 'h'), inicio: agora.toISOString() }; let g;
     form.erro = ''; form.abrindo = true; desenha();
-    const vivo = { liga: null }; G = { id, titulo: m.titulo, notas: '', linhas: [], comeco: null, texto: '', parcial: '', aviso: '', av: '', onda: [], ent: ent || null }; if (ent) EN.nova(G, ent.prep);
+    const vivo = { liga: null }; G = { id, titulo: m.titulo, notas: '', linhas: [], comeco: null, texto: '', parcial: '', aviso: '', av: '', onda: [], ent: ent || null, dica }; if (dica) EN.nova(G, ent ? ent.prep : null, !ent);
     try {
       vivo.som = p => { if (vivo.liga) vivo.liga.som(p); }; vivo.para = () => vivo.liga && vivo.liga.para();
       g = await A.grava({ r: id, sistema: form.sistema, vivo, nivel: v => { G && G.onda.push(v); }, aviso: q => { if (!G) return; G.aviso = { microfone: 'O microfone foi desligado. Encerre e grave de novo; o que já foi gravado está salvo.', mudo: 'O aparelho cortou o microfone, talvez por uma ligação.', sistema: 'O som do computador parou de ser compartilhado. O microfone continua gravando.', disco: 'Pouco espaço no aparelho. Encerre a gravação para não perder o que já foi dito.' }[q] || ''; pinta(); }, parte: () => { if (G && G.id === id && !G.fim) processa(id); } });
     } catch (e) { G = null; form.abrindo = false; form.erro = GERRO[e.message] || 'Não consegui começar a gravar. Tente de novo.'; return desenha(); }
     form.abrindo = false; G.g = g; desenha(); window.addEventListener('beforeunload', segura);
     if (ent) EN.marca(id, m.titulo.replace(/^Entrevista: /, ''), ent.prep).catch(() => {});
-    try { await cria(m); if (L) L.unshift({ ...m, estado: 'gravando', duracao_s: 0, resumo: null }); if (G && G.id === id && !G.fim) vivo.liga = A.legenda({ token: () => api('vivo', id, { vocab: palavras(id), idiomas: ['pt-BR', 'en-US'] }), texto: (t, fim) => { if (!G || G.id !== id) return; const s = G.g.tempo(); if (G.comeco === null) G.comeco = Math.max(0, s - 1); if (fim) { G.linhas.push({ t: Math.round(G.comeco * 10) / 10, d: Math.round((s - G.comeco) * 10) / 10, x: t.trim() }); G.comeco = null; G.texto = (G.texto + ' ' + t.trim()).slice(-6000); G.parcial = ''; } else G.parcial = t; pinta(); if (G.ent) EN.ouve(); }, aviso: t => { if (G) { G.av = t; pinta(); } } }); }
+    try { await cria(m); if (L) L.unshift({ ...m, estado: 'gravando', duracao_s: 0, resumo: null }); if (G && G.id === id && !G.fim) vivo.liga = A.legenda({ token: () => api('vivo', id, { vocab: palavras(id), idiomas: ['pt-BR', 'en-US'] }), texto: (t, fim) => { if (!G || G.id !== id) return; const s = G.g.tempo(); if (G.comeco === null) G.comeco = Math.max(0, s - 1); if (fim) { G.linhas.push({ t: Math.round(G.comeco * 10) / 10, d: Math.round((s - G.comeco) * 10) / 10, x: t.trim() }); G.comeco = null; G.texto = (G.texto + ' ' + t.trim()).slice(-6000); G.parcial = ''; } else G.parcial = t; pinta(); if (G.dica) EN.ouve(); }, aviso: t => { if (G) { G.av = t; pinta(); } } }); }
     catch (e) { if (G) { G.av = 'Sem conexão com o banco. O áudio está sendo guardado neste aparelho.'; pinta(); } }
   }
   const segura = e => { e.preventDefault(); e.returnValue = ''; };
@@ -142,7 +143,7 @@
     if (!G || G.fim) return; G.fim = true; const { id, notas, titulo, linhas } = G, ult = G.parcial.trim(); if (ult) linhas.push({ t: Math.round((G.comeco || 0) * 10) / 10, d: 2, x: ult }); $('gFim').disabled = true; $('gFim').textContent = 'Salvando';
     const s = await G.g.para(); window.removeEventListener('beforeunload', segura); muda_depois.g(id, { duracao_s: Math.round(s), titulo, notas });
     try { await Promise.race([sobe(), new Promise((ok, ruim) => setTimeout(() => ruim(new Error('tempo')), 8000))]); await rascunho(id, linhas); } catch (e) { st('Sem conexão. O áudio e as notas estão guardados neste aparelho.', true); }
-    G = null; form = { titulo: '', sistema: form.sistema };
+    G = null; form = { titulo: '', sistema: form.sistema, dica: form.dica === 'nao' ? 'nao' : 'cartoes' };
     location.hash = '#/r/' + id; processa(id);
   }
   async function traz(arq) {
@@ -165,6 +166,7 @@
     return h('section.grava', { 'aria-labelledby': 'tit' }, h('h1', { id: 'tit', tabindex: '-1' }, 'Gravar uma reunião'),
       h('label', { for: 'gT' }, 'Assunto'), h('input', { id: 'gT', type: 'text', maxlength: 200, autocomplete: 'off', value: form.titulo, placeholder: 'Pode deixar em branco', input: e => { form.titulo = e.target.value; } }),
       ja && ja.t !== form.titulo && h('p.ja', null, 'Na agenda agora: ' + ja.t + ' ', bt('Usar este nome', () => { form.titulo = ja.t; desenha(); }, 'lk')),
+      h('label', { for: 'gD' }, 'Dicas para responder'), h('select', { id: 'gD', change: e => { form.dica = e.target.value; localStorage.setItem('reunioes_dica', form.dica === 'nao' ? 'nao' : 'sim'); } }, EN.fontes().map(([v, t]) => h('option', { value: v, selected: v === form.dica }, t))), h('p.g.dic', null, 'Quando alguém faz uma pergunta, a resposta aparece na tela enquanto grava.'),
       somOps(),
       form.erro && h('p.erro', { role: 'alert' }, form.erro),
       h('div.row', null, bt(form.abrindo ? 'Abrindo o microfone' : 'Gravar', () => comeca(), 'rec', { id: 'gVai', disabled: !pode || form.abrindo || form.lendo }), h('label.arq' + (pode && !form.lendo ? '' : '.off'), null, form.lendo ? 'Lendo o arquivo' : 'Importar um áudio', h('input', { type: 'file', accept: 'audio/*,video/mp4,video/webm,.m4a', disabled: !pode || form.lendo, change: e => traz(e.target.files[0]) }))),
@@ -186,18 +188,19 @@
   // Gravando: a tela é montada uma vez e só o que muda é pintado, para não atrapalhar quem está anotando
   function gravando() {
     const pausa = bt('Pausar', e => { const g = G.g; if (g.pausado()) g.continua(); else g.pausa(); e.target.textContent = g.pausado() ? 'Continuar' : 'Pausar'; $('gE').textContent = g.pausado() ? 'em pausa' : 'gravando'; }, 'q');
-    if (G.ent) return h('section.aovivo.ent', null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando'))), h('p.erro', { id: 'gA', role: 'alert' }), EN.aoVivo(),
+    if (G.ent) return h('section.aovivo.ent', null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando'))), h('p.erro', { id: 'gA', role: 'alert' }), EN.aoVivo(true),
       h('div.row.fixo', null, bt('Me ajuda', EN.ajuda, 'rec', { id: 'eMe' }), bt('Encerrar', encerra, 'q', { id: 'gFim' }), pausa), h('canvas', { id: 'gO', 'aria-hidden': 'true' }), h('p.leg', { id: 'gL' }, 'O que for dito aparece aqui.'), h('p.g', { id: 'gV' }),
       h('details', null, h('summary', null, 'Suas notas'), h('textarea', { id: 'gN', maxlength: 20000, 'aria-label': 'Suas notas', input: e => { G.notas = e.target.value; muda_depois.g(G.id, { notas: G.notas }); } }, G.notas)));
     return h('section.aovivo', null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando'))),
       h('canvas', { id: 'gO', 'aria-hidden': 'true' }), h('p.erro', { id: 'gA', role: 'alert' }),
+      G.dica && h('section.dicas', { 'aria-label': 'Dicas para responder' }, EN.aoVivo(), h('p', null, bt('Desligar dicas', e => { G.dica = ''; EN.desliga(); e.target.closest('section').remove(); $('tit').focus({ preventScroll: true }); }, 'lk'))),
       h('div.par', null, h('div', null, h('h2', null, 'Suas notas'), h('textarea', { id: 'gN', maxlength: 20000, 'aria-label': 'Suas notas', placeholder: 'Anote só o que não pode esquecer. O resumo dá prioridade a isso.', input: e => { G.notas = e.target.value; muda_depois.g(G.id, { notas: G.notas }); } }, G.notas)),
         h('div', null, h('h2', null, 'Ao vivo'), h('p.leg', { id: 'gL' }, 'Fale, e o texto aparece aqui.'), h('p.g', { id: 'gV' }))),
       h('div.row.fixo', null, bt('Encerrar e resumir', encerra, 'rec', { id: 'gFim' }), pausa),
       h('p.g', null, window.AppReunioes ? 'O app segue gravando com a tela apagada enquanto o aviso estiver no topo. Faça um teste curto antes da primeira reunião importante.' : /iPhone|iPad|Android/.test(navigator.userAgent) ? 'Deixe esta tela aberta: se o celular bloquear ou você trocar de app, a gravação pode parar.' : 'Pode trocar de aba. Só não feche esta.'));
   }
   function pinta() {
-    if (!G || !$('gL')) return; if (G.texto || G.parcial) { const p = $('gL'); p.replaceChildren(G.texto, ' ', h('span', null, G.parcial)); p.scrollTop = p.scrollHeight; } $('gV').textContent = G.av; $('gA').textContent = G.aviso; if (G.ent && !$('eA').firstChild) EN.pinta();
+    if (!G || !$('gL')) return; if (G.texto || G.parcial) { const p = $('gL'); p.replaceChildren(G.texto, ' ', h('span', null, G.parcial)); p.scrollTop = p.scrollHeight; } $('gV').textContent = G.av; $('gA').textContent = G.aviso; if (G.dica && $('eA') && !$('eA').firstChild) EN.pinta();
   }
   function onda() {
     if (!G || !G.g || !$('gO')) return; $('gH').textContent = T.relogio(G.g.tempo());
