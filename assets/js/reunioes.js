@@ -195,12 +195,13 @@
     if (G.ent) return h('section.aovivo.ent', null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando'))), h('p.erro', { id: 'gA', role: 'alert' }), EN.aoVivo(true),
       h('div.row.fixo', null, bt('Me ajuda', EN.ajuda, 'rec', { id: 'eMe' }), bt('Encerrar', encerra, 'q', { id: 'gFim' }), pausa), h('canvas', { id: 'gO', 'aria-hidden': 'true' }), h('p.leg', { id: 'gL' }, 'O que for dito aparece aqui.'), h('p.g', { id: 'gV' }),
       h('details', null, h('summary', null, 'Suas notas'), h('textarea', { id: 'gN', maxlength: 20000, 'aria-label': 'Suas notas', input: e => { G.notas = e.target.value; muda_depois.g(G.id, { notas: G.notas }); } }, G.notas)));
-    return h('section.aovivo', null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando'))),
+    const fecha = h('div.row' + (G.dica ? '.ctl' : '.fixo'), null, G.dica ? [pausa, bt('Encerrar', encerra, 'rec', { id: 'gFim' })] : [bt('Encerrar e resumir', encerra, 'rec', { id: 'gFim' }), pausa]);
+    return h('section.aovivo' + (G.dica ? '.comdica' : ''), null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando')), G.dica && fecha),
       h('canvas', { id: 'gO', 'aria-hidden': 'true' }), h('p.erro', { id: 'gA', role: 'alert' }),
       G.dica && h('section.dicas', { 'aria-label': 'Dicas para responder' }, EN.aoVivo(), h('p', null, bt('Desligar dicas', e => { G.dica = ''; EN.desliga(); e.target.closest('section').remove(); $('tit').focus({ preventScroll: true }); }, 'lk'))),
       h('div.par', null, h('div', null, h('h2', null, 'Suas notas'), h('textarea', { id: 'gN', maxlength: 20000, 'aria-label': 'Suas notas', placeholder: 'Anote só o que não pode esquecer. O resumo dá prioridade a isso.', input: e => { G.notas = e.target.value; muda_depois.g(G.id, { notas: G.notas }); } }, G.notas)),
         h('div', null, h('h2', null, 'Ao vivo'), h('p.leg', { id: 'gL' }, 'Fale, e o texto aparece aqui.'), h('p.g', { id: 'gV' }))),
-      h('div.row.fixo', null, bt('Encerrar e resumir', encerra, 'rec', { id: 'gFim' }), pausa),
+      !G.dica && fecha,
       h('p.g', null, window.AppReunioes ? 'O app segue gravando com a tela apagada enquanto o aviso estiver no topo. Faça um teste curto antes da primeira reunião importante.' : /iPhone|iPad|Android/.test(navigator.userAgent) ? 'Deixe esta tela aberta: se o celular bloquear ou você trocar de app, a gravação pode parar.' : 'Pode trocar de aba. Só não feche esta.'));
   }
   function pinta() {
