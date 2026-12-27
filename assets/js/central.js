@@ -58,7 +58,7 @@
   async function baixa() {
     const tudo = [];
     for (let i = 0; ; i += 1000) {
-      const { data, error } = await sb.from('central_docs').select('id,dados').order('id').range(i, i + 999);
+      const { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.en_resumo,id.not.like.en\\_*').order('id').range(i, i + 999);
       if (error) throw error;
       tudo.push(...data);
       if (data.length < 1000) break;
@@ -70,6 +70,7 @@
     // Progresso que os sites de treino gravam sozinhos. Se falhar, vale a última cópia.
     const { data: ap } = await sb.from('central_apps').select('app,resumo,atualizado_em');
     if (ap) A = Object.fromEntries(ap.map(x => [x.app, { ...x.resumo, em: x.atualizado_em }]));
+    if (M.en_resumo) A.ingles = M.en_resumo;
     guarda();
   }
 
@@ -145,12 +146,19 @@
   const horaAg = () => new Date(AG.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const irAg = () => { vai('mais'); setTimeout(() => $('agenda') && $('agenda').scrollIntoView(), 60); };
   // De onde vem o calendário, em uma linha
-  const fonteAg = () => { const n = agendas().length; return n && AG ? [n === 1 ? 'Uma agenda ao vivo, lida às ' : n + ' agendas ao vivo, lidas às ', horaAg(), '. ', agMsg, n < 2 && bt('Ligar o outro e-mail', irAg, 'lk', { id: 'agL' })] : M.agenda_copia ? ['Suas duas agendas, copiadas em ' + br(M.agenda_copia.em) + '. A principal é copiada uma vez por dia. A outra só muda quando for ligada ao vivo. ', bt('Ligar as duas ao vivo', irAg, 'lk', { id: 'agL' })] : [bt('Ligar minhas agendas', irAg, 'lk', { id: 'agL' })]; };
+  const fonteAg = () => { const n = agendas().length; return n && AG ? [n === 1 ? 'Uma agenda ao vivo, lida às ' : n + ' agendas ao vivo, lidas às ', horaAg(), '. ', agMsg, n < 2 && bt('Ligar o outro e-mail', irAg, 'lk', { id: 'agL' })] : M.agenda_copia ? ['Cópia de ' + (M.agenda_copia.em === hj() ? 'hoje' : br(M.agenda_copia.em)) + (M.agenda_copia.hr ? ', às ' + M.agenda_copia.hr : '') + '. O que você mudou no Google depois disso ainda não está aqui. Ligando, passa a ler sozinha. ', bt('Ligar ao vivo, 2 minutos', irAg, 'lk', { id: 'agL' })] : [bt('Ligar minhas agendas', irAg, 'lk', { id: 'agL' })]; };
+  // Toda leitura ao vivo vira a cópia mais nova: serve ao Kai, à TV, ao áudio do dia e a qualquer IA, sem ninguém precisar copiar
+  const copiaAg = () => {
+    const a = M.agenda_copia || { ev: [] }, d = hj(), fim = soma(d, 190), ch = e => [e.d, e.f, e.h, e.a, e.t, e.dia].join('|'), vivos = eventosAg();
+    const ev = [...vivos, ...a.ev.filter(e => e.d > fim && !vivos.some(x => ch(x) === ch(e)))].sort((x, y) => (x.d + (x.h || '') < y.d + (y.h || '') ? -1 : 1)), hr = new Date().toTimeString().slice(0, 5);
+    if (a.em === d && JSON.stringify(a.ev.map(ch)) === JSON.stringify(ev.map(ch))) return;
+    M.agenda_copia = { em: d, hr, ev, por: 'site' }; pend.agenda_copia = Math.random(); envia();
+  };
   async function puxaAgenda() {
     if (!agendas().length) return;
     try {
       const { data } = await sb.auth.getSession(), r = await fetch('/api/agenda', { method: 'POST', headers: { Authorization: 'Bearer ' + data.session.access_token } }), j = await r.json();
-      if (j.ev) { const ruim = (j.cal || []).map((x, i) => x.erro && nomeAg(agendas()[i], i)).filter(Boolean); AG = { em: Date.now(), ev: j.ev }; agMsg = ruim.length ? 'Não consegui ler: ' + ruim.join(', ') + '. As outras estão em dia.' : ''; guarda(); }
+      if (j.ev) { const ruim = (j.cal || []).map((x, i) => x.erro && nomeAg(agendas()[i], i)).filter(Boolean); AG = { em: Date.now(), ev: j.ev }; agMsg = ruim.length ? 'Não consegui ler: ' + ruim.join(', ') + '. As outras estão em dia.' : ''; if (!ruim.length) copiaAg(); guarda(); }
       else agMsg = j.erro === 'endereco' ? 'O Google recusou esse endereço. Copie de novo o endereço secreto.' : 'Não consegui ler a agenda agora. Tento de novo quando você abrir a página.';
     } catch (e) { agMsg = 'Sem conexão com a agenda. Mostrando a última cópia.'; }
     desenha();
@@ -160,7 +168,7 @@
     return [h('h2', { id: 'agenda' }, 'Minhas agendas'), l.length > 0 && [h('p', { role: 'status' }, agMsg || (AG ? 'Lidas às ' + horaAg() + '. A Central lê de novo sozinha enquanto está aberta.' : 'Lendo...')),
         l.map((x, i) => h('div.fr', null, h('b', null, nomeAg(x, i)), bt('Desligar', () => { AG = null; salva('agenda', { l: l.filter((_, j) => j !== i) }); puxaAgenda(); }, 'lk', { id: 'agX' + i, 'aria-label': 'Desligar ' + nomeAg(x, i) }))), h('p', null, bt('Ler agora', puxaAgenda, 'q', { id: 'agR' }))],
       l.length < 4 && [h(l.length ? 'h3' : 'p', null, l.length ? 'Ligar outro e-mail' : 'Ligue cada e-mail uma vez. A Central junta tudo num calendário só, sem poder mudar nada no Google.'),
-        h('ol', null, h('li', null, 'No computador, entre com o e-mail que quer ligar e abra o ', h('a', { href: 'https://calendar.google.com/calendar/r/settings', target: '_blank', rel: 'noopener' }, 'Google Agenda, Configurações'), '.'), h('li', null, 'Na coluna da esquerda, clique no nome da agenda e depois em "Integrar agenda".'), h('li', null, 'Copie o "Endereço secreto no formato iCal" e cole aqui. Repita com o outro e-mail.')),
+        h('ol', null, h('li', null, 'No computador, abra as ', h('a', { href: 'https://calendar.google.com/calendar/r/settings', target: '_blank', rel: 'noopener' }, 'Configurações do Google Agenda'), '. No celular essa opção não aparece.'), h('li', null, 'Na coluna da esquerda, embaixo de "Configurações das minhas agendas", clique no seu nome.'), h('li', null, 'Clique em "Integrar agenda" e desça até "Endereço secreto no formato iCal".'), h('li', null, 'Clique no botão de copiar ao lado dele, volte aqui e cole no campo abaixo.')), h('p.g', null, 'É uma vez só. Depois a Central lê direto do Google, sem o Claude e sem o computador ligado. Para o outro e-mail, troque de conta no Google e repita.'),
         h('form.l', { id: 'fag' }, h('input', { type: 'password', id: 'agu', autocomplete: 'off', 'aria-label': 'Endereço secreto da agenda' }), h('button', null, 'Ligar')), h('p.erro', { role: 'alert' }, !l.length && agMsg),
         h('p.g', null, 'Quem tem esse endereço lê a sua agenda. Cole só aqui, nunca em conversa ou nota.')],
       h('h2', null, 'Férias, viagens e feriados'), h('p', null, 'Em viagem e férias a Central não cobra nada e a sequência não quebra. Em feriado em casa, você escolhe na hora.'),

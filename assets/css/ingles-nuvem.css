@@ -1,0 +1,17 @@
+/* Login e linha do topo do treino de inglês. O resto está em ingles.css, gerado do modelo. */
+#boot { padding-top: 40px }
+.entrar { display: grid; gap: 10px; max-width: 380px; margin: 9vh auto 0 }
+.entrar h1 { font-size: 30px }
+.entrar button { margin-top: 8px }
+.erro { color: light-dark(#a31515, #ff9d94); font-weight: 600 }
+.erro:empty { display: none }
+.ida { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: none; font-size: 15px; margin-bottom: 4px }
+.ida a { color: #fff; display: inline-flex; align-items: center; min-height: 44px }
+.ida span { color: #d8dadd; text-align: right }
+/* Dia a dia britânico */
+.dops { display: grid; gap: 10px; max-width: 560px }
+.dops button { text-align: left; min-height: 52px }
+.dops .certo { background: light-dark(#e2f3e6, #173a22); border-color: light-dark(#1c7a3b, #6fd08c); opacity: 1 }
+.dops .errado { background: light-dark(#fbe6e4, #46201d); border-color: light-dark(#a31515, #ff9d94) }
+.dfr { font-size: 21px; font-weight: 600; line-height: 1.6 }
+.dfr mark { background: light-dark(#ffe08a, #6b5200); color: inherit; border-radius: 4px; padding: 1px 3px }

@@ -22,11 +22,11 @@
   const st = t => { $('st').replaceChildren(h('span', null, t), h('span', null, h('a', { href: '/central/', style: 'color:inherit' }, 'Abrir a Minha Central'), ' ', document.fullscreenEnabled && h('a', { href: '#', style: 'color:inherit;margin-left:1rem', click: e => { e.preventDefault(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } }, 'Tela cheia'), h('a', { href: '#', id: 'rodar', style: 'color:inherit;margin-left:1rem', click: e => { e.preventDefault(); roda(!volta); } }, volta ? 'Parar de alternar' : 'Alternar telas'))); };
   async function baixa() {
     const tudo = [];
-    for (let i = 0; ; i += 1000) { const { data, error } = await sb.from('central_docs').select('id,dados').order('id').range(i, i + 999); if (error) throw error; tudo.push(...data); if (data.length < 1000) break; }
+    for (let i = 0; ; i += 1000) { const { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.en_resumo,id.not.like.en\\_*').order('id').range(i, i + 999); if (error) throw error; tudo.push(...data); if (data.length < 1000) break; }
     const n = {}; let c = null; for (const x of tudo) if (x.id === 'conteudo') c = x.dados; else if (x.id !== 'projetos') n[x.id] = x.dados;
     // Marcações que ainda não subiram valem mais que a cópia do banco
     try { const l = JSON.parse(localStorage.getItem(CH) || 'null'); if (l && l.uid === uid) for (const k in l.pend || {}) if (l.M[k]) n[k] = l.M[k]; } catch (e) { /* nada */ }
-    D = c; M = n; const { data: ap } = await sb.from('central_apps').select('app,resumo'); if (ap) A = Object.fromEntries(ap.map(x => [x.app, x.resumo || {}])); if (D) guarda();
+    D = c; M = n; const { data: ap } = await sb.from('central_apps').select('app,resumo'); if (ap) A = Object.fromEntries(ap.map(x => [x.app, x.resumo || {}])); if (M.en_resumo) A.ingles = M.en_resumo; if (D) guarda();
   }
   async function salva(id, v) {
     M[id] = v;
