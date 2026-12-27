@@ -157,7 +157,7 @@
     const b = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await audio.arrayBuffer()), c = b.getChannelData(0), l = [];
     for (let i = 0; i < c.length; i += CORTE * 16000) { const x = c.subarray(i, i + CORTE * 16000); l.push({ b: new Blob([window.ReunioesTexto.wav(x)]), mime: 'audio/wav', t: i / 16000, d: x.length / 16000 }); } return l;
   }
-  async function transcreve({ audio, mime, dur, vocab, liga, api, manda, pista, curto }) {
+  async function transcreve({ audio, mime, dur, vocab, liga, api, manda, pista, curto, espera = 4000 }) {
     let uri = '', erro = null; const fila = [];
     const google = via => async () => {
       if (!uri) { const { url } = await api('subir', { mime, tamanho: audio.size }), e = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: audio }); if (!e.ok) throw new Error('servico'); uri = (await e.json()).file.uri; }
@@ -175,13 +175,14 @@
     const livres = fila.filter(([k]) => !(descansa[k] > Date.now()));
     for (const [k, f] of livres.length ? livres : fila) {
       try {
-        let falas = window.ReunioesTexto.ajusta(await f(), dur); delete descansa[k];
+        // Serviço cheio costuma voltar em segundos: o melhor modelo ganha uma segunda chance antes de cair para outro
+        let falas = window.ReunioesTexto.ajusta(await f().catch(async e => { if (e.message !== 'servico' || k !== 'g0') throw e; await new Promise(r => setTimeout(r, espera)); return f(); }), dur); delete descansa[k];
         // Em conversa com vários idiomas, um modelo pode pular trechos. Se o texto ao vivo ouviu algo no vazio, outro modelo completa
         const vazios = /^g[01]$/.test(k) ? window.ReunioesTexto.vazios(falas, dur, k === 'g1' ? null : pista || []) : [];
         if (vazios.length) try { falas = window.ReunioesTexto.completa(falas, window.ReunioesTexto.ajusta(await google(2)(), dur), vazios); } catch (e) { /* fica o que já veio */ }
         return { falas, uri, via: k };
       }
-      catch (e) { if (/^(sessao|rede|dono|id|banco)$/.test(e.message) || !navigator.onLine) throw e; if (e.message !== 'audio') descansa[k] = Date.now() + 6e5; erro = e.message in { cota: 1, tempo: 1, audio: 1 } ? e : erro || e; }
+      catch (e) { if (/^(sessao|rede|dono|id|banco)$/.test(e.message) || !navigator.onLine) throw e; if (e.message !== 'audio') descansa[k] = Date.now() + (e.message === 'cota' ? 6e5 : 3e4); erro = e.message in { cota: 1, tempo: 1, audio: 1 } ? e : erro || e; }
     }
     throw erro || new Error('desligado');
   }

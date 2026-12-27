@@ -110,8 +110,8 @@
         if (!x.falas.length && !x.notas) { await muda(r, { estado: 'pronta' }); devo.g(r); fase(r); return; }
         await resume(r, m.titulo, x.nomes); devo.g(r); delete vezes[r];
       } catch (e) {
-        const passa = /^(cota|tempo|servico|banco)$/.test(e && e.message) && (vezes[r] = (vezes[r] || 0) + 1) <= 3; fase(r, '', dizErro(e) + (passa ? ' Vou tentar de novo sozinho.' : ''));
-        if (passa) setTimeout(() => processa(r), 20000 * vezes[r]);
+        const passa = /^(cota|tempo|servico|banco)$/.test(e && e.message) && (vezes[r] = (vezes[r] || 0) + 1) <= 8; fase(r, '', dizErro(e) + (passa ? ' Vou tentar de novo sozinho.' : ''));
+        if (passa) setTimeout(() => processa(r), Math.min(3e5, 1e4 * 2 ** vezes[r]));
       }
     };
     return navigator.locks ? navigator.locks.request('reuniao-' + r, { ifAvailable: true }, k => (k ? roda() : null)) : roda();

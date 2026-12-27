@@ -211,6 +211,18 @@ await t('ao vivo: queda reenvia o som, silêncio não derruba, reserva entra', a
   di('inputTranscription', 'Only to find empty shelves and no toilet paper.'); assert.equal(L2.length, 1, 'fechamento atrasado não repete'); di('inputTranscription', 'Nosotros tenemos una ruptura.'); di('inputTranscription', '* *Context:* The user'); assert.deepEqual(L2.slice(1), ['Nosotros tenemos una ruptura.']); l2.para();
   l.para(); const q = S.length; await anda(6e5); assert.equal(S.length, q, 'parou de vez');
 });
+await t('transcrição: serviço cheio tenta o melhor modelo de novo antes de trocar', async () => {
+  const { readFileSync } = await import('node:fs'), vm = await import('node:vm'), w = { indexedDB: {}, ReunioesTexto: T };
+  vm.runInContext(readFileSync(new URL('../assets/js/reunioes-audio.js', import.meta.url), 'utf8'), vm.createContext({ window: w, navigator: { userAgent: '', onLine: true }, IDBKeyRange: {}, setTimeout, clearTimeout, URLSearchParams, fetch: async () => ({ ok: true, json: async () => ({ file: { uri: 'u' } }) }) }));
+  const roda = async cai => { const vias = [], r = await w.ReunioesAudio.transcreve({ audio: { size: 1 }, mime: 'audio/webm', dur: 5, vocab: [], liga: { google: true }, espera: 1, manda: null, api: async (a, x) => { if (a === 'subir') return { url: 'x' }; vias.push(x.via); if (vias.length <= cai) throw new Error('servico'); return { falas: [{ p: '0', t: 0, d: 5, x: 'oi' }] }; } }); return [r.via, vias.join()]; };
+  assert.deepEqual(await roda(1), ['g0', '0,0']); assert.deepEqual(await roda(2), ['g2', '0,0,2']);
+});
+await t('resumo: combinado que ficou de fora é pedido de novo', async () => {
+  const real = globalThis.fetch, pediu = []; const m2 = x => [{ inicio: '2026-12-27T15:00:00Z', notas: '', nomes: {}, falas: [{ n: 1, p: '0', t: 1, d: 2, x }] }];
+  const com = async x => { pediu.length = 0; globalThis.fetch = async (u, o = {}) => { if (String(u).includes('.supabase.co')) return new Response(JSON.stringify(m2(x))); const s = String(o.body), so = s.includes('Liste os combinados'); pediu.push(so); return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ resumo: 'Tudo certo.', ações: so ? [{ o: 'Enviar a planilha' }] : [] }) }] } }] })); }; try { return (await P({ acao: 'resumir', id: ID })).j.resumo.acoes.length; } finally { globalThis.fetch = real; } };
+  assert.equal(await com('Perfecto, después te mando la planilla con el pronóstico del mes.'), 1); assert.equal(await com('I will confirm the lead time with the supplier by Friday, no problem.'), 1);
+  assert.equal(await com('Hoje choveu bastante em São Paulo e o trânsito ficou bem parado.'), 0); assert.deepEqual(pediu, [false]);
+});
 await t('ideias de mercado: três idiomas, só quando pedem sugestão', () => {
   const I = req('../assets/js/reunioes-ideias.js'), E = req('../assets/js/reunioes-entrevista.js');
   for (const x of I.L) for (const k of ['pt', 'en', 'es']) { assert.equal(x[k].length, 4, x.id); assert.ok(!E.trocouIdioma(x[k].join(' '), k), x.id + k); }
