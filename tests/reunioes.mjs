@@ -5,12 +5,14 @@ const req = createRequire(import.meta.url), T = req('../assets/js/reunioes-texto
 let n = 0; const t = async (nome, f) => { try { await f(); n++; } catch (e) { console.log('FALHA', nome, '\n ', e.message); process.exitCode = 1; } };
 const ID = '11111111-1111-4111-8111-111111111111', JWT = 'Bearer aaa.bbb.ccc', K = 'k'.repeat(43);
 const chama = async (f, op) => { const r = { h: {}, setHeader(k, v) { this.h[k] = v; }, status(s) { this.s = s; return this; }, json(j) { this.j = j; return this; }, end() { return this; } }; await f({ method: 'POST', headers: {}, ...op }, r); return r; };
-const saiu = []; let tipo = 'pessoal', texto = '';
+const saiu = []; let texto = '';
 Object.assign(process.env, { GEMINI_API_KEY: 'g', OPENROUTER_API_KEY: 'o', DEEPGRAM_API_KEY: 'd' }); delete process.env.OPENROUTER_API_KEY_CENTRAL;
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); saiu.push({ u, b: o.body }); const J = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
   if (u.includes('/rpc/mcp_reunioes')) { const b = JSON.parse(o.body); return J(b.p_chave !== K ? { erro: 'chave' } : b.p_acao === 'oi' ? { ok: true } : { recebi: b.p_args }); }
-  if (u.includes('.supabase.co')) return o.headers.Authorization === JWT ? J([{ tipo, inicio: '2026-12-27T15:00:00Z', notas: '', nomes: {}, falas: [{ n: 1, p: '0', t: 1, d: 2, x: 'Uma conversa comprida o bastante para virar resumo.' }] }]) : J({}, 401);
+  if (u.includes('.supabase.co')) return o.headers.Authorization === JWT ? J([{ inicio: '2026-12-27T15:00:00Z', notas: '', nomes: {}, falas: [{ n: 1, p: '0', t: 1, d: 2, x: 'Uma conversa comprida o bastante para virar resumo.' }] }]) : J({}, 401);
+  if (u.includes('/audio/transcriptions')) return J({ text: 'Um dois tres. Um dois tres.' });
+  if (u.includes('/v1beta/files/')) return J({ state: 'ACTIVE' });
   if (u.includes('openrouter')) return J({ choices: [{ message: { content: texto } }] }); if (u.includes('deepgram')) return J({ access_token: 'curto' });
   return J({ candidates: [{ content: { parts: [{ text: texto }] } }], name: 'tk' });
 };
@@ -28,16 +30,36 @@ await t('texto sem acento é percebido', () => { assert.equal(R.acentuado('A reu
 
 const P = (b, h = { authorization: JWT }) => chama(R, { headers: h, body: b });
 await t('api: GET, sem sessão e sessão falsa', async () => { assert.equal((await chama(R, { method: 'GET' })).s, 405); assert.equal((await P({}, {})).s, 401); assert.equal((await P({ acao: 'resumir', id: ID }, { authorization: 'Bearer x.y.z' })).s, 401); });
-await t('api: estado não mostra chave', async () => assert.deepEqual((await P({ acao: 'estado' })).j, { pessoal: true, reservada: true }));
+await t('api: estado não mostra chave', async () => assert.deepEqual((await P({ acao: 'estado' })).j, { google: true, deepgram: true, reserva: true }));
 await t('api: áudio só de endereço do Google', async () => assert.equal((await P({ acao: 'transcrever', id: ID, uri: 'https://generativelanguage.googleapis.com.mal.example/v1beta/files/abcd', mime: 'audio/webm' })).s, 400));
-tipo = 'reservada'; texto = JSON.stringify({ resumo: 'Resumo.' });
-await t('reservada nunca chega ao Google', async () => {
-  saiu.length = 0; for (const acao of ['subir', 'transcrever', 'vivo']) assert.equal((await P({ acao, id: ID, mime: 'audio/webm', tamanho: 9000, uri: 'https://generativelanguage.googleapis.com/v1beta/files/abcd' })).s, 403);
-  assert.equal((await P({ acao: 'resumir', id: ID })).s, 200); await P({ acao: 'perguntar', id: ID, pergunta: 'O que ficou?' }); assert.equal((await P({ acao: 'reservado', id: ID })).j.token, 'curto');
-  assert.ok(!saiu.some(x => x.u.includes('googleapis'))); const p = JSON.parse(saiu.find(x => x.u.includes('openrouter')).b).provider; assert.equal(p.zdr, true); assert.equal(p.data_collection, 'deny'); assert.deepEqual(p.max_price, { prompt: 0, completion: 0 });
+// Fila de serviços: cada um tem a sua vez, e a troca de um para o outro nunca custa dinheiro
+const URI = 'https://generativelanguage.googleapis.com/v1beta/files/abcd';
+await t('fila: os três modelos do Google, e nenhum fora da lista', async () => {
+  const usou = []; for (const via of [0, 1, 2]) { saiu.length = 0; assert.equal((await P({ acao: 'transcrever', id: ID, uri: URI, mime: 'audio/webm', via })).s, 200); usou.push(/models\/([^:]+)/.exec(saiu.find(x => x.u.includes(':generateContent')).u)[1]); }
+  assert.equal(new Set(usou).size, 3); assert.equal((await P({ acao: 'transcrever', id: ID, uri: URI, mime: 'audio/webm', via: 3 })).s, 400);
 });
-tipo = 'pessoal';
-await t('pessoal não pega token do Deepgram', async () => assert.equal((await P({ acao: 'reservado', id: ID })).s, 400));
+const CRUA = (corpo, h = {}, q = {}) => chama(R, { headers: { authorization: JWT, 'content-type': 'application/octet-stream', ...h }, query: { acao: 'reserva', id: ID, mime: 'audio/webm', dur: '20', ...q }, body: corpo });
+await t('reserva: só modelo gratuito do OpenRouter, com sessão e tamanho certo', async () => {
+  saiu.length = 0; const r = await CRUA(Buffer.alloc(900)); assert.equal(r.s, 200); assert.deepEqual(r.j.falas.map(f => f.t), [0, 9.6]); const p = JSON.parse(saiu.find(x => x.u.includes('/audio/transcriptions')).b); assert.match(p.model, /:free$/);
+  assert.equal((await CRUA(Buffer.alloc(900), { authorization: 'Bearer x.y.z' })).s, 401); assert.equal((await CRUA(Buffer.alloc(900), { 'content-length': '5000000' })).s, 413); assert.equal((await CRUA(Buffer.alloc(900), {}, { mime: 'text/html' })).s, 400); assert.equal((await CRUA('x'.repeat(900))).s, 400);
+});
+texto = JSON.stringify({ resumo: 'Resumo.' });
+await t('resumo reserva: só modelos gratuitos e preço máximo zero', async () => {
+  saiu.length = 0; assert.equal((await P({ acao: 'resumir', id: ID, via: 'livre', vocab: ['Plannera'] })).s, 200); assert.ok(!saiu.some(x => x.u.includes('googleapis')));
+  const p = JSON.parse(saiu.find(x => x.u.includes('openrouter')).b); assert.ok(p.models.every(m => m.endsWith(':free'))); assert.deepEqual(p.provider.max_price, { prompt: 0, completion: 0 }); assert.ok(p.messages[0].content.includes('Plannera'));
+});
+await t('segunda escuta: número, nome e troca sem semelhança não passam', () => {
+  const V = ['Plannera', 'S&OP'], o = [['aqui da Planera', 'Planera', 'Plannera', true], ['acabou pressionando contas', 'pressionando', 'prestando', true], ['falta do pano de compra', 'do pano', 'do plano', true],
+    ['meta de 40', 'de 40', 'de 14', false], ['Olha, Marcos, isso', 'Marcos', 'Marco', false], ['a Zeta pediu', 'a Zeta', 'a Beta', false], ['na Alfa foi', 'Alfa', 'Alba', false], ['o shelf life curto', 'shelf life', 'shelf-life', false], ['no sop de hoje', 'sop', 'S&OP', true], ['a chegada do navio', 'navio', 'na semana', false]];
+  for (const [l, de, para, certo] of o) assert.equal(R.podeTrocar(l, de, para, V), certo, de + ' > ' + para);
+});
+await t('segunda escuta: a resposta do modelo passa pelas travas', async () => {
+  texto = JSON.stringify([{ linha: 0, de: 'comprida', para: 'cumprida' }, { linha: 0, de: 'não existe', para: 'x' }, { linha: 9, de: 'Uma', para: 'Duma' }, { linha: 0, de: 'bastante', para: '20 reais' }]);
+  assert.deepEqual((await P({ acao: 'revisar', id: ID, uri: URI, mime: 'audio/webm', parte: 1 })).j.trocas, [{ i: 0, de: 'comprida', para: 'cumprida' }]);
+});
+await t('correção aplica na parte certa e desfaz', () => { const l = [{ n: 1, p: '0', t: 0, x: 'a casa' }, { n: 2, p: '0', t: 9, x: 'a casa' }], d = T.troca(l, 2, [{ i: 0, de: 'casa', para: 'caixa' }]); assert.equal(d[0].x, 'a casa'); assert.equal(d[1].x, 'a caixa'); assert.deepEqual(T.desfaz(d, 1, 0), l); });
+await t('hora depois do fim do áudio é corrigida', () => { const l = T.ajusta([{ t: 0, d: 5 }, { t: 200, d: 5 }], 100); assert.ok(l[1].t < 100 && l[1].t > 95); const c = [{ t: 9, d: 1 }]; assert.equal(T.ajusta(c, 100), c); });
+await t('texto corrido vira falas, com quem falou', () => assert.deepEqual(R.falasTexto('[00:03] Pessoa 1: Oi.\n[00:05] Tudo bem?\nlixo\n[01:00:02] Pessoa 2: Sim.').map(f => f.p + f.t + f.x), ['13Oi.', '15Tudo bem?', '23602Sim.']));
 
 const X = (method, params, id = 1, k = K) => chama(MCP, { headers: { authorization: 'Bearer ' + k }, body: { jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params } });
 await t('mcp: sem chave e chave errada', async () => { assert.equal((await chama(MCP, { body: {} })).s, 401); assert.equal((await X('tools/list', {}, 1, 'x'.repeat(43))).s, 401); assert.equal((await chama(MCP, { method: 'GET' })).s, 405); });

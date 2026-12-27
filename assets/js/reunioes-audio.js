@@ -37,7 +37,7 @@
       };
       w.onclose = () => { if (w === ws || !pronto) { pronto = false; ws = null; cai(); } };
     }
-    function cai() { if (fim) return; clearTimeout(troca); falhas++; if (falhas > 5) { fim = true; fila = []; return aviso('Legenda ao vivo indisponível agora. A gravação continua normal.'); } aviso('Reconectando a legenda. A gravação continua normal.'); setTimeout(liga, 1000 * falhas); }
+    function cai() { if (fim) return; clearTimeout(troca); falhas++; if (falhas > 5) { fila = []; aviso('Texto ao vivo fora do ar agora. A gravação continua normal e o texto sai no fim.'); return void setTimeout(liga, 6e4); } aviso('Reconectando o texto ao vivo. A gravação continua normal.'); setTimeout(liga, 1000 * falhas); }
     liga();
     return { som(p) { if (fim) return; if (pronto && ws.readyState === 1) manda(ws, p); else { fila.push(p); if (fila.length > 300) fila.shift(); } }, para() { fim = true; clearTimeout(troca); if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } } };
   }
@@ -79,6 +79,7 @@
     mic.getAudioTracks()[0].onended = caiu('microfone'); mic.getAudioTracks()[0].onmute = caiu('mudo'); mic.getAudioTracks()[0].onunmute = caiu('');
     if (tela) tela.getAudioTracks()[0].onended = caiu('sistema');
     document.addEventListener('visibilitychange', volta);
+    const app = window.AppReunioes; if (app) app.gravando(true); // no Android, mantém o microfone ligado com a tela apagada
     let destrava = () => {}; if (navigator.locks) navigator.locks.request('gravando-' + r, () => new Promise(ok => { destrava = ok; })).catch(() => {});
     desde = performance.now(); rec = nova(); acorda();
     tiq = setInterval(() => { if (!pausado && tempo() - rec.t0 >= PARTE) vira(); }, 1000);
@@ -86,7 +87,7 @@
       tempo, pausado: () => pausado,
       pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; rec.pause(); nivel(0); },
       continua() { if (!pausado || acabou) return; pausado = false; desde = performance.now(); rec.resume(); },
-      async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); if (vivo) vivo.para(); document.removeEventListener('visibilitychange', volta); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); destrava(); return gravado; }
+      async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); if (vivo) vivo.para(); document.removeEventListener('visibilitychange', volta); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); destrava(); if (app) app.gravando(false); return gravado; }
     };
   }
 
@@ -102,15 +103,34 @@
   }
 
   // ---------- Transcrever uma parte ----------
-  async function transcreve({ audio, mime, reservada, vocab, api }) {
-    if (reservada) {
-      const { token } = await api('reservado'), q = new URLSearchParams({ model: 'nova-3', language: 'pt-BR', smart_format: 'true', diarize_model: 'latest', utterances: 'true', mip_opt_out: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
+  // Fila de serviços: o primeiro que responder vale. Quem falha descansa 10 minutos, para a próxima parte não esperar de novo.
+  const descansa = {}, PASSA = 4.2e6, CORTE = 120;
+  // A função da Vercel aceita até 4,4 MB. Áudio maior vira WAV de 2 em 2 minutos
+  async function pedacos(audio, mime, dur) {
+    if (audio.size <= PASSA) return [{ b: audio, mime, t: 0, d: dur }];
+    const b = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await audio.arrayBuffer()), c = b.getChannelData(0), l = [];
+    for (let i = 0; i < c.length; i += CORTE * 16000) { const x = c.subarray(i, i + CORTE * 16000); l.push({ b: new Blob([window.ReunioesTexto.wav(x)]), mime: 'audio/wav', t: i / 16000, d: x.length / 16000 }); } return l;
+  }
+  async function transcreve({ audio, mime, dur, vocab, liga, api, manda }) {
+    let uri = '', erro = null; const fila = [];
+    const google = via => async () => {
+      if (!uri) { const { url } = await api('subir', { mime, tamanho: audio.size }), e = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: audio }); if (!e.ok) throw new Error('servico'); uri = (await e.json()).file.uri; }
+      return (await api('transcrever', { uri, mime, vocab, via, idiomas: ['pt-BR'] })).falas;
+    };
+    const deepgram = async () => {
+      const { token } = await api('deepgram'), q = new URLSearchParams({ model: 'nova-3', language: 'pt-BR', smart_format: 'true', diarize_model: 'latest', utterances: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
       const x = await fetch('https://api.deepgram.com/v1/listen?' + q, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': mime === 'audio/m4a' ? 'audio/mp4' : mime }, body: audio }); if (!x.ok) throw new Error(x.status === 402 || x.status === 429 ? 'cota' : 'servico');
       return (((await x.json()).results || {}).utterances || []).map(u => ({ p: String(u.speaker || 0), t: Math.round(u.start * 10) / 10, d: Math.round((u.end - u.start) * 10) / 10, x: u.transcript })).filter(f => f.x);
+    };
+    const reserva = async () => { const o = []; for (const p of await pedacos(audio, mime, dur)) o.push(...(await manda(p)).falas.map(f => ({ ...f, t: Math.round((f.t + p.t) * 10) / 10 }))); return o; };
+    if (liga.google) fila.push(['g0', google(0)], ['g1', google(1)], ['g2', google(2)]); if (liga.deepgram) fila.push(['dg', deepgram]); if (liga.reserva) fila.push(['rs', reserva]);
+    // Todos descansando: tenta a fila inteira mesmo assim
+    const livres = fila.filter(([k]) => !(descansa[k] > Date.now()));
+    for (const [k, f] of livres.length ? livres : fila) {
+      try { const falas = await f(); delete descansa[k]; return { falas: window.ReunioesTexto.ajusta(falas, dur), uri, via: k }; }
+      catch (e) { if (/^(sessao|rede|dono|id|banco)$/.test(e.message) || !navigator.onLine) throw e; if (e.message !== 'audio') descansa[k] = Date.now() + 6e5; erro = e.message in { cota: 1, tempo: 1, audio: 1 } ? e : erro || e; }
     }
-    const { url } = await api('subir', { mime, tamanho: audio.size });
-    const e = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: audio }); if (!e.ok) throw new Error('servico');
-    const { file } = await e.json(); return (await api('transcrever', { uri: file.uri, mime, vocab, idiomas: ['pt-BR'] })).falas;
+    throw erro || new Error('desligado');
   }
   window.ReunioesAudio = { guarda, grava, legenda, importa, transcreve, podeSistema };
 })();

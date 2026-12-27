@@ -399,5 +399,7 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 
 - **`/reunioes/`** (privado): grava no navegador, mostra a legenda ao vivo, transcreve separando quem fala, resume e responde perguntas. Pega o nome da reunião na agenda e põe os prazos no Google Agenda.
 - **Para as IAs:** `api/mcp.js`, só leitura, com chave que dá para cortar na hora.
-- **Reservada:** conversa de trabalho nunca vai ao Gemini gratuito; o servidor recusa. Precisa do Deepgram.
+- **Fila de serviços:** três modelos do Google, cada um com a sua cota, depois Deepgram e Groq se houver chave, e OpenRouter gratuito. Um cai, o próximo assume.
+- **Fim rápido:** o texto ao vivo entra na hora como rascunho; uma segunda escuta corrige palavras com travas e dá para desfazer.
+- **App Android** fora deste repositório, feito sobre a mesma página. Falta testar em um celular.
 - **Aprendido:** campo do JSON sem acento no pedido (`acoes`) fazia o modelo escrever o resumo inteiro sem acento (6 de 6). Com `ações`, 0 de 6.

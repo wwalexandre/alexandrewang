@@ -26,6 +26,15 @@
   }
   // Troca as falas de uma parte, sem duplicar se ela for refeita. t0: segundo em que a parte começa
   const encaixa = (falas, n, t0, novas) => (falas || []).filter(f => f.n !== n).concat(novas.map(f => ({ ...f, n, t: Math.round((f.t + t0) * 10) / 10 }))).sort((a, b) => a.n - b.n || a.t - b.t);
+  // Modelo de texto erra a hora: se passar do fim do áudio, encolhe tudo na mesma proporção
+  function ajusta(falas, dur) { const u = Math.max(0, ...falas.map(f => f.t)); if (!(dur > 0) || u <= dur) return falas; const k = dur / (u + 1), r = x => Math.round(x * k * 10) / 10; return falas.map(f => ({ ...f, t: r(f.t), d: r(f.d || 0) })); }
+  // Correções da segunda escuta. i: posição da fala dentro da parte. r guarda [antes, depois] para poder desfazer
+  function troca(falas, n, trocas) {
+    const pos = []; falas.forEach((f, i) => { if (f.n === n && !f.v) pos.push(i); }); const l = falas.slice();
+    for (const { i, de, para } of trocas) { const f = l[pos[i]]; if (f && f.x.includes(de)) l[pos[i]] = { ...f, x: f.x.replace(de, () => para), r: (f.r || []).concat([[de, para]]) }; }
+    return l;
+  }
+  const desfaz = (falas, i, k) => falas.map((f, j) => { if (j !== i) return f; const [de, para] = f.r[k], r = f.r.filter((_, q) => q !== k), o = { ...f, x: f.x.replace(para, () => de), r }; if (!r.length) delete o.r; return o; });
   const dataBR = d => d.slice(8, 10) + '/' + d.slice(5, 7);
   function markdown(m) {
     const d = new Date(m.inicio), dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d), s = m.resumo || {}, o = ['---', 'tipo: reunião', 'data: ' + dia, 'fonte: Minhas reuniões', 'status: fechado', '---', '# ' + m.titulo, '', '- **Quando:** ' + new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }).format(d) + ', ' + Math.max(1, Math.round((m.duracao_s || 0) / 60)) + ' min', '- **Participantes:** ' + [...new Set(Object.values(rotulos(m)))].join(', ')];
@@ -50,5 +59,5 @@
     for (let i = 0; i < am.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, am[i])) * 32767, true);
     return b.buffer;
   }
-  return { relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, markdown, agenda, agora, wav, dataBR };
+  return { relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, troca, desfaz, markdown, agenda, agora, wav, dataBR };
 });

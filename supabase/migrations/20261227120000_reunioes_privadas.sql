@@ -11,7 +11,6 @@ create table public.reunioes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   titulo text not null default 'Reunião' check (char_length(titulo) between 1 and 200),
-  tipo text not null default 'pessoal' check (tipo in ('pessoal', 'reservada')),
   estado text not null default 'gravando' check (estado in ('gravando', 'pronta')),
   inicio timestamptz not null default now(),
   duracao_s integer not null default 0 check (duracao_s between 0 and 86400),
@@ -29,8 +28,7 @@ create index reunioes_dono_data on public.reunioes (user_id, inicio desc);
 alter table public.reunioes enable row level security;
 revoke all on public.reunioes from public, anon, authenticated;
 grant select, delete on public.reunioes to authenticated;
-grant insert (id, user_id, titulo, tipo, estado, inicio, duracao_s, notas, falas, nomes, resumo) on public.reunioes to authenticated;
--- O tipo não muda depois: uma reunião reservada nunca vira pessoal para ser mandada a outro serviço
+grant insert (id, user_id, titulo, estado, inicio, duracao_s, notas, falas, nomes, resumo) on public.reunioes to authenticated;
 grant update (titulo, estado, duracao_s, notas, falas, nomes, resumo) on public.reunioes to authenticated;
 create policy "reunioes só o dono admin" on public.reunioes
   for all to authenticated
@@ -55,7 +53,6 @@ create table public.reuniao_chaves (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   nome text not null check (char_length(nome) between 1 and 60),
   hash text not null unique check (hash ~ '^[0-9a-f]{64}$'),
-  reservadas boolean not null default false,
   criada_em timestamptz not null default now(),
   usada_em timestamptz
 );
@@ -63,14 +60,14 @@ create index reuniao_chaves_dono on public.reuniao_chaves (user_id);
 alter table public.reuniao_chaves enable row level security;
 revoke all on public.reuniao_chaves from public, anon, authenticated;
 grant select, delete on public.reuniao_chaves to authenticated;
-grant insert (nome, hash, reservadas) on public.reuniao_chaves to authenticated;
+grant insert (nome, hash) on public.reuniao_chaves to authenticated;
 create policy "reuniao_chaves só o dono admin" on public.reuniao_chaves
   for all to authenticated
   using (user_id = (select auth.uid()) and (select public.is_admin()))
   with check (user_id = (select auth.uid()) and (select public.is_admin()));
 
 -- Leitura pelo MCP (api/mcp.js). Aberta ao público de propósito, como app_progresso: sem a chave de 43
--- caracteres (256 bits) não devolve nada. Só lê. Reunião reservada só sai se a chave foi criada com essa permissão.
+-- caracteres (256 bits) não devolve nada. Só lê.
 create function public.mcp_reunioes(p_chave text, p_acao text, p_args jsonb default '{}') returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -92,22 +89,22 @@ begin
   if p_acao = 'listar' then
     select coalesce(jsonb_agg(x.j), '[]') into o from (
       select jsonb_build_object('id', m.id, 'titulo', m.titulo, 'quando', to_char(m.inicio at time zone 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI'),
-        'minutos', round(m.duracao_s / 60.0), 'tipo', m.tipo, 'resumo', m.resumo ->> 'resumo', 'acoes', coalesce(m.resumo -> 'acoes', '[]')) j
+        'minutos', round(m.duracao_s / 60.0), 'resumo', m.resumo ->> 'resumo', 'acoes', coalesce(m.resumo -> 'acoes', '[]')) j
       from public.reunioes m
-      where m.user_id = k.user_id and (k.reservadas or m.tipo = 'pessoal') and (de is null or m.inicio >= de) and (ate is null or m.inicio < ate)
+      where m.user_id = k.user_id and (de is null or m.inicio >= de) and (ate is null or m.inicio < ate)
       order by m.inicio desc limit lim) x;
     return jsonb_build_object('reunioes', o);
 
   elsif p_acao = 'ler' then
     if coalesce(a ->> 'id', '') !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then return '{"erro":"id"}'; end if;
-    select * into r from public.reunioes m where m.id = (a ->> 'id')::uuid and m.user_id = k.user_id and (k.reservadas or m.tipo = 'pessoal');
+    select * into r from public.reunioes m where m.id = (a ->> 'id')::uuid and m.user_id = k.user_id;
     if not found then return '{"erro":"id"}'; end if;
     pula := case when a ->> 'a_partir_da_fala' ~ '^\d{1,6}$' then (a ->> 'a_partir_da_fala')::int else 0 end;
     select coalesce(jsonb_agg(to_char(make_interval(secs => coalesce((f.v ->> 't')::numeric, 0)::double precision), 'HH24:MI:SS') || ' '
       || coalesce(nullif(r.nomes ->> ((f.v ->> 'n') || '-' || (f.v ->> 'p')), ''), 'Pessoa ' || (f.v ->> 'n') || '-' || (f.v ->> 'p')) || ': ' || (f.v ->> 'x') order by f.i), '[]')
       into o from jsonb_array_elements(r.falas) with ordinality f(v, i) where f.i > pula and f.i <= pula + 400;
     return jsonb_build_object('id', r.id, 'titulo', r.titulo, 'quando', to_char(r.inicio at time zone 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI'),
-      'minutos', round(r.duracao_s / 60.0), 'tipo', r.tipo, 'estado', r.estado, 'resumo', r.resumo, 'notas', r.notas, 'transcricao', o,
+      'minutos', round(r.duracao_s / 60.0), 'estado', r.estado, 'resumo', r.resumo, 'notas', r.notas, 'transcricao', o,
       'proxima_fala', case when jsonb_array_length(r.falas) > pula + 400 then pula + 400 end);
 
   elsif p_acao = 'buscar' then
@@ -120,7 +117,7 @@ begin
           from jsonb_array_elements(m.falas) f
           where exists (select 1 from regexp_split_to_table(q, '\s+') w where char_length(w) > 2 and strpos(public.texto_simples(f ->> 'x'), w) > 0) limit 6) y)) j
       from public.reunioes m
-      where m.user_id = k.user_id and (k.reservadas or m.tipo = 'pessoal') and (de is null or m.inicio >= de) and (ate is null or m.inicio < ate)
+      where m.user_id = k.user_id and (de is null or m.inicio >= de) and (ate is null or m.inicio < ate)
         and not exists (select 1 from regexp_split_to_table(q, '\s+') w where strpos(m.texto, w) = 0)
       order by m.inicio desc limit least(lim, 20)) x;
     return jsonb_build_object('reunioes', o);

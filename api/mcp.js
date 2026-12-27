@@ -2,7 +2,6 @@
 //
 // - Só leitura: três ferramentas, listar, ler e buscar. Não apaga, não altera, não grava áudio.
 // - A chave vai no cabeçalho Authorization: Bearer. Quem confere é o banco (mcp_reunioes), que guarda só o hash.
-// - Reunião reservada só aparece para chave criada com essa permissão.
 // - Sem estado e sem dependência: JSON-RPC por POST (transporte Streamable HTTP, resposta em JSON).
 
 const SB_URL = 'https://apezjjrpvlglaawvhqoo.supabase.co';

@@ -6,23 +6,50 @@ Página privada `/reunioes/`, com o login da Central. Feita em 27/12/2026.
 
 1. O navegador grava e guarda no aparelho (IndexedDB) em pedaços de 5 segundos. Fechar a página ou perder a internet não perde a gravação: ao abrir de novo, ela é transcrita sozinha.
 2. A cada 13 minutos começa uma parte nova, transcrita enquanto a reunião segue. O serviço só separa quem fala em até 15 minutos por parte.
-3. O navegador manda o áudio direto ao serviço, com endereço ou token de uso curto dado por `api/reuniao.js`. Áudio nunca passa pela Vercel nem pelo Supabase.
-4. Só o texto vai para a tabela `reunioes`. O áudio some do aparelho 7 dias depois de transcrito; sem transcrição, nunca é apagado sozinho.
+3. O navegador manda o áudio direto ao serviço, com endereço ou token de uso curto dado por `api/reuniao.js`. Só na última reserva (Groq ou OpenRouter) ele passa pela função da Vercel, sem ficar guardado. Nunca passa pelo Supabase.
+4. Ao encerrar, o texto ao vivo já entra como rascunho. A versão final de cada parte troca o rascunho dela.
+5. Só o texto vai para a tabela `reunioes`. O áudio some do aparelho 7 dias depois de transcrito; sem transcrição, nunca é apagado sozinho.
 
-## Dois tipos de conversa
+## Fila de serviços
 
-| | Pessoal ou estudo | Trabalho ou reservada |
-|---|---|---|
-| Transcrição | `gemini-transcribe-1`, grátis | Deepgram `nova-3`, crédito inicial |
-| Ao vivo | Sim | Não |
-| Resumo | `gemini-3.5-flash-lite` | `z-ai/glm-5.3:free` no OpenRouter, só em servidor que não guarda |
-| O serviço pode usar o conteúdo? | **Sim**, nos termos do plano grátis do Google | Não, com `mip_opt_out` e `zdr` |
+Todas as gravações seguem a mesma fila, sem divisão por tipo. No plano grátis, o serviço pode usar o conteúdo para melhorar o produto dele; a tela de gravar avisa.
 
-O tipo é lido do banco e não pode ser trocado depois. O servidor recusa mandar uma reservada ao Google, mesmo se a tela pedir.
+| Ordem | Transcrição | Separa quem fala | Precisa de chave nova |
+|---|---|---|---|
+| 1 | `gemini-transcribe-1` (30 por minuto e 300 por dia, partes de 13 min) | Sim | Não |
+| 2 | `gemini-3.5-transcribe`, cota própria | Sim | Não |
+| 3 | `gemini-3.5-flash-lite`, cota própria | Sim, com hora menos exata | Não |
+| 4 | Deepgram `nova-3` | Sim | `DEEPGRAM_API_KEY`, opcional |
+| 5 | Groq `whisper-large-v3-turbo` | Não | `GROQ_API_KEY`, opcional |
+| 6 | OpenRouter `fish-audio/transcribe-2-pro:free` | Depende do serviço | Não |
 
-## Ligar a reservada
+Quem falha descansa 10 minutos. Resumo e perguntas: `gemini-3.5-flash-lite`, `gemini-3.6-flash` e, se os dois caírem, modelos `:free` do OpenRouter com preço máximo zero.
 
-Criar a conta no Deepgram, gerar uma chave e pôr em `DEEPGRAM_API_KEY` nas variáveis da Vercel. O caminho foi testado com serviço simulado; **falta testar com chave real**.
+**Sem teste com serviço real:** Deepgram, Groq e OpenRouter. Só foram testados com respostas simuladas.
+
+## Segunda escuta
+
+Depois da transcrição, `gemini-3.6-flash` ouve a parte de novo e aponta palavras erradas. O servidor só aceita a troca se: não tiver número; não mudar nome de pessoa, a não ser para um termo da lista "Nomes e siglas"; e o som for parecido. A original fica guardada e a tela tem "Desfazer". O plano grátis tem limite baixo para este modelo: quando acaba, o texto fica como veio da transcrição.
+
+## O que foi medido (27/12/2026)
+
+Diferença em relação à legenda feita por gente, em três vídeos públicos de 8 minutos ou menos. Parte da diferença é a legenda limpar a fala, não erro.
+
+| Serviço | Diferença |
+|---|---|
+| `gemini-transcribe-1` | 5,6% |
+| `gemini-3.5-flash-lite` | 5,9% |
+| `gemini-3.5-transcribe` | 5,9% |
+| ElevenLabs `scribe_v2` | 6,2% |
+| Whisper large v3 turbo, no PC | 6,4% |
+
+Com a lista de nomes e siglas, os dois vídeos de S&OP foram de 5,2% para 4,6%. É o que mais ajuda.
+
+Tempo depois de encerrar uma gravação de 1 minuto: texto ao vivo em 0,1 s, versão final em 6 s, resumo em 8 s, segunda escuta em 18 s. Importar 39 minutos: resumo em 64 a 67 s.
+
+## App Android
+
+Projeto em `D:\Projetos\reunioes-android` e chave em `D:\Projetos\reunioes-assinatura`, fora deste repositório. Abre `/reunioes/` e acrescenta: aviso fixo que mantém o microfone com a tela apagada, "Compartilhar" de um áudio para o app e salvar na pasta Downloads. A página conversa com ele por `window.AppReunioes` (`gravando`, `recebido`, `salvar`). **Falta testar em um celular.**
 
 ## Ligar uma IA (MCP)
 
@@ -30,6 +57,7 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 
 ## Limites conhecidos
 
+- Arquivo importado vai até 400 MB.
 - No iPhone, a gravação pode parar se a tela bloquear ou se trocar de app. A página tenta manter a tela acesa. Para reunião longa, gravar no app Gravador e usar "Importar um áudio".
 - Som do computador (Meet, Teams, Zoom) só no Chrome ou Edge de computador. Celular não deixa gravar a ligação.
 - Em gravação com mais de uma parte, a mesma pessoa pode aparecer como duas até o resumo ou você dar o nome.
