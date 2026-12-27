@@ -93,7 +93,7 @@ function telaTreino(){const l=nivel(),q=extra||cur.q,total=lote.length,le=l===0&
   o.push(extra?h('div.row',null,b('Voltar à pergunta principal',()=>{extra=null;fb=null;seg=0;desenha()})):h('section.bloco',null,h('h2',null,'Como foi?'),h('div.row',null,b('Travei',()=>nota(0)),b('Saiu com ajuda',()=>nota(1)),b('Saiu fácil',()=>nota(2),'p'))));
   return o}
 // O que cabe até a entrevista: mostra o recorte, em vez de prometer tudo
-function ritmo(){const e=prox(),q=e&&quando(e);if(!q)return null;const d=dif(hj(),q.slice(0,10));if(d<1||d>40)return null;const l=Q.filter(x=>x.e.includes(e.id)),f=l.filter(x=>!pronta(x.id)).length,cabe=Math.floor(d*meta_dia()/4);
+function ritmo(){const e=prox(),q=e&&quando(e);if(!q)return null;const d=dif(hj(),q.slice(0,10));if(d<1||d>40)return null;const l=Q.filter(x=>x.e.includes(e.id)),f=l.filter(x=>!pronta(x.id)).length,cabe=simula(meta_dia()).pr[e.id]||0;
   return cabe<f?h('p.not',null,'Faltam '+d+(d===1?' dia':' dias')+' para '+e.n+'. Neste ritmo, cerca de '+cabe+' respostas ficam na ponta da língua, e não as '+f+'. As mais prováveis vêm primeiro.'+(meta_dia()<10?' Para chegar a mais, aumente as perguntas por dia no fim da página.':'')):null}
 function telaHoje(){const e=prox(),n=meta_dia(),f=hojeN(),l=escolhe(Math.max(1,n-f)),s=seguidos(),alvo=e?Q.filter(q=>q.e.includes(e.id)):Q,pr=alvo.filter(q=>pronta(q.id)).length;
   const min=Math.round(Math.max(1,n-f)*2.5);
