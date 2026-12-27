@@ -15,7 +15,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const MIMES = ['audio/webm', 'audio/ogg', 'audio/m4a', 'audio/wav'];
 const { trocouIdioma } = require('../assets/js/reunioes-entrevista.js');
 const DOCS = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
-const VIVO = 'models/gemini-transcribe-live-1', TEXTO = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'], LIVRE = ['z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free', 'prime-intellect/intellect-4:free', 'nvidia/nemotron-3.5-lightning:free'];
+const VIVO = 'models/gemini-transcribe-live-1', TEXTO = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'], LIVRE = ['z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free', 'recursive/flint-v1.1:free', 'prime-intellect/intellect-4:free', 'nvidia/nemotron-3.5-lightning:free'];
 const OUVE = ['gemini-transcribe-1', 'gemini-3.5-transcribe', 'gemini-3.5-flash-lite'], REVISA = 'gemini-3.6-flash';
 const MAX_AUDIO = 60e6, MAX_CORPO = 160 * 1024, MAX_RESERVA = 4.4e6, MAX_CONVERSA = 400000;
 
@@ -163,13 +163,14 @@ async function livre(sis, msg, ms) {
 // Um modelo por pedido: com a lista inteira, o OpenRouter parava no primeiro fornecedor que respondesse 404
 async function roteia(sis, msg, max, ms) {
   if (!chaveLivre()) throw new Erro(503, 'desligado');
-  const fim = Date.now() + ms; return corrida(LIVRE.map(m => [() => umLivre(m, sis, msg, max, Math.max(500, fim - Date.now())), ms / LIVRE.length]));
+  const fim = Date.now() + ms; return corrida(LIVRE.map(m => [() => umLivre(m, sis, msg, max, Math.max(500, fim - Date.now())), Math.min(4000, ms / LIVRE.length)]));
 }
-async function umLivre(modelo, sis, msg, max, ms) {
-  const k = chaveLivre();
-  const r = await pede('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k, 'X-Title': 'Assistente privado' }, body: JSON.stringify({ models: [modelo], messages: [{ role: 'system', content: sis }, { role: 'user', content: msg }], max_tokens: max, reasoning: { effort: 'low', exclude: true }, provider: { max_price: { prompt: 0, completion: 0 } } }) }, ms);
+async function umLivre(modelo, sis, msg, max, ms, esforco) {
+  const k = chaveLivre(), t0 = Date.now();
+  const r = await pede('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k, 'X-Title': 'Assistente privado' }, body: JSON.stringify({ models: [modelo], messages: [{ role: 'system', content: sis }, { role: 'user', content: msg }], max_tokens: max, reasoning: { effort: esforco || 'none', exclude: true }, provider: { max_price: { prompt: 0, completion: 0 } } }) }, ms);
+  if (r.status === 400 && !esforco) return umLivre(modelo, sis, msg, max, Math.max(500, ms - (Date.now() - t0)), 'low'); // há modelo que não aceita ficar sem raciocínio
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { console.error('reuniao reserva texto', modelo, r.status, (j.error || {}).code, String((j.error || {}).message || '').slice(0, 120), String(((j.error || {}).metadata || {}).raw || '').slice(0, 160)); throw recusa(r.ok ? { status: +(j.error || {}).code || 502 } : r); }
-  const t = (((j.choices || [])[0] || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); return t.replace(/<think>[\s\S]*?<\/think>/g, '');
+  const t = (((j.choices || [])[0] || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); console.log('reuniao reserva texto', modelo, 'ok', Math.round((Date.now() - t0) / 100) / 10 + ' s'); return t.replace(/<think>[\s\S]*?<\/think>/g, '');
 }
 const pensa = async (b, sis, msg, json, le) => { if (b.via !== 'livre') return gemini(sis, msg, json, le); const t = await livre(sis, msg); return le ? le(t) : t; };
 const grafia = b => { const v = vocab(b.vocab); return v.length ? '\nGrafia certa de nomes e siglas que podem aparecer: ' + v.join(', ') + '.' : ''; };
