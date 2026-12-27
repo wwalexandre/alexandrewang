@@ -75,10 +75,11 @@ const hostsConexao = (diretiva('connect-src').match(/https?:\/\/[^\s]+/g) || [])
 
 // Página com CSP própria: só pode abrir conexão a mais com os serviços desta lista, e nunca afrouxar script
 const PROPRIA = { '/reunioes(.*)': ['https://api.deepgram.com', 'https://generativelanguage.googleapis.com', 'wss://generativelanguage.googleapis.com'] };
+const VOZ = ['/ingles(.*)']; // treino por voz: só o microfone, só no próprio site, com a CSP geral
 for (const h of vercel.headers || []) {
   if (h.source === '/(.*)') continue;
   const c = Object.fromEntries(h.headers.map(x => [x.key.toLowerCase(), x.value]));
-  if (/microphone=\((?!\))|camera=\((?!\))|geolocation=\((?!\))/.test(c['permissions-policy'] || '') && (!PROPRIA[h.source] || !/microphone=\(self\)/.test(c['permissions-policy']) || /camera=\((?!\))|geolocation=\((?!\))/.test(c['permissions-policy']))) falha(`Permissão de aparelho aberta em ${h.source}`);
+  if (/microphone=\((?!\))|camera=\((?!\))|geolocation=\((?!\))/.test(c['permissions-policy'] || '') && (!(PROPRIA[h.source] || VOZ.includes(h.source)) || !/microphone=\(self\)/.test(c['permissions-policy']) || /camera=\((?!\))|geolocation=\((?!\))/.test(c['permissions-policy']))) falha(`Permissão de aparelho aberta em ${h.source}`);
   const p = c['content-security-policy']; if (!p) continue;
   if (/^default-src 'none'(; (frame-ancestors|base-uri|form-action|sandbox)( 'none')?)*;?$/.test(p.trim())) continue; // mais fechada que a geral
   if (!PROPRIA[h.source]) { falha(`CSP própria não prevista em ${h.source}`); continue; }

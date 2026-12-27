@@ -86,6 +86,6 @@
     for (const t of R) { const m = t.r.exec(s); if (m && !(solto && FRACO.has(t.n) && !new RegExp('\\b' + (t.n === 'CASE' ? 'CASE' : t.n) + '\\b').test(q))) { l.push([m.index, t]); s = s.slice(0, m.index) + ' '.repeat(m[0].length) + s.slice(m.index + m[0].length); } }
     return l.sort((a, b) => a[0] - b[0]).map(x => x[1]);
   }
-  const api = { acha, plano, todos: R };
+  const api = { acha, plano, todos: R, lista: T.map(x => x.slice(1)) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.CentralTermos = api;
 })(typeof window !== 'undefined' ? window : globalThis);

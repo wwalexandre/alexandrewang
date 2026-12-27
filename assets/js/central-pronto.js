@@ -66,6 +66,7 @@
   // Onde fica cada coisa: [palavras, resposta, rótulo, tela]
   const ONDE = [
     ['tempo|cliquei|cliques', 'O tempo por tela fica em Progresso, "Tempo e cliques".', 'Ver meu tempo', 'uso'], ['historico|ja fiz|que fiz', 'O que você já fez fica em Progresso, "Histórico dia a dia".', 'Ver o que já fiz', 'painel'],
+    ['atualiza(?:cao|coes|do|da|r|ndo)|sincroni[a-z]+|novidades?|versao|versoes|salvos?', 'O que chegou, quando cada fonte foi lida e as versões dos sites ficam em Projetos, "Atualizações".', 'Ver atualizações', 'novo'],
     ['calendario|mes|semana que vem|prazos?', 'O calendário tem aba própria: semana, mês e ano, com compromissos dos seus dois e-mails, atividades, prazos e concursos.', 'Abrir o calendário', 'cal'], ['agenda', 'A agenda se liga em Progresso, "Semana, agenda e ajustes". Faça uma vez, no computador. A página mostra os 3 passos e só lê, não muda nada no Google.', 'Ir para a agenda', 'mais'],
     ['carta', 'A carta fica no fim do Mural.', 'Abrir o Mural', 'mural'], ['metas?|mural|objetivos?', 'As metas ficam no Mural.', 'Abrir o Mural', 'mural'], ['salesforce|sales force|datasus|data sus|tabnet|databricks|genie|power bi|powerbi|ferramentas?', 'O treino fica em Treinar, Ferramentas. A tela imita a de verdade: Salesforce, Databricks, DataSUS e Power BI.', 'Abrir as ferramentas', 'lab'], ['concursos?|anpd|receita federal|bacen|banco central', 'Os concursos ficam no fim do Calendário, com salário, datas e a minha opinião. Diga sim ou não em cada um.', 'Abrir o Calendário', 'cal'], ['sql|exercicios?', 'Os exercícios de SQL ficam em Treinar e abrem aqui mesmo.', 'Abrir os exercícios', 'sql'],
     ['ingles|espanhol|joule|raciocinio|cubo|treinos?|treinar|treino|perguntas', 'Todos os treinos ficam na aba Treinar, cada um com o botão de abrir.', 'Ir para Treinar', 'treinar'],
@@ -160,6 +161,7 @@
     quadro: ['O quadro mostra o que está para fazer, em andamento e pronto.', 'Puxe um cartão só quando terminar o anterior.', 'Poucos cartões em andamento fazem tudo andar mais rápido.'],
     painel: ['Aqui você vê o que aprendeu e o que já fez.', 'Fez um treino fora da Central? Toque em "Fiz hoje" ao lado dele.', 'Olhe no domingo. Durante a semana, faça em vez de olhar.'],
     uso: ['Esta tela conta quanto tempo você passou em cada parte da Central.', 'Leia só a primeira frase grande: ela diz se você treinou ou só organizou.', 'A revisão das 7h33 usa estes números para melhorar o site.'],
+    novo: ['Aqui você vê o que mudou e de quando é cada informação.', 'Olhe primeiro as fontes: "Em dia" está certo, "Atrasada" quer dizer que a leitura não rodou.', 'Nas versões, peça para voltar a uma antiga se não gostou da nova.'],
     mais: ['Aqui você fecha a semana e ajusta feriados, viagens e agenda.', 'No domingo, responda às três perguntas do começo. Leva 20 minutos.', 'O resto você só mexe quando a rotina mudar.']
   };
   const PENSAR = /contraponto|red team|critic|vale a pena|\bdevo\b|deveria|melhor (opcao|forma|jeito)|planej|prioriz|estrateg|reorganiz|\bmonte\b|\bescreva\b|corrija|traduz/;

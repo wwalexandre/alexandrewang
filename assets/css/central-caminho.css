@@ -1,0 +1,27 @@
+/* O caminho até o objetivo: serra em cima, paradas embaixo */
+.cm{margin:34px 0}.cm-ceu{position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(var(--c1) 10%,var(--c2) 70%,var(--c3));color:#fff;max-width:760px}
+.cm-tx{padding:18px 20px 0;max-width:62%}.cm-tx p{margin:0;color:#dfe7f3;font-size:16px}.cm-tx h3{margin:2px 0 0!important;font:700 27px/1.08 "Barlow Condensed",Barlow,Arial,sans-serif;color:#fff}
+.cm-ceu svg{display:block;width:100%;height:auto;margin-top:-34px}
+.cm-eu{animation:cmeu 1.1s cubic-bezier(.2,.7,.2,1) both}@keyframes cmeu{from{transform:translate(-26px,8px);opacity:0}}
+.cm-st{margin:14px 0 6px;padding:12px 16px;border-left:5px solid var(--l);background:var(--s);max-width:760px}.cm-st.ok,.cm-st.pronto{border-color:#1c8a4a}.cm-st.tarde{border-color:var(--r)}
+.cm-l{list-style:none;margin:10px 0!important;padding:0!important;max-width:760px}
+.cm-l li{position:relative;display:grid;grid-template-columns:118px minmax(0,1fr);gap:0 34px;padding:9px 0 13px}
+.cm-l li::before{content:"";position:absolute;left:127px;top:14px;width:14px;height:14px;border-radius:50%;box-sizing:border-box;border:3px solid var(--g);background:var(--bg);z-index:1}
+.cm-l li:not(:last-child)::after{content:"";position:absolute;left:133px;top:20px;bottom:-16px;width:2px;background:var(--l)}
+.cm-l .ja::before{border-color:var(--r);background:var(--r)}.cm-l .fim::before{border-radius:3px;border-color:var(--r)}
+.cm-l b{font-variant-numeric:tabular-nums}.cm-l small{display:block;font-size:15px;font-weight:400;color:var(--g)}.cm-l p{margin:0 0 6px}.cm-l p:last-child{margin:0}
+.cm-l .tt{text-align:left}.cm-por{max-width:760px}
+@media(max-width:560px){.cm-tx{max-width:none}.cm-ceu svg{margin-top:0}.cm-l li{grid-template-columns:78px minmax(0,1fr);gap:0 32px}.cm-l li::before{left:86px}.cm-l li:not(:last-child)::after{left:92px}}
+@media(prefers-reduced-motion:reduce){.cm-eu{animation:none}}
+/* A melhoria da semana e a linha "Agora" */
+.cic{list-style:none;margin:14px 0!important;padding:0!important;max-width:760px;counter-reset:c}.cic li{counter-increment:c;display:grid;grid-template-columns:34px 150px minmax(0,1fr);gap:0 12px;padding:12px 0;border-top:1px solid var(--l)}
+.cic li::before{content:counter(c);font:700 24px/1.2 "Barlow Condensed",Barlow,Arial,sans-serif;color:var(--r)}.cic p{margin:0}.cic small{display:block;font-size:15px;color:var(--g)}.cic .row{margin-top:8px}
+.agb{margin:14px 0 0;padding:10px 14px;background:var(--s);border-left:5px solid var(--r)}
+@media(max-width:560px){.cic li{grid-template-columns:28px minmax(0,1fr)}.cic li>div{grid-column:2}}
+/* Ouvir meu dia */
+.ouv{margin:18px 0;padding:16px 18px;background:var(--s);border-radius:12px;max-width:760px}.ouv h2{margin-top:0!important}.ouv-l{margin:16px 0 0}
+.ouv-p{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.ouv-p button{font-size:16px;background:var(--bg)}.ouv-p [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ouv-t{font-size:20px;line-height:1.45;min-height:4.4em;margin:14px 0;padding-left:14px;border-left:5px solid var(--l)}.ouv-t.r{border-color:var(--r)}.mus{margin:10px 0}
+/* No celular o botão de ajuda fica sempre pequeno, para não cobrir o texto */
+@media(max-width:760px){body .ia-abre.ia-abre{font-size:0;padding:0 14px;min-height:44px}body .ia-abre.ia-abre::after{content:"Ajuda";font-size:16px}#app{padding-bottom:84px}}
+.ouv{scroll-margin-top:72px}

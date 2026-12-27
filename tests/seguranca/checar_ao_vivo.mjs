@@ -43,7 +43,8 @@ for (const p of ['/', '/en.html', '/projetos/ifomme.html', '/projetos/atlas-bi.h
 }
 const adm = await pedir(SITE + '/admin/');
 conferir('painel fora do Google', /noindex/i.test(adm.headers.get('x-robots-tag') || ''), 'sem X-Robots-Tag noindex');
-const cen = await pedir(SITE + '/central/');
+
+const cen = await pedir(SITE + '/central/');
 conferir('central abre e fica fora do Google', cen.status === 200 && /noindex/i.test(cen.headers.get('x-robots-tag') || ''), 'status ' + cen.status);
 
 const cspReu = vercel.headers.find(h => h.source === '/reunioes(.*)').headers.find(h => h.key === 'Content-Security-Policy').value;
@@ -91,7 +92,7 @@ for (const c of ['reuniao', 'mcp']) {
 // 4. Banco com a chave pública
 if (SB_URL && SB_KEY) {
   const sb = (caminho, op = {}) => pedir(SB_URL + caminho, { ...op, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json', ...(op.headers || {}) } });
-  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'reunioes', 'reuniao_chaves']) {
+  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'central_versoes', 'central_uso', 'reunioes', 'reuniao_chaves']) {
     const r = await sb(`/rest/v1/${t}?select=*&limit=1`);
     const j = await r.json().catch(() => null);
     const fechado = r.status === 401 || r.status === 403 || r.status === 404 || (Array.isArray(j) && j.length === 0);

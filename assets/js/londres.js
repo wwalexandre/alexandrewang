@@ -41,7 +41,7 @@
     const l = [['Voo', c.voo], ['Hotel, ' + noites + ' noites', (nL * H[1] + nE * H[2]) * L / 2], ['Comida, ' + nDias() + ' dias', nDias() * o.comida[c.comida][1] * L], ['Transporte em Londres', (o.aero + dL * o.teto) * L], ['Trem para Edimburgo', nE ? o.trem * L : 0], ['Atrações com dia marcado', D.lug.filter(x => diaDe(x)).reduce((a, x) => a + x.p, 0) * L], ['ETA', o.eta * L], ['eSIM e seguro', o.extra], ['Eventos e compras', c.extra], ['Dias sem salário', c.sal]].filter(x => x[1] > 0);
     return { c, l, nE, nL, tot: l.reduce((a, x) => a + x[1], 0) };
   }
-  const progresso = () => { const a = itens(), son = sonhos(), cd = D.lug.filter(x => diaDe(x)), t = conta().tot; return { preparar: [a.filter(x => ok()[x.id]).length, a.length, 'tarefas feitas'], sonhos: [son.filter(x => x.ok).length, son.length, 'realizados'], lugares: [cd.filter(foi).length, cd.length, 'visitados'], dinheiro: [Math.min(10, Math.floor(tem() / t * 10)), 10, '', rs(tem()) + ' de ' + rs(t)], seguranca: [D.mala.filter((_, i) => ok()['m' + i]).length, D.mala.length, 'itens na mala'] }; };
+  const progresso = () => { const a = itens(), son = sonhos(), cd = D.lug.filter(x => diaDe(x)), t = conta().tot; return { preparar: [a.filter(x => ok()[x.id]).length, a.length, 'tarefas feitas'], sonhos: [son.filter(x => x.ok).length, son.length, 'realizados'], lugares: [cd.filter(foi).length, cd.length, 'com dia marcado já visitados'], dinheiro: [Math.min(10, Math.floor(tem() / t * 10)), 10, '', rs(tem()) + ' de ' + rs(t)], seguranca: [D.mala.filter((_, i) => ok()['m' + i]).length, D.mala.length, 'itens na mala'] }; };
   function sonhos() { const o = {}; D.son.forEach(([id, t, q, p, c, a]) => { o[id] = { id, t, q, p, c, a }; }); Object.keys(M).filter(k => k.startsWith('lo_so_') && M[k]).forEach(k => { const id = k.slice(6); o[id] = { id, a: 'novo', ...o[id], ...M[k] }; }); return Object.values(o).filter(x => !x.del); }
 
   // ---------- Início ----------
@@ -56,6 +56,7 @@
       la && cartaoDia(hj(), true),
       x && h('section.uma', null, h('h2', null, 'Se for fazer uma coisa só'), h('p.ut', null, x.t), h('p', null, x.x), h('div.row', null, bt('Já fiz', () => marca(x.id), 'p', { id: 'umaF' }), x.u && h('a.b', { href: x.u, ...(x.u[0] === '#' ? {} : { target: '_blank', rel: 'noopener' }) }, x.ut))),
       D.aviso && !ok().lic && h('p.aviso', null, D.aviso),
+      h('p', null, h('a', { href: '/central/' }, 'Voltar para a Minha Central')),
       h('section', null, h('h2', null, 'O mapa da viagem'), h('div.linhas', null, AB.slice(1).map(([k, nome]) => { const [q, t, un, txt] = g[k]; return h('button.linha.l-' + k, { type: 'button', id: 'ir' + k, click: () => vai(k) }, h('span.ln', null, icone(k), h('b', null, nome)), h('span.lx', null, TX[k]), h('span.tr', { 'aria-hidden': 'true' }, Array.from({ length: t }, (_, i) => h('i' + (i < q ? '.f' : '')))), h('span.lq', null, txt || q + ' de ' + t + ' ' + un)); }))),
       h('section', null, h('details', { id: 'dtD' }, h('summary', null, 'Mudar as datas'), h('form.duas', { id: 'fdat' }, h('p', null, h('label', { for: 'dde' }, 'Primeiro dia'), h('input', { type: 'date', id: 'dde', value: de(), required: true })), h('p', null, h('label', { for: 'dat' }, 'Último dia'), h('input', { type: 'date', id: 'dat', value: ate(), required: true })), h('button', null, 'Salvar datas')), h('p.g', null, 'O roteiro, os prazos e a conta mudam junto. Os eventos ficam na data deles.')), D.nota && h('p.g', null, D.nota))];
   }
@@ -67,7 +68,7 @@
     return [topo('Sonhos', 'O que faria esta viagem valer', feitos ? feitos + ' de ' + L.length + ' realizados.' : 'Cada sonho tem um próximo passo. Sem passo, é só vontade.'),
       h('div.sonhos', null, L.map((x, i) => { const f = fotoDe(x.id), muda = v => salva('lo_so_' + x.id, { ...(M['lo_so_' + x.id] || {}), ...v, at: hj() }), arq = h('input', { type: 'file', accept: 'image/*', id: 'ft' + x.id, hidden: true, change: async e => { const a = e.target.files[0]; if (!a) return; try { const img = await window.CentralCenas.reduz(a); salva('lo_ft_' + x.id, { img, at: hj() }); } catch (er) { st('Não consegui usar essa foto. Tente outra.'); } } });
         return h('article.so1' + (x.ok ? '.ok' : ''), { style: '--g:' + [-1.200, .8, -.5, 1.100][i % 4] + 'deg' }, h('div.ft', null, f ? h('img', { src: f, alt: '' }) : cena(x.a), x.ok && h('span.carimbo', null, 'Vivido')), h('h3', null, x.t), x.p && h('p', null, h('b', null, 'Próximo passo: '), x.p), h('p.g', null, x.c ? 'Custa ' + rs(x.c * conta().c.cambio) + ' por pessoa' : 'Sem custo definido'),
-          h('div.row', null, bt(x.ok ? 'Desfazer' : 'Realizado', () => { muda({ ok: !x.ok }); if (!x.ok) festa(); }, x.ok ? 'q' : '', { id: 'sr' + x.id }), bt(f ? 'Trocar foto' : 'Pôr foto', () => arq.click(), 'q', { id: 'sf' + x.id }), bt('Tirar', () => { muda({ del: true }); msg = x.id; desenha(); }, 'lk', { id: 'sx' + x.id, 'aria-label': 'Tirar ' + x.t }), arq)); })),
+          h('div.row', null, bt(x.ok ? 'Desfazer' : 'Marcar como realizado', () => { muda({ ok: !x.ok }); if (!x.ok) festa(); }, x.ok ? 'q' : '', { id: 'sr' + x.id }), bt(f ? 'Trocar foto' : 'Pôr foto', () => arq.click(), 'q', { id: 'sf' + x.id }), bt('Tirar', () => { muda({ del: true }); msg = x.id; desenha(); }, 'lk', { id: 'sx' + x.id, 'aria-label': 'Tirar ' + x.t }), arq)); })),
       msg && h('p', { role: 'status' }, 'Sonho retirado. ', bt('Trazer de volta', () => { const k = 'lo_so_' + msg; msg = ''; salva(k, { ...M[k], del: false, at: hj() }); }, 'lk', { id: 'svolta' })),
       h('form.novo', { id: 'fso' }, h('h2', null, 'Pôr um sonho'), h('p', null, h('label', { for: 'soT' }, 'O que você quer viver lá'), h('input', { type: 'text', id: 'soT', maxlength: 80, autocomplete: 'off' })), h('p', null, h('label', { for: 'soP' }, 'Primeiro passo, pequeno'), h('input', { type: 'text', id: 'soP', maxlength: 100, autocomplete: 'off' })), h('p', null, h('label', { for: 'soC' }, 'Quanto custa, em libras (se souber)'), h('input', { type: 'text', id: 'soC', inputmode: 'decimal', autocomplete: 'off' })), h('button', null, 'Guardar sonho'))];
   }
@@ -133,7 +134,8 @@
     $('nav').replaceChildren(...AB.map(([k, n]) => h('button.l-' + k, { type: 'button', id: 'n' + k, 'aria-current': aba === k ? 'page' : null, click: () => vai(k) }, icone(k), h('span', null, n))));
     if (id && $(id)) $(id).focus({ preventScroll: true }); scrollTo(0, y);
   }
-  function vai(k) { if (!TELA[k]) return; const ida = AB.findIndex(x => x[0] === k) >= AB.findIndex(x => x[0] === aba); aba = k; msg = ''; try { history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { desenha(); scrollTo(0, 0); }; document.documentElement.dataset.ida = ida ? '1' : '0'; if (document.startViewTransition && !calmo()) document.startViewTransition(f); else f(); }
+  let voltando = false;
+  function vai(k) { if (!TELA[k]) return; const era = aba; const ida = AB.findIndex(x => x[0] === k) >= AB.findIndex(x => x[0] === aba); aba = k; msg = ''; try { if (!voltando && k !== era) history.pushState(null, '', '#' + k); else history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { desenha(); scrollTo(0, 0); }; document.documentElement.dataset.ida = ida ? '1' : '0'; if (document.startViewTransition && !calmo()) document.startViewTransition(f); else f(); }
   document.addEventListener('submit', e => {
     e.preventDefault(); const id = e.target.id, v = i => $(i).value.trim(), zera = (...l) => l.forEach(i => { $(i).value = $(i).defaultValue = ''; });
     if (id === 'login') return void entrar(e.target); if (id === 'mfa') return void codigo(e.target);
@@ -162,7 +164,7 @@
     if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; } $('cod').value = ''; const { data: q } = await sb.auth.getSession(); if (q.session) abre(q.session);
   }
   const h0 = location.hash.slice(1); if (TELA[h0]) aba = h0;
-  addEventListener('hashchange', () => { const k = location.hash.slice(1); if (D && k !== aba) vai(k); });
+  addEventListener('popstate', () => { const k = location.hash.slice(1) || 'inicio'; if (D && k !== aba) { voltando = true; vai(k); voltando = false; } });
   let ult = Date.now(); document.addEventListener('visibilitychange', async () => { if (document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); try { await envia(); await baixa(); desenha(); st('Sincronizado.'); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); } });
   addEventListener('online', envia);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/londres/sw.js', { scope: '/londres/' }).catch(() => { /* sem o modo offline, o resto funciona */ });

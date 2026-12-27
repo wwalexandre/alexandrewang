@@ -1623,3 +1623,6 @@ h2 .sec-ico svg { width: 26px; height: 26px; }
 
 /* Celular bem estreito: o menu cabe sem empurrar a página */
 @media (max-width: 359px) { .brand-mark + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } code { overflow-wrap: anywhere; } }
+
+/* Celular: o mascote fica pequeno para não cobrir o texto */
+@media (max-width: 600px) { .avatar-btn { width: 52px; height: 52px; } .avatar-guia { bottom: 14px; right: 10px; } }

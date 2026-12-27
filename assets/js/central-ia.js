@@ -7,7 +7,7 @@
   const ERRO = {
     desligado: 'Falta a chave do OpenRouter. Faça estes passos uma vez:', chave: 'O OpenRouter não aceitou a chave. Crie outra e troque na Vercel:',
     credito: 'O OpenRouter recusou por saldo. O modelo é gratuito, mas a conta não pode estar negativa. Veja o saldo em openrouter.ai.',
-    teto: 'O assistente parou porque apareceu um custo, e ele só pode usar modelo gratuito. Avise o Claude.', dia: 'Você já fez as 45 perguntas gratuitas de hoje. Amanhã tem mais.',
+    teto: 'O assistente parou porque apareceu um custo, e ele só pode usar modelo gratuito. Escolha outro modelo gratuito em ASSISTENTE_MODELO, na Vercel.', dia: 'Você já fez as 45 perguntas gratuitas de hoje. Amanhã tem mais.',
     sessao: 'Sua sessão venceu. Recarregue a página e entre de novo.', dono: 'Esta conta não tem acesso ao assistente.',
     cheio: 'A IA gratuita está cheia agora. Tente de novo em alguns minutos.', cota: 'A parte com IA acabou por hoje. O resto continua funcionando.', tempo: 'Demorou demais. Tente de novo.'
   };

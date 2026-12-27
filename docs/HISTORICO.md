@@ -395,6 +395,19 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Site público:** modo Apresentar e Projetos logo depois da Trajetória.
 - **Correções:** página comprida cortada pela animação de abertura em `/dados/`; rolagem para o lado em telas de 320 px; aviso quando a abertura demora mais de 9 segundos.
 
+## 26/12/2026: Atualizações na Central
+
+- Notinha em Hoje e tela Atualizações, dentro de Projetos (`assets/js/central-novo.js`): o que chegou, quando cada fonte foi lida e as versões de cada site, com o pedido para voltar a uma anterior.
+- O conteúdo vem do documento privado `novidades`, escrito só pelas rotinas. A tela grava apenas `nv_visto`. Fonte que passa do limite de dias aparece como "Atrasada". Regras testadas em `tests/novo.mjs`.
+
+## 27/12/2026: Central sem depender de uma IA e treino de inglês
+
+- **Central:** caminho de cada objetivo (para onde leva e quando), ciclo semanal de melhoria por regras, "Ouvir meu dia" em português e inglês britânico, música calma opcional e agenda ao vivo.
+- **Inglês:** site novo em `/ingles/`, com voz britânica, situações do dia a dia, entrevistas e prova. O conteúdo vem do documento privado `en_base`.
+- **Dados e Londres:** botão Voltar do navegador, nomes mais claros nos botões e volta para a Central.
+- **Banco:** tabela `central_versoes` com gatilhos. Guarda até 60 versões por documento, no máximo uma por hora. Não guarda `codigo` nem `agenda`.
+- Testes novos: `tests/caminho.mjs`, `tests/ciclo.mjs` e `tests/ouvir.mjs`.
+
 ## 27/12/2026: Reuniões
 
 - **`/reunioes/`** (privado): grava no navegador, mostra a legenda ao vivo, transcreve separando quem fala, resume e responde perguntas. Pega o nome da reunião na agenda e põe os prazos no Google Agenda.
