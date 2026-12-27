@@ -77,7 +77,7 @@ conferir('assistente privado recusa sessão falsa', falsoIA.status === 401, 'sta
 // 4. Banco com a chave pública
 if (SB_URL && SB_KEY) {
   const sb = (caminho, op = {}) => pedir(SB_URL + caminho, { ...op, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json', ...(op.headers || {}) } });
-  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps']) {
+  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'central_versoes', 'central_uso']) {
     const r = await sb(`/rest/v1/${t}?select=*&limit=1`);
     const j = await r.json().catch(() => null);
     const fechado = r.status === 401 || r.status === 403 || r.status === 404 || (Array.isArray(j) && j.length === 0);
