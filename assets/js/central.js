@@ -26,11 +26,11 @@
   const COL = [['fazendo', 'Fazendo'], ['semana', 'A seguir'], ['espera', 'Esperando'], ['ideias', 'Ideias'], ['feito', 'Feito']];
   const AB = [['hoje', 'Hoje'], ['cal', 'Calendário'], ['mural', 'Mural'], ['atlas', 'Atlas'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['painel', 'Progresso']];
   // Telas que moram dentro de uma aba. Os endereços antigos continuam valendo.
-  const DENTRO = { tarefa: 'hoje', sql: 'treinar', bd: 'treinar', lab: 'treinar', dados: 'treinar', quadro: 'projetos', novo: 'projetos', mais: 'painel', uso: 'painel' }, TELAS = ['hoje', 'cal', 'tarefa', 'mural', 'atlas', 'treinar', 'dados', 'sql', 'bd', 'lab', 'projetos', 'quadro', 'novo', 'painel', 'uso', 'mais'];
+  const DENTRO = { tarefa: 'hoje', sql: 'treinar', bd: 'treinar', lab: 'treinar', dados: 'treinar', quadro: 'projetos', novo: 'projetos', mais: 'painel', uso: 'painel', links: 'painel' }, TELAS = ['hoje', 'cal', 'tarefa', 'mural', 'atlas', 'treinar', 'dados', 'sql', 'bd', 'lab', 'projetos', 'quadro', 'novo', 'painel', 'uso', 'mais', 'links'];
   const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo, CA = window.CentralAtlas, CU = window.CentralUso, CT = window.CentralTarefas, CW = window.CentralCaminho, CIC = window.CentralCiclo, OUV = window.CentralOuvir, CP = window.CentralPlano, CS = window.CentralSQL, CC = window.CentralCal, CL = window.CentralLab, CR = window.CentralRola, CF = window.CentralCofres, CB = window.CentralBingo, CI = window.CentralIdeias, CD = window.CentralDados, CO = window.CentralComando, CN = window.CentralNovo;
   const sub = l => h('div.sub', { role: 'group', 'aria-label': 'Partes desta aba' }, l.map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k || (k === 'dados' && (aba === 'lab' || aba === 'sql'))) })));
   const SUBJ = [['projetos', 'Seus sites e projetos'], ['quadro', 'Quadro'], ['novo', 'Atualizações']];
-  const SUBP = [['painel', 'Meu progresso'], ['uso', 'Tempo e cliques'], ['mais', 'Semana, agenda e ajustes']];
+  const SUBP = [['painel', 'Meu progresso'], ['uso', 'Tempo e cliques'], ['mais', 'Semana, agenda e ajustes'], ['links', 'Compartilhar']];
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
   let deLab = false, ficha = '', deT = 'hoje', sqlQ = null, dm = 0, D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = 'uso', pend = {}, gat = false, mao = [], vira = false, feitas = 0, assunto = '', curva = '';
   const aberto = new Set(); let trilhaAberta = '';
@@ -615,6 +615,9 @@
   const destaque = () => { const x = aj().dest; return x && x.t && !(x.ate && x.ate < hj()) && h('section.notou', null, h('h2', null, x.t), x.x && h('p', null, x.x), x.ir && TELAS.includes(x.ir) && h('div.row', null, bt(x.b || 'Abrir', () => vai(x.ir)))); };
   const optU = () => ({ ciclo: () => CIC.tela({ h, bt, br, det, u: usoC(), desfaz, vai }), h, bt, det, barra, br, vai, colunas, valeu: resultado, parado: paradoHa(), re: desenha });
   const uso = () => [sub(SUBP), CU.tela(optU())];
+  // Links de acesso: quem recebe abre /ver e enxerga só as partes escolhidas
+  const LKD = window.Links.dono({ sb, tipo: 'central', partes: window.CentralLinks.PARTES, padrao: ['projetos'], monta: p => window.CentralLinks.monta(p, { D, M, hoje: hj(), val, soma, tempoLivre, agendaDia, tipoDia }), h: (tg, p, ...c) => { const n = h(tg, p && p.change ? { ...p, change: null } : p, ...c); if (p && p.change) n.addEventListener('change', p.change); return n; }, bt, muda: () => { if (aba === 'links') desenha(); } });
+  const links = () => [sub(SUBP), h('h2', null, 'Compartilhar uma parte da Central'), h('p', null, 'A Central continua só sua. Aqui você cria um link para uma pessoa ver as partes que escolher.'), LKD.painel()];
   // Um aviso por dia, no máximo. "Entendi" guarda e só volta amanhã.
   const notou = () => { const cic = CIC.aviso({ h, bt, u: usoC(), desfaz, vai }); if (cic) return cic; const d = hj(); if (parado(d) || ok('viu_' + d)) return null; const n = CU.nota(optU()); return n && h('section.notou', null, h('h2', null, n.t), h('p', null, n.x), h('div.row', null, bt(n.b, () => vai(n.ir)), bt('Entendi', () => marca('viu_' + d, true), 'q'))); };
   function painel() {
@@ -643,7 +646,7 @@
       h('h2', null, 'Pausado de propósito'), D.parado.map(a => h('div.par', null, h('b', null, a[0]), h('p.g', null, a[1]))),
       h('h2', null, 'Trocar o Reels por esta página'), h('p', null, 'No iPhone ou iPad: app Atalhos, Automação, nova automação, App. Escolha Instagram e TikTok, "É aberto" e "Executar imediatamente". Na ação, use Abrir URLs com o endereço desta página terminando em #treinar.'), h('p', null, 'No Android: Bem-estar digital, limite de tempo para esses apps, e deixe esta página na tela inicial no lugar deles.'),
       h('h2', null, 'Este aparelho'), h('p', null, 'No celular ou tablet, abra o menu do navegador e escolha "Adicionar à tela inicial" para usar como aplicativo.'),
-      bt('Sair', async () => { await envia(); if (Object.keys(pend).length && !window.confirm('Há marcações que ainda não subiram. Sair assim mesmo e perder?')) return; await CU.envia(); await sb.auth.signOut({ scope: 'local' }); CU.sai(); try { localStorage.removeItem(CH); } catch (e) { /* nada */ } D = null; P = []; M = {}; A = {}; AG = null; pend = {}; $('app').replaceChildren(); tela('login'); st(''); }, 'q')];
+      bt('Sair', async () => { await envia(); let lp = {}; try { lp = (JSON.parse(localStorage.getItem('londres_v1') || 'null') || {}).pend || {}; } catch (e) { /* nada */ } if (Object.keys(pend).length + Object.keys(lp).length && !window.confirm('Há marcações que ainda não subiram. Sair assim mesmo e perder?')) return; await CU.envia(); await sb.auth.signOut({ scope: 'local' }); CU.sai(); try { localStorage.removeItem(CH); localStorage.removeItem('londres_v1'); } catch (e) { /* nada */ } D = null; P = []; M = {}; A = {}; AG = null; pend = {}; $('app').replaceChildren(); tela('login'); st(''); }, 'q')];
   }
   function desenha() {
     if (!D) return;
@@ -651,7 +654,7 @@
     document.querySelectorAll('#app input[type=text],#app textarea').forEach(x => { txt[x.id] = [x.value, x.defaultValue]; });
     if (aba === 'atlas' && !aj().atlas) aba = 'hoje'; // o Atlas só aparece depois de aprovado pelo dono
     $('nav').replaceChildren(...AB.filter(x => x[0] !== 'atlas' || aj().atlas).map(([k, n]) => bt(n, () => vai(k), '', { role: 'tab', id: 'tab-' + k, 'aria-selected': String(k === (DENTRO[aba] || aba)) })));
-    $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, cal, mural, atlas, treinar, dados, tarefa, sql, bd, lab, projetos, quadro, novo, painel, uso, mais }[aba]()].flat(9).filter(Boolean));
+    $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, cal, mural, atlas, treinar, dados, tarefa, sql, bd, lab, projetos, quadro, novo, painel, uso, mais, links }[aba]()].flat(9).filter(Boolean));
     if (aj().barra && !['hoje', 'tarefa', 'sql', 'lab', 'bd', 'treinar'].includes(aba) && !parado(hj())) { const x = tarefas(hj()).find(y => !fora(y.id)); if (x) $('app').prepend(h('p.agb', null, h('b', null, 'Agora: '), bt(semTempo(x.t), () => abreT(x.id), 'lk tt', { id: 'agb', 'data-u': 'Barra: atividade de agora' }))); }
     const fx = FAIXA[DENTRO[aba] || aba]; if (fx && !(aba === 'lab' && CL.na())) $('app').prepend(CM.faixa(fx[1], h(aba === 'treinar' ? 'h2' : 'h1', null, fx[0])));
     for (const id in txt) if ($(id) && txt[id][0] !== txt[id][1] && id !== 'gi') { $(id).value = txt[id][0]; if (/^sq\d/.test(id)) $(id).dispatchEvent(new Event('input')); }

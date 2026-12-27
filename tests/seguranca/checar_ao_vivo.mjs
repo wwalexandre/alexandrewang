@@ -50,6 +50,13 @@ conferir('central abre e fica fora do Google', cen.status === 200 && /noindex/i.
 const cspReu = vercel.headers.find(h => h.source === '/reunioes(.*)').headers.find(h => h.key === 'Content-Security-Policy').value;
 const reu = await pedir(SITE + '/reunioes/');
 conferir('reuniões abre e fica fora do Google', reu.status === 200 && /noindex/i.test(reu.headers.get('x-robots-tag') || ''), 'status ' + reu.status);
+for (const [c, n] of [['/londres/', 'londres'], ['/treinos/', 'treinos'], ['/ver/', 'página de link']]) {
+  const p = await pedir(SITE + c); const x = await p.text();
+  conferir(`${n} abre e fica fora do Google`, p.status === 200 && /noindex/i.test(p.headers.get('x-robots-tag') || ''), 'status ' + p.status);
+  conferir(`${n} não conta o que é antes de entrar`, !/londres|treino|wellhub/i.test((x.match(/<title>([^<]*)/i) || [])[1] || ''), 'título revela o assunto');
+}
+const rob = await (await pedir(SITE + '/robots.txt')).text();
+conferir('robots.txt não entrega os endereços privados', !/londres|treinos|\/ver/i.test(rob), 'endereço privado no robots.txt');
 conferir('reuniões: CSP própria igual à do vercel.json', reu.headers.get('content-security-policy') === cspReu, 'CSP diferente ou ausente');
 conferir('microfone só em reuniões', /microphone=\(self\)/.test(reu.headers.get('permissions-policy') || '') && /microphone=\(\)/.test(cen.headers.get('permissions-policy') || ''));
 
@@ -92,7 +99,7 @@ for (const c of ['reuniao', 'mcp']) {
 // 4. Banco com a chave pública
 if (SB_URL && SB_KEY) {
   const sb = (caminho, op = {}) => pedir(SB_URL + caminho, { ...op, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json', ...(op.headers || {}) } });
-  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'central_versoes', 'central_uso', 'reunioes', 'reuniao_chaves', 'entrevista']) {
+  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'central_versoes', 'central_uso', 'central_links', 'reunioes', 'reuniao_chaves', 'entrevista']) {
     const r = await sb(`/rest/v1/${t}?select=*&limit=1`);
     const j = await r.json().catch(() => null);
     const fechado = r.status === 401 || r.status === 403 || r.status === 404 || (Array.isArray(j) && j.length === 0);
@@ -116,6 +123,13 @@ if (SB_URL && SB_KEY) {
     const j = await r.json().catch(() => null);
     conferir('banco: reuniões recusa chave errada', r.status >= 400 || (j && j.erro === 'chave' && !('reunioes' in j)), 'status ' + r.status);
   }
+  for (const c of ['A'.repeat(32), '', "' or 1=1 --"]) {
+    const r = await sb('/rest/v1/rpc/abrir_link', { method: 'POST', body: JSON.stringify({ p_chave: c }) });
+    const v = (await r.text()).trim();
+    conferir('banco: link de acesso recusa chave errada', r.status >= 400 || v === 'null' || v === '', 'status ' + r.status);
+  }
+  const nl = await sb('/rest/v1/central_links', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ chave: 'A'.repeat(32), tipo: 'londres', nome: 'teste-vigia' }) });
+  conferir('banco: público não cria link de acesso', nl.status >= 400, 'status ' + nl.status);
   const isAdm = await sb('/rest/v1/rpc/is_admin', { method: 'POST', body: '{}' });
   const vAdm = await isAdm.text();
   conferir('banco: público não é admin', isAdm.status >= 400 || vAdm.trim() === 'false', 'status ' + isAdm.status);

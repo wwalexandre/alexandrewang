@@ -4,15 +4,17 @@
 (function () {
   'use strict';
   const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
-  const $ = i => document.getElementById(i), { s, ponte, cena, icone, mapa } = window.LondresArte;
+  const $ = i => document.getElementById(i), { cena, icone } = window.LondresArte, FT = window.LondresFotos || {}, LK = window.Links;
   const h = (t, p, ...c) => { const [tag, ...cl] = t.split('.'), n = document.createElement(tag); if (cl.length) n.className = cl.join(' '); for (const [k, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (k === 'click' || k === 'change') n.addEventListener(k, v); else if (k === 'value' || k === 'checked') n[k] = v; else n.setAttribute(k, v === true ? '' : v); } n.append(...c.flat(9).filter(x => x != null && x !== false)); return n; };
   const bt = (t, f, cl, p) => h('button' + (cl ? '.' + cl : ''), { type: 'button', click: f, ...p }, t);
   const p2 = n => String(n).padStart(2, '0'), iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), dt = x => { const [a, b, c] = x.split('-'); return new Date(+a, b - 1, +c); };
   const soma = (x, n) => { const d = dt(x); d.setDate(d.getDate() + n); return iso(d); }, dif = (a, b) => Math.round((dt(b) - dt(a)) / 864e5), br = x => x.slice(8) + '/' + x.slice(5, 7), hj = () => iso(new Date());
   const SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], sem = x => SEM[dt(x).getDay()];
   const rs = v => 'R$ ' + Math.round(v).toLocaleString('pt-BR'), num = t => { const x = String(t || '').trim(), n = parseFloat(x.includes(',') ? x.replace(/\./g, '').replace(',', '.') : x.replace(/\.(?=\d{3}(\D|$))/g, '')); return n > 0 && n < 1e7 ? n : 0; };
-  const AB = [['inicio', 'Início'], ['sonhos', 'Sonhos'], ['preparar', 'Preparar'], ['lugares', 'Lugares'], ['dinheiro', 'Dinheiro'], ['seguranca', 'Segurança']], CH = 'londres_v1';
-  let D = null, M = {}, pend = {}, uid = '', aba = 'inicio', bairro = '', modo = 'bairro', msg = '', enviando = false;
+  const AB0 = [['inicio', 'Início'], ['roteiro', 'Roteiro'], ['lugares', 'Lugares'], ['dicas', 'Dicas'], ['eventos', 'Eventos'], ['planejar', 'Planejar']], SUB0 = [['preparar', 'Tarefas'], ['dinheiro', 'Dinheiro'], ['sonhos', 'Sonhos'], ['seguranca', 'Segurança e mala'], ['links', 'Compartilhar']], CH = 'londres_v1';
+  // RO: a página aberta por um link de acesso. Mostra só as partes escolhidas e não grava nada.
+  let RO = null; const ve = k => !RO || RO.includes(k), SUB = () => SUB0.filter(([k]) => RO ? RO.includes(k) : true), AB = () => AB0.filter(([k]) => k === 'inicio' || (k === 'planejar' ? SUB().length : ve(k))), mae = k => SUB0.some(x => x[0] === k) ? 'planejar' : k;
+  let D = null, M = {}, pend = {}, uid = '', aba = 'inicio', filtro = '', tema = '', msg = '', enviando = false;
   const aberto = new Set();
 
   // ---------- Cópia no aparelho e banco ----------
@@ -23,7 +25,7 @@
     enviando = false; if (error) { st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); return; }
     for (const k in lote) if (pend[k] === lote[k]) delete pend[k]; guarda(); st('Salvo no celular e no computador.'); if (Object.keys(pend).length) envia();
   }
-  const salva = (id, v) => { M[id] = v; pend[id] = Date.now() + Math.random(); guarda(); desenha(); envia(); };
+  const salva = (id, v) => { if (RO) return; M[id] = v; pend[id] = Date.now() + Math.random(); guarda(); desenha(); envia(); };
   async function baixa() {
     const { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.londres,id.eq.cf_londres,id.like.lo_*'); if (error) throw error;
     const n = {}; for (const x of data) if (x.id === 'londres') D = x.dados; else n[x.id] = x.dados; for (const k in pend) n[k] = M[k]; M = n; guarda();
@@ -38,27 +40,45 @@
   const foi = x => !!lug(x).ok, doDia = d => D.lug.filter(x => diaDe(x) === d), cofre = () => M.cf_londres || {}, tem = () => cofre().tem || 0;
   function conta() {
     const o = D.orc, c = { hotel: 1, comida: 0, noitesE: o.noitesE, cambio: D.cambio.v, voo: o.voo, sal: 0, extra: 0, ...(M.lo_orc || {}) }, noites = Math.max(1, nDias() - 1), nE = Math.min(c.noitesE, noites), nL = noites - nE, H = o.hotel[c.hotel], dL = Math.max(0, nDias() - nE - 1), L = c.cambio;
-    const l = [['Voo', c.voo], ['Hotel, ' + noites + ' noites', (nL * H[1] + nE * H[2]) * L / 2], ['Comida, ' + nDias() + ' dias', nDias() * o.comida[c.comida][1] * L], ['Transporte em Londres', (o.aero + dL * o.teto) * L], ['Trem para Edimburgo', nE ? o.trem * L : 0], ['Atrações com dia marcado', D.lug.filter(x => diaDe(x)).reduce((a, x) => a + x.p, 0) * L], ['ETA', o.eta * L], ['eSIM e seguro', o.extra], ['Eventos e compras', c.extra], ['Dias sem salário', c.sal]].filter(x => x[1] > 0);
+    const l = [['Voo', c.voo], ['Hotel, ' + noites + ' noites', (nL * H[1] + nE * H[2]) * L / 2], ['Comida, ' + nDias() + ' dias', nDias() * o.comida[c.comida][1] * L], ['Transporte em Londres', (o.aero + dL * o.teto) * L], ['Trem para Edimburgo', nE ? o.trem * L : 0], ['Atrações com dia marcado', (D.pago || D.lug.filter(x => diaDe(x))).reduce((a, x) => a + x.p, 0) * L], ['ETA', o.eta * L], ['eSIM e seguro', o.extra], ['Eventos e compras', c.extra], ['Dias sem salário', c.sal]].filter(x => x[1] > 0);
     return { c, l, nE, nL, tot: l.reduce((a, x) => a + x[1], 0) };
   }
-  const progresso = () => { const a = itens(), son = sonhos(), cd = D.lug.filter(x => diaDe(x)), t = conta().tot; return { preparar: [a.filter(x => ok()[x.id]).length, a.length, 'tarefas feitas'], sonhos: [son.filter(x => x.ok).length, son.length, 'realizados'], lugares: [cd.filter(foi).length, cd.length, 'com dia marcado já visitados'], dinheiro: [Math.min(10, Math.floor(tem() / t * 10)), 10, '', rs(tem()) + ' de ' + rs(t)], seguranca: [D.mala.filter((_, i) => ok()['m' + i]).length, D.mala.length, 'itens na mala'] }; };
+  const cambio = () => (M.lo_orc || {}).cambio || D.cambio.v;
+  const progresso = () => { const a = itens(), son = sonhos(), t = conta().tot; return { preparar: [a.filter(x => ok()[x.id]).length, a.length, 'feitas'], sonhos: [son.filter(x => x.ok).length, son.length, 'realizados'], dinheiro: [Math.min(10, Math.floor(tem() / t * 10)), 10, '', rs(tem()) + ' de ' + rs(t)], seguranca: [D.mala.filter((_, i) => ok()['m' + i]).length, D.mala.length, 'itens na mala'] }; };
   function sonhos() { const o = {}; D.son.forEach(([id, t, q, p, c, a]) => { o[id] = { id, t, q, p, c, a }; }); Object.keys(M).filter(k => k.startsWith('lo_so_') && M[k]).forEach(k => { const id = k.slice(6); o[id] = { id, a: 'novo', ...o[id], ...M[k] }; }); return Object.values(o).filter(x => !x.del); }
 
+  // ---------- Fotos ----------
+  const foto = (id, alt, cl) => FT[id] ? h('img' + (cl ? '.' + cl : ''), { src: '/assets/img/londres/' + id + '.webp', alt: alt || '', loading: cl === 'cf' ? 'eager' : 'lazy', decoding: 'async', width: 960, height: 640 }) : null;
+  const fora = (u, t2, cl) => h('a' + (cl ? '.' + cl : ''), { href: u, target: '_blank', rel: 'noopener' }, t2), noMaps = x => x.lat ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.n.replace(/, por fora|Chá no |Chá da tarde no | no pôr do sol|Trilha do /g, '') + ', ' + (x.b === 'edim' ? 'Edinburgh' : 'London')) : '';
+  const creditos = () => h('details.cred', { id: 'dtC' }, h('summary', null, 'De quem são as fotos'), h('ul', null, D.lug.filter(x => FT[x.id]).map(x => h('li', null, x.n + ': ' + FT[x.id][0] + ', ', fora(FT[x.id][2], FT[x.id][1] + ', Wikimedia Commons')))));
+
   // ---------- Início ----------
-  const TX = { sonhos: 'O que não pode faltar', preparar: 'Do passaporte ao embarque', lugares: 'Mapa e dia a dia', dinheiro: 'Quanto custa e quanto falta', seguranca: 'Saúde, telefones e mala' };
-  const cartaoDia = (d, cheio) => { const x = (D.dias || {})[soma(d, -desl())] || ['', ''], ev = D.ev.filter(e => e[0] === d), l = doDia(d);
+  const TX = { roteiro: 'O que fazer em cada dia', lugares: 'Mapa e fotos', dicas: 'O que quem já foi ensina', eventos: 'Dados, IA e onde achar mais', planejar: 'Tarefas, dinheiro, mala e sonhos' };
+  const evDe = d => [...(D.ev || []), ...((M.lo_ev || {}).l || [])].filter(e => e[0] === d);
+  const cartaoDia = (d, cheio) => { const x = (D.dias || {})[soma(d, -desl())] || ['', ''], ev = ve('eventos') ? evDe(d) : [], l = doDia(d), f = l.filter(y => FT[y.id]);
     return h('article.dia' + (d === hj() ? '.hoje' : ''), { id: 'd' + d }, h('div.dd', null, h('b', null, d.slice(8)), h('span', null, sem(d))), h('div', null, h('h3', null, x[0] || 'Dia livre'), x[1] && h('p', null, x[1]),
-      ev.map(e => h('p.ev', null, h('b', null, (e[1] ? e[1] + ', ' : '') + e[2]), ' ' + e[3] + ' ', h('a', { href: e[4], target: '_blank', rel: 'noopener' }, 'Ver evento'))),
-      l.length > 0 && h('ul.ld', null, l.map(y => h('li' + (foi(y) ? '.fez' : ''), null, h('label', null, h('input', { type: 'checkbox', id: 'fo' + (cheio ? 'h' : '') + y.id, checked: foi(y), change: () => poeLug(y, { ok: !foi(y) }) }), h('span', null, y.n)), y.r > 0 && h('small', null, 'Precisa reservar'))))) ); };
+      f.length > 0 && h('div.tira', null, f.slice(0, 4).map(y => foto(y.id, y.n))),
+      ev.map(e => h('p.ev', null, h('b', null, (e[1] ? e[1] + ', ' : '') + e[2]), ' ' + e[3] + ' ', e[4] && fora(e[4], 'Ver evento'))),
+      l.length > 0 && h('ul.ld', null, l.map(y => h('li' + (foi(y) ? '.fez' : ''), null, h('label', null, !RO && h('input', { type: 'checkbox', id: 'fo' + (cheio ? 'h' : '') + y.id, checked: foi(y), change: () => poeLug(y, { ok: !foi(y) }) }), h('span', null, y.n)), y.r > 0 && h('small', null, 'Precisa reservar')))),
+      l.length > 1 && l.every(y => y.lat) && h('p', null, fora('https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + l[l.length - 1].lat + ',' + l[l.length - 1].lon + '&origin=' + l[0].lat + ',' + l[0].lon + (l.length > 2 ? '&waypoints=' + l.slice(1, -1).map(y => y.lat + ',' + y.lon).join('%7C') : ''), 'Abrir a rota deste dia no Google Maps')))); };
+  const capa = (t1, t2, t3, ex) => h('header.capa', null, foto('tow', '', 'cf'), h('div.ct', null, t1 && h('p', null, t1), h('h1', { id: 'tit', tabindex: '-1' }, t2), t3 && h('p', null, t3), ex));
+  const portas = () => h('section', null, h('h2', null, 'Para onde ir'), h('div.portas', null, AB().slice(1).map(([k, nome]) => h('button.porta.l-' + k, { type: 'button', id: 'ir' + k, click: () => vai(k) }, foto({ roteiro: 'eye', lugares: 'ben', dicas: 'bor', eventos: 'hor', planejar: 'buc' }[k], ''), h('span', null, h('b', null, nome), h('small', null, TX[k]))))));
   function inicio() {
-    const f = dif(hj(), de()), a = itens(), n = a.filter(x => ok()[x.id]).length, pct = n / a.length, x = prox(), g = progresso(), la = f <= 0 && hj() <= ate();
-    return [h('header.capa', null, ponte(pct), h('div.ct', null, h('p', null, br(de()) + ' a ' + br(ate()) + ', ' + nDias() + ' dias'), h('h1', { id: 'tit', tabindex: '-1' }, f > 0 ? 'Faltam ' + f + (f === 1 ? ' dia' : ' dias') + ' para Londres' : la ? 'Dia ' + (1 - f) + ' em viagem' : 'Que viagem'), h('p', null, pct < 1 ? 'A ponte baixa conforme vocês se preparam. ' + n + ' de ' + a.length + ' tarefas prontas.' : 'Tudo pronto. Pode atravessar.'))),
+    if (RO && !D.de) return [capa('', 'Londres', 'Lugares, mapa e dicas para a viagem.'), portas()];
+    const f = dif(hj(), de()), la = f <= 0 && hj() <= ate(), tit = f > 0 ? 'Faltam ' + f + (f === 1 ? ' dia' : ' dias') + ' para Londres' : la ? 'Dia ' + (1 - f) + ' em viagem' : 'Que viagem', quando = br(de()) + ' a ' + br(ate()) + ', ' + nDias() + ' dias';
+    if (RO) return [capa(quando, tit, ''), la && ve('roteiro') && cartaoDia(hj(), true), portas()];
+    const a = itens(), n = a.filter(x => ok()[x.id]).length, pct = n / a.length, x = prox(), g = progresso();
+    return [capa(quando, tit, '', h('div.pr', null, h('div.prb', { role: 'img', 'aria-label': n + ' de ' + a.length + ' tarefas prontas' }, h('i', { style: '--w:' + pct })), h('p', null, n + ' de ' + a.length + ' tarefas prontas'))),
       la && cartaoDia(hj(), true),
       x && h('section.uma', null, h('h2', null, 'Se for fazer uma coisa só'), h('p.ut', null, x.t), h('p', null, x.x), h('div.row', null, bt('Já fiz', () => marca(x.id), 'p', { id: 'umaF' }), x.u && h('a.b', { href: x.u, ...(x.u[0] === '#' ? {} : { target: '_blank', rel: 'noopener' }) }, x.ut))),
-      D.aviso && !ok().lic && h('p.aviso', null, D.aviso),
-      h('p', null, h('a', { href: '/central/' }, 'Voltar para a Minha Central')),
-      h('section', null, h('h2', null, 'O mapa da viagem'), h('div.linhas', null, AB.slice(1).map(([k, nome]) => { const [q, t, un, txt] = g[k]; return h('button.linha.l-' + k, { type: 'button', id: 'ir' + k, click: () => vai(k) }, h('span.ln', null, icone(k), h('b', null, nome)), h('span.lx', null, TX[k]), h('span.tr', { 'aria-hidden': 'true' }, Array.from({ length: t }, (_, i) => h('i' + (i < q ? '.f' : '')))), h('span.lq', null, txt || q + ' de ' + t + ' ' + un)); }))),
-      h('section', null, h('details', { id: 'dtD' }, h('summary', null, 'Mudar as datas'), h('form.duas', { id: 'fdat' }, h('p', null, h('label', { for: 'dde' }, 'Primeiro dia'), h('input', { type: 'date', id: 'dde', value: de(), required: true })), h('p', null, h('label', { for: 'dat' }, 'Último dia'), h('input', { type: 'date', id: 'dat', value: ate(), required: true })), h('button', null, 'Salvar datas')), h('p.g', null, 'O roteiro, os prazos e a conta mudam junto. Os eventos ficam na data deles.')), D.nota && h('p.g', null, D.nota))];
+      D.aviso && !ok().lic && h('p.aviso', null, D.aviso), portas(),
+      h('section', null, h('h2', null, 'Como está o preparo'), h('div.linhas', null, SUB0.slice(0, 4).map(([k, nome]) => { const [q, t2, un, txt] = g[k]; return h('button.linha.l-planejar', { type: 'button', id: 'pr' + k, click: () => vai(k) }, h('span.ln', null, icone(k), h('b', null, nome)), h('span.tr', { 'aria-hidden': 'true' }, Array.from({ length: t2 }, (_, i2) => h('i' + (i2 < q ? '.f' : '')))), h('span.lq', null, txt || q + ' de ' + t2 + ' ' + un)); }))),
+      h('section', null, h('details', { id: 'dtD' }, h('summary', null, 'Mudar as datas'), h('form.duas', { id: 'fdat' }, h('p', null, h('label', { for: 'dde' }, 'Primeiro dia'), h('input', { type: 'date', id: 'dde', value: de(), required: true })), h('p', null, h('label', { for: 'dat' }, 'Último dia'), h('input', { type: 'date', id: 'dat', value: ate(), required: true })), h('button', null, 'Salvar datas')), h('p.g', null, 'O roteiro, os prazos e a conta mudam junto. Os eventos ficam na data deles.')), D.nota && h('p.g', null, D.nota)),
+      h('p', null, h('a', { href: '/central/' }, 'Voltar para a Minha Central'))];
+  }
+  function roteiro() {
+    const l = dias(), semDia = D.lug.filter(x => !diaDe(x)).length;
+    return [topo('Roteiro', 'Um dia de cada vez', nDias() + ' dias, de ' + br(de()) + ' a ' + br(ate()) + '.'), h('div.dias', null, l.map(d => cartaoDia(d))), !RO && semDia > 0 && h('p', null, semDia + ' lugares ainda sem dia. ', bt('Escolher na lista', () => { filtro = 'sem'; vai('lugares'); }, 'lk', { id: 'mS' }))];
   }
 
   // ---------- Sonhos ----------
@@ -67,8 +87,8 @@
     const L = sonhos(), feitos = L.filter(x => x.ok).length;
     return [topo('Sonhos', 'O que faria esta viagem valer', feitos ? feitos + ' de ' + L.length + ' realizados.' : 'Cada sonho tem um próximo passo. Sem passo, é só vontade.'),
       h('div.sonhos', null, L.map((x, i) => { const f = fotoDe(x.id), muda = v => salva('lo_so_' + x.id, { ...(M['lo_so_' + x.id] || {}), ...v, at: hj() }), arq = h('input', { type: 'file', accept: 'image/*', id: 'ft' + x.id, hidden: true, change: async e => { const a = e.target.files[0]; if (!a) return; try { const img = await window.CentralCenas.reduz(a); salva('lo_ft_' + x.id, { img, at: hj() }); } catch (er) { st('Não consegui usar essa foto. Tente outra.'); } } });
-        return h('article.so1' + (x.ok ? '.ok' : ''), { style: '--g:' + [-1.200, .8, -.5, 1.100][i % 4] + 'deg' }, h('div.ft', null, f ? h('img', { src: f, alt: '' }) : cena(x.a), x.ok && h('span.carimbo', null, 'Vivido')), h('h3', null, x.t), x.p && h('p', null, h('b', null, 'Próximo passo: '), x.p), h('p.g', null, x.c ? 'Custa ' + rs(x.c * conta().c.cambio) + ' por pessoa' : 'Sem custo definido'),
-          h('div.row', null, bt(x.ok ? 'Desfazer' : 'Marcar como realizado', () => { muda({ ok: !x.ok }); if (!x.ok) festa(); }, x.ok ? 'q' : '', { id: 'sr' + x.id }), bt(f ? 'Trocar foto' : 'Pôr foto', () => arq.click(), 'q', { id: 'sf' + x.id }), bt('Tirar', () => { muda({ del: true }); msg = x.id; desenha(); }, 'lk', { id: 'sx' + x.id, 'aria-label': 'Tirar ' + x.t }), arq)); })),
+        return h('article.so1' + (x.ok ? '.ok' : ''), { style: '--g:' + [-1.200, .8, -.5, 1.100][i % 4] + 'deg' }, h('div.ft', null, f ? h('img', { src: f, alt: '' }) : foto({ castelo: 'edc', livraria: 'dau', museu: 'nhm', potter: 'pot' }[x.id], '') || cena(x.a), x.ok && h('span.carimbo', null, 'Vivido')), h('h3', null, x.t), x.p && h('p', null, h('b', null, 'Próximo passo: '), x.p), h('p.g', null, x.c ? 'Custa ' + rs(x.c * cambio()) + ' por pessoa' : 'Sem custo definido'),
+          !RO && h('div.row', null, bt(x.ok ? 'Desfazer' : 'Marcar como realizado', () => { muda({ ok: !x.ok }); if (!x.ok) festa(); }, x.ok ? 'q' : '', { id: 'sr' + x.id }), bt(f ? 'Trocar foto' : 'Pôr foto', () => arq.click(), 'q', { id: 'sf' + x.id }), bt('Tirar', () => { muda({ del: true }); msg = x.id; desenha(); }, 'lk', { id: 'sx' + x.id, 'aria-label': 'Tirar ' + x.t }), arq)); })),
       msg && h('p', { role: 'status' }, 'Sonho retirado. ', bt('Trazer de volta', () => { const k = 'lo_so_' + msg; msg = ''; salva(k, { ...M[k], del: false, at: hj() }); }, 'lk', { id: 'svolta' })),
       h('form.novo', { id: 'fso' }, h('h2', null, 'Pôr um sonho'), h('p', null, h('label', { for: 'soT' }, 'O que você quer viver lá'), h('input', { type: 'text', id: 'soT', maxlength: 80, autocomplete: 'off' })), h('p', null, h('label', { for: 'soP' }, 'Primeiro passo, pequeno'), h('input', { type: 'text', id: 'soP', maxlength: 100, autocomplete: 'off' })), h('p', null, h('label', { for: 'soC' }, 'Quanto custa, em libras (se souber)'), h('input', { type: 'text', id: 'soC', inputmode: 'decimal', autocomplete: 'off' })), h('button', null, 'Guardar sonho'))];
   }
@@ -81,34 +101,87 @@
         return h('li' + (cheia ? '.ok' : vez ? '.vez' : ''), null, h('h2', null, nome), h('p.g', null, cheia ? 'Pronto' : (dd ? 'Até ' + br(dd) + '. ' : '') + q + ' de ' + l.length + (dd && dd < hj() ? '. Passou da data' : '')), l.map(x => h('div.it' + (ok()[x[0]] ? '.fez' : ''), null, h('label', null, h('input', { type: 'checkbox', id: 'p' + x[0], checked: !!ok()[x[0]], change: () => marca(x[0]) }), h('span', null, h('b', null, x[1]), x[2])), x[3] && h('a', { href: x[3], ...(x[3][0] === '#' ? {} : { target: '_blank', rel: 'noopener' }) }, x[4])))); }))];
   }
 
-  // ---------- Lugares ----------
-  function telaMapa() {
-    const nomes = Object.fromEntries(D.bairros), no = D.lug.filter(x => x.lat), P = D.bairros.map(([k, n]) => { const l = no.filter(x => x.b === k); return l.length && k !== 'fora' ? [k, n, l.reduce((a, x) => a + mapa.X(x.lon), 0) / l.length, l.reduce((a, x) => a + mapa.Y(x.lat), 0) / l.length] : null; }).filter(Boolean);
-    const pos = { west: [-8, 48, 'middle'], kens: [0, 42, 'middle'], bloo: [0, -46, 'middle'], city: [18, -34, 'middle'], sout: [20, 50, 'middle'], mayf: [-20, -34, 'end'], soho: [-6, -20, 'end'] };
-    const g = s('svg', { viewBox: '0 0 ' + mapa.W + ' ' + mapa.H, class: 'mapa', role: 'group', 'aria-label': 'Mapa de Londres com os bairros. Toque em um para ver os lugares.' }, s('path', { d: mapa.rio, class: 'rio' }), s('text', { x: mapa.X(-.196), y: mapa.Y(51.4715), class: 'rt' }, 'Tâmisa'), no.map(x => s('circle', { cx: mapa.X(x.lon), cy: mapa.Y(x.lat), r: bairro === x.b ? 9 : 6, class: 'pt' + (foi(x) ? ' foi' : diaDe(x) ? ' tem' : '') + (bairro && bairro !== x.b ? ' ap' : '') }, s('title', {}, x.n))),
-      P.map(([k, n, x, y]) => { const [dx, dy, an] = pos[k] || [0, -20, 'middle'], b = s('g', { class: 'bn' + (bairro === k ? ' on' : ''), role: 'button', tabindex: '0', 'aria-label': n, 'aria-pressed': String(bairro === k) }, s('circle', { cx: x, cy: y, r: 44, class: 'area' }), s('text', { x: x + dx, y: y + dy, 'text-anchor': an }, n.replace(' e King\'s Cross', '').replace(' e Tower Bridge', '').replace(' e Southwark', '').replace(' e Marylebone', '').replace(' e Covent Garden', ''))), f = () => { bairro = bairro === k ? '' : k; modo = 'bairro'; desenha(); }; b.addEventListener('click', f); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); return b; }));
-    return [g, h('div.fil.fbai', { role: 'group', 'aria-label': 'Bairro' }, bt('Todos', () => { bairro = ''; desenha(); }, 'q', { id: 'b_', 'aria-pressed': String(!bairro) }), D.bairros.map(([k]) => bt(nomes[k], () => { bairro = k; desenha(); }, 'q', { id: 'b_' + k, 'aria-pressed': String(bairro === k) })))];
+  // ---------- Lugares: mapa de verdade (Leaflet com OpenStreetMap) ----------
+  let mapaEl = null, mapa = null, camada = null, chaveMapa = '', leaf = null;
+  const carregaMapa = () => leaf || (leaf = new Promise((ok2, no) => { if (window.L) return ok2(); const e = h('script', { src: '/assets/js/vendor/leaflet.js' }); e.onload = ok2; e.onerror = () => { leaf = null; no(new Error('mapa')); }; document.head.append(e); }));
+  const passa = x => !filtro || (filtro === 'sem' ? !diaDe(x) : filtro[0] === 'd' ? diaDe(x) === filtro.slice(1) : x.b === filtro.slice(1));
+  function pintaMapa() {
+    const L = D.lug.filter(x => x.lat && passa(x) && (filtro ? true : x.b !== 'edim' && x.id !== 'pot')), k = filtro + '|' + L.map(x => x.id + (foi(x) ? 1 : 0) + diaDe(x)).join();
+    if (!mapaEl) mapaEl = h('div.mapa', { id: 'mapa', role: 'region', 'aria-label': 'Mapa dos lugares. A lista abaixo tem os mesmos lugares.' });
+    if (k === chaveMapa) return; chaveMapa = k;
+    carregaMapa().then(() => {
+      const G = window.L; if (!mapaEl.isConnected) { chaveMapa = ''; return; }
+      if (!mapa) { mapa = G.map(mapaEl, { scrollWheelZoom: false }); mapa.attributionControl.setPrefix(''); mapa.attributionControl.getContainer().replaceChildren('© ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap')); const til = G.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }); til.on('tileerror', () => mapaEl.classList.add('semrede')); til.on('tileload', () => mapaEl.classList.remove('semrede')); til.addTo(mapa); camada = G.layerGroup().addTo(mapa); }
+      camada.clearLayers();
+      L.forEach(x => { const f = foto(x.id, ''), ic = h('span.pin' + (foi(x) ? '.foi' : diaDe(x) ? '.tem' : ''), null, f || h('b', null, x.n[0])); const m = G.marker([x.lat, x.lon], { icon: G.divIcon({ html: ic, className: 'pino', iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20] }), title: x.n, alt: x.n }); m.bindPopup(h('div.pop', null, foto(x.id, ''), h('b', null, x.n), h('p', null, diaDe(x) ? 'Dia ' + br(diaDe(x)) : preco(x)), fora(noMaps(x), 'Como chegar'))); m.addTo(camada); });
+      const perto = filtro ? L : L.filter(x => Math.hypot(x.lat - 51.508, (x.lon + .125) * .62) < .035);
+      if (L.length) mapa.fitBounds(G.latLngBounds((perto.length ? perto : L).map(x => [x.lat, x.lon])).pad(.06), { maxZoom: 15, animate: false }); mapa.invalidateSize();
+    }).catch(() => { chaveMapa = ''; mapaEl.classList.add('semrede'); });
   }
+  const preco = x => x.p ? '£' + String(x.p).replace('.', ',') + ', ' + rs(x.p * cambio()) + ' por pessoa' : /preço a confirmar/i.test(x.t) ? 'Preço a confirmar' : 'Grátis';
   function lugares() {
-    const L = D.lug.filter(x => !bairro || x.b === bairro), semDia = D.lug.filter(x => !diaDe(x)).length;
-    const um = x => h('article.lu' + (foi(x) ? '.fez' : ''), { id: 'l' + x.id }, h('div', null, h('h3', null, x.n), h('p', null, x.x), h('p.g', null, (x.p ? '£' + String(x.p).replace('.', ',') + ', ' + rs(x.p * conta().c.cambio) + ' por pessoa' : /preço a confirmar/i.test(x.t) ? 'Preço a confirmar' : 'Grátis') + (x.t && !/preço a confirmar/i.test(x.t) ? '. ' + x.t : ''), x.u && [' ', h('a', { href: x.u, target: '_blank', rel: 'noopener' }, 'Ver o post')])), h('p.qd', null, h('label', { for: 's' + x.id }, 'Dia'), h('select', { id: 's' + x.id, change: e => poeLug(x, { d: e.target.value }) }, h('option', { value: '', selected: !diaDe(x) }, 'Sem dia'), dias().map(d => h('option', { value: d, selected: diaDe(x) === d }, br(d) + ', ' + sem(d))))));
-    return [topo('Lugares', 'Onde vocês vão', 'Os ' + D.lug.length + ' lugares saíram do plano da viagem e dos posts que você salvou.'), h('div.fil', { role: 'group', 'aria-label': 'Como ver' }, bt('No mapa', () => { modo = 'bairro'; desenha(); }, 'q', { id: 'mB', 'aria-pressed': String(modo === 'bairro') }), bt('Dia a dia', () => { modo = 'dia'; desenha(); }, 'q', { id: 'mD', 'aria-pressed': String(modo === 'dia') })),
-      modo === 'dia' ? [h('div.dias', null, dias().map(d => cartaoDia(d))), semDia > 0 && h('p', null, semDia + ' lugares ainda sem dia. ', bt('Escolher no mapa', () => { modo = 'bairro'; bairro = ''; desenha(); }, 'lk', { id: 'mS' }))]
-        : [telaMapa(), h('p.leg', null, h('i.tem'), 'com dia marcado ', h('i'), 'sem dia ', h('i.foi'), 'já fomos'), D.bairros.filter(([k]) => L.some(x => x.b === k)).map(([k, n]) => h('section', null, h('h2', null, n), L.filter(x => x.b === k).map(um)))], h('p.g', null, D.fon)];
+    const L = D.lug.filter(passa), op = (v, t2) => h('option', { value: v, selected: filtro === v }, t2), comDia = RO ? !!D.de : true; pintaMapa();
+    const um = x => h('article.lu' + (foi(x) ? '.fez' : ''), { id: 'l' + x.id }, h('div.lf', null, foto(x.id, 'Foto: ' + x.n) || h('span.sf', { 'aria-hidden': 'true' }, x.n[0])), h('div.lt', null, h('h3', null, x.n), h('p', null, x.x), h('p.pc', null, h('b', null, preco(x)), x.t && !/preço a confirmar/i.test(x.t) ? '. ' + x.t : ''), h('p.lkz', null, noMaps(x) && fora(noMaps(x), 'Como chegar'), x.u && fora(x.u, /instagram/.test(x.u) ? 'Ver o post' : /youtube/.test(x.u) ? 'Ver o vídeo' : 'Site oficial')),
+      RO ? comDia && diaDe(x) && h('p.g', null, 'Dia ' + br(diaDe(x))) : h('p.qd', null, h('label', { for: 's' + x.id }, 'Dia'), h('select', { id: 's' + x.id, change: e => poeLug(x, { d: e.target.value }) }, h('option', { value: '', selected: !diaDe(x) }, 'Sem dia'), dias().map(d => h('option', { value: d, selected: diaDe(x) === d }, br(d) + ', ' + sem(d)))))));
+    return [topo('Lugares', 'Onde ir', D.lug.length + ' lugares, com foto, preço e como chegar.'),
+      h('p.sel', null, h('label', { for: 'fil' }, 'Mostrar'), h('select', { id: 'fil', change: e => { filtro = e.target.value; desenha(); } }, op('', 'Londres inteira'), h('optgroup', { label: 'Por região' }, D.bairros.map(([k, n]) => op('b' + k, n))), comDia && h('optgroup', { label: 'Por dia' }, dias().filter(d => doDia(d).length).map(d => op('d' + d, br(d) + ', ' + sem(d)))), !RO && op('sem', 'Ainda sem dia'))),
+      mapaEl, h('p.semr.g', null, 'O mapa precisa de internet. A lista abaixo funciona sem.'), comDia && h('p.leg', null, h('i.tem'), 'com dia marcado ', h('i'), 'sem dia ', h('i.foi'), 'já fomos'),
+      D.bairros.filter(([k]) => L.some(x => x.b === k)).map(([k, n]) => h('section', null, h('h2', null, n), h('div.lus', null, L.filter(x => x.b === k).map(um)))), D.fon && h('p.g', null, D.fon), creditos()];
   }
+
+  // ---------- Dicas ----------
+  function dicas() {
+    const L = (D.dicas || []).filter(x => !tema || x[0] === tema), n = (D.dicas || []).reduce((a, x) => a + x[2].length, 0);
+    return [topo('Dicas', 'O que quem já foi ensina', n + ' dicas de vídeos e posts, cada uma com a fonte.'),
+      h('div.fil.rol', { role: 'group', 'aria-label': 'Assunto' }, [['', 'Todas'], ...(D.dicas || []).map(x => [x[0], x[1]])].map(([k, t2]) => bt(t2, () => { tema = k; desenha(); }, 'q', { id: 'tm' + k, 'aria-pressed': String(tema === k) }))),
+      L.map(([k, t2, l]) => h('section', null, h('h2', null, t2), h('div.dcs', null, l.map(x => h('article.dc', null, h('h3', null, x[0]), h('p', null, x[1]), h('p.g', null, fora(x[3], x[2]))))))), h('p.g', null, 'Preços de 2026, ditos nos vídeos e posts. Confira no site oficial antes de pagar.')];
+  }
+
+  // ---------- Eventos ----------
+  function eventos() {
+    const meus = (M.lo_ev || {}).l || [], linha = (q, t2, x, u, ex) => h('li', null, h('b.eq', null, q), h('div', null, h('h3', null, t2), x && h('p', null, x), h('p.lkz', null, u && fora(u, 'Abrir a página'), ex)));
+    return [topo('Eventos', 'Dados e IA em Londres', D.quando || ''),
+      h('section', null, h('h2', null, 'Nos dias da viagem'), h('ul.evs', null, [...(D.ev || []), ...meus].sort((a, b) => a[0] < b[0] ? -1 : 1).map(e => linha(br(e[0]), e[2], (e[1] ? e[1] + '. ' : '') + e[3], e[4], !RO && meus.includes(e) && bt('Tirar', () => salva('lo_ev', { l: meus.filter(y => y !== e), at: hj() }), 'lk', { 'aria-label': 'Tirar ' + e[2] }))))),
+      !RO && h('details', { id: 'dtE' }, h('summary', null, 'Achei um evento, quero guardar'), h('form.duas', { id: 'fev' }, h('p', null, h('label', { for: 'evT' }, 'Nome'), h('input', { type: 'text', id: 'evT', maxlength: 90, autocomplete: 'off' })), h('p', null, h('label', { for: 'evD' }, 'Dia'), h('input', { type: 'date', id: 'evD' })), h('p', null, h('label', { for: 'evU' }, 'Link'), h('input', { type: 'text', id: 'evU', maxlength: 300, inputmode: 'url', autocomplete: 'off', placeholder: 'https://' })), h('button', null, 'Guardar evento'))),
+      D.perto && h('section', null, h('h2', null, 'Logo antes, logo depois ou pago'), h('ul.evs', null, D.perto.map(e => linha(e[0], e[1], e[2], e[3])))),
+      D.onl && D.onl.some(e => e[0] >= hj()) && h('section', null, h('h2', null, 'Online, para já conhecer gente'), h('ul.evs', null, D.onl.filter(e => e[0] >= hj()).map(e => linha(br(e[0]), e[2], e[1] + ', horário de Brasília. ' + e[3], e[4])))),
+      (D.plat || []).map(([t2, l]) => h('section', null, h('h2', null, t2), h('ul.pls', null, l.map(x => h('li', null, fora(x[2], x[0]), h('span', null, x[1]))))))];
+  }
+
+  // ---------- Links de acesso ----------
+  // Só entra no link o que foi escolhido, sem nome de pessoa, sem empresa e sem o cofre.
+  const PARTES = [['roteiro', 'Roteiro', 'Mostra as datas da viagem'], ['lugares', 'Lugares e mapa'], ['dicas', 'Dicas'], ['eventos', 'Eventos'], ['preparar', 'Tarefas', 'Mostra as datas da viagem'], ['dinheiro', 'Dinheiro', 'Mostra quanto custa, não quanto você guardou'], ['sonhos', 'Sonhos', 'Com as fotos que você pôs'], ['seguranca', 'Segurança e mala', 'Sem o endereço do hotel']];
+  // As palavras que não podem sair ficam no banco (londres.link), porque este arquivo é público. Sem a lista, nada é compartilhado.
+  const barra = () => { if (!D.link || !D.link.fora) throw new Error('sem a lista do que não pode sair'); return new RegExp(D.link.fora, 'i'); };
+  let PROIB = null; const limpa = v => typeof v === 'string' ? (PROIB.test(v) ? '' : (D.link.troca || []).reduce((s, [a, b]) => s.replace(new RegExp(a, 'g'), b), v)) : Array.isArray(v) ? v.map(limpa) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpa(x)])) : v;
+  function monta(P) {
+    PROIB = barra();
+    const tem2 = k => P.includes(k), datas = tem2('roteiro') || tem2('preparar') || tem2('dinheiro'), d = { cambio: D.cambio, bairros: D.bairros, fon: D.fon, lug: [] }, m = {};
+    if (datas) { d.de = de(); d.ate = ate(); }
+    if (tem2('lugares') || tem2('roteiro')) d.lug = D.lug.map(x => ({ ...x, d: tem2('roteiro') ? diaDe(x) : '' }));
+    if (tem2('roteiro')) { d.dias = Object.fromEntries(Object.entries(D.dias || {}).map(([k, v]) => [move(k), v])); const f = {}; D.lug.forEach(x => { if (foi(x)) f[x.id] = { ok: true }; }); m.lo_lug = { f }; }
+    if (tem2('dicas')) d.dicas = D.dicas; if (tem2('eventos')) { ['ev', 'perto', 'onl', 'plat', 'quando'].forEach(k => { d[k] = D[k]; }); m.lo_ev = M.lo_ev; }
+    if (tem2('preparar')) { const v = x => !PROIB.test(x[1] + ' ' + x[2]); d.prep = D.prep.map(([k, n, q, l]) => [k, n, k === 'agora' ? q : move(q), l.filter(v)]); const o = ok(), ids = d.prep.flatMap(x => x[3].map(y => y[0])); m.lo_ok = { f: Object.fromEntries(ids.filter(k => o[k]).map(k => [k, 1])) }; }
+    if (tem2('dinheiro')) { d.orc = { ...D.orc, meta: 0, red: '' }; const { sal, ...o } = M.lo_orc || {}; m.lo_orc = o; if (!d.lug.length) d.pago = D.lug.filter(x => diaDe(x) && x.p).map(x => ({ p: x.p, d: diaDe(x) })); }
+    if (tem2('sonhos')) { d.son = D.son; Object.keys(M).filter(k => /^lo_(so|ft)_/.test(k) && M[k]).forEach(k => { m[k] = M[k]; }); }
+    if (tem2('seguranca')) ['tel', 'sau', 'gol', 'fra', 'mala', 'clima'].forEach(k => { d[k] = D[k]; });
+    return JSON.parse(JSON.stringify({ D: limpa(d), M: limpa(m) }));
+  }
+  const DL = LK && LK.dono({ sb, tipo: 'londres', partes: PARTES, padrao: ['lugares', 'dicas', 'eventos'], monta, h, bt, muda: () => { if (aba === 'links') desenha(); } });
+  const links = () => [topo('Compartilhar', 'Mostre só o que quiser', 'Esta página não aparece em busca nem no seu site. Só abre com a sua senha ou com um link que você mandar.'), DL.painel()];
 
   // ---------- Dinheiro ----------
   function dinheiro() {
     const { c, l, nE, nL, tot } = conta(), mx = Math.max(...l.map(x => x[1])), t = tem(), fal = Math.max(0, tot - t), lim = soma(de(), -20), ms = Math.max(1, (+lim.slice(0, 4) - +hj().slice(0, 4)) * 12 + +lim.slice(5, 7) - +hj().slice(5, 7)), poe = v => salva('lo_orc', { ...(M.lo_orc || {}), ...v, at: hj() }), G = (M.lo_gas || {}).l || [], gt = G.reduce((a, x) => a + x.v, 0), o = D.orc;
     const esc = (id, nome, op, v, f) => h('fieldset', null, h('legend', null, nome), h('div.fil', null, op.map((x, i) => bt(x, () => f(i), 'q', { id: id + i, 'aria-pressed': String(v === i) }))));
     const cp = (id, nome, v) => h('p', null, h('label', { for: id }, nome), h('input', { type: 'text', id, inputmode: 'decimal', autocomplete: 'off', value: v ? String(v).replace('.', ',') : '' }));
-    return [topo('Dinheiro', rs(tot) + ' por pessoa', nDias() + ' dias, com libra a R$ ' + String(c.cambio).replace('.', ',') + '. Mude as escolhas e a conta refaz.'),
+    return [topo('Dinheiro', rs(tot) + ' por pessoa', nDias() + ' dias, com libra a R$ ' + String(c.cambio).replace('.', ',') + (RO ? '.' : '. Mude as escolhas e a conta refaz.')),
       D.orc.red && tot > o.meta && h('p.aviso', null, o.red + ' Do jeito que está, passa ' + rs(tot - o.meta) + ' dessa meta.'),
-      h('div.dupla', null, h('section', null, h('h2', null, 'Suas escolhas'), esc('ho', 'Hotel', o.hotel.map(x => x[0]), c.hotel, i => poe({ hotel: i })), esc('co', 'Comida', o.comida.map(x => x[0]), c.comida, i => poe({ comida: i })), esc('ne', 'Noites em Edimburgo', ['Nenhuma', '1', '2', '3'], nE, i => poe({ noitesE: i })), h('p.g', null, nL + ' noites em Londres.'),
+      h('div.dupla', null, !RO && h('section', null, h('h2', null, 'Suas escolhas'), esc('ho', 'Hotel', o.hotel.map(x => x[0]), c.hotel, i => poe({ hotel: i })), esc('co', 'Comida', o.comida.map(x => x[0]), c.comida, i => poe({ comida: i })), esc('ne', 'Noites em Edimburgo', ['Nenhuma', '1', '2', '3'], nE, i => poe({ noitesE: i })), h('p.g', null, nL + ' noites em Londres.'),
         h('form', { id: 'forc' }, h('div.duas', null, cp('oV', 'Voo, em reais', c.voo), cp('oC', 'Libra, em reais', c.cambio), cp('oX', 'Eventos e compras (R$)', c.extra), cp('oS', 'Dias sem salário (R$)', c.sal)), h('button', null, 'Refazer a conta')), h('p.g', null, o.obs)),
       h('section', null, h('h2', null, 'Para onde vai'), h('ul.gas', null, l.map(([n, v]) => h('li', null, h('span', null, n), h('b', null, rs(v)), h('i', { style: '--w:' + v / mx, 'aria-hidden': 'true' })))))),
-      h('section.guar', null, h('h2', null, 'Quanto já guardou'), h('p.big', null, rs(t)), h('div.barra', { role: 'img', 'aria-label': Math.round(Math.min(1, t / tot) * 100) + '% guardado' }, h('i', { style: '--w:' + Math.min(1, t / tot) })), h('p', null, fal ? ['Faltam ' + rs(fal) + '. São ', h('b', null, rs(fal / ms) + ' por mês'), ' até ' + lim.slice(5, 7) + '/' + lim.slice(0, 4) + '.'] : 'Viagem paga.'), h('form.l', { id: 'fcof' }, h('input', { type: 'text', id: 'cof', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Quanto guardou agora', 'aria-label': 'Quanto guardou agora, em reais' }), h('button', null, 'Guardei')), h('p.g', null, 'É o mesmo cofre da Central. É só uma conta: não movimenta dinheiro.')),
-      h('section', null, h('h2', null, 'Gastos na viagem'), h('form.l.gf', { id: 'fgas' }, h('input', { type: 'text', id: 'gv', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Libras', 'aria-label': 'Valor em libras' }), h('select', { id: 'gc', 'aria-label': 'Com o quê' }, ['Comida', 'Transporte', 'Passeio', 'Compras', 'Outro'].map(x => h('option', null, x))), h('button', null, 'Anotar')),
+      !RO && h('section.guar', null, h('h2', null, 'Quanto já guardou'), h('p.big', null, rs(t)), h('div.barra', { role: 'img', 'aria-label': Math.round(Math.min(1, t / tot) * 100) + '% guardado' }, h('i', { style: '--w:' + Math.min(1, t / tot) })), h('p', null, fal ? ['Faltam ' + rs(fal) + '. São ', h('b', null, rs(fal / ms) + ' por mês'), ' até ' + lim.slice(5, 7) + '/' + lim.slice(0, 4) + '.'] : 'Viagem paga.'), h('form.l', { id: 'fcof' }, h('input', { type: 'text', id: 'cof', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Quanto guardou agora', 'aria-label': 'Quanto guardou agora, em reais' }), h('button', null, 'Guardei')), h('p.g', null, 'É o mesmo cofre da Central. É só uma conta: não movimenta dinheiro.')),
+      !RO && h('section', null, h('h2', null, 'Gastos na viagem'), h('form.l.gf', { id: 'fgas' }, h('input', { type: 'text', id: 'gv', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Libras', 'aria-label': 'Valor em libras' }), h('select', { id: 'gc', 'aria-label': 'Com o quê' }, ['Comida', 'Transporte', 'Passeio', 'Compras', 'Outro'].map(x => h('option', null, x))), h('button', null, 'Anotar')),
         G.length ? [h('p', null, h('b', null, '£' + gt.toFixed(2).replace('.', ',')), ' até agora, ' + rs(gt * c.cambio) + '.'), h('ul.gl', null, G.slice(-12).reverse().map(x => h('li', null, h('span', null, br(x.d) + ', ' + x.c), h('b', null, '£' + x.v.toFixed(2).replace('.', ',')), bt('Apagar', () => salva('lo_gas', { l: G.filter(y => y !== x), at: hj() }), 'lk', { 'aria-label': 'Apagar gasto de ' + x.c }))))] : h('p.g', null, 'Lá, anote cada gasto na hora. Leva cinco segundos e funciona sem internet.')), h('p.g', null, D.fon)];
   }
 
@@ -117,25 +190,28 @@
     const hotel = (M.lo_hot || {}).t || '', n = D.mala.filter((_, i) => ok()['m' + i]).length;
     return [topo('Segurança', 'Se algo der errado, comece aqui', 'Toque no número para ligar. Depois da primeira visita, a tela abre sem internet.'),
       h('div.tels', null, D.tel.map(([v, t, x, u], i) => h('a.tel' + (i ? '' : '.sos'), { href: 'tel:' + u }, h('b', null, v), h('span', null, t), h('small', null, x)))),
-      h('section', null, h('h2', null, 'Endereço do hotel'), h('form', { id: 'fhot' }, h('label', { for: 'hot' }, 'Para mostrar ao motorista ou na imigração'), h('textarea', { id: 'hot', rows: 2, maxlength: 300, value: hotel }), h('button', null, 'Salvar endereço')), h('p.g', null, 'Não escreva aqui número de passaporte, cartão ou senha.')),
+      !RO && h('section', null, h('h2', null, 'Endereço do hotel'), h('form', { id: 'fhot' }, h('label', { for: 'hot' }, 'Para mostrar ao motorista ou na imigração'), h('textarea', { id: 'hot', rows: 2, maxlength: 300, value: hotel }), h('button', null, 'Salvar endereço')), h('p.g', null, 'Não escreva aqui número de passaporte, cartão ou senha.')),
       h('div.dupla', null, h('section', null, h('h2', null, 'Saúde'), h('dl', null, D.sau.map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b))))), h('section', null, h('h2', null, 'Golpes e armadilhas'), h('dl', null, D.gol.map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b)))))),
       h('section', null, h('h2', null, 'Frases para uma hora difícil'), h('ul.fra', null, D.fra.map(([e, p]) => h('li', null, h('div', null, h('b', { lang: 'en' }, e), h('span', null, p)), 'speechSynthesis' in window && bt('Ouvir', () => { const u = new SpeechSynthesisUtterance(e); u.lang = 'en-GB'; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); }, 'q', { 'aria-label': 'Ouvir: ' + e }))))),
       h('section', null, h('h2', null, 'Mala'), h('p', null, n + ' de ' + D.mala.length + ' na mala. ' + D.clima.map(x => x[0] + ': ' + x[1]).join('. ') + '.'), h('div.mala', null, D.mala.map((x, i) => h('label', null, h('input', { type: 'checkbox', id: 'pm' + i, checked: !!ok()['m' + i], change: () => marca('m' + i) }), h('span', null, x)))))];
   }
 
   // ---------- Montagem ----------
-  const topo = (n, t, x) => h('header.topo', null, h('p', null, n), h('h1', { id: 'tit', tabindex: '-1' }, t), h('p', null, x));
-  const TELA = { inicio, sonhos: telaSonhos, preparar, lugares, dinheiro, seguranca }, calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const subs = () => mae(aba) === 'planejar' && SUB().length > 1 && h('div.fil.rol', { role: 'group', 'aria-label': 'Partes do planejamento' }, SUB().map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k) })));
+  const topo = (n, t, x) => [h('header.topo', null, h('p', null, n), h('h1', { id: 'tit', tabindex: '-1' }, t), h('p', null, x)), subs()];
+  const TELA = { inicio, roteiro, lugares, dicas, eventos, sonhos: telaSonhos, preparar, dinheiro, seguranca, links }, calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
   function festa() { if (calmo()) return; const f = h('div.festa', { 'aria-hidden': 'true' }, Array.from({ length: 28 }, (_, i) => h('i', { style: '--x:' + (i * 37 % 100) + 'vw;--t:' + (i % 7) * .08 + 's;--r:' + i * 47 + 'deg;background:' + ['#f28c28', '#c22f35', '#2458b8', '#ffd08a'][i % 4] }))); document.body.append(f); setTimeout(() => f.remove(), 2600); }
   function desenha() {
     if (!D) return; const f = document.activeElement, id = f && f.id, y = scrollY, val = {}; document.querySelectorAll('#app input[type=text],#app textarea').forEach(e => { if (e.id && e.value !== e.defaultValue) val[e.id] = e.value; }); const ab = [...document.querySelectorAll('#app details[open]')].map(e => e.id);
-    $('app').className = 't-' + aba; $('app').replaceChildren(...TELA[aba]().flat(9).filter(x => x != null && x !== false));
+    $('app').className = 't-' + mae(aba) + (RO ? ' ro' : ''); $('app').replaceChildren(...TELA[aba]().flat(9).filter(x => x != null && x !== false));
     for (const k in val) if ($(k)) $(k).value = val[k]; ab.forEach(k => { if ($(k)) $(k).open = true; });
-    $('nav').replaceChildren(...AB.map(([k, n]) => h('button.l-' + k, { type: 'button', id: 'n' + k, 'aria-current': aba === k ? 'page' : null, click: () => vai(k) }, icone(k), h('span', null, n))));
+    if (RO) { document.querySelectorAll('#app form').forEach(e => e.remove()); document.querySelectorAll('#app input').forEach(e => { e.disabled = true; }); }
+    if (aba === 'lugares') pintaMapa();
+    $('nav').replaceChildren(...AB().map(([k, n]) => h('button.l-' + k, { type: 'button', id: 'n' + k, 'aria-current': mae(aba) === k ? 'page' : null, click: () => vai(k) }, icone(k), h('span', null, n))));
     if (id && $(id)) $(id).focus({ preventScroll: true }); scrollTo(0, y);
   }
   let voltando = false;
-  function vai(k) { if (!TELA[k]) return; const era = aba; const ida = AB.findIndex(x => x[0] === k) >= AB.findIndex(x => x[0] === aba); aba = k; msg = ''; try { if (!voltando && k !== era) history.pushState(null, '', '#' + k); else history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { desenha(); scrollTo(0, 0); }; document.documentElement.dataset.ida = ida ? '1' : '0'; if (document.startViewTransition && !calmo()) document.startViewTransition(f); else f(); }
+  function vai(k) { if (k === 'planejar') k = (SUB()[0] || [])[0]; if (!TELA[k] || (RO && k !== 'inicio' && !RO.includes(k))) return; const era = aba, pos = q => AB().findIndex(x => x[0] === mae(q)), ida = pos(k) >= pos(aba); aba = k; msg = ''; try { if (RO) { if (!voltando && k !== era) history.pushState({ k }, ''); } else if (!voltando && k !== era) history.pushState(null, '', '#' + k); else history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { desenha(); scrollTo(0, 0); }; document.documentElement.dataset.ida = ida ? '1' : '0'; if (document.startViewTransition && !calmo()) document.startViewTransition(f); else f(); }
   document.addEventListener('submit', e => {
     e.preventDefault(); const id = e.target.id, v = i => $(i).value.trim(), zera = (...l) => l.forEach(i => { $(i).value = $(i).defaultValue = ''; });
     if (id === 'login') return void entrar(e.target); if (id === 'mfa') return void codigo(e.target);
@@ -144,17 +220,18 @@
     if (id === 'forc') { const c = conta().c, x = { voo: num(v('oV')) || c.voo, cambio: num(v('oC')) || c.cambio, extra: num(v('oX')), sal: num(v('oS')) }; ['oV', 'oC', 'oX', 'oS'].forEach(i => { $(i).defaultValue = $(i).value; }); salva('lo_orc', { ...(M.lo_orc || {}), ...x, at: hj() }); }
     if (id === 'fcof') { const x = num(v('cof')); if (!x) { $('cof').focus(); return; } zera('cof'); const c = cofre(); salva('cf_londres', { ...c, tem: (c.tem || 0) + x, l: [...(c.l || []), { d: hj(), v: x }].slice(-200), at: hj() }); if (tem() >= conta().tot) festa(); }
     if (id === 'fgas') { const x = num(v('gv')); if (!x) { $('gv').focus(); return; } const c = $('gc').value; zera('gv'); salva('lo_gas', { l: [...((M.lo_gas || {}).l || []), { d: hj(), v: x, c }].slice(-400), at: hj() }); }
+    if (id === 'fev') { const t = v('evT'), d = v('evD'), u = v('evU'); if (!t || !d) { st('Preencha o nome e o dia.'); $(t ? 'evD' : 'evT').focus(); return; } if (u && !/^https:\/\//.test(u)) { st('O link precisa começar com https://'); $('evU').focus(); return; } zera('evT', 'evD', 'evU'); $('dtE').open = false; salva('lo_ev', { l: [...((M.lo_ev || {}).l || []), [d, '', t, '', u]].slice(-60), at: hj() }); }
     if (id === 'fhot') { const t = v('hot'); $('hot').defaultValue = $('hot').value; salva('lo_hot', { t, at: hj() }); }
   });
 
   // ---------- Entrada ----------
-  const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; };
+  const tela = k => { if (k === 'app') document.title = 'Londres'; ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; };
   const copia = () => { try { return JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { return null; } };
   const usa = c => { uid = c.uid; D = c.D; M = c.M || {}; pend = c.pend || {}; tela('app'); desenha(); };
   async function abre(sessao) {
     try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; } } catch (e) { /* sem internet: segue com a cópia */ }
     const c = copia(); uid = sessao.user.id; if (c && c.uid === uid && c.D) usa(c); else { D = null; M = {}; pend = {}; }
-    try { await baixa(); if (!D) { tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } tela('app'); desenha(); st('Sincronizado.'); envia(); }
+    try { await baixa(); if (!D) { tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } tela('app'); desenha(); st('Sincronizado.'); envia(); DL.atualiza(); }
     catch (e) { if (D) st('Sem conexão. Mostrando a cópia deste aparelho.'); else { tela('boot'); $('boot').textContent = 'Não consegui carregar. Confira a internet e abra de novo.'; } }
   }
   async function entrar(f) { const b = f.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); }
@@ -163,12 +240,15 @@
     const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0], { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true }; b.disabled = false;
     if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; } $('cod').value = ''; const { data: q } = await sb.auth.getSession(); if (q.session) abre(q.session);
   }
-  const h0 = location.hash.slice(1); if (TELA[h0]) aba = h0;
-  addEventListener('popstate', () => { const k = location.hash.slice(1) || 'inicio'; if (D && k !== aba) { voltando = true; vai(k); voltando = false; } });
-  let ult = Date.now(); document.addEventListener('visibilitychange', async () => { if (document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); try { await envia(); await baixa(); desenha(); st('Sincronizado.'); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); } });
+  const h0 = location.hash.slice(1); if (TELA[h0]) aba = h0; else if (h0 === 'planejar') aba = 'preparar';
+  addEventListener('popstate', e => { const k = RO ? (e.state && e.state.k) || 'inicio' : location.hash.slice(1) || 'inicio'; if (D && k !== aba) { voltando = true; vai(k); voltando = false; } });
+  let ult = Date.now(); document.addEventListener('visibilitychange', async () => { if (RO || document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); try { await envia(); await baixa(); desenha(); st('Sincronizado.'); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); } });
   addEventListener('online', envia);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/londres/sw.js', { scope: '/londres/' }).catch(() => { /* sem o modo offline, o resto funciona */ });
   // Sem internet, a sessão pode não renovar: vale a cópia que já está neste aparelho
   const semRede = () => { const c = !navigator.onLine && copia(); if (c && c.D) { usa(c); st('Sem conexão. Mostrando a cópia deste aparelho.'); } else tela('login'); };
-  sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else semRede(); }, semRede);
+  // Aberta por um link de acesso: não olha login nem cópia do aparelho, só o que o link traz
+  const CV = LK && LK.daUrl();
+  if (CV) LK.abre(sb, CV).then(r => { if (!r || r.tipo !== 'londres') { tela('boot'); $('boot').textContent = 'Este link não está mais ativo. Peça outro a quem mandou.'; $('boot').classList.add('fim'); return; } RO = r.partes; D = r.dados.D; M = r.dados.M || {}; aba = 'inicio'; tela('app'); desenha(); }, () => { tela('boot'); $('boot').textContent = 'Não consegui abrir. Confira a internet e tente de novo.'; });
+  else sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else semRede(); }, semRede);
 })();

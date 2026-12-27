@@ -3,7 +3,6 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /central/
-Disallow: /londres/
 Disallow: /dados/
 Disallow: /reunioes/
 Disallow: /api/
@@ -68,7 +67,6 @@ User-agent: Claude-User
 Allow: /
 Disallow: /admin/
 Disallow: /central/
-Disallow: /londres/
 Disallow: /dados/
 Disallow: /reunioes/
 Disallow: /api/

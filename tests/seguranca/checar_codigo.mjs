@@ -74,7 +74,8 @@ if (!diretiva('base-uri')) falha('CSP: falta base-uri');
 const hostsConexao = (diretiva('connect-src').match(/https?:\/\/[^\s]+/g) || []).sort();
 
 // Página com CSP própria: só pode abrir conexão a mais com os serviços desta lista, e nunca afrouxar script
-const PROPRIA = { '/reunioes(.*)': ['https://api.deepgram.com', 'https://generativelanguage.googleapis.com', 'wss://generativelanguage.googleapis.com'] };
+const PROPRIA = { '/reunioes(.*)': ['https://api.deepgram.com', 'https://generativelanguage.googleapis.com', 'wss://generativelanguage.googleapis.com'], '/londres(.*)': ['https://tile.openstreetmap.org'], '/treinos(.*)': ['https://tile.openstreetmap.org'] };
+const SO_IMAGEM = ['/londres(.*)', '/treinos(.*)']; // mapa: o endereço a mais só pode valer para imagem; o resto da CSP tem de ser igual à geral
 const VOZ = ['/ingles(.*)']; // treino por voz: só o microfone, só no próprio site, com a CSP geral
 for (const h of vercel.headers || []) {
   if (h.source === '/(.*)') continue;
@@ -86,6 +87,7 @@ for (const h of vercel.headers || []) {
   const d = (n, t) => (t.split(';').map(s => s.trim()).find(s => s.startsWith(n + ' ')) || '').slice(n.length).trim();
   if (d('script-src', p) !== "'self'") falha(`CSP de ${h.source}: script-src precisa ser só 'self'`);
   for (const n of ['default-src', 'object-src', 'frame-ancestors', 'base-uri', 'form-action']) if (d(n, p) !== d(n, csp)) falha(`CSP de ${h.source}: ${n} diferente da geral`);
+  if (SO_IMAGEM.includes(h.source)) for (const x of p.split(';').map(s => s.trim()).filter(Boolean)) { const n = x.split(' ')[0]; if (n !== 'img-src' && n !== 'script-src' && d(n, p) !== d(n, csp)) falha(`CSP de ${h.source}: ${n} diferente da geral`); }
   for (const x of p.match(/(https?|wss?):\/\/[^\s;]+|https?:(?=[\s;])|wss?:(?=[\s;])/g) || []) if (!csp.includes(x) && !PROPRIA[h.source].includes(x)) falha(`CSP de ${h.source} passou a permitir ${x}`);
 }
 
@@ -117,10 +119,10 @@ for (const f of scripts) {
 }
 
 // ---------- 4. Painel fora do Google ----------
-for (const f of paginas.filter(f => /^(admin|central|dados|londres|reunioes)\//.test(f))) {
+for (const f of paginas.filter(f => /^(admin|central|dados|londres|treinos|ver|reunioes)\//.test(f))) {
   if (!/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(ler(f))) falha(`Página do painel sem noindex: ${f}`);
 }
-if (existsSync(join(RAIZ, 'sitemap.xml')) && /\/(admin|central|dados|londres|reunioes)\//.test(ler('sitemap.xml'))) falha('O sitemap lista o painel');
+if (existsSync(join(RAIZ, 'sitemap.xml')) && /\/(admin|central|dados|londres|treinos|ver|reunioes)\//.test(ler('sitemap.xml'))) falha('O sitemap lista o painel');
 
 // ---------- 5. Base do assistente só com texto público ----------
 if (existsSync(join(RAIZ, 'api/_conhecimento.js'))) {
