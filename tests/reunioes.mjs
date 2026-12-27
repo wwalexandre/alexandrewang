@@ -35,7 +35,7 @@ await t('api: estado não mostra chave', async () => assert.deepEqual((await P({
 await t('api: Google fora do ar, o preparo sai pela reserva', async () => {
   const antes = globalThis.fetch, por = []; texto = JSON.stringify({ foco: 'Clareza sobre estoque.', perguntas: [{ p: 'Como você reduz o estoque?', k: 1, dica: 'Diga o número.' }], historias: [], perguntar: ['Qual é a prioridade?'], ideias: [], faltam: [] });
   globalThis.fetch = (u, o) => { por.push(String(u)); return String(u).includes(':generateContent') ? Promise.resolve(new Response('{}', { status: 503 })) : antes(u, o); };
-  try { const r = await P({ acao: 'preparar', vaga: { empresa: 'X', cargo: 'Y', idioma: 'pt', texto: '' }, cartas: [{ k: 1, p: 'Como você reduz o estoque?', x: 'Resposta.' }] }); assert.equal(r.s, 200); assert.equal(r.j.perguntas[0].k, 1); assert.equal(por.filter(u => u.includes(':generateContent')).length, 3); assert.equal(por.filter(u => u.includes('openrouter')).length, 1); } finally { globalThis.fetch = antes; }
+  try { const r = await P({ acao: 'preparar', vaga: { empresa: 'X', cargo: 'Y', idioma: 'pt', texto: '' }, cartas: [{ k: 1, p: 'Como você reduz o estoque?', x: 'Resposta.' }] }); assert.equal(r.s, 200); assert.equal(r.j.perguntas[0].k, 1); assert.equal(por.filter(u => u.includes(':generateContent')).length, 4); assert.equal(por.filter(u => u.includes('openrouter')).length, 1); } finally { globalThis.fetch = antes; }
 });
 await t('api: modelo da reserva fora do ar, vai para o próximo', async () => {
   const antes = globalThis.fetch, foi = []; texto = JSON.stringify({ foco: 'Clareza.', perguntas: [{ p: 'Como você reduz o estoque?', k: 1, dica: 'Diga o número.' }], historias: [], perguntar: ['Qual é a prioridade?'], ideias: [], faltam: [] });
@@ -222,6 +222,10 @@ await t('resumo: combinado que ficou de fora é pedido de novo', async () => {
   const com = async x => { pediu.length = 0; globalThis.fetch = async (u, o = {}) => { if (String(u).includes('.supabase.co')) return new Response(JSON.stringify(m2(x))); const s = String(o.body), so = s.includes('Liste os combinados'); pediu.push(so); return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ resumo: 'Tudo certo.', ações: so ? [{ o: 'Enviar a planilha' }] : [] }) }] } }] })); }; try { return (await P({ acao: 'resumir', id: ID })).j.resumo.acoes.length; } finally { globalThis.fetch = real; } };
   assert.equal(await com('Perfecto, después te mando la planilla con el pronóstico del mes.'), 1); assert.equal(await com('I will confirm the lead time with the supplier by Friday, no problem.'), 1);
   assert.equal(await com('Hoje choveu bastante em São Paulo e o trânsito ficou bem parado.'), 0); assert.deepEqual(pediu, [false]);
+});
+await t('cartão do dono com resposta longa não passa por arquivo', () => {
+  const E = req('../assets/js/reunioes-entrevista.js'), l = E.proprias([{ k: 1, p: 'x', ap: 'y', a: 'Resposta longa.' }, { k: 2, p: 'z', ap: 'w', a: '' }]);
+  assert.ok(l.every(c => !c.a)); assert.equal(l[0].longa, 'Resposta longa.');
 });
 await t('ideias de mercado: três idiomas, só quando pedem sugestão', () => {
   const I = req('../assets/js/reunioes-ideias.js'), E = req('../assets/js/reunioes-entrevista.js');

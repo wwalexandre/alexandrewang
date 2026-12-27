@@ -21,6 +21,8 @@
   }
 
   // Busca por palavra rara: "comex" pesa mais do que "empresa". Compara com cada jeito de perguntar, e vale o mais parecido
+  // Em cartão de arquivo, `a` é o nome do arquivo. Nos cartões do dono, `a` era a resposta longa, e por isso eles perdiam a vez de aparecer na hora
+  const proprias = l => (l || []).map(({ a, ...c }) => (a ? { ...c, longa: a } : c));
   function indice(cartas) {
     const n = {}, l = (cartas || []).map(c => { const v = [c.p, c.q, c.pq, ...String(c.v || '').split(';')].map(t => [...new Set(raizes(t))]).filter(x => x.length), r = new Set(raizes([c.ap, c.pt, c.ae, c.en, c.pa, c.es].flat().join(' '))); new Set(v.flat()).forEach(w => { n[w] = (n[w] || 0) + 1; }); return { c, v, r }; });
     const peso = w => Math.log(1 + Math.max(l.length, 100) / (n[w] || 0.7)), tam = v => Math.sqrt(v.reduce((s, w) => s + peso(w) ** 2, 0)) || 1; l.forEach(x => { x.g = x.v.map(tam); }); return { l, peso, tam };
@@ -73,5 +75,5 @@
   const nomeNovo = (t, fonte) => { const f = simples(fonte); return [...String(t).matchAll(/(?<=[^.!?:"\s]\s+)[A-ZÀ-Ú][a-zà-ú]{2,}/g)].map(x => simples(x[0])).some(x => !f.includes(x) && !/^(january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|excel|natal|carnaval)$/.test(x)); };
   // Dado de um produto que ninguém citou não entra no contraponto
   const doAssunto = (fatos, nomes, conversa) => { const t = simples(conversa), l = nomes.map(simples).filter(n => n.length > 2); return fatos.filter(x => { const s = simples(x), n = l.filter(y => s.includes(y)); return !n.length || n.some(y => t.includes(y)); }); };
-  return { repete, soDoArquivo, fatosDe, nomeNovo, doAssunto, junta, pergunta, indice, acha, idioma, pedeCaso, trocouIdioma, simples, mesma, mede, candidato };
+  return { proprias, repete, soDoArquivo, fatosDe, nomeNovo, doAssunto, junta, pergunta, indice, acha, idioma, pedeCaso, trocouIdioma, simples, mesma, mede, candidato };
 });

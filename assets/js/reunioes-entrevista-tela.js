@@ -11,7 +11,7 @@
     const guarda = async (id, dados) => { const { error } = await sb.from('entrevista').upsert({ user_id: dono(), id, dados, atualizado_em: agoraISO() }, { onConflict: 'user_id,id' }); if (error) throw new Error('banco'); };
     async function carrega() {
       const { data: l, error } = await sb.from('entrevista').select('id,dados,atualizado_em'); if (error) throw new Error('banco');
-      base = null; preps = []; avs = {}; for (const x of l || []) { if (x.id === 'base') base = x.dados; else if (x.id === 'treino') tr = { c: {}, dias: {}, ...x.dados }; else if (x.id.startsWith('prep_')) preps.push({ id: x.id, em: x.atualizado_em, ...x.dados }); else avs[x.id.slice(3)] = x.dados; }
+      base = null; preps = []; avs = {}; for (const x of l || []) { if (x.id === 'base') base = { ...x.dados, cartas: E.proprias(x.dados.cartas) }; else if (x.id === 'treino') tr = { c: {}, dias: {}, ...x.dados }; else if (x.id.startsWith('prep_')) preps.push({ id: x.id, em: x.atualizado_em, ...x.dados }); else avs[x.id.slice(3)] = x.dados; }
       preps.sort((a, b) => ((a.criado || a.em) < (b.criado || b.em) ? 1 : -1)); ix = E.indice(cartas());
       if (preps.some(p => (p.trilha || []).some(x => x.c && !x.ok))) daCentral().catch(() => {});
     }
@@ -228,7 +228,7 @@
         if (r.tipo === 'fora' && !pediu) { if (S.atual === at) S.atual = S.antes.shift() || null; return pinta(); }
         const l = r.k.map(k => s.l.find(c => c.k === k)).filter(Boolean); at.espera = false; const parece = top.find(x => x.c === l[0]), veio = r.serve === 'sim' || !r.abre || (r.tipo === 'ela' && parece && parece.nota >= CERTO && !l[0].a) ? { c: l[0] } : { a: r.abre, l: r.l || [], ideia: r.ideia, mais: r };
         // Se você já começou a ler o cartão, ele não troca embaixo dos seus olhos: a outra opção vira um botão
-        if (at.c && veio.c === at.c) at.outras = l.slice(1).concat(at.outras).filter((c, i, z) => c !== at.c && z.indexOf(c) === i).slice(0, 3); else if (at.c && (at.c.fixo || Date.now() - at.desde > 2500)) { if (veio.c) at.outras = [veio.c, ...at.outras.filter(c => c !== veio.c)].slice(0, 3); else at.alt = veio; }
+        if (at.c && veio.c === at.c) at.outras = l.slice(1).concat(at.outras).filter((c, i, z) => c !== at.c && z.indexOf(c) === i).slice(0, 3); else if (at.c && (!at.c.tec || Date.now() - at.desde > 2500)) { if (veio.c) at.outras = [veio.c, ...at.outras.filter(c => c !== veio.c)].slice(0, 3); else at.alt = veio; }
         else { at.outras = l.concat(at.c || [], at.outras).filter((c, i, z) => c !== veio.c && z.indexOf(c) === i).slice(0, 3); at.c = veio.c || null; at.a = veio.a; at.l = veio.l; at.mais = veio.mais; at.ideia = veio.ideia; if (!at.c && !at.a) at.aviso = ehEnt(s.prep) ? 'Não achei uma resposta pronta. Conte o caso mais próximo.' : 'Não está nos seus arquivos. Diga que vai confirmar e volte com a resposta.'; }
         if (r.web && !at.c && !fatos.length) pesquisa(at);
         at.ms = Date.now() - at.desde;

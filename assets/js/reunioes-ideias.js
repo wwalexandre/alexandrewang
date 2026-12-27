@@ -80,8 +80,8 @@
   // Pede sugestão ou jeito de resolver, e não uma história nem uma definição
   const PEDE = /\b(colocaria|investiria|aplicaria|pondria|invertiria|put|baixar isso|faria|fariam|faz|fazer|traria|venderia|usaria|proporia|sugere|sugeriria|recomenda\w*|reagiria|convenceria|precificaria|prepararia|reduziria|aumentaria|melhoraria|ide[ai]as?|como (a gente |voce |eu |podemos )?(aument|reduz|baix|melhor|convenc|vend|recuper|defin|precific|prepar|cort|resolv|diminu|us)\w*|o que (voce )?(sugere|propoe)|would|could we|how (do|can|to|should)|suggest|recommend|ideas?|harias?|haria|haces?|hacer|propondria|venderia|convenceria|reaccionaria|reduciria|mejoraria|como (puedo|podemos|se puede|usted )?(aument|reduc|baj|mejor|convenc|vend|recuper|prepar|resolv)\w*)\b/;
   function cita(t) { const s = simples(t); return PEDE.test(s) ? L.filter(x => x.r.test(s)) : []; }
-  // No formato dos cartões, para a tela tratar igual. fixo: não sai do lugar quando a IA responde
-  function acha(t) { const x = cita(t)[0]; return x ? { k: 0, i: 1, fixo: true, id: x.id, p: x.n[0], q: x.n[1], pq: x.n[2], ap: x.pt[0], ae: x.en[0], pa: x.es[0], pt: x.pt.slice(1), en: x.en.slice(1), es: x.es.slice(1) } : null; }
+  // No formato dos cartões, para a tela tratar igual.
+  function acha(t) { const x = cita(t)[0]; return x ? { k: 0, i: 1, id: x.id, p: x.n[0], q: x.n[1], pq: x.n[2], ap: x.pt[0], ae: x.en[0], pa: x.es[0], pt: x.pt.slice(1), en: x.en.slice(1), es: x.es.slice(1) } : null; }
   const guia = (t, id) => cita(t).slice(0, 2).map(x => 'AÇÕES DO MERCADO, ' + x.n[id === 'es' ? 2 : id === 'en' ? 1 : 0] + ': ' + x[id === 'es' || id === 'en' ? id : 'pt'].join(' ')).join('\n');
   return { L, cita, acha, guia };
 });
