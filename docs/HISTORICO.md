@@ -416,3 +416,10 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Fim rápido:** o texto ao vivo entra na hora como rascunho; uma segunda escuta corrige palavras com travas e dá para desfazer.
 - **App Android** fora deste repositório, feito sobre a mesma página. Falta testar em um celular.
 - **Aprendido:** campo do JSON sem acento no pedido (`acoes`) fazia o modelo escrever o resumo inteiro sem acento (6 de 6). Com `ações`, 0 de 6.
+
+## 27/12/2026: Reuniões prepara, treina e ajuda na hora
+
+- **Preparar e treinar:** preparo por entrevista, reunião ou assunto, com arquivos; treino em voz alta com correção; simulado; trilha com um passo por dia, que pode ir para a Central.
+- **Durante a conversa:** resposta curta na tela em português ou inglês, tirada dos cartões ou dos arquivos.
+- **App Android 1.1.0:** widget, atalhos e botão rápido. O pedido de gravar vem de dentro do app, nunca de um endereço.
+- **Aprendido:** o modelo às vezes devolve texto onde o pedido é lista ("42, 49"); aceitar os dois. Repetir um pedido com temperatura 0 repete o erro.

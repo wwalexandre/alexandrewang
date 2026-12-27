@@ -47,6 +47,15 @@ Com a lista de nomes e siglas, os dois vídeos de S&OP foram de 5,2% para 4,6%. 
 
 Tempo depois de encerrar uma gravação de 1 minuto: texto ao vivo em 0,1 s, versão final em 6 s, resumo em 8 s, segunda escuta em 18 s. Importar 39 minutos: resumo em 64 a 67 s.
 
+## Preparar, treinar e ajuda na hora
+
+- **Três usos separados:** Gravar (só transcreve), Preparar e treinar, e a ajuda na tela durante a conversa.
+- **Cartões** (`entrevista`, linha `base`): pergunta e resposta curta em português e inglês, aprovadas pelo dono. Cartão com `i: 1` é ideia de mercado, não experiência: a tela avisa e ele nunca responde a "conte uma vez em que" (`pedeCaso`).
+- **Na hora:** a página procura o cartão no próprio aparelho e mostra assim que a pergunta termina; a IA confirma ou troca em seguida. Sem IA, o cartão continua na tela. Resposta com número que não está na fonte cai; resposta no idioma errado também (`trocouIdioma`).
+- **Arquivos** (`reunioes-arquivos.js`): Word, PowerPoint, Excel, CSV e texto são lidos no aparelho e só o texto segue. PDF e imagem vão inteiros para o Google e são apagados depois de lidos; nesses, os números não são conferidos e a tela avisa.
+- **Trilha** (`reunioes-trilha.js`): conta de datas, sem IA. Vai de hoje até a véspera, com o simulado por último. Na Central, cada passo é uma `tn_<n>` com `u` apontando para `/reunioes/#/...`; `central-tarefas.js` recusa outro endereço. Feito de um lado aparece feito no outro.
+- **Depois da entrevista:** avalia pergunta por pergunta e sugere cartões novos, que só entram com o "Guardar".
+
 ## App Android
 
 Projeto em `D:\Projetos\reunioes-android` e chave em `D:\Projetos\reunioes-assinatura`, fora deste repositório. Abre `/reunioes/` e acrescenta: aviso fixo que mantém o microfone com a tela apagada, "Compartilhar" de um áudio para o app e salvar na pasta Downloads. A página conversa com ele por `window.AppReunioes` (`gravando`, `recebido`, `salvar`). **Falta testar em um celular.**

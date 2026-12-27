@@ -55,8 +55,8 @@
       ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.audioWorklet.addModule('/assets/js/reunioes-pcm.js');
     } catch (e) { solta(); throw e; }
     const no = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 1 }), mudo = ctx.createGain(); mudo.gain.value = 0; no.connect(mudo).connect(ctx.destination);
-    const fontes = [ctx.createMediaStreamSource(mic)]; let som = mic;
-    if (tela) { const d = ctx.createMediaStreamDestination(); d.channelCount = 1; fontes.push(ctx.createMediaStreamSource(new MediaStream(tela.getAudioTracks()))); fontes.forEach(f => f.connect(d)); som = d.stream; }
+    const fontes = [ctx.createMediaStreamSource(mic)]; let som = mic, olho = null, ouviu = -1e9; const am = new Float32Array(2048);
+    if (tela) { const d = ctx.createMediaStreamDestination(); d.channelCount = 1; fontes.push(ctx.createMediaStreamSource(new MediaStream(tela.getAudioTracks()))); fontes.forEach(f => f.connect(d)); som = d.stream; olho = ctx.createAnalyser(); olho.fftSize = 2048; fontes[1].connect(olho); }
     fontes.forEach(f => f.connect(no));
     ctx.resume().catch(() => {});
 
@@ -74,7 +74,7 @@
     const vira = () => { const velho = rec; rec = nova(); velho.stop(); };
     const acorda = async () => { try { if (!acabou && navigator.wakeLock && document.visibilityState === 'visible') trava = await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte ou bateria fraca */ } };
     const volta = () => { if (document.visibilityState !== 'visible' || acabou) return; acorda(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); };
-    no.port.onmessage = e => { if (pausado || acabou) return; nivel(e.data.nivel); if (vivo) vivo.som(e.data.pcm); };
+    no.port.onmessage = e => { if (pausado || acabou) return; if (olho) { olho.getFloatTimeDomainData(am); let q = 0; for (const v of am) q += v * v; if (Math.sqrt(q / am.length) > 0.006) ouviu = performance.now(); } nivel(e.data.nivel); if (vivo) vivo.som(e.data.pcm); };
     const caiu = q => () => { if (!acabou) aviso(q); };
     mic.getAudioTracks()[0].onended = caiu('microfone'); mic.getAudioTracks()[0].onmute = caiu('mudo'); mic.getAudioTracks()[0].onunmute = caiu('');
     if (tela) tela.getAudioTracks()[0].onended = caiu('sistema');
@@ -85,10 +85,21 @@
     tiq = setInterval(() => { if (!pausado && tempo() - rec.t0 >= PARTE) vira(); }, 1000);
     return {
       tempo, pausado: () => pausado,
+      // Só dá para saber no computador, onde o som da chamada chega separado do microfone
+      outroCalado: () => !!olho && performance.now() - ouviu > 4000,
       pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; rec.pause(); nivel(0); },
       continua() { if (!pausado || acabou) return; pausado = false; desde = performance.now(); rec.resume(); },
       async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); if (vivo) vivo.para(); document.removeEventListener('visibilitychange', volta); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); destrava(); if (app) app.gravando(false); return gravado; }
     };
+  }
+
+  // Só ouve e escreve, para o treino: nada é guardado
+  async function escuta({ token, texto, aviso, nivel }) {
+    let mic, ctx; const solta = () => { if (mic) mic.getTracks().forEach(t => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, autoGainControl: true, channelCount: 1 } }).catch(e => { throw new Error(e.name === 'NotFoundError' ? 'sem-microfone' : 'microfone'); }); ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.audioWorklet.addModule('/assets/js/reunioes-pcm.js'); } catch (e) { solta(); throw e; }
+    const no = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 1 }), mudo = ctx.createGain(), l = legenda({ token, texto, aviso }); mudo.gain.value = 0; no.connect(mudo).connect(ctx.destination); ctx.createMediaStreamSource(mic).connect(no); ctx.resume().catch(() => {});
+    no.port.onmessage = e => { nivel(e.data.nivel); l.som(e.data.pcm); };
+    return { para() { l.para(); solta(); } };
   }
 
   // ---------- Importar um arquivo ----------
@@ -115,10 +126,10 @@
     let uri = '', erro = null; const fila = [];
     const google = via => async () => {
       if (!uri) { const { url } = await api('subir', { mime, tamanho: audio.size }), e = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: audio }); if (!e.ok) throw new Error('servico'); uri = (await e.json()).file.uri; }
-      return (await api('transcrever', { uri, mime, vocab, via, idiomas: ['pt-BR'] })).falas;
+      return (await api('transcrever', { uri, mime, vocab, via, idiomas: ['pt-BR', 'en-US'] })).falas;
     };
     const deepgram = async () => {
-      const { token } = await api('deepgram'), q = new URLSearchParams({ model: 'nova-3', language: 'pt-BR', smart_format: 'true', diarize_model: 'latest', utterances: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
+      const { token } = await api('deepgram'), q = new URLSearchParams({ model: 'nova-3', language: 'multi', smart_format: 'true', diarize_model: 'latest', utterances: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
       const x = await fetch('https://api.deepgram.com/v1/listen?' + q, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': mime === 'audio/m4a' ? 'audio/mp4' : mime }, body: audio }); if (!x.ok) throw new Error(x.status === 402 || x.status === 429 ? 'cota' : 'servico');
       return (((await x.json()).results || {}).utterances || []).map(u => ({ p: String(u.speaker || 0), t: Math.round(u.start * 10) / 10, d: Math.round((u.end - u.start) * 10) / 10, x: u.transcript })).filter(f => f.x);
     };
@@ -132,5 +143,5 @@
     }
     throw erro || new Error('desligado');
   }
-  window.ReunioesAudio = { guarda, grava, legenda, importa, transcreve, podeSistema };
+  window.ReunioesAudio = { guarda, grava, escuta, legenda, importa, transcreve, podeSistema };
 })();

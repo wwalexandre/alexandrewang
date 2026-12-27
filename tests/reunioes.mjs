@@ -10,6 +10,7 @@ Object.assign(process.env, { GEMINI_API_KEY: 'g', OPENROUTER_API_KEY: 'o', DEEPG
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); saiu.push({ u, b: o.body }); const J = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
   if (u.includes('/rpc/mcp_reunioes')) { const b = JSON.parse(o.body); return J(b.p_chave !== K ? { erro: 'chave' } : b.p_acao === 'oi' ? { ok: true } : { recebi: b.p_args }); }
+  if (u.includes('/rpc/is_admin')) return o.headers.Authorization === JWT ? J(true) : J({}, 401);
   if (u.includes('.supabase.co')) return o.headers.Authorization === JWT ? J([{ inicio: '2026-12-27T15:00:00Z', notas: '', nomes: {}, falas: [{ n: 1, p: '0', t: 1, d: 2, x: 'Uma conversa comprida o bastante para virar resumo.' }] }]) : J({}, 401);
   if (u.includes('/audio/transcriptions')) return J({ text: 'Um dois tres. Um dois tres.' });
   if (u.includes('/v1beta/files/')) return J({ state: 'ACTIVE' });
@@ -60,6 +61,77 @@ await t('segunda escuta: a resposta do modelo passa pelas travas', async () => {
 await t('correção aplica na parte certa e desfaz', () => { const l = [{ n: 1, p: '0', t: 0, x: 'a casa' }, { n: 2, p: '0', t: 9, x: 'a casa' }], d = T.troca(l, 2, [{ i: 0, de: 'casa', para: 'caixa' }]); assert.equal(d[0].x, 'a casa'); assert.equal(d[1].x, 'a caixa'); assert.deepEqual(T.desfaz(d, 1, 0), l); });
 await t('hora depois do fim do áudio é corrigida', () => { const l = T.ajusta([{ t: 0, d: 5 }, { t: 200, d: 5 }], 100); assert.ok(l[1].t < 100 && l[1].t > 95); const c = [{ t: 9, d: 1 }]; assert.equal(T.ajusta(c, 100), c); });
 await t('texto corrido vira falas, com quem falou', () => assert.deepEqual(R.falasTexto('[00:03] Pessoa 1: Oi.\n[00:05] Tudo bem?\nlixo\n[01:00:02] Pessoa 2: Sim.').map(f => f.p + f.t + f.x), ['13Oi.', '15Tudo bem?', '23602Sim.']));
+
+// Entrevista: cartões inventados, só para o teste
+const EN = req('../assets/js/reunioes-entrevista.js');
+await t('entrevista: acha a pergunta e ignora vício de fala', () => {
+  for (const x of ['A gente fechou o mês bem, né?', 'Eu fiz o painel, tá bom?', 'We shipped it on time, right?', 'Obrigado pelo seu tempo hoje.']) assert.equal(EN.pergunta(x), '', x);
+  for (const x of ['Me conta de um projeto que deu errado.', 'So, how do you handle pressure at work?', 'Queria entender como você organiza a semana', 'Tell me about a time you failed.']) assert.ok(EN.pergunta(x), x);
+  assert.equal(EN.pergunta('How do you deal with old stock? legal E qual é a sua pretensão salarial?').includes('stock'), false);
+});
+const CART = [{ k: 1, p: 'Qual é a sua pretensão salarial?', q: 'What are your salary expectations?', v: 'remuneração; último salário', ap: 'Falo a faixa.', pt: ['a', 'b', 'c'], ae: 'I give a range.', en: ['a', 'b', 'c'] }, { k: 2, p: 'Como lidar com estoque obsoleto?', q: 'How do you deal with obsolete inventory?', v: '', ap: 'Eu meço por motivo.', pt: ['a', 'b', 'c'], ae: 'I measure it by reason.', en: ['a', 'b', 'c'] }, { k: 3, p: 'Conte um erro que você cometeu.', q: 'Tell me about a mistake.', v: '', ap: 'Errei e corrigi.', pt: ['a', 'b', 'c'], ae: 'I fixed it.', en: ['a', 'b', 'c'] }];
+await t('entrevista: cartão certo nos dois idiomas, e nada quando não há', () => { const ix = EN.indice(CART), m = q => { const x = EN.acha(ix, q, 1)[0]; return x && x.nota >= 0.5 ? x.c.k : 0; }; assert.deepEqual(['E hoje qual seria a sua pretensão salarial?', 'How do you deal with obsolete inventory?', 'Me fala de um erro que você cometeu', 'Você mora em qual bairro?'].map(m), [1, 2, 3, 0]); assert.deepEqual(EN.acha(EN.indice([]), 'oi tudo', 3), []); });
+await t('entrevista: idioma e pergunta repetida', () => { assert.equal(EN.idioma('How do you deal with it?'), 'en'); assert.equal(EN.idioma('Como você lida com isso?'), 'pt'); assert.ok(EN.mesma('Qual é a sua pretensão', 'Qual é a sua pretensão salarial?')); assert.ok(!EN.mesma('How do you deal with obsolete inventory?', 'E qual é a sua pretensão salarial?')); });
+await t('entrevista: conta o jeito de falar e descobre quem é o candidato', () => {
+  const longa = 'então eu fiz o projeto com o time né e a gente reduziu o prazo de 10 para 4 dias '.repeat(5), f = [{ q: 'R', t: 0, d: 3, x: 'Me conta de um projeto seu?' }, { q: 'C', t: 3, d: 60, x: longa }, { q: 'R', t: 63, d: 1, x: 'Uhum.' }, { q: 'C', t: 64, d: 40, x: longa }, { q: 'R', t: 104, d: 6, x: 'Perfeito, e como você organiza a sua semana de trabalho com o time?' }, { q: 'C', t: 110, d: 20, x: longa }];
+  const m = EN.mede(f, x => x.q === 'C'); assert.equal(m.respostas, 2); assert.equal(m.longas, 1); assert.equal(m.numero, 2); assert.equal(m.gente, 15); assert.equal(EN.candidato(f, x => x.q), 'C'); assert.equal(EN.mede([], () => true), null);
+});
+const LC = [{ k: 1, p: 'Qual a sua pretensão?', x: 'Entre 5 e 6 mil.' }, { k: 2, p: 'Conte um erro.' }], PA = { acao: 'ajudar', id: ID, cartas: LC, trecho: 'E qual é a sua pretensão salarial?', idioma: 'pt' };
+await t('ajudar: escolhe o cartão, e resposta com número inventado não passa', async () => {
+  texto = '{"k":[1,9],"serve":"sim","abre":"Quero 20 mil."}'; assert.deepEqual((await P(PA)).j, { k: [1], serve: 'sim' });
+  texto = JSON.stringify({ k: [2], serve: 'perto', abre: 'Eu corrigi um erro no relatório.', l: ['Reduzi 40% do prazo', 'Avisei o time', 'Está no cartão 2'] }); assert.deepEqual((await P(PA)).j, { k: [2], serve: 'perto', abre: 'Eu corrigi um erro no relatório.', l: ['Avisei o time'] });
+  assert.equal((await P({ ...PA, trecho: '' })).s, 400); assert.equal((await P({ ...PA, id: 'x' })).s, 400); assert.equal((await P(PA, { authorization: 'Bearer x.y.z' })).s, 401);
+});
+await t('ajudar: cartões em texto valem igual, e resposta em outro idioma cai', async () => {
+  texto = '{"k":"1, 2","serve":"sim"}'; assert.deepEqual((await P(PA)).j, { k: [1, 2], serve: 'sim' }); texto = '{"k":2,"serve":"sim"}'; assert.deepEqual((await P(PA)).j.k, [2]);
+  texto = JSON.stringify({ k: [], serve: 'nao', ideia: true, abre: 'Eu faria uma campanha para os produtos.', l: ['Um combo com o campeão', 'Mais prazo para o distribuidor', 'Kit de balcão'] }); assert.equal((await P({ ...PA, trecho: 'How would you sell more?', idioma: 'en' })).s, 502);
+});
+await t('ajudar: ideia de mercado passa, mas nunca como coisa já feita', async () => {
+  texto = JSON.stringify({ k: [], serve: 'nao', ideia: true, abre: 'Eu testaria por canal.', l: ['Combo com um campeão de venda', 'Eu já fiz essa ação antes', 'Subiria 35% a venda'] }); assert.deepEqual((await P({ ...PA, trecho: 'Que promoção você faria?' })).j, { k: [], serve: 'nao', ideia: true, abre: 'Eu testaria por canal.', l: ['Combo com um campeão de venda'] });
+});
+await t('preparar: só o dono, e cartão inexistente vira zero', async () => {
+  const pr = { acao: 'preparar', cartas: LC, vaga: { empresa: 'Zeta', cargo: 'Analista', idioma: 'pt' } }; texto = JSON.stringify({ foco: ['Clareza.'], perguntas: [{ p: 'Por que a Zeta?', k: 77, dica: 'Seja direto.' }, { p: 'Pretensão?', k: 1, dica: 'Peça 30 mil.' }], historias: [], perguntar: ['Qual é o maior desafio?'], faltam: [] });
+  const r = await P(pr); assert.equal(r.s, 200); assert.deepEqual(r.j.perguntas, [{ p: 'Por que a Zeta?', k: 0, dica: 'Seja direto.' }]); assert.equal((await P(pr, { authorization: 'Bearer x.y.z' })).s, 401); assert.equal((await P({ ...pr, vaga: {} })).s, 400);
+});
+await t('avaliar: cartão novo só com 3 linhas nos dois idiomas e sem número inventado', async () => {
+  const c = { k: 0, p: 'Como prioriza?', q: 'How do you prioritize?', ap: 'Eu classifico.', pt: ['a', 'b', 'c'], ae: 'I classify.', en: ['a', 'b', 'c'] }; texto = JSON.stringify({ bom: ['Foi claro.'], treinar: ['Diga o resultado.'], perguntas: [{ p: 'Como prioriza?', t: '00:00:03', nota: 'ótima', porque: 'x', abre: 'Reduzi 99%.', l: [], k: 0 }], cartas: [c, { ...c, pt: ['a'] }, { ...c, ap: 'Cortei 88%.' }] });
+  const r = await P({ acao: 'avaliar', id: ID, eu: 'Ana', codigos: ['1-0'], cartas: LC }); assert.equal(r.s, 200); assert.equal(r.j.cartas.length, 1); assert.equal(r.j.perguntas[0].abre, ''); assert.equal(r.j.perguntas[0].nota, 'media');
+});
+
+await t('estudar e treinar: só o dono, sem reunião, e número fora do arquivo não passa', async () => {
+  const doc = 'Cobertura do Zentro em 92 dias. O prazo da importação do Norvex é 15/01/2027.', bom = { p: 'Qual a cobertura?', q: 'What is the coverage?', ap: 'São 92 dias.', pt: ['a', 'b', 'c'], ae: '92 days.', en: ['a', 'b', 'c'], onde: 'Aba 1' }; texto = JSON.stringify({ resumo: 'Estoque.', cartas: [bom, { ...bom, ap: 'São 45 dias.' }], fatos: ['Zentro: 92 dias (Aba 1)', 'Norvex: 30% (Aba 1)'], nomes: ['Zentro'] });
+  const e = { acao: 'estudar', texto: doc, nome: 'x.txt', assunto: 'Estoque' }, r = await P(e); assert.equal(r.s, 200); assert.equal(r.j.cartas.length, 1); assert.deepEqual(r.j.fatos, ['Zentro: 92 dias (Aba 1)']); assert.equal(r.j.conferido, true);
+  assert.equal((await P(e, { authorization: 'Bearer x.y.z' })).s, 401); assert.equal((await P({ ...e, texto: 'curto' })).s, 422); assert.equal((await P({ ...e, texto: '', uri: 'https://malvado.com/x', mime: 'application/pdf' })).s, 400);
+  texto = JSON.stringify({ nota: 'boa', bom: 'Direto.', mude: 'Feche com o resultado.', faltou: ['São 77 dias'], lingua: [{ de: 'I have make', para: 'I made', porque: 'passado' }, { de: 'não foi dito', para: 'x', porque: '' }], abre: 'I made the plan.', l: ['It took 92 days'] });
+  const q = { acao: 'treinar', pergunta: 'What did you do?', resposta: 'I have make the plan with the team.', referencia: '92 dias' }, z = (await P(q)).j; assert.deepEqual(z.faltou, []); assert.equal(z.lingua.length, 1); assert.deepEqual(z.l, ['It took 92 days']); assert.equal((await P({ ...q, resposta: 'oi' })).s, 400);
+});
+
+await t('número: mil, milhão, zero à esquerda e por extenso', () => { for (const [x, f, ok] of [['310 mil', '310000', true], ['1,25 milhão', '1.250.000', true], ['48 thousand', 'R$ 48 mil', true], ['71 mil', '71%', false], ['8/1', '08/01/2027', true], ['noventa e dois dias', '92 dias', false], ['100 milhas', '100', true], ['cem por cento', 'x', false], ['71 por cento', '71%', true]]) assert.equal(R.semInventar(x, f), ok, x); });
+
+await t('treino: o fim repetido da frase não dobra', () => { assert.equal(EN.junta('Obrigada pelo seu tempo hoje.', ' seu tempo hoje. Queria começar'), 'Obrigada pelo seu tempo hoje. Queria começar'); assert.equal(EN.junta('Eu fui', 'fui eu'), 'Eu fui fui eu'); assert.equal(EN.junta('', 'oi'), 'oi'); });
+const TR = req('../assets/js/reunioes-trilha.js'), CTF = req('../assets/js/central-tarefas.js');
+await t('trilha: cabe até a véspera, simulado por último, e sem data é um por dia', () => {
+  const d = o => TR.monta({ hoje: '2026-12-28', tipo: 'entrevista', en: true, tem: { ideias: 1, principais: 1 }, ...o }).map(x => x.f + ' ' + x.d.slice(5));
+  assert.deepEqual(d({ dia: '2026-12-29' }).map(x => x.slice(-5)), Array(7).fill('12-28')); assert.equal(d({ dia: '2026-12-28' }).at(-1), 'simulado 12-28'); const l = d({ dia: '2027-01-15' }); assert.equal(l.at(-1), 'simulado 01-14'); assert.equal(l.at(-2), 'fracas 01-13'); assert.equal(l[0], 'ler 12-28'); assert.equal(l[1], 'ingles 12-29'); assert.ok(!l.some(x => x.startsWith('arquivos'))); assert.equal(d({}).at(-1), 'simulado 01-03');
+  const m = TR.monta({ hoje: '2026-12-28', dia: '2026-12-31', tipo: 'reuniao', tem: { principais: 1, arquivos: 1 } }); assert.ok(m.every((x, i) => !i || x.d >= m[i - 1].d) && m.at(-1).d < '2026-12-31'); m[0].ok = '2026-12-28'; assert.equal(TR.vez(m, '2027-01-02').atraso, true); assert.equal(TR.vez([{ ok: 1 }], 'x'), null);
+});
+await t('central: passo da trilha abre o treino, e endereço de fora não passa', () => { const f = u => CTF.todas({}, { tn_1798000000000: { t: 'Treinar', d: '2026-12-28', u } })[0]; assert.equal(f('/reunioes/#/treino/prep_1/2').u, '/reunioes/#/treino/prep_1/2'); for (const u of ['javascript:alert(1)', 'https://x.com', '//x.com', undefined]) assert.equal(f(u).u, ''); assert.equal(CTF.guia({ guias: [['treinar', { ps: [1] }]] }, f('/reunioes/#/a')), null); });
+await t('entrevista: pedir caso real é diferente de pedir ideia; idioma errado é barrado', async () => {
+  for (const [q, c] of [['Conta uma promoção que você já fez com o time de vendas.', true], ['Have you ever launched a product?', true], ['Tell me about a time you failed.', true], ['Que promoção você faria?', false], ['How would you increase sell-out?', false], ['Você tem alguma sugestão promocional?', false]]) assert.equal(EN.pedeCaso(q), c, q);
+  assert.ok(EN.trocouIdioma('Eu criaria uma campanha para os produtos', true)); assert.ok(!EN.trocouIdioma('I would run a bundle at the pharmacy', true)); assert.ok(!EN.trocouIdioma('Eu testaria um kit de trade marketing na farmácia', false));
+});
+
+// Arquivos: um zip feito aqui, com o mesmo formato do Office
+const { deflateRawSync } = await import('node:zlib'), AQ = req('../assets/js/reunioes-arquivos.js');
+const zipa = o => { const l = [], c = []; let p = 0; for (const [n, x] of Object.entries(o)) { const nb = Buffer.from(n), cru = Buffer.from(x), d = deflateRawSync(cru), a = Buffer.alloc(30), b = Buffer.alloc(46); a.writeUInt32LE(0x04034b50, 0); a.writeUInt16LE(8, 8); a.writeUInt16LE(nb.length, 26); b.writeUInt32LE(0x02014b50, 0); b.writeUInt16LE(8, 10); b.writeUInt32LE(d.length, 20); b.writeUInt16LE(nb.length, 28); b.writeUInt32LE(p, 42); l.push(a, nb, d); c.push(b, nb); p += 30 + nb.length + d.length; } const q = Buffer.concat(c), f = Buffer.alloc(22); f.writeUInt32LE(0x06054b50, 0); f.writeUInt16LE(Object.keys(o).length, 10); f.writeUInt32LE(p, 16); return Buffer.concat([...l, q, f]); };
+await t('arquivos: Word, PowerPoint e Excel viram texto, e aba oculta fica fora', async () => {
+  const le = (n, o) => AQ.le(new File([zipa(o)], n));
+  assert.equal((await le('a.docx', { 'word/document.xml': '<w:p><w:r><w:t>Meta &amp; prazo</w:t></w:r></w:p><w:p><w:pPr/><w:r><w:t xml:space="preserve">de </w:t></w:r><w:r><w:t>7 dias</w:t></w:r></w:p>' })).texto, 'Meta & prazo\nde 7 dias');
+  assert.equal((await le('a.pptx', { 'ppt/slides/slide10.xml': '<a:p><a:r><a:t>Dez</a:t></a:r></a:p>', 'ppt/slides/slide2.xml': '<a:p><a:r><a:t>Dois</a:t></a:r></a:p>' })).texto, 'Slide 2\nDois\n\nSlide 10\nDez');
+  const x = await le('a.xlsx', { 'xl/workbook.xml': '<sheet name="Plano" sheetId="1" r:id="r1"/><sheet name="Oculta" sheetId="2" state="hidden" r:id="r2"/>', 'xl/_rels/workbook.xml.rels': '<Relationship Id="r1" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Target="worksheets/sheet2.xml"/>', 'xl/sharedStrings.xml': '<sst><si><t>SKU</t></si></sst>', 'xl/styles.xml': '<cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="9"/></cellXfs>', 'xl/worksheets/sheet1.xml': '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" s="1"><v>46387</v></c><c r="D1" s="2" t="n"><v>0.71</v></c></row>', 'xl/worksheets/sheet2.xml': '<row r="1"><c r="A1"><v>999</v></c></row>' });
+  assert.equal(x.texto, 'Aba Plano\nSKU |  | 31/12/2026 | 71%'); await assert.rejects(AQ.le(new File(['nada aqui'], 'a.docx')), /arquivo/); await assert.rejects(AQ.le(new File(['x'], 'a.exe')), /tipo/); assert.deepEqual(await AQ.le(new File(['x'], 'a.pdf')), { inteiro: 'application/pdf' });
+  const q = AQ.partes(('linha de texto\n').repeat(6000)); assert.ok(q.l.length > 1 && !q.sobra && q.l.join('').length === 90000);
+});
 
 const X = (method, params, id = 1, k = K) => chama(MCP, { headers: { authorization: 'Bearer ' + k }, body: { jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params } });
 await t('mcp: sem chave e chave errada', async () => { assert.equal((await chama(MCP, { body: {} })).s, 401); assert.equal((await X('tools/list', {}, 1, 'x'.repeat(43))).s, 401); assert.equal((await chama(MCP, { method: 'GET' })).s, 405); });

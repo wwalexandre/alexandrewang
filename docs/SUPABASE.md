@@ -30,6 +30,7 @@ O site continua sendo HTML estático na Vercel. O Supabase entra só para **guar
 - `admins`: `user_id` de quem pode usar o painel. A função `is_admin()` consulta essa tabela.
 
 - `reunioes` (27/12/2026): transcrições e resumos de `/reunioes/`. RLS exige ser o dono e `is_admin()`; anônimo sem permissão. `reuniao_chaves` guarda só o SHA-256 da chave de cada IA. A função `mcp_reunioes` é aberta ao público de propósito, como `app_progresso`: sem a chave de 43 caracteres não devolve nada e só lê. Migração `20261227120000_reunioes_privadas.sql`.
+- `entrevista` (27/12/2026): cartões, treino, preparos (`prep_<uuid>`) e avaliações (`av_<id>`) de `/reunioes/`. Mesma regra: dono e `is_admin()`; anônimo sem permissão. Migração `20261227180000_entrevista_privada.sql`.
 
 ## Segurança (o que protege os dados)
 

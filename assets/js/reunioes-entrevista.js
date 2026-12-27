@@ -1,0 +1,61 @@
+// Modo Entrevista: reconhece a pergunta no texto ao vivo e acha o cartão, sem rede e sem IA. Testado em tests/reunioes.mjs.
+// Nenhum cartão fica aqui: este arquivo é público. Eles vêm da tabela entrevista, que só abre para o dono logado.
+(function (raiz, f) { const o = f(); if (typeof module === 'object' && module.exports) module.exports = o; else raiz.ReunioesEntrevista = o; })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const simples = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  // "né?", "tá bom?" e "right?" no fim da frase não são perguntas
+  const VICIO = /[,.]?\s*\b(ne|ta|ta bom|ta certo|ta ok|certo|ok|okay|sabe|entendeu|beleza|pode ser|tudo bem|nao e|right|yes|you know)\s*\?/g;
+  const PEDE = /\b(me (conta|conte|fala|fale|traz|traga|explica|explique|descreve|da um exemplo)|nos conta(ria)?|(se )?contasse|conta (um pouc\w+|pra gente|para a gente|pra mim)|fal[ea] (um pouc\w+ )?(sobre|de voce|da sua)|(queria|gostaria de) (entender|saber|ouvir|que voce)|voce (pode|poderia|consegue) (me |nos )?(contar|trazer|compartilhar|explicar|falar|dar)|tell (me|us)|walk (me|us) through|(can|could) you (please )?(tell|explain|describe|share|give|walk)|give (me|us) an example|describe (a|your|how))\b/;
+  const FORA = new Set('a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela para pra com sem e ou que se eu voce voces ele ela me te seu sua seus suas meu minha isso esse essa este esta aqui ali la ai entao assim muito mais menos bem ja nao sim tem ter tinha foi era ser esta estava sao fazer faz the an of in on at to for and or is are was were be do does did you your i my we our it this that with about have has had can could would will what how why when which who qual quais como quando onde quem gente legal bacana perfeito maravilha boa alexandre pouquinho pouco sobre gostaria queria ta ne walk me through trazer traz conta contar fale falar tell sul america hoje algum alguma coisa voces tem'.split(' '));
+  const raizes = t => (simples(t).match(/[a-z0-9&]{2,}/g) || []).filter(w => !FORA.has(w)).map(w => w.slice(0, 5));
+  const frases = t => String(t || '').match(/[^.!?]+[.!?]*/g) || [];
+
+  // Última pergunta do trecho, ou vazio. A frase anterior vai junto porque muitas vezes traz o assunto
+  function pergunta(t) {
+    const l = frases(t).map(x => x.trim()).filter(Boolean);
+    const eh = x => { const s = simples(x).replace(VICIO, ' '); return (s.match(/[a-z0-9]+/g) || []).length >= 4 && (s.includes('?') || PEDE.test(s)); };
+    for (let i = l.length - 1; i >= 0 && i > l.length - 4; i--) {
+      if (!eh(l[i])) continue; return ((i && raizes(l[i]).length < 4 && !l[i - 1].includes('?') ? l[i - 1] + ' ' : '') + l[i]).slice(-420);
+    }
+    return '';
+  }
+
+  // Busca por palavra rara: "comex" pesa mais do que "empresa". Compara com cada jeito de perguntar, e vale o mais parecido
+  function indice(cartas) {
+    const n = {}, l = (cartas || []).map(c => { const v = [c.p, c.q, ...String(c.v || '').split(';')].map(t => [...new Set(raizes(t))]).filter(x => x.length), r = new Set(raizes([c.ap, c.pt, c.ae, c.en].flat().join(' '))); new Set(v.flat()).forEach(w => { n[w] = (n[w] || 0) + 1; }); return { c, v, r }; });
+    const peso = w => Math.log(1 + Math.max(l.length, 100) / (n[w] || 0.7)), tam = v => Math.sqrt(v.reduce((s, w) => s + peso(w) ** 2, 0)) || 1; l.forEach(x => { x.g = x.v.map(tam); }); return { l, peso, tam };
+  }
+  function acha(ix, q, max) {
+    const w = [...new Set(raizes(q))], g = ix.tam ? ix.tam(w) : 1;
+    // O apoio da resposta só desempata; a base mínima evita que uma pergunta de uma palavra só ganhe de tudo
+    return ix.l.map(x => ({ c: x.c, nota: Math.max(0, ...x.v.map((v, i) => w.reduce((s, y) => s + (v.includes(y) ? ix.peso(y) ** 2 : 0), 0) / (Math.max(g, 3.5) * Math.max(x.g[i], 3.5)))) + 0.05 * w.filter(y => x.r.has(y)).length / (w.length || 1) })).filter(x => x.nota > 0).sort((a, b) => b.nota - a.nota).slice(0, max || 5);
+  }
+  const INGLES = /\b(the|you|your|what|how|and|is|are|with|for|about|do|did|have|would|could)\b/g, PORTUGUES = /\b(que|voce|como|uma|para|com|nao|qual|seu|sua|de|do|da|em|por|esta|foi)\b/g;
+  const idioma = t => { const s = simples(t); return (s.match(INGLES) || []).length > (s.match(PORTUGUES) || []).length ? 'en' : 'pt'; };
+  // A mesma pergunta chega várias vezes, porque o texto ao vivo se corrige. Só vale de novo se cresceu bastante
+  function mesma(a, b) { const x = new Set(raizes(a)), y = new Set(raizes(b)); if (!x.size || !y.size) return simples(a) === simples(b); let q = 0; y.forEach(w => { if (x.has(w)) q++; }); return q / Math.min(x.size, y.size) >= 0.6 && y.size - q < 6; }
+
+  // Respostas seguidas viram uma só, e um "uhum" de quem entrevista não corta a resposta
+  function respostas(falas, eu) {
+    const l = []; let r = null;
+    for (const f of falas) { const n = (f.x.match(/\S+/g) || []).length; if (eu(f)) { if (!r) l.push(r = { t: f.t, fim: f.t, x: '' }); r.x += ' ' + f.x; r.fim = Math.max(r.fim, f.t + (f.d || n / 2.6)); } else if (n > 4) r = null; }
+    return l.filter(x => (x.x.match(/\S+/g) || []).length > 12);
+  }
+  // Só conta: é igual para qualquer entrevista e dá para comparar uma com a outra
+  function mede(falas, eu) {
+    const l = respostas(falas, eu), t = simples(falas.filter(eu).map(f => f.x).join(' ')), n = (t.match(/[a-z0-9]+/g) || []).length, q = r => (t.match(r) || []).length; if (n < 60 || !l.length) return null;
+    const s = l.map(x => x.fim - x.t); return { palavras: n, ne: Math.round(q(/\bne\b/g) / n * 1000) / 10, gente: q(/\ba gente\b/g), eu: q(/\b(eu|i)\b/g), media: Math.round(s.reduce((a, b) => a + b, 0) / s.length), longas: s.filter(x => x > 90).length, respostas: l.length, numero: l.filter(x => /\d/.test(x.x)).length };
+  }
+  // Quem é o candidato: fala bastante e quase não pergunta
+  function candidato(falas, nome) {
+    const m = {}; for (const f of falas) { const c = nome(f), n = (f.x.match(/\S+/g) || []).length, z = m[c] = m[c] || { n: 0, q: 0 }; z.n += n; if (pergunta(f.x)) z.q++; }
+    const tot = Object.values(m).reduce((s, z) => s + z.n, 0); return (Object.entries(m).filter(([, z]) => z.n > tot * 0.2).sort((a, b) => a[1].q / a[1].n - b[1].q / b[1].n)[0] || [''])[0];
+  }
+  // Pediram um caso real: cartão de ideia não pode responder, senão vira experiência inventada
+  const pedeCaso = t => /\b(voce|tu) (ja )?(fez|trabalhou|usou|lancou|conduziu|liderou|participou|criou|implementou)\b|\b(que|quando) (voce )?(ja )?fez\b|\b(uma|alguma) (vez|situacao)\b|\bexperiencia (com|em|de)\b|\b(have|did) you\b|\btell me about a time\b|\b(experience|worked) with\b/.test(simples(t)) && !/\b(faria|fariamos|would you)\b/.test(simples(t));
+  // Duas palavras ou mais do outro idioma, e nenhuma do pedido: a resposta veio no idioma errado
+  const trocouIdioma = (t, en) => { const s = simples(t), a = (s.match(INGLES) || []).length, b = (s.match(PORTUGUES) || []).length; return en ? b > a && b > 1 : a > b && a > 1; };
+  // O texto ao vivo às vezes repete o fim da frase anterior: junta sem dobrar (2 palavras ou mais)
+  function junta(a, b) { const x = a.trim().split(/\s+/), y = b.trim().split(/\s+/), n = w => simples(w).replace(/[^a-z0-9]/g, ''); for (let k = Math.min(10, x.length, y.length); k > 1; k--) if (y.slice(0, k).every((w, i) => n(w) === n(x[x.length - k + i]))) return x.concat(y.slice(k)).join(' '); return (a.trim() + ' ' + b.trim()).trim(); }
+  return { junta, pergunta, indice, acha, idioma, pedeCaso, trocouIdioma, simples, mesma, mede, candidato };
+});
