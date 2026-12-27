@@ -223,6 +223,10 @@ await t('resumo: combinado que ficou de fora é pedido de novo', async () => {
   assert.equal(await com('Perfecto, después te mando la planilla con el pronóstico del mes.'), 1); assert.equal(await com('I will confirm the lead time with the supplier by Friday, no problem.'), 1);
   assert.equal(await com('Hoje choveu bastante em São Paulo e o trânsito ficou bem parado.'), 0); assert.deepEqual(pediu, [false]);
 });
+await t('planilha: cada linha vira um fato com todas as colunas', () => {
+  const l = AQ.linhas('Aba Estoque\nSKU | Produto | Cobertura | Causa\nB1 | Creme X | 18 | Atraso de 12 dias\nC1 |  | 44 | \n\nAba Plano\nAção | Dono\nTrazer | Ana');
+  assert.deepEqual(l, ['SKU: B1; Produto: Creme X; Cobertura: 18; Causa: Atraso de 12 dias (Aba Estoque)', 'SKU: C1; Cobertura: 44 (Aba Estoque)']); assert.equal(AQ.linhas('a;b;c\n1;2;3')[0], 'a: 1; b: 2; c: 3'); assert.deepEqual(AQ.linhas('Texto comum, sem tabela.\nOutra linha.'), []);
+});
 await t('cartão do dono com resposta longa não passa por arquivo', () => {
   const E = req('../assets/js/reunioes-entrevista.js'), l = E.proprias([{ k: 1, p: 'x', ap: 'y', a: 'Resposta longa.' }, { k: 2, p: 'z', ap: 'w', a: '' }]);
   assert.ok(l.every(c => !c.a)); assert.equal(l[0].longa, 'Resposta longa.');

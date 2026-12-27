@@ -28,6 +28,14 @@
     }
     return { texto: o.join('\n\n'), corte };
   }
+  // Cada linha da tabela vira um fato inteiro, com o nome de cada coluna. A IA que estuda o arquivo às vezes pula uma coluna, e era a que trazia a causa
+  function linhas(texto, max) {
+    const o = []; for (const b of String(texto).split(/\n\n(?=Aba )/)) {
+      const aba = (/^Aba ([^\n|]*)\n/.exec(b) || [])[1], l = b.split('\n').slice(aba === undefined ? 0 : 1).filter(Boolean), sep = l.length && [' | ', '\t', ';'].find(x => l[0].split(x).length > 2 || (l[1] || '').split(x).length > 2); if (!sep) continue;
+      const v = l.map(x => x.split(sep).map(y => y.trim().replace(/^"|"$/g, ''))), i = v.findIndex(x => x.filter(Boolean).length > 1 && !x.some(y => /^[\d.,%/-]+$/.test(y))); if (i < 0) continue;
+      for (const x of v.slice(i + 1)) { const f = x.map((y, k) => (y && v[i][k] ? v[i][k] + ': ' + y : '')).filter(Boolean); if (f.length > 1) o.push((f.join('; ').slice(0, 340) + (aba ? ' (Aba ' + aba + ')' : ''))); if (o.length >= (max || 300)) return o; }
+    } return o;
+  }
   // Devolve { texto, corte } ou { inteiro: mime } para o que a IA lê sozinha
   async function le(arq) {
     const n = arq.name.toLowerCase(), ext = n.slice(n.lastIndexOf('.') + 1); if (arq.size > 20e6) throw new Error('grande');
@@ -40,5 +48,5 @@
   }
   // Corta em fim de linha, para uma linha de tabela não ser partida ao meio
   function partes(t, max) { const l = []; let i = 0; while (i < t.length && l.length < (max || 6)) { let f = i + PARTE; if (f < t.length) { const q = t.lastIndexOf('\n', f); if (q > i + PARTE / 2) f = q; } l.push(t.slice(i, f)); i = f; } return { l, sobra: i < t.length }; }
-  return { le, partes };
+  return { linhas, le, partes };
 });
