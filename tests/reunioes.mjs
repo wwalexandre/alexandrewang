@@ -37,6 +37,11 @@ await t('api: Google fora do ar, o preparo sai pela reserva', async () => {
   globalThis.fetch = (u, o) => { por.push(String(u)); return String(u).includes(':generateContent') ? Promise.resolve(new Response('{}', { status: 503 })) : antes(u, o); };
   try { const r = await P({ acao: 'preparar', vaga: { empresa: 'X', cargo: 'Y', idioma: 'pt', texto: '' }, cartas: [{ k: 1, p: 'Como você reduz o estoque?', x: 'Resposta.' }] }); assert.equal(r.s, 200); assert.equal(r.j.perguntas[0].k, 1); assert.equal(por.filter(u => u.includes(':generateContent')).length, 3); assert.equal(por.filter(u => u.includes('openrouter')).length, 1); } finally { globalThis.fetch = antes; }
 });
+await t('api: modelo da reserva fora do ar, vai para o próximo', async () => {
+  const antes = globalThis.fetch, foi = []; texto = JSON.stringify({ foco: 'Clareza.', perguntas: [{ p: 'Como você reduz o estoque?', k: 1, dica: 'Diga o número.' }], historias: [], perguntar: ['Qual é a prioridade?'], ideias: [], faltam: [] });
+  globalThis.fetch = (u, o) => { if (!String(u).includes('openrouter')) return antes(u, o); foi.push(...JSON.parse(o.body).models); return foi.length < 3 ? Promise.resolve(new Response(JSON.stringify({ error: { code: 404, message: 'Provider returned error' } }), { status: 404 })) : antes(u, o); };
+  try { const r = await P({ acao: 'preparar', via: 'livre', vaga: { empresa: 'X', cargo: 'Y', idioma: 'pt', texto: '' }, cartas: [{ k: 1, p: 'Como você reduz o estoque?', x: 'Resposta.' }] }); assert.equal(r.s, 200); assert.equal(foi.length, 3); assert.equal(new Set(foi).size, 3); assert.ok(foi.every(m => m.endsWith(':free'))); } finally { globalThis.fetch = antes; }
+});
 await t('api: áudio só de endereço do Google', async () => assert.equal((await P({ acao: 'transcrever', id: ID, uri: 'https://generativelanguage.googleapis.com.mal.example/v1beta/files/abcd', mime: 'audio/webm' })).s, 400));
 // Fila de serviços: cada um tem a sua vez, e a troca de um para o outro nunca custa dinheiro
 const URI = 'https://generativelanguage.googleapis.com/v1beta/files/abcd';
