@@ -92,22 +92,6 @@
     const hs = ordena(r.h); if (hs.length && hs[0][1] / Math.max(1, r.tot) > 0.45) return { t: 'Sua hora é perto das ' + hs[0][0] + 'h', x: 'É quando você mais usa a Central. Vale deixar o treino principal nesse horário.', b: 'Ver meu uso', ir: 'uso' };
     return null;
   }
-  // ---------- Ciclo de melhoria: uma mudança por vez, com antes, depois e lição ----------
-  const MEDE = { faz: ['minutos treinando por dia', r => r.faz / 60], tot: ['minutos na Central por dia', r => r.tot / 60], dias: ['dias com uso por semana', (r, n) => Object.keys(r.dias).length * 7] };
-  const medida = m => MEDE[m] || [(NOME[m] || m) + ', minutos por dia', r => (r.tela[m] || 0) / 60];
-  function balanco(x) {
-    const d = hj(), n = Math.min(14, Math.round((new Date(d) - new Date(x.ini)) / 864e5)), fim = soma(x.ini, Math.max(0, n - 1)), [nome, f] = medida(x.med), pr = linhas().map(y => y.dia).sort()[0] || d, na = Math.min(14, Math.max(0, Math.round((new Date(x.ini) - new Date(pr)) / 864e5)));
-    return { nome, n, na, antes: na >= 3 ? f(resumo(soma(x.ini, -na), soma(x.ini, -1))) / na : null, depois: n ? f(resumo(x.ini, fim)) / n : null };
-  }
-  function ciclo(o) {
-    const { h, bt, br, det } = o, l = o.mudancas, at = l.find(x => !x.res), fe = l.filter(x => x.res), v = x => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-    if (!l.length) return null;
-    const R = { ficou: 'Ficou', voltou: 'Voltou atrás', neutro: 'Não mudou nada' };
-    let a = null;
-    if (at) { const b = balanco(at), falta = 7 - b.n; a = h('section.vigente', null, h('h3', null, 'Em teste: ' + at.t), h('p', null, at.por), h('p.g', null, 'Desde ' + br(at.ini) + '. Olhando ' + b.nome + ': ' + (b.antes == null ? 'sem medida de antes' : v(b.antes) + ' antes') + (b.depois == null ? ', ainda sem dia completo.' : ' e ' + v(b.depois) + ' agora.')), falta > 0 ? h('p', null, falta === 1 ? 'Falta 1 dia para comparar.' : 'Faltam ' + falta + ' dias para comparar.') : h('p', null, 'Já dá para decidir.'),
-      h('div.row', null, bt('Ficou melhor', () => o.fecha(at, 'ficou'), 'q'), bt(at.aj === undefined ? 'Não gostei' : 'Voltar como era', () => o.fecha(at, 'voltou'), 'q'))); }
-    return [a, fe.length > 0 && det('melh', 'O que já foi testado (' + fe.length + ')', fe.map(x => h('div.par', null, h('b', null, R[x.res] + ': ' + x.t), h('p.g', null, [br(x.ini) + ' a ' + br(x.fim || x.ini), x.lic].filter(Boolean).join('. ')))))];
-  }
   // ---------- Relatório ----------
   const TELAS = ['hoje', 'mural', 'atlas', 'treinar', 'bd', 'projetos', 'quadro', 'painel', 'uso', 'mais'];
   // O que o uso sugere mudar no site. Regras simples, com o número que levou a cada uma.
@@ -124,22 +108,23 @@
   function tela(o) {
     const { h, bt, det, barra, br } = o, d = hj(), a = resumo(soma(d, 1 - per), d), b = resumo(soma(d, 1 - 2 * per), soma(d, -per)), nd = Object.keys(a.dias).length;
     const cab = [h('h2', { 'data-s': 'Resumo do uso' }, per === 1 ? 'Meu uso hoje' : 'Meu uso nos últimos 7 dias'), h('div.filtro', { role: 'group', 'aria-label': 'Período' }, [[1, 'Hoje'], [7, '7 dias']].map(([n, t]) => bt(t, () => { per = n; o.re(); }, 'q', { id: 'per' + n, 'aria-pressed': String(per === n) })))], regra = h('p.g', null, 'Conta só com a página aberta na frente e em uso. Depois de 2 minutos sem tocar em nada, para. Guarda o nome do botão tocado, nunca o que você digita. Não mede Instagram, TikTok nem outros aplicativos.');
-    if (a.tot < 60) return [cab, ciclo(o), h('div.vazio', null, h('p', null, 'A medição começou agora. Use normalmente e volte amanhã: o relatório se monta sozinho.')), regra];
+    if (a.tot < 60) return [cab, o.ciclo(), h('div.vazio', null, h('p', null, 'A medição começou agora. Use normalmente e volte amanhã: o relatório se monta sozinho.')), regra];
     const v = nota(o), lista = (l, mx) => l.map(([n, s]) => h('div.hb', null, h('span', null, n), barra(s / mx * 100), h('span', null, min(s)))), t = ordena(a.tela), as = ordena(a.ass).slice(0, 10), org = a.tot - a.faz;
     const dif = b.tot > 60 ? Math.round((a.tot / b.tot - 1) * 100) : null, se = ordena(a.sec), cs = ordena(a.cl), sg = sugere(a, nd), seg = s => (s < 60 ? Math.round(s) + ' s' : min(s)), lin2 = (k, v, p) => { const [n, t] = quem(k); return h('div.hb', null, h('span', null, n, h('small', null, t)), barra(p), h('span', null, v)); }, cli = ([k, n]) => lin2(k, n + 'x', n / cs[0][1] * 100), blocoS = se.length > 0 && [h('h3', null, 'Em que parte da tela você parou'), h('div', null, se.slice(0, 10).map(([k, s]) => lin2(k, seg(s), s / se[0][1] * 100))), se.length > 10 && det('usos', 'Todas as partes (' + se.length + ')', se.slice(10).map(([k, s]) => lin2(k, seg(s), s / se[0][1] * 100)))], sem = [...Array(7)].map((_, i) => soma(d, i - 6)), hm = ordena(a.h)[0];
-    return [cab, ciclo(o),
+    return [cab, o.ciclo(),
       h('div.placar', null, h('div', null, h('p.num', null, min(a.tot)), h('p.g', null, dif == null ? 'no total' : dif === 0 ? 'igual a antes' : Math.abs(dif) + '% a ' + (dif > 0 ? 'mais' : 'menos') + ' que ' + (per === 1 ? 'ontem' : 'antes'))), per > 1 && h('div', null, h('p.num', null, nd + ' de 7'), h('p.g', null, 'dias com uso')), h('div', null, h('p.num', null, String(Object.values(a.cl).reduce((x, y) => x + y, 0))), h('p.g', null, 'toques em botões')), hm && h('div', null, h('p.num', null, hm[0] + 'h'), h('p.g', null, 'sua hora mais usada'))),
       v && h('div.notou', null, h('h3', null, v.t), h('p', null, v.x), v.ir !== 'uso' && h('div.row', null, bt(v.b, () => o.vai(v.ir)))),
       h('h3', null, 'Treinando ou organizando?'), h('div.divide', { role: 'img', 'aria-label': 'Treinando ' + min(a.faz) + ', organizando ' + min(org) }, a.faz >= 1 && h('i', { style: 'flex:' + a.faz }), org >= 1 && h('i', { style: 'flex:' + org })), h('p', null, h('b', null, min(a.faz)), ' treinando e ', h('b', null, min(org)), ' olhando plano, mural e projetos.'),
       h('h3', null, 'Onde o tempo foi'), lista(t.map(([k, s]) => [NOME[k] || k, s]), t[0][1]),
       blocoS, h('h3', null, 'Tela por tela'), h('div.rola', null, h('table', null, h('thead', null, h('tr', null, ['Tela', 'Abriu', 'Tempo por vez', 'Saiu em 10 s', 'Viu até'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', null, ordena(a.ent).map(([k, n]) => h('tr', null, h('th', { scope: 'row' }, NOME[k] || k), h('td', null, String(n)), h('td', null, seg((a.tela[k] || 0) / n)), h('td', null, String(a.rap[k] || 0)), h('td', null, a.fun[k] ? a.fun[k] + '%' : '')))))),
       cs.length > 0 && [h('h3', null, 'Onde você mais toca'), h('div', null, cs.slice(0, 10).map(cli)), cs.length > 10 && det('usoc', 'Todos os toques (' + cs.length + ')', cs.slice(10).map(cli))],
-      sg.length > 0 && [h('h3', null, 'O que isso sugere mudar no site'), sg.map(x => h('div.par', null, h('b', null, x[0]), h('p', null, x[1]))), h('p.g', null, 'A revisão das 7h33 lê estes números, muda uma coisa por vez e mede de novo.')],
+      sg.length > 0 && det('usosg', 'Outros sinais que o site viu (' + sg.length + ')', sg.map(x => h('div.par', null, h('b', null, x[0]), h('p', null, x[1])))),
       as.length > 0 && [h('h3', null, 'Assuntos que mais prenderam'), lista(as, as[0][1])],
       h('h3', null, 'Valeu a pena?'), h('p.g', null, 'Tempo comparado com o que saiu dele no mesmo período.'), h('table', null, h('thead', null, h('tr', null, ['Treino', 'Tempo', 'Resultado'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', null, o.valeu(soma(d, 1 - per), d).map(x => h('tr', null, h('th', { scope: 'row' }, x[1]), h('td', null, a.tela[x[0]] >= 1 ? min(a.tela[x[0]]) : a.abriu[x[0]] ? 'aberto ' + a.abriu[x[0]] + (a.abriu[x[0]] === 1 ? ' vez' : ' vezes') : x[3] ? 'sem medição' : 'não abriu'), h('td', null, x[2]))))),
       h('h3', null, 'Dia a dia'), h('div', null, o.colunas('Minutos de uso por dia', sem.map(x => [br(x), Math.round((a.dias[x] || 0) / 60)]), 'minutos')),
       det('usoh', 'Por hora do dia', h('table', null, h('thead', null, h('tr', null, ['Hora', 'Tempo'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', null, Object.entries(a.h).sort((x, y) => x[0] - y[0]).map(x => h('tr', null, h('th', { scope: 'row' }, x[0] + 'h'), h('td', null, min(x[1]))))))),
       regra];
   }
-  window.CentralUso = { entra, liga, sai, envia, baixa, nota, tela, ultimo, resumo };
+  const primeiro = () => linhas().map(x => x.dia).sort()[0] || '';
+  window.CentralUso = { primeiro, entra, liga, sai, envia, baixa, nota, tela, ultimo, resumo };
 })();
