@@ -542,3 +542,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 ## 28/12/2026: CaixaCerto
 
 - Card do Microsoft AI Foundry (PT e EN): o agente passou a se chamar CaixaCerto no site, e o link do Foundry, que pedia login, virou uma imagem com prints reais do teste (dados fictícios). Publicado na `main` em 28/12/2026 com o OK do Alexandre.
+- 28/12/2026: card do Databricks Fundamentals (Databricks Academy) em PT e EN, com a imagem do certificado; contagem de certificações foi para 11.
