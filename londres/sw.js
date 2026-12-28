@@ -1,7 +1,7 @@
 // Guarda as telas para abrir sem internet. Só arquivos públicos: os dados ficam na cópia do aparelho.
 // Arquivo novo na página? Acrescente aqui. O tests/semrede.mjs confere.
 importScripts('/assets/js/sw-base.js');
-self.guardaTelas('londres-5', [
+self.guardaTelas('londres-6', [
   '/londres/',
   '/londres/icone-192.png',
   '/londres/icone-180.png',
@@ -15,6 +15,9 @@ self.guardaTelas('londres-5', [
   '/assets/js/central-cenas.js',
   '/assets/js/londres-arte.js',
   '/assets/js/londres-fotos.js',
+  '/assets/js/londres-estacoes.js',
+  '/assets/js/londres-ficha.js',
+  '/assets/js/londres-dinheiro.js',
   '/assets/js/links.js',
   '/assets/js/londres.js',
   '/assets/js/vendor/leaflet.js',

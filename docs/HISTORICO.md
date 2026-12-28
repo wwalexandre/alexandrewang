@@ -450,3 +450,13 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **A Central também recebe de fora:** função `central_receber`, com o mesmo código. Concursos, atividades, ideia do dia e respostas da fila.
 - **Aprendido:** no Postgres, repetição em expressão regular vai só até 255. Tamanho maior se confere com `char_length`.
 - **Aprendido:** imagem com `width` e `height` no HTML precisa de `height:auto` no CSS para respeitar `aspect-ratio`. O teste não pegou, a tela sim.
+
+## 28/12/2026: Londres com ficha de cada lugar, legenda que filtra e painel de dinheiro
+
+- **Ficha do lugar** (`assets/js/londres-ficha.js`): a foto tocada cresce e abre o detalhe, com o mesmo movimento de Projetos (`vitrine.js`). Mostra dia, preço, horário, tempo, endereço, metrô mais perto, mapa, dicas e o caminho até o lugar anterior e o próximo do dia.
+- **Conteúdo no banco:** documento `lo_det` (`l` por lugar, `via` com trajetos lidos na TfL). Sem ele a ficha ainda funciona, com o que dá para calcular.
+- **Estações** (`assets/js/londres-estacoes.js`): 309, dos dados abertos da TfL. Lugar que chega dos salvos ganha metrô e distância sozinho.
+- **Legenda do mapa filtra:** o grupo tocado fica aceso, o resto sombreado, no mapa e na lista.
+- **Painel de dinheiro** (`assets/js/londres-dinheiro.js`): cada gasto vira uma linha com tipo e dia, e o total e todos os gráficos somam as mesmas linhas. Tocar em um tipo ou em um dia filtra a tela.
+- **Detalhe do orçamento no banco:** `londres.orc.refei`, `orc.extras` e `orc.det`. Sem eles o painel mostra só o total de cada tipo.
+- **Aprendido:** o evento `close` de um `<dialog>` chega depois. Se a janela já abriu de novo, ele limpava o conteúdo novo. O teste que abre os 60 lugares em sequência pegou.

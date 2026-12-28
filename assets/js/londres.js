@@ -14,7 +14,7 @@
   const AB0 = [['inicio', 'Início'], ['roteiro', 'Roteiro'], ['lugares', 'Lugares'], ['dicas', 'Dicas'], ['eventos', 'Eventos'], ['planejar', 'Planejar']], SUB0 = [['preparar', 'Tarefas'], ['dinheiro', 'Dinheiro'], ['sonhos', 'Sonhos'], ['seguranca', 'Segurança e mala'], ['links', 'Compartilhar']], CH = 'londres_v1';
   // RO: a página aberta por um link de acesso. Mostra só as partes escolhidas e não grava nada.
   let RO = null; const ve = k => !RO || RO.includes(k), SUB = () => SUB0.filter(([k]) => RO ? RO.includes(k) : true), AB = () => AB0.filter(([k]) => k === 'inicio' || (k === 'planejar' ? SUB().length : ve(k))), mae = k => SUB0.some(x => x[0] === k) ? 'planejar' : k;
-  let D = null, M = {}, pend = {}, uid = '', aba = 'inicio', filtro = '', tema = '', msg = '', enviando = false;
+  let D = null, M = {}, pend = {}, uid = '', aba = 'inicio', filtro = '', leg = '', soLeg = false, tema = '', msg = '', enviando = false;
   const aberto = new Set();
 
   // ---------- Cópia no aparelho e banco ----------
@@ -42,14 +42,17 @@
   const nome0 = t => String(t || '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase(), HORA = { manha: 'm', tarde: 't', noite: 'n' };
   const chegaram = () => { const tem = new Set(D.lug.map(x => nome0(x.n))), vai1 = de(), fim = ate(); return ((M.lo_novos || {}).l || []).filter(x => x && !x.tirar && !tem.has(nome0(x.nome))).map(x => {
     const id = 'n-' + x.id; if (/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(x.foto || '')) FT[id] = [x.foto_autor || 'autor no link', x.foto_licenca || '', x.foto_pagina || x.foto, x.foto]; else delete FT[id];
-    return { id, n: x.nome, b: x.regiao, x: x.texto, t: x.aviso || '', u: x.fonte, p: +x.preco || 0, r: x.reservar ? 1 : 0, lat: x.lat, lon: x.lon, d: x.dia && x.dia >= vai1 && x.dia <= fim ? soma(x.dia, -desl()) : '', h: HORA[x.hora] || '', novo: x.em || '' }; }); };
+    return { id, n: x.nome, b: x.regiao, x: x.texto, t: x.aviso || '', u: x.fonte, p: +x.preco || 0, r: x.reservar ? 1 : 0, lat: x.lat, lon: x.lon, det: { e: x.endereco, h: x.horario, s: x.site, k: x.dicas }, d: x.dia && x.dia >= vai1 && x.dia <= fim ? soma(x.dia, -desl()) : '', h: HORA[x.hora] || '', novo: x.em || '' }; }); };
   const LG = () => { if (RO) return D.lug; const c = chegaram(); return c.length ? [...D.lug, ...c.filter(x => !lug(x).fora)] : D.lug; };
   const lug = x => ((M.lo_lug || {}).f || {})[x.id] || {}, diaDe = x => { const v = lug(x).d; return v === undefined ? (x.d ? move(x.d) : '') : v; }, poeLug = (x, v) => salva('lo_lug', { f: { ...((M.lo_lug || {}).f || {}), [x.id]: { ...lug(x), ...v } }, at: hj() });
   const foi = x => !!lug(x).ok, doDia = d => LG().filter(x => diaDe(x) === d), cofre = () => M.cf_londres || {}, tem = () => cofre().tem || 0;
-  function conta() {
-    const o = D.orc, c = { hotel: 1, comida: 0, noitesE: o.noitesE, cambio: D.cambio.v, voo: o.voo, sal: 0, extra: 0, ...(M.lo_orc || {}) }, noites = Math.max(1, nDias() - 1), nE = Math.min(c.noitesE, noites), nL = noites - nE, H = o.hotel[c.hotel], dL = Math.max(0, nDias() - nE - 1), L = c.cambio;
-    const l = [['Voo', c.voo], ['Hotel, ' + noites + ' noites', (nL * H[1] + nE * H[2]) * L / 2], ['Comida, ' + nDias() + ' dias', nDias() * o.comida[c.comida][1] * L], ['Transporte em Londres', (o.aero + dL * o.teto) * L], ['Trem para Edimburgo', nE ? o.trem * L : 0], ['Atrações com dia marcado', (D.pago || LG().filter(x => diaDe(x))).reduce((a, x) => a + x.p, 0) * L], ['ETA', o.eta * L], ['eSIM e seguro', o.extra], ['Eventos e compras', c.extra], ['Dias sem salário', c.sal]].filter(x => x[1] > 0);
-    return { c, l, nE, nL, tot: l.reduce((a, x) => a + x[1], 0) };
+  const noDia = d => PER.flatMap(([k]) => doDia(d).filter(y => (y.h || '') === k)), detDe = x => { const a = { ...(x.det || {}) }, b = ((M.lo_det || {}).l || {})[x.id] || {}; for (const k in b) a[k] = b[k]; return a; };
+  // Cada gasto vira uma linha com dia e tipo (londres-dinheiro.js). O total é a soma das linhas, e todos os gráficos saem delas.
+  const pagos = () => D.pago || LG().filter(x => diaDe(x)).map(x => ({ id: x.id, n: x.n, p: x.p, d: diaDe(x) }));
+  function conta(troca) {
+    const o = D.orc, c = { hotel: 1, comida: 0, noitesE: o.noitesE, cambio: D.cambio.v, voo: o.voo, sal: 0, extra: 0, ...(M.lo_orc || {}), ...troca }, ds = dias(), noites = Math.max(1, ds.length - 1), nE = Math.min(c.noitesE, noites), dE = D.edim || LG().filter(x => x.b === 'edim').map(diaDe).filter(Boolean).sort()[0] || '';
+    const l = window.LondresDinheiro.itens({ dias: ds, nE, dE, c, o, atr: pagos() });
+    return { c, o, l, nE, nL: noites - nE, dias: ds, tot: window.LondresDinheiro.soma(l) };
   }
   const cambio = () => (M.lo_orc || {}).cambio || D.cambio.v;
   const progresso = () => { const a = itens(), son = sonhos(), t = conta().tot; return { preparar: [a.filter(x => ok()[x.id]).length, a.length, 'feitas'], sonhos: [son.filter(x => x.ok).length, son.length, 'realizados'], dinheiro: [Math.min(10, Math.floor(tem() / t * 10)), 10, '', rs(tem()) + ' de ' + rs(t)], seguranca: [D.mala.filter((_, i) => ok()['m' + i]).length, D.mala.length, 'itens na mala'] }; };
@@ -59,14 +62,20 @@
   const comReserva = (n, id) => { n.addEventListener('error', () => { const x = LG().find(y => y.id === id); if (x) n.replaceWith(h('span.sf', { 'aria-hidden': 'true' }, x.n[0])); }); return n; };
   const foto = (id, alt, cl) => FT[id] ? comReserva(h('img' + (cl ? '.' + cl : ''), { src: FT[id][3] || '/assets/img/londres/' + id + '.webp', alt: alt || '', loading: cl === 'cf' ? 'eager' : 'lazy', decoding: 'async', width: 960, height: 640 }), id) : null;
   const fora = (u, t2, cl) => h('a' + (cl ? '.' + cl : ''), { href: u, target: '_blank', rel: 'noopener' }, t2), noMaps = x => x.lat ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.n.replace(/, por fora|Chá no |Chá da tarde no | no pôr do sol|Trilha do /g, '') + ', ' + (x.b === 'edim' ? 'Edinburgh' : 'London')) : '';
-  const creditos = () => h('details.cred', { id: 'dtC' }, h('summary', null, 'De quem são as fotos'), h('ul', null, LG().filter(x => FT[x.id]).map(x => h('li', null, x.n + ': ' + FT[x.id][0] + ', ', fora(FT[x.id][2], FT[x.id][1] + ', Wikimedia Commons')))));
+  const creditos = () => h('details.cred', { id: 'dtC' }, h('summary', null, 'De quem são as fotos'), h('ul', null, LG().filter(x => FT[x.id]).map(x => h('li', null, x.n + ': ' + FT[x.id][0] + ', ', fora(FT[x.id][2], FT[x.id][1] + ', Wikimedia Commons')))), h('p.g', null, 'Estações e trajetos: dados abertos da TfL, a empresa de transporte de Londres.'));
+
+  // A foto é um botão: toca e ela cresce com o detalhe do lugar (londres-ficha.js)
+  const botaoFoto = (x, p) => h('button.bf', { type: 'button', id: 'f' + p + x.id, 'aria-label': 'Ver detalhes de ' + x.n, click: e => FI.abre(x.id, e.currentTarget) }, foto(x.id, '') || h('span.sf', { 'aria-hidden': 'true' }, x.n[0]));
+  const calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const fundoMapa = (m, el) => { const G = window.L; m.attributionControl.setPrefix(''); m.attributionControl.getContainer().replaceChildren('© ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap')); const til = G.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }); til.on('tileerror', () => el.classList.add('semrede')); til.on('tileload', () => el.classList.remove('semrede')); til.addTo(m); };
+  const FI = window.LondresFicha.cria({ h, bt, fora, foto, br, sem, diaDe: x => diaDe(x), noDia: d => noDia(d), todos: () => LG(), det: x => detDe(x), via: () => (M.lo_det || {}).via, em: () => (M.lo_det || {}).at || hj(), preco: x => preco(x), noMaps, regiao: x => (D.bairros.find(b => b[0] === x.b) || ['', ''])[1], ro: () => !!RO, muda: (x, v) => poeLug(x, v), foi: x => foi(x), dias: () => dias(), leaflet: () => carregaMapa(), fundo: fundoMapa, calmo, temFoto: x => !!FT[x.id] });
 
   // ---------- Início ----------
   const TX = { roteiro: 'O que fazer em cada dia', lugares: 'Mapa e fotos', dicas: 'O que quem já foi ensina', eventos: 'Dados, IA e onde achar mais', planejar: 'Tarefas, dinheiro, mala e sonhos' };
   const evDe = d => [...(D.ev || []), ...((M.lo_ev || {}).l || [])].filter(e => e[0] === d);
   const PER = [['m', 'Manhã'], ['t', 'Tarde'], ['n', 'Fim do dia'], ['', 'Quando der']];
-  const cartaoDia = (d, cheio) => { const x = (D.dias || {})[soma(d, -desl())] || ['', ''], ev = ve('eventos') ? evDe(d) : [], fixo = ev.filter(e => !(D.ev || []).includes(e) || !D.evop), op = ev.filter(e => !fixo.includes(e)), l = PER.flatMap(([k]) => doDia(d).filter(y => (y.h || '') === k));
-    const um = y => h('li' + (foi(y) ? '.fez' : ''), null, foto(y.id, '') || h('span.sf', { 'aria-hidden': 'true' }, y.n[0]), h('div', null, RO ? h('b', null, y.n) : h('label', null, h('input', { type: 'checkbox', id: 'fo' + (cheio ? 'h' : '') + y.id, checked: foi(y), change: () => poeLug(y, { ok: !foi(y) }) }), h('b', null, y.n)), h('p', null, y.x), (y.r > 0 || y.p > 0) && h('small', null, [y.r > 0 && 'Precisa reservar', y.p > 0 && '£' + String(y.p).replace('.', ',')].filter(Boolean).join('. '))));
+  const cartaoDia = (d, cheio) => { const x = (D.dias || {})[soma(d, -desl())] || ['', ''], ev = ve('eventos') ? evDe(d) : [], fixo = ev.filter(e => !(D.ev || []).includes(e) || !D.evop), op = ev.filter(e => !fixo.includes(e)), l = noDia(d);
+    const um = y => h('li' + (foi(y) ? '.fez' : ''), null, botaoFoto(y, (cheio ? 'h' : 'r')), h('div', null, RO ? h('b', null, y.n) : h('label', null, h('input', { type: 'checkbox', id: 'fo' + (cheio ? 'h' : '') + y.id, checked: foi(y), change: () => poeLug(y, { ok: !foi(y) }) }), h('b', null, y.n)), h('p', null, y.x), FI.fechado(y, d) && h('small.fecha', null, 'Fecha neste dia da semana. '), (y.r > 0 || y.p > 0) && h('small', null, [y.r > 0 && 'Precisa reservar', y.p > 0 && lib(y.p)].filter(Boolean).join('. ')), (t => t && h('small.tj', null, t[0].toUpperCase() + t.slice(1)))(FI.linha(y))));
     return h('article.dia' + (d === hj() ? '.hoje' : ''), { id: 'd' + d }, h('div.dd', null, h('b', null, d.slice(8)), h('span', null, sem(d))), h('div', null, h('h3', null, x[0] || 'Dia livre'), x[1] && h('p', null, x[1]),
       fixo.map(e => h('p.ev', null, h('b', null, (e[1] ? e[1] + ', ' : '') + e[2]), ' ' + e[3] + ' ', e[4] && fora(e[4], 'Ver evento'))),
       PER.map(([k, nome]) => { const q = l.filter(y => (y.h || '') === k); return q.length > 0 && h('section.per', null, h('h4', null, nome), h('ul.pd', null, q.map(um))); }),
@@ -90,7 +99,7 @@
   }
   function roteiro() {
     const l = dias(), semDia = LG().filter(x => !diaDe(x)).length;
-    return [topo('Roteiro', 'Um dia de cada vez', nDias() + ' dias, de ' + br(de()) + ' a ' + br(ate()) + '.'), h('div.dias', null, l.map(d => cartaoDia(d))), !RO && semDia > 0 && h('p', null, semDia + ' lugares ainda sem dia. ', bt('Escolher na lista', () => { filtro = 'sem'; vai('lugares'); }, 'lk', { id: 'mS' }))];
+    return [topo('Roteiro', 'Um dia de cada vez', nDias() + ' dias, de ' + br(de()) + ' a ' + br(ate()) + '. Toque na foto para ver mapa, preço e como chegar.'), h('div.dias', null, l.map(d => cartaoDia(d))), !RO && semDia > 0 && h('p', null, semDia + ' lugares ainda sem dia. ', bt('Escolher na lista', () => { filtro = ''; leg = 'sem'; soLeg = true; vai('lugares'); }, 'lk', { id: 'mS' }))];
   }
 
   // ---------- Sonhos ----------
@@ -116,29 +125,32 @@
   // ---------- Lugares: mapa de verdade (Leaflet com OpenStreetMap) ----------
   let mapaEl = null, mapa = null, camada = null, chaveMapa = '', leaf = null;
   const carregaMapa = () => leaf || (leaf = new Promise((ok2, no) => { if (window.L) return ok2(); const e = h('script', { src: '/assets/js/vendor/leaflet.js' }); e.onload = ok2; e.onerror = () => { leaf = null; no(new Error('mapa')); }; document.head.append(e); }));
-  const passa = x => !filtro || (filtro === 'sem' ? !diaDe(x) : filtro === 'novo' ? !!x.novo : filtro[0] === 'd' ? diaDe(x) === filtro.slice(1) : x.b === filtro.slice(1));
+  const passa = x => !filtro || (filtro === 'novo' ? !!x.novo : filtro[0] === 'd' ? diaDe(x) === filtro.slice(1) : x.b === filtro.slice(1));
+  // Legenda que filtra, como no Power BI: o grupo tocado fica em destaque e o resto, sombreado, no mapa e na lista
+  const grupo = x => foi(x) ? 'foi' : diaDe(x) ? 'tem' : 'sem', GRU = [['tem', 'com dia marcado'], ['sem', 'sem dia'], ['foi', 'já fomos']], marcas = new Map();
+  const sombreia = () => marcas.forEach(({ m, x }) => { const e = m.getElement(), so = leg && grupo(x) !== leg; if (e) e.classList.toggle('apaga', !!so); m.setZIndexOffset(so ? -900 : 0); });
   function pintaMapa() {
     const L = LG().filter(x => x.lat && passa(x) && (filtro ? true : x.b !== 'edim' && x.id !== 'pot')), k = filtro + '|' + L.map(x => x.id + (foi(x) ? 1 : 0) + diaDe(x)).join();
     if (!mapaEl) mapaEl = h('div.mapa', { id: 'mapa', role: 'region', 'aria-label': 'Mapa dos lugares. A lista abaixo tem os mesmos lugares.' });
     if (k === chaveMapa) return; chaveMapa = k;
     carregaMapa().then(() => {
       const G = window.L; if (!mapaEl.isConnected) { chaveMapa = ''; return; }
-      if (!mapa) { mapa = G.map(mapaEl, { scrollWheelZoom: false }); mapa.attributionControl.setPrefix(''); mapa.attributionControl.getContainer().replaceChildren('© ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap')); const til = G.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }); til.on('tileerror', () => mapaEl.classList.add('semrede')); til.on('tileload', () => mapaEl.classList.remove('semrede')); til.addTo(mapa); camada = G.layerGroup().addTo(mapa); }
-      camada.clearLayers();
-      L.forEach(x => { const f = foto(x.id, ''), ic = h('span.pin' + (foi(x) ? '.foi' : diaDe(x) ? '.tem' : ''), null, f || h('b', null, x.n[0])); const m = G.marker([x.lat, x.lon], { icon: G.divIcon({ html: ic, className: 'pino', iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20] }), title: x.n, alt: x.n }); m.bindPopup(h('div.pop', null, foto(x.id, ''), h('b', null, x.n), h('p', null, diaDe(x) ? 'Dia ' + br(diaDe(x)) : preco(x)), fora(noMaps(x), 'Como chegar'))); m.addTo(camada); });
+      if (!mapa) { mapa = G.map(mapaEl, { scrollWheelZoom: false }); fundoMapa(mapa, mapaEl); camada = G.layerGroup().addTo(mapa); }
+      camada.clearLayers(); marcas.clear();
+      L.forEach(x => { const f = foto(x.id, ''), ic = h('span.pin' + (foi(x) ? '.foi' : diaDe(x) ? '.tem' : ''), null, f || h('b', null, x.n[0])); const m = G.marker([x.lat, x.lon], { icon: G.divIcon({ html: ic, className: 'pino', iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20] }), title: x.n, alt: x.n }); m.bindPopup(h('div.pop', null, foto(x.id, ''), h('b', null, x.n), h('p', null, diaDe(x) ? 'Dia ' + br(diaDe(x)) : preco(x)), bt('Ver detalhes', () => FI.abre(x.id), 'lk'))); m.addTo(camada); marcas.set(x.id, { m, x }); }); sombreia();
       const perto = filtro ? L : L.filter(x => Math.hypot(x.lat - 51.508, (x.lon + .125) * .62) < .035);
       if (L.length) mapa.fitBounds(G.latLngBounds((perto.length ? perto : L).map(x => [x.lat, x.lon])).pad(.06), { maxZoom: 15, animate: false }); mapa.invalidateSize();
     }).catch(() => { chaveMapa = ''; mapaEl.classList.add('semrede'); });
   }
-  const preco = x => x.p ? '£' + String(x.p).replace('.', ',') + ', ' + rs(x.p * cambio()) + ' por pessoa' : /preço a confirmar/i.test(x.t) ? 'Preço a confirmar' : 'Grátis';
+  const lib = v => '£' + (v % 1 ? v.toFixed(2).replace('.', ',') : v), preco = x => x.p ? lib(x.p) + ', ' + rs(x.p * cambio()) + ' por pessoa' : /preço a confirmar/i.test(x.t) ? 'Preço a confirmar' : 'Grátis';
   function lugares() {
-    const L = LG().filter(passa), novos = RO ? [] : chegaram(), saiu = novos.filter(x => lug(x).fora), op = (v, t2) => h('option', { value: v, selected: filtro === v }, t2), comDia = RO ? !!D.de : true; pintaMapa();
-    const um = x => h('article.lu' + (foi(x) ? '.fez' : ''), { id: 'l' + x.id }, h('div.lf', null, foto(x.id, 'Foto: ' + x.n) || h('span.sf', { 'aria-hidden': 'true' }, x.n[0])), h('div.lt', null, h('h3', null, x.n), h('p', null, x.x), h('p.pc', null, h('b', null, preco(x)), x.t && !/preço a confirmar/i.test(x.t) ? '. ' + x.t : ''), h('p.lkz', null, noMaps(x) && fora(noMaps(x), 'Como chegar'), x.u && fora(x.u, /instagram/.test(x.u) ? 'Ver o post' : /tiktok/.test(x.u) ? 'Ver no TikTok' : /youtube/.test(x.u) ? 'Ver o vídeo' : 'Site oficial'), x.novo && !RO && bt('Tirar', () => poeLug(x, { fora: true }), 'lk', { id: 'tl' + x.id, 'aria-label': 'Tirar ' + x.n })), x.novo && h('p.g', null, 'Chegou dos seus salvos em ' + br(x.novo) + '.'),
-      RO ? comDia && diaDe(x) && h('p.g', null, 'Dia ' + br(diaDe(x))) : h('p.qd', null, h('label', { for: 's' + x.id }, 'Dia'), h('select', { id: 's' + x.id, change: e => poeLug(x, { d: e.target.value }) }, h('option', { value: '', selected: !diaDe(x) }, 'Sem dia'), dias().map(d => h('option', { value: d, selected: diaDe(x) === d }, br(d) + ', ' + sem(d)))))));
-    return [topo('Lugares', 'Onde ir', LG().length + ' lugares, com foto, preço e como chegar.'),
-      h('p.sel', null, h('label', { for: 'fil' }, 'Mostrar'), h('select', { id: 'fil', change: e => { filtro = e.target.value; desenha(); } }, op('', 'Londres inteira'), h('optgroup', { label: 'Por região' }, D.bairros.map(([k, n]) => op('b' + k, n))), novos.length > saiu.length && op('novo', 'Chegaram dos salvos'), comDia && h('optgroup', { label: 'Por dia' }, dias().filter(d => doDia(d).length).map(d => op('d' + d, br(d) + ', ' + sem(d)))), !RO && op('sem', 'Ainda sem dia'))),
-      mapaEl, h('p.semr.g', null, 'O mapa precisa de internet. A lista abaixo funciona sem.'), comDia && h('p.leg', null, h('i.tem'), 'com dia marcado ', h('i'), 'sem dia ', h('i.foi'), 'já fomos'),
-      D.bairros.filter(([k]) => L.some(x => x.b === k)).map(([k, n]) => h('section', null, h('h2', null, n), h('div.lus', null, L.filter(x => x.b === k).map(um)))), !RO && entrada(novos.length - saiu.length, saiu), D.fon && h('p.g', null, D.fon), creditos()];
+    const L = LG().filter(passa), novos = RO ? [] : chegaram(), saiu = novos.filter(x => lug(x).fora), op = (v, t2) => h('option', { value: v, selected: filtro === v }, t2), comDia = RO ? !!D.de : true, tem = {}; L.forEach(x => { tem[grupo(x)] = (tem[grupo(x)] || 0) + 1; }); if (!comDia) leg = ''; const fora2 = x => !!leg && grupo(x) !== leg, V = leg && soLeg ? L.filter(x => !fora2(x)) : L; pintaMapa(); sombreia();
+    const um = x => { const d = diaDe(x), ab = e => FI.abre(x.id, $('fl' + x.id) || e.currentTarget); return h('article.lu' + (foi(x) ? '.fez' : '') + (fora2(x) ? '.apaga' : ''), { id: 'l' + x.id }, h('div.lf', null, botaoFoto(x, 'l')), h('div.lt', null, h('h3', null, h('button.ln2', { type: 'button', click: ab }, x.n)), h('p', null, x.x), h('p.pc', null, h('b', null, preco(x)), d ? '. Dia ' + br(d) + ', ' + sem(d) : RO ? '' : '. Ainda sem dia'), FI.fechado(x, d) && h('p.fecha', null, 'Fecha neste dia da semana.'), x.novo && h('p.g', null, 'Chegou dos seus salvos em ' + br(x.novo) + '.'))); };
+    return [topo('Lugares', 'Onde ir', LG().length + ' lugares. Toque em um para ver mapa, preço, transporte e dicas.'),
+      h('p.sel', null, h('label', { for: 'fil' }, 'Mostrar'), h('select', { id: 'fil', change: e => { filtro = e.target.value; desenha(); } }, op('', 'Londres inteira'), h('optgroup', { label: 'Por região' }, D.bairros.map(([k, n]) => op('b' + k, n))), novos.length > saiu.length && op('novo', 'Chegaram dos salvos'), comDia && h('optgroup', { label: 'Por dia' }, dias().filter(d => doDia(d).length).map(d => op('d' + d, br(d) + ', ' + sem(d)))))),
+      mapaEl, h('p.semr.g', null, 'O mapa precisa de internet. A lista abaixo funciona sem.'), comDia && h('div.leg', { role: 'group', 'aria-label': 'Filtrar por situação' }, GRU.map(([k, n]) => h('button', { type: 'button', id: 'lg' + k, 'aria-pressed': String(leg === k), disabled: !tem[k] && leg !== k, click: () => { leg = leg === k ? '' : k; if (!leg) soLeg = false; desenha(); } }, h('i.' + k), n + ' ', h('b', null, tem[k] || 0)))),
+      comDia && h('p.legm', { role: 'status' }, leg ? [(tem[leg] || 0) + ' de ' + L.length + ' lugares em destaque. ', bt(soLeg ? 'Mostrar os outros sombreados' : 'Esconder os outros', () => { soLeg = !soLeg; desenha(); }, 'lk', { id: 'lgS' }), ' ', bt('Limpar filtro', () => { leg = ''; soLeg = false; desenha(); $('lgtem').focus({ preventScroll: true }); }, 'lk', { id: 'lgX' })] : 'Toque em um grupo para destacar no mapa e na lista.'),
+      D.bairros.filter(([k]) => V.some(x => x.b === k)).map(([k, n]) => [n, V.filter(x => x.b === k).sort((a, b) => fora2(a) - fora2(b))]).sort((a, b) => fora2(a[1][0]) - fora2(b[1][0])).map(([n, l]) => h('section', null, h('h2', null, n), h('div.lus', null, l.map(um)))), !RO && entrada(novos.length - saiu.length, saiu), D.fon && h('p.g', null, D.fon), creditos()];
   }
 
   // ---------- Lugares que chegam dos salvos ----------
@@ -189,9 +201,10 @@
     if (datas) { d.de = de(); d.ate = ate(); }
     if (tem2('lugares') || tem2('roteiro')) d.lug = LG().map(({ novo, ...x }) => ({ ...x, ft: FT[x.id] && FT[x.id][3] ? FT[x.id] : undefined, d: tem2('roteiro') ? diaDe(x) : '' }));
     if (tem2('roteiro')) { d.dias = Object.fromEntries(Object.entries(D.dias || {}).map(([k, v]) => [move(k), v])); const f = {}; LG().forEach(x => { if (foi(x)) f[x.id] = { ok: true }; }); m.lo_lug = { f }; }
+    if (d.lug.length && M.lo_det) { const l = {}; d.lug.forEach(x => { const y = detDe(x); if (Object.keys(y).length) l[x.id] = y; delete x.det; }); m.lo_det = { at: M.lo_det.at, l, via: tem2('roteiro') ? M.lo_det.via : {} }; }
     if (tem2('dicas')) d.dicas = D.dicas; if (tem2('eventos')) { ['ev', 'evop', 'perto', 'onl', 'plat', 'quando'].forEach(k => { d[k] = D[k]; }); m.lo_ev = M.lo_ev; }
     if (tem2('preparar')) { const v = x => !PROIB.test(x[1] + ' ' + x[2]); d.prep = D.prep.map(([k, n, q, l]) => [k, n, k === 'agora' ? q : move(q), l.filter(v)]); const o = ok(), ids = d.prep.flatMap(x => x[3].map(y => y[0])); m.lo_ok = { f: Object.fromEntries(ids.filter(k => o[k]).map(k => [k, 1])) }; }
-    if (tem2('dinheiro')) { d.orc = { ...D.orc, meta: 0, red: '' }; const { sal, ...o } = M.lo_orc || {}; m.lo_orc = o; if (!d.lug.length) d.pago = LG().filter(x => diaDe(x) && x.p).map(x => ({ p: x.p, d: diaDe(x) })); }
+    if (tem2('dinheiro')) { d.orc = { ...D.orc, meta: 0, red: '' }; const { sal, ...o } = M.lo_orc || {}; m.lo_orc = o; d.edim = LG().filter(x => x.b === 'edim').map(diaDe).filter(Boolean).sort()[0] || ''; if (!d.lug.length || !tem2('roteiro')) d.pago = LG().filter(x => diaDe(x) && x.p).map(x => ({ p: x.p, d: diaDe(x) })); }
     if (tem2('sonhos')) { d.son = D.son; Object.keys(M).filter(k => /^lo_(so|ft)_/.test(k) && M[k]).forEach(k => { m[k] = M[k]; }); }
     if (tem2('seguranca')) ['tel', 'sau', 'gol', 'fra', 'mala', 'clima'].forEach(k => { d[k] = D[k]; });
     return JSON.parse(JSON.stringify({ D: limpa(d), M: limpa(m) }));
@@ -200,15 +213,17 @@
   const links = () => [topo('Compartilhar', 'Mostre só o que quiser', 'Esta página não aparece em busca nem no seu site. Só abre com a sua senha ou com um link que você mandar.'), DL.painel()];
 
   // ---------- Dinheiro ----------
+  const poeOrc = v => salva('lo_orc', { ...(M.lo_orc || {}), ...v, at: hj() });
+  const DN = window.LondresDinheiro.cria({ h, bt, fora, foto, rs, br, sem, conta, ro: () => !!RO, tem, det: () => D.orc.det || {}, lib: v => lib(v), poe: poeOrc, redesenha: () => desenha(), abre: (id, o) => FI.abre(id, o), largura: () => ($('app') || document.body).clientWidth,
+    lugares: () => D.pago ? D.pago : LG().map(x => ({ id: x.id, n: x.n, p: x.p, d: diaDe(x), semPreco: preco(x) === 'Preço a confirmar' })) });
+  let larg = innerWidth; addEventListener('resize', () => { if (innerWidth !== larg) { larg = innerWidth; if (aba === 'dinheiro' && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) desenha(); } });
   function dinheiro() {
-    const { c, l, nE, nL, tot } = conta(), mx = Math.max(...l.map(x => x[1])), t = tem(), fal = Math.max(0, tot - t), lim = soma(de(), -20), ms = Math.max(1, (+lim.slice(0, 4) - +hj().slice(0, 4)) * 12 + +lim.slice(5, 7) - +hj().slice(5, 7)), poe = v => salva('lo_orc', { ...(M.lo_orc || {}), ...v, at: hj() }), G = (M.lo_gas || {}).l || [], gt = G.reduce((a, x) => a + x.v, 0), o = D.orc;
-    const esc = (id, nome, op, v, f) => h('fieldset', null, h('legend', null, nome), h('div.fil', null, op.map((x, i) => bt(x, () => f(i), 'q', { id: id + i, 'aria-pressed': String(v === i) }))));
+    const { c, nE, nL, tot } = conta(), t = tem(), fal = Math.max(0, tot - t), lim = soma(de(), -20), ms = Math.max(1, (+lim.slice(0, 4) - +hj().slice(0, 4)) * 12 + +lim.slice(5, 7) - +hj().slice(5, 7)), G = (M.lo_gas || {}).l || [], gt = G.reduce((a, x) => a + x.v, 0), o = D.orc;
     const cp = (id, nome, v) => h('p', null, h('label', { for: id }, nome), h('input', { type: 'text', id, inputmode: 'decimal', autocomplete: 'off', value: v ? String(v).replace('.', ',') : '' }));
-    return [topo('Dinheiro', rs(tot) + ' por pessoa', nDias() + ' dias, com libra a R$ ' + String(c.cambio).replace('.', ',') + (RO ? '.' : '. Mude as escolhas e a conta refaz.')),
-      D.orc.red && tot > o.meta && h('p.aviso', null, o.red + ' Do jeito que está, passa ' + rs(tot - o.meta) + ' dessa meta.'),
-      h('div.dupla', null, !RO && h('section', null, h('h2', null, 'Suas escolhas'), esc('ho', 'Hotel', o.hotel.map(x => x[0]), c.hotel, i => poe({ hotel: i })), esc('co', 'Comida', o.comida.map(x => x[0]), c.comida, i => poe({ comida: i })), esc('ne', 'Noites em Edimburgo', ['Nenhuma', '1', '2', '3'], nE, i => poe({ noitesE: i })), h('p.g', null, nL + ' noites em Londres.'),
+    return [topo('Dinheiro', rs(tot) + ' por pessoa', nDias() + ' dias, com libra a R$ ' + String(c.cambio).replace('.', ',') + '. Quase tudo ainda é estimativa.'),
+      D.orc.red && tot > o.meta && h('p.aviso', null, o.red + ' Do jeito que está, passa ' + rs(tot - o.meta) + ' dessa meta.'), DN.tela(),
+      !RO && h('section', null, h('h2', null, 'Ajustar os números'), h('fieldset', null, h('legend', null, 'Noites em Edimburgo'), h('div.fil', null, ['Nenhuma', '1', '2', '3'].map((x, i) => bt(x, () => poeOrc({ noitesE: i }), 'q', { id: 'ne' + i, 'aria-pressed': String(nE === i) })))), h('p.g', null, nL + ' noites em Londres.'),
         h('form', { id: 'forc' }, h('div.duas', null, cp('oV', 'Voo, em reais', c.voo), cp('oC', 'Libra, em reais', c.cambio), cp('oX', 'Eventos e compras (R$)', c.extra), cp('oS', 'Dias sem salário (R$)', c.sal)), h('button', null, 'Refazer a conta')), h('p.g', null, o.obs)),
-      h('section', null, h('h2', null, 'Para onde vai'), h('ul.gas', null, l.map(([n, v]) => h('li', null, h('span', null, n), h('b', null, rs(v)), h('i', { style: '--w:' + v / mx, 'aria-hidden': 'true' })))))),
       !RO && h('section.guar', null, h('h2', null, 'Quanto já guardou'), h('p.big', null, rs(t)), h('div.barra', { role: 'img', 'aria-label': Math.round(Math.min(1, t / tot) * 100) + '% guardado' }, h('i', { style: '--w:' + Math.min(1, t / tot) })), h('p', null, fal ? ['Faltam ' + rs(fal) + '. São ', h('b', null, rs(fal / ms) + ' por mês'), ' até ' + lim.slice(5, 7) + '/' + lim.slice(0, 4) + '.'] : 'Viagem paga.'), h('form.l', { id: 'fcof' }, h('input', { type: 'text', id: 'cof', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Quanto guardou agora', 'aria-label': 'Quanto guardou agora, em reais' }), h('button', null, 'Guardei')), h('p.g', null, 'É o mesmo cofre da Central. É só uma conta: não movimenta dinheiro.')),
       !RO && h('section', null, h('h2', null, 'Gastos na viagem'), h('form.l.gf', { id: 'fgas' }, h('input', { type: 'text', id: 'gv', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Libras', 'aria-label': 'Valor em libras' }), h('select', { id: 'gc', 'aria-label': 'Com o quê' }, ['Comida', 'Transporte', 'Passeio', 'Compras', 'Outro'].map(x => h('option', null, x))), h('button', null, 'Anotar')),
         G.length ? [h('p', null, h('b', null, '£' + gt.toFixed(2).replace('.', ',')), ' até agora, ' + rs(gt * c.cambio) + '.'), h('ul.gl', null, G.slice(-12).reverse().map(x => h('li', null, h('span', null, br(x.d) + ', ' + x.c), h('b', null, '£' + x.v.toFixed(2).replace('.', ',')), bt('Apagar', () => salva('lo_gas', { l: G.filter(y => y !== x), at: hj() }), 'lk', { 'aria-label': 'Apagar gasto de ' + x.c }))))] : h('p.g', null, 'Lá, anote cada gasto na hora. Leva cinco segundos e funciona sem internet.')), h('p.g', null, D.fon)];
@@ -221,6 +236,7 @@
       h('div.tels', null, D.tel.map(([v, t, x, u], i) => h('a.tel' + (i ? '' : '.sos'), { href: 'tel:' + u }, h('b', null, v), h('span', null, t), h('small', null, x)))),
       !RO && h('section', null, h('h2', null, 'Endereço do hotel'), h('form', { id: 'fhot' }, h('label', { for: 'hot' }, 'Para mostrar ao motorista ou na imigração'), h('textarea', { id: 'hot', rows: 2, maxlength: 300, value: hotel }), h('button', null, 'Salvar endereço')), h('p.g', null, 'Não escreva aqui número de passaporte, cartão ou senha.')),
       h('div.dupla', null, h('section', null, h('h2', null, 'Saúde'), h('dl', null, D.sau.map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b))))), h('section', null, h('h2', null, 'Golpes e armadilhas'), h('dl', null, D.gol.map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b)))))),
+      !RO && h('section', null, h('h2', null, 'Não entendeu o que a pessoa disse?'), h('p', null, 'Peça para repetir e deixe o seu aplicativo de reuniões escrever em inglês. Você lê na tela.'), h('p', null, h('b', { lang: 'en' }, 'Sorry, could you say that again? My phone will write it down.')), h('p', null, h('a.b', { href: '/reunioes/', id: 'reuL' }, 'Abrir o Reuniões')), h('p.g', null, 'Avise antes de gravar. Teste aqui no Brasil, com e sem internet, antes de depender dele lá.')),
       h('section', null, h('h2', null, 'Frases para uma hora difícil'), h('ul.fra', null, D.fra.map(([e, p]) => h('li', null, h('div', null, h('b', { lang: 'en' }, e), h('span', null, p)), 'speechSynthesis' in window && bt('Ouvir', () => { const u = new SpeechSynthesisUtterance(e); u.lang = 'en-GB'; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); }, 'q', { 'aria-label': 'Ouvir: ' + e }))))),
       h('section', null, h('h2', null, 'Mala'), h('p', null, n + ' de ' + D.mala.length + ' na mala. ' + D.clima.map(x => x[0] + ': ' + x[1]).join('. ') + '.'), h('div.mala', null, D.mala.map((x, i) => h('label', null, h('input', { type: 'checkbox', id: 'pm' + i, checked: !!ok()['m' + i], change: () => marca('m' + i) }), h('span', null, x)))))];
   }
@@ -228,7 +244,7 @@
   // ---------- Montagem ----------
   const subs = () => mae(aba) === 'planejar' && SUB().length > 1 && h('div.fil.rol', { role: 'group', 'aria-label': 'Partes do planejamento' }, SUB().map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k) })));
   const topo = (n, t, x) => [h('header.topo', null, h('p', null, n), h('h1', { id: 'tit', tabindex: '-1' }, t), h('p', null, x)), subs()];
-  const TELA = { inicio, roteiro, lugares, dicas, eventos, sonhos: telaSonhos, preparar, dinheiro, seguranca, links }, calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const TELA = { inicio, roteiro, lugares, dicas, eventos, sonhos: telaSonhos, preparar, dinheiro, seguranca, links };
   function festa() { if (calmo()) return; const f = h('div.festa', { 'aria-hidden': 'true' }, Array.from({ length: 28 }, (_, i) => h('i', { style: '--x:' + (i * 37 % 100) + 'vw;--t:' + (i % 7) * .08 + 's;--r:' + i * 47 + 'deg;background:' + ['#f28c28', '#c22f35', '#2458b8', '#ffd08a'][i % 4] }))); document.body.append(f); setTimeout(() => f.remove(), 2600); }
   function desenha() {
     if (!D) return; const f = document.activeElement, id = f && f.id, y = scrollY, val = {}; document.querySelectorAll('#app input[type=text],#app textarea').forEach(e => { if (e.id && e.value !== e.defaultValue) val[e.id] = e.value; }); const ab = [...document.querySelectorAll('#app details[open]')].map(e => e.id);
@@ -237,7 +253,7 @@
     if (RO) { document.querySelectorAll('#app form').forEach(e => e.remove()); document.querySelectorAll('#app input').forEach(e => { e.disabled = true; }); }
     if (aba === 'lugares') pintaMapa();
     $('nav').replaceChildren(...AB().map(([k, n]) => h('button.l-' + k, { type: 'button', id: 'n' + k, 'aria-current': mae(aba) === k ? 'page' : null, click: () => vai(k) }, icone(k), h('span', null, n))));
-    if (id && $(id)) $(id).focus({ preventScroll: true }); scrollTo(0, y);
+    FI.refaz(); if (id && $(id)) $(id).focus({ preventScroll: true }); scrollTo(0, y);
   }
   let voltando = false;
   function vai(k) { if (k === 'planejar') k = (SUB()[0] || [])[0]; if (!TELA[k] || (RO && k !== 'inicio' && !RO.includes(k))) return; const era = aba, pos = q => AB().findIndex(x => x[0] === mae(q)), ida = pos(k) >= pos(aba); aba = k; msg = ''; try { if (RO) { if (!voltando && k !== era) history.pushState({ k }, ''); } else if (!voltando && k !== era) history.pushState(null, '', '#' + k); else history.replaceState(null, '', '#' + k); } catch (e) { /* nada */ } const f = () => { desenha(); scrollTo(0, 0); }; document.documentElement.dataset.ida = ida ? '1' : '0'; if (document.startViewTransition && !calmo()) document.startViewTransition(f); else f(); }
@@ -275,7 +291,7 @@
     if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; } $('cod').value = ''; const { data: q } = await sb.auth.getSession(); if (q.session) abre(q.session);
   }
   const h0 = location.hash.slice(1); if (TELA[h0]) aba = h0; else if (h0 === 'planejar') aba = 'preparar';
-  addEventListener('popstate', e => { const k = RO ? (e.state && e.state.k) || 'inicio' : location.hash.slice(1) || 'inicio'; if (D && k !== aba) { voltando = true; vai(k); voltando = false; } });
+  addEventListener('popstate', e => { if (FI.aberta()) { FI.fecha(); history.pushState(RO ? { k: aba } : null, '', RO ? undefined : '#' + aba); return; } const k = RO ? (e.state && e.state.k) || 'inicio' : location.hash.slice(1) || 'inicio'; if (D && k !== aba) { voltando = true; vai(k); voltando = false; } });
   let ult = Date.now(); document.addEventListener('visibilitychange', () => { if (RO || document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); RV.tenta(); });
   SR.liga('/londres/sw.js', '/londres/');
   // Aberta por um link de acesso: não olha login nem cópia do aparelho, só o que o link traz
