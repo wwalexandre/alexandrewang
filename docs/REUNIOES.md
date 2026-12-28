@@ -58,6 +58,10 @@ Quem falha descansa 10 minutos. Resumo e perguntas: `gemini-3.5-flash-lite`, `ge
 
 **Sem teste com serviço real:** Deepgram, Groq e OpenRouter. Só foram testados com respostas simuladas.
 
+## Corrigir uma palavra
+
+Botão nas abas Resumo e Conversa. A pessoa toca na sigla suspeita ou escreve, diz o certo, e a troca vale para as falas, o título e o resumo, que se refaz (menos quando já há passo marcado, para não perder a marca). A avaliação da aba Melhorar também se refaz. Com "Trocar sempre", o par entra em `central_docs`, linha `reunioes_cfg`, campo `pares`, e o termo certo vai para o começo do `vocab`. Daí em diante a troca vale no texto ao vivo e na versão final. Toda troca fica em `r` e dá para desfazer; em Ajustes dá para tirar o par. Editar uma fala à mão oferece a mesma troca. Palavra comum ou de até 2 letras não vira regra.
+
 ## Segunda escuta
 
 Depois da transcrição, `gemini-3.6-flash` ouve a parte de novo e aponta palavras erradas. O servidor só aceita a troca se: não tiver número; não mudar nome de pessoa, a não ser para um termo da lista "Nomes e siglas"; e o som for parecido. A original fica guardada e a tela tem "Desfazer". O plano grátis tem limite baixo para este modelo: quando acaba, o texto fica como veio da transcrição.

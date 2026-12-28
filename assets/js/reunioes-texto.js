@@ -8,7 +8,7 @@
   // Termos que a transcrição costuma escrever errado, contados em 53 reuniões de planejamento. O terceiro item é a condição:
   // palavra que também existe com outro sentido ("baias", "ebp") só muda quando a frase fala do assunto
   const B = '(?<![\\p{L}\\d])', F = '(?![\\p{L}\\d])', PLANO = /forecast|previs|pron[oó]stic|demand|estoque|inventari|stock|mape|sku|planeja|planific|planning|ciclo|supply|erro\b/i;
-  const GRAFIA = [['quina(?:x|xis|xes|cs)|kinax(?:is|us)?|quinex|kinexis|kinaxes', 'Kinaxis'], ['for[ck]{1,2}[ae]?st|forquest|forecats|forcaste', 'forecast'], ['for[ck]{1,2}[ae]?sts|forquests', 'forecasts'], ['sandope?|sn(?:do|[ou])p(?:e|i)?|s ?& ?op|s and op|s n op', 'S&OP'], ['eslobe?|islobe?|slobe', 'SLOB'], ['power ?bie', 'Power BI'], ['l(?:i|ea)d ?taime?|lid time', 'lead time'], ['sel(?:l)?[ -]?aut|sel ?out', 'sell-out'], ['r(?:o|u)(?:o)?t[ -]co[sz]e|ruth co[sz]e', 'root cause'], ['e ?bp|ibipi|ai ?bp', 'IBP', PLANO], ['forkest?r?ers|fork ?stackers?|for[ck]asters? ?(?:ac|ak)uras[iy]', 'forecast accuracy'], ['el ?for(?:qu|k)est', 'el forecast'], ['w ?mape', 'WMAPE'], ['supply ?chain', 'supply chain'], ['b[au]ias|buys', 'Bias', /mape|forecast|fork|forc|previs|acur|accura|erro\b|error|kpi|indicador/i], ['shop life|shelf live', 'shelf life', PLANO], ['mapi|maip|meip|mape?i', 'MAPE', PLANO]].map(([r, v, q]) => [new RegExp(B + '(?:' + r + ')' + F, 'giu'), v, q]);
+  const GRAFIA = [['quina(?:x|xis|xes|cs)|kinax(?:is|us)?|quinex|kinexis|kinaxes', 'Kinaxis'], ['for[ck]{1,2}[ae]?st|forquest|forecats|forcaste', 'forecast'], ['for[ck]{1,2}[ae]?sts|forquests', 'forecasts'], ['sandope?|sn(?:do|[ou])p(?:e|i)?|s ?& ?op|s and op|s n op', 'S&OP'], ['eslobe?|islobe?|slobe', 'SLOB'], ['power ?bie', 'Power BI'], ['l(?:i|ea)d ?taime?|lid time', 'lead time'], ['sel(?:l)?[ -]?aut|sel ?out', 'sell-out'], ['r(?:o|u)(?:o)?t[ -]co[sz]e|ruth co[sz]e', 'root cause'], ['e ?bp|ibipi|ai ?bp', 'IBP', PLANO], ['forkest?r?ers|fork ?stackers?|for[ck]asters? ?(?:ac|ak)uras[iy]', 'forecast accuracy'], ['el ?for(?:qu|k)est', 'el forecast'], ['w ?mape', 'WMAPE'], ['supply ?chain', 'supply chain'], ['b[au]ias|buys', 'Bias', /mape|forecast|fork|forc|previs|acur|accura|erro\b|error|kpi|indicador/i], ['shop life|shelf live', 'shelf life', PLANO], ['mapi|maip|meip|mape?i', 'MAPE', PLANO], ['mei', 'MAPE', /^(?![^]*(?:microempre|cnpj|imposto|simples nacional|nota fiscal|contador))[^]*(?:forecast|previs(?:ão|ões) de|pron[oó]stico|demanda|acur[aá]cia|accuracy|\bbias\b)/i]].map(([r, v, q]) => [new RegExp(B + '(?:' + r + ')' + F, 'giu'), v, q]);
   const grafia = t => GRAFIA.reduce((s, [r, v, q]) => (!q || q.test(s) ? s.replace(r, v) : s), String(t || ''));
   // Nome de cada código. Sem nome: Pessoa 1, 2... na ordem em que falaram. Em outra parte da gravação o serviço
   // recomeça a contagem, então o rótulo diz a parte em vez de fingir que é a mesma pessoa.
@@ -73,6 +73,35 @@
     return l;
   }
   const desfaz = (falas, i, k) => falas.map((f, j) => { if (j !== i) return f; const [de, para] = f.r[k], r = f.r.filter((_, q) => q !== k), o = { ...f, x: f.x.replace(para, () => de), r }; if (!r.length) delete o.r; return o; });
+  // Correção feita pelo dono: troca a palavra inteira em qualquer ponto. Guarda [antes, depois] em r, para poder desfazer.
+  // O certo entra primeiro na busca: assim "OP" vira "S&OP" uma vez só, e quem já está certo fica como está
+  const escapa = t => t.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  function trocaTexto(t, pares, conta) {
+    return (pares || []).reduce((s, [de, para]) => (de && para ? s.replace(new RegExp(B + '(?:' + escapa(para) + '|' + escapa(de) + ')' + F, 'giu'), m => { if (m !== para && conta) conta(m, para); return para; }) : s), String(t || ''));
+  }
+  function corrige(falas, pares) {
+    let n = 0; const l = (falas || []).map(f => { const r = [], x = trocaTexto(f.x, pares, (a, b) => r.push([a, b])); n += r.length; return r.length ? { ...f, x, r: (f.r || []).concat(r) } : f; }); return { falas: l, n };
+  }
+  // No resumo, a explicação do termo errado sai: ela explicava outra coisa
+  function corrigeResumo(s, pares) {
+    if (!s) return s; const v = x => (typeof x === 'string' ? trocaTexto(x, pares) : Array.isArray(x) ? x.map(v) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, v(y)])) : x);
+    return v({ ...s, termos: (s.termos || []).filter(x => trocaTexto(x.t, pares) === x.t) });
+  }
+  // Par novo entra na frente e derruba o que diz o contrário
+  const poePar = (pares, de, para) => [[de, para]].concat((pares || []).filter(p => simples(p[0]) !== simples(de) && simples(p[0]) !== simples(para))).slice(0, 200);
+  // Palavra comum não vira regra para sempre: trocaria texto certo em toda gravação
+  const COMUNS = new Set('que nao sim com para por uma uns umas mais mas como isso esse essa este esta aqui voce ele ela eles elas nos meu minha seu sua dos das the and you for are not this that what with los las una uno del por pero muy'.split(' '));
+  const podeSempre = de => { const x = simples(de).trim(); return x.length > 2 && !COMUNS.has(x); };
+  // O que mudou numa fala editada à mão, se foi um trecho curto só
+  function diferenca(antes, depois) {
+    const a = String(antes).trim().split(/\s+/), b = String(depois).trim().split(/\s+/); let i = 0, j = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    const lim = l => l.join(' ').replace(/^[^\p{L}\d]+|[^\p{L}\d%]+$/gu, ''), de = lim(a.slice(i, a.length - j)), para = lim(b.slice(i, b.length - j)); return de && para && de !== para && de.split(' ').length < 5 && para.split(' ').length < 5 ? [de, para] : null;
+  }
+  // Siglas e termos desta conversa que não estão na lista dele: os mais prováveis de estarem errados
+  function suspeitas(m, vocab) {
+    const sei = new Set((vocab || []).map(simples)), tx = (m.falas || []).map(f => f.x).join(' '), l = ((m.resumo || {}).termos || []).map(x => x.t).concat(tx.match(/(?<![\p{L}\d])\p{Lu}[\p{Lu}\d&]{1,7}(?![\p{L}\d])/gu) || []), o = [];
+    for (const x of l) if (!sei.has(simples(x)) && !o.some(y => simples(y) === simples(x)) && trocaTexto(tx, [[x, '\u0001']]) !== tx) o.push(x); return o.slice(0, 6);
+  }
   const dataBR = d => d.slice(8, 10) + '/' + d.slice(5, 7);
   function markdown(m) {
     const d = new Date(m.inicio), dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d), s = m.resumo || {}, o = ['---', 'tipo: reunião', 'data: ' + dia, 'fonte: Minhas reuniões', 'status: fechado', '---', '# ' + m.titulo, '', '- **Quando:** ' + new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }).format(d) + ', ' + Math.max(1, Math.round((m.duracao_s || 0) / 60)) + ' min', '- **Participantes:** ' + [...new Set(Object.values(rotulos(m)))].join(', ')];
@@ -97,5 +126,5 @@
     for (let i = 0; i < am.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, am[i])) * 32767, true);
     return b.buffer;
   }
-  return { grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, desfaz, markdown, agenda, agora, wav, dataBR };
+  return { trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, desfaz, markdown, agenda, agora, wav, dataBR };
 });

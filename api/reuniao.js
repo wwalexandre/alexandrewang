@@ -141,7 +141,7 @@ const REGRAS = [BASE, 'Você transforma uma reunião em registro de trabalho. Re
   'abertas: lista de perguntas que ficaram sem resposta.',
   'termos: até 6 siglas ou termos técnicos que apareceram, como {t, x}, com explicação para quem nunca ouviu, em 1 frase.',
   'nomes: objeto que liga cada código entre < e > ao nome da pessoa, só quando a própria conversa deixa claro quem é (alguém chama pelo nome e a pessoa responde, ou ela se apresenta). A mesma pessoa pode ter códigos diferentes em partes diferentes da gravação. Na dúvida, deixe de fora.',
-  'As NOTAS são do dono da gravação e mostram o que ele achou importante: dê prioridade a elas. Nunca escreva os códigos fora de nomes.'].join('\n');
+  'As NOTAS são do dono da gravação e mostram o que ele achou importante: dê prioridade a elas. Se as NOTAS trazem uma sigla ou um nome de som parecido com outro que aparece na CONVERSA (NOTAS: MAPE, CONVERSA: MEI), a transcrição errou: escreva em todo o registro como está nas NOTAS. Nunca escreva os códigos fora de nomes.'].join('\n');
 
 const SO_ACOES = REGRAS_ACOES();
 function REGRAS_ACOES() { const a = REGRAS.split('\n').find(x => x.startsWith('ações:')); return [BASE, 'Liste os combinados desta reunião. Responda só com um JSON com estas chaves:', 'resumo: uma frase com quem prometeu o quê.', a].join('\n'); }

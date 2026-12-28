@@ -102,3 +102,6 @@ dl{margin:0;max-width:70ch}dt{font-weight:600;margin-top:12px}dd{margin:0}
 :root{--teste:a}
 
 :root{--teste:b}
+.cor0{margin:0 0 18px}.corr{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;max-width:680px;margin:0 0 26px;padding:18px;background:var(--s);border-radius:12px}.corr label:not(.conf){display:grid;gap:6px}.corr .conf{margin:0}.corr .q,.sus .q{background:var(--bg)}.sus{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sus span{flex:1 1 100%}.sus [aria-pressed=true]{background:var(--ink);color:var(--bg)}.corr .erro{margin:0}.ens s{color:var(--g)}
+@media(max-width:560px){.corr{grid-template-columns:1fr;padding:16px}.corr .row button{flex:1}}
+body:has(#volta) #st{top:calc(16px + env(safe-area-inset-top));bottom:auto!important}

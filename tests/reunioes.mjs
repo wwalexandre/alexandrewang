@@ -134,6 +134,16 @@ await t('grafia: conserta o termo que a transcrição erra, e deixa em paz a pal
   for (const [a, b] of [['o quinax e o forkest do mês', 'o Kinaxis e o forecast do mês'], ['o forcast mudou', 'o forecast mudou'], ['o mape e o baias da família', 'o mape e o Bias da família'], ['reunião de sandop', 'reunião de S&OP'], ['o ciclo do ebp e o demand review', 'o ciclo do IBP e o demand review']]) assert.equal(T.grafia(a), b);
   for (const x of ['as baias do estábulo estão limpas', 'he buys a car', 'Sinop é uma cidade', 'a pressão ebp do paciente', 'o forecast e o Kinaxis', 'no pico do mês', 'force a porta', 'a fortaleza']) assert.equal(T.grafia(x), x);
 });
+await t('correção do dono: troca em tudo, aprende uma vez só e não estraga o que está certo', () => {
+  const T = req('../assets/js/reunioes-texto.js'), P = [['MEI', 'MAPE']], c = T.corrige([{ n: 1, p: '0', t: 0, x: 'O que é MEI? O mei é meio ruim.' }, { n: 1, p: '0', t: 9, x: 'nada' }], P);
+  assert.equal(c.falas[0].x, 'O que é MAPE? O MAPE é meio ruim.'); assert.equal(c.n, 2); assert.equal(T.desfaz(c.falas, 0, 0)[0].x, 'O que é MEI? O MAPE é meio ruim.'); assert.equal(c.falas[1].r, undefined);
+  assert.equal(T.trocaTexto('OP, S&OP e (op)', [['OP', 'S&OP']]), 'S&OP, S&OP e (S&OP)'); assert.equal(T.trocaTexto('custo $1', [['custo', '$& total']]), '$& total $1');
+  const r = T.corrigeResumo({ resumo: 'Sobre MEI', acoes: [{ o: 'ver MEI', feito: true }], termos: [{ t: 'MEI', x: 'empresa' }, { t: 'SKU', x: 'item' }] }, P); assert.deepEqual(r, { resumo: 'Sobre MAPE', acoes: [{ o: 'ver MAPE', feito: true }], termos: [{ t: 'SKU', x: 'item' }] });
+  assert.deepEqual(T.poePar([['MEI', 'X'], ['MAPE', 'MEI'], ['a b', 'c']], 'mei', 'MAPE'), [['mei', 'MAPE'], ['a b', 'c']]); assert.ok(!T.podeSempre('que') && !T.podeSempre('é') && T.podeSempre('MEI'));
+  assert.deepEqual(T.diferenca('O que é MEI?', 'O que é MAPE?'), ['MEI', 'MAPE']); assert.equal(T.diferenca('um dois três quatro cinco seis', 'outra frase toda bem diferente aqui'), null); assert.equal(T.diferenca('sim claro', 'sim'), null);
+  assert.deepEqual(T.suspeitas({ falas: [{ x: 'O MEI e o SKU da OTC' }], resumo: { termos: [{ t: 'MEI', x: '' }] } }, ['SKU']), ['MEI', 'OTC']);
+  assert.equal(T.grafia('o MEI do forecast ficou em 20%'), 'o MAPE do forecast ficou em 20%'); for (const x of ['abri um MEI com CNPJ, demanda alta', 'O que é MEI?', 'meio dia de forecast']) assert.equal(T.grafia(x), x);
+});
 await t('ajudar: conceito traz a conta, e conta errada ou caso inventado sai', async () => {
   const C = { ...PA, trecho: 'Como se calcula o MAPE?', memoria: ['Na Sanofi, eu acompanhava MAPE em Lag 1.'] }, J = { tipo: 'conceito', k: [1], serve: 'sim', abre: 'MAPE é o erro percentual médio.', l: ['Quanto menor, melhor.'], conta: 'erro ÷ real × 100', ex: '20 ÷ 100 = 20%', minha: 1 };
   texto = JSON.stringify(J); let j = (await P(C)).j; assert.equal(j.serve, 'nao'); assert.equal(j.ex, J.ex); assert.equal(j.minha, C.memoria[0]);
