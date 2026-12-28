@@ -74,6 +74,8 @@ Botão nas abas Resumo e Conversa. A pessoa toca na sigla suspeita ou escreve, d
 
 - **O que vai:** a conversa até agora, a pergunta escrita (se houver), fatos, cartões e notas de estudo. Volta o que dizer, o porquê em partes, conta, exemplo e pergunta de volta.
 - **Internet:** a pesquisa sai logo depois, sozinha, só com o tema. Se falhar, a resposta da IA continua na tela.
+- **Ordem das IAs:** as duas do Google primeiro, a reserva depois. A tela avisa quando foi a reserva que respondeu.
+- **Rodízio da pesquisa:** cada pesquisa começa por um serviço diferente: Google, Groq (dois modelos, cada um com a sua cota) e Tavily. A Wikipédia fica por último. Se um falha, entra o próximo. O Tavily só liga com `TAVILY_API_KEY` na Vercel e recebe só a frase de busca, nunca a conversa.
 - **Notas de estudo:** linha `saber` em `entrevista`, privada. A página baixa uma vez, guarda no aparelho e só baixa de novo quando muda. Nunca entram no repositório.
 - **Dica rápida:** passou a receber o que foi dito antes da pergunta e até 4 notas.
 - **Método não vira experiência:** "eu uso o FVA" vira "dá para usar o FVA".
