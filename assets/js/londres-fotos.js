@@ -154,5 +154,100 @@ window.LondresFotos = {
   "Simon Burchell",
   "CC BY-SA 4.0",
   "https://commons.wikimedia.org/wiki/File:Sir_John_Soane%27s_Museum,_Lincoln%27s_Inn_Fields,_London_22.jpg"
+ ],
+ "onc": [
+  "Colin",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:St_Paul%27s_Cathedral_Dome_from_One_New_Change.jpg"
+ ],
+ "evs": [
+  "William Blake Richmond",
+  "Public domain",
+  "https://commons.wikimedia.org/wiki/File:William_Blake_Richmond_-_Quire_Ceiling_-_1904.jpg"
+ ],
+ "std": [
+  "Richard Vince",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:St_Dunstan-in-the-East_Church_Garden,_London_(4)_-_geograph.org.uk_-_5184002.jpg"
+ ],
+ "wow": [
+  "Jim Linwood from London",
+  "CC BY 2.0",
+  "https://commons.wikimedia.org/wiki/File:%22Word_On_The_Water%22_The_Floating_Bookshop_On_The_Regent%27s_Canal_-_London.jpg"
+ ],
+ "nea": [
+  "Anthony Webb",
+  "CC BY-SA 3.0",
+  "https://commons.wikimedia.org/wiki/File:Neal%27s_Yard,_London_-_panoramio.jpg"
+ ],
+ "glo": [
+  "Tony Hisgett from Birmingham, UK",
+  "CC BY 2.0",
+  "https://commons.wikimedia.org/wiki/File:The_Globe_Stage_(8749872779).jpg"
+ ],
+ "vic": [
+  "Daniel Kraft",
+  "CC BY-SA 3.0",
+  "https://commons.wikimedia.org/wiki/File:Edinburgh_Victora_Street_20211019.jpg"
+ ],
+ "top": [
+  "Leslie Barrie",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Blenheim_Place,_Edinburgh_-_geograph.org.uk_-_3640801.jpg"
+ ],
+ "stk": [
+  "Digifriikki",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:City_of_Edinburgh_-_Stockbridge_Market,_St_Stephen_Place,_Edinburgh_-_20210912115656.jpeg"
+ ],
+ "cir": [
+  "John Lord",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Circus_Lane,_Edinburgh_-_geograph.org.uk_-_3546190.jpg"
+ ],
+ "dea": [
+  "Scglossop1",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:Dean_Village_2.jpg"
+ ],
+ "upl": [
+  "Benjamin Brock",
+  "CC BY-SA 3.0",
+  "https://commons.wikimedia.org/wiki/File:Summer_Crowd_in_the_Meadows.JPG"
+ ],
+ "pri": [
+  "Robert Lamb",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:View_of_the_London_skyline_from_the_top_of_Primrose_Hill_-_geograph.org.uk_-_5949922.jpg"
+ ],
+ "mus": [
+  "Bryn Holmes",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Lyric_Theatre,_Shaftesbury_Avenue_-_geograph.org.uk_-_7746457.jpg"
+ ],
+ "wit": [
+  "Enchufla Con Clave",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:Boswell%27s_Court_(Now_The_Witchery_by_the_Castle),_352_Castlehill,_The_Royal_Mile,_Edinburgh_(4).jpg"
+ ],
+ "gho": [
+  "Stinglehammer",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:The_Royal_Mile_and_St_Giles_Cathedral_at_night_-_21_March_2025.jpg"
+ ],
+ "gre": [
+  "Dietmar Rabich",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:London,_Greenwich,_Blick_vom_H%C3%BCgel_des_Royal_Greenwich_Observatory_--_2016_--_4730.jpg"
+ ],
+ "sky": [
+  "Colin",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:The_Sky_Garden.jpg"
+ ],
+ "lrb": [
+  "Philafrenzy",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:London_Review_Bookshop_14-16_Bury_Place,_London_WC1A_2JL.jpg"
  ]
 };

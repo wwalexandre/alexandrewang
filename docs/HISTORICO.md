@@ -441,3 +441,11 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Compartilhar por link** aparece na primeira tela de Londres, em Hoje e em Projetos na Central.
 - **Aprendido:** sem a conta, o banco responde lista vazia, e não erro. Nunca trocar a cópia por uma resposta vazia.
 - **Concluídas não se perdem:** cada tarefa feita guarda o próprio nome (`t`) junto da marca. Se o plano trocar ou tirar a tarefa, ela continua concluída e no histórico. Conferir com `node tests/concluidas.mjs`.
+
+### 28/12/2026
+
+- **Londres, roteiro mais completo:** cada dia tem manhã, tarde e fim do dia, com foto em cada lugar. Eventos de trabalho viraram "Se sobrar tempo".
+- **19 fotos novas** do Wikimedia Commons, com autor e licença em "De quem são as fotos".
+- **Lugares entram sozinhos:** função `londres_receber` e documento `lo_novos`. A página junta os novos ao roteiro, sem repetir nome, e deixa tirar e trazer de volta.
+- **Aprendido:** no Postgres, repetição em expressão regular vai só até 255. Tamanho maior se confere com `char_length`.
+- **Aprendido:** imagem com `width` e `height` no HTML precisa de `height:auto` no CSS para respeitar `aspect-ratio`. O teste não pegou, a tela sim.

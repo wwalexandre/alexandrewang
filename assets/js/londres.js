@@ -38,11 +38,17 @@
   const nDias = () => dif(de(), ate()) + 1, dias = () => Array.from({ length: nDias() }, (_, i) => soma(de(), i));
   const ok = () => (M.lo_ok || {}).f || {}, marca = id => { const f = { ...ok() }; if (f[id]) delete f[id]; else f[id] = hj(); salva('lo_ok', { f, at: hj() }); };
   const itens = () => D.prep.flatMap(([k, n, d, l]) => l.map(x => ({ id: x[0], t: x[1], x: x[2], u: x[3], ut: x[4], fase: n, d: k === 'agora' ? d : move(d) }))), prox = () => itens().find(x => !ok()[x.id]);
+  // Lugares que chegam dos posts salvos (lo_novos). Entram junto dos outros, sem tocar no roteiro nem nas marcas.
+  const nome0 = t => String(t || '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase(), HORA = { manha: 'm', tarde: 't', noite: 'n' };
+  const chegaram = () => { const tem = new Set(D.lug.map(x => nome0(x.n))), vai1 = de(), fim = ate(); return ((M.lo_novos || {}).l || []).filter(x => x && !x.tirar && !tem.has(nome0(x.nome))).map(x => {
+    const id = 'n-' + x.id; if (/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(x.foto || '')) FT[id] = [x.foto_autor || 'autor no link', x.foto_licenca || '', x.foto_pagina || x.foto, x.foto]; else delete FT[id];
+    return { id, n: x.nome, b: x.regiao, x: x.texto, t: x.aviso || '', u: x.fonte, p: +x.preco || 0, r: x.reservar ? 1 : 0, lat: x.lat, lon: x.lon, d: x.dia && x.dia >= vai1 && x.dia <= fim ? soma(x.dia, -desl()) : '', h: HORA[x.hora] || '', novo: x.em || '' }; }); };
+  const LG = () => { if (RO) return D.lug; const c = chegaram(); return c.length ? [...D.lug, ...c.filter(x => !lug(x).fora)] : D.lug; };
   const lug = x => ((M.lo_lug || {}).f || {})[x.id] || {}, diaDe = x => { const v = lug(x).d; return v === undefined ? (x.d ? move(x.d) : '') : v; }, poeLug = (x, v) => salva('lo_lug', { f: { ...((M.lo_lug || {}).f || {}), [x.id]: { ...lug(x), ...v } }, at: hj() });
-  const foi = x => !!lug(x).ok, doDia = d => D.lug.filter(x => diaDe(x) === d), cofre = () => M.cf_londres || {}, tem = () => cofre().tem || 0;
+  const foi = x => !!lug(x).ok, doDia = d => LG().filter(x => diaDe(x) === d), cofre = () => M.cf_londres || {}, tem = () => cofre().tem || 0;
   function conta() {
     const o = D.orc, c = { hotel: 1, comida: 0, noitesE: o.noitesE, cambio: D.cambio.v, voo: o.voo, sal: 0, extra: 0, ...(M.lo_orc || {}) }, noites = Math.max(1, nDias() - 1), nE = Math.min(c.noitesE, noites), nL = noites - nE, H = o.hotel[c.hotel], dL = Math.max(0, nDias() - nE - 1), L = c.cambio;
-    const l = [['Voo', c.voo], ['Hotel, ' + noites + ' noites', (nL * H[1] + nE * H[2]) * L / 2], ['Comida, ' + nDias() + ' dias', nDias() * o.comida[c.comida][1] * L], ['Transporte em Londres', (o.aero + dL * o.teto) * L], ['Trem para Edimburgo', nE ? o.trem * L : 0], ['Atrações com dia marcado', (D.pago || D.lug.filter(x => diaDe(x))).reduce((a, x) => a + x.p, 0) * L], ['ETA', o.eta * L], ['eSIM e seguro', o.extra], ['Eventos e compras', c.extra], ['Dias sem salário', c.sal]].filter(x => x[1] > 0);
+    const l = [['Voo', c.voo], ['Hotel, ' + noites + ' noites', (nL * H[1] + nE * H[2]) * L / 2], ['Comida, ' + nDias() + ' dias', nDias() * o.comida[c.comida][1] * L], ['Transporte em Londres', (o.aero + dL * o.teto) * L], ['Trem para Edimburgo', nE ? o.trem * L : 0], ['Atrações com dia marcado', (D.pago || LG().filter(x => diaDe(x))).reduce((a, x) => a + x.p, 0) * L], ['ETA', o.eta * L], ['eSIM e seguro', o.extra], ['Eventos e compras', c.extra], ['Dias sem salário', c.sal]].filter(x => x[1] > 0);
     return { c, l, nE, nL, tot: l.reduce((a, x) => a + x[1], 0) };
   }
   const cambio = () => (M.lo_orc || {}).cambio || D.cambio.v;
@@ -50,19 +56,22 @@
   function sonhos() { const o = {}; D.son.forEach(([id, t, q, p, c, a]) => { o[id] = { id, t, q, p, c, a }; }); Object.keys(M).filter(k => k.startsWith('lo_so_') && M[k]).forEach(k => { const id = k.slice(6); o[id] = { id, a: 'novo', ...o[id], ...M[k] }; }); return Object.values(o).filter(x => !x.del); }
 
   // ---------- Fotos ----------
-  const foto = (id, alt, cl) => FT[id] ? h('img' + (cl ? '.' + cl : ''), { src: '/assets/img/londres/' + id + '.webp', alt: alt || '', loading: cl === 'cf' ? 'eager' : 'lazy', decoding: 'async', width: 960, height: 640 }) : null;
+  const comReserva = (n, id) => { n.addEventListener('error', () => { const x = LG().find(y => y.id === id); if (x) n.replaceWith(h('span.sf', { 'aria-hidden': 'true' }, x.n[0])); }); return n; };
+  const foto = (id, alt, cl) => FT[id] ? comReserva(h('img' + (cl ? '.' + cl : ''), { src: FT[id][3] || '/assets/img/londres/' + id + '.webp', alt: alt || '', loading: cl === 'cf' ? 'eager' : 'lazy', decoding: 'async', width: 960, height: 640 }), id) : null;
   const fora = (u, t2, cl) => h('a' + (cl ? '.' + cl : ''), { href: u, target: '_blank', rel: 'noopener' }, t2), noMaps = x => x.lat ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.n.replace(/, por fora|Chá no |Chá da tarde no | no pôr do sol|Trilha do /g, '') + ', ' + (x.b === 'edim' ? 'Edinburgh' : 'London')) : '';
-  const creditos = () => h('details.cred', { id: 'dtC' }, h('summary', null, 'De quem são as fotos'), h('ul', null, D.lug.filter(x => FT[x.id]).map(x => h('li', null, x.n + ': ' + FT[x.id][0] + ', ', fora(FT[x.id][2], FT[x.id][1] + ', Wikimedia Commons')))));
+  const creditos = () => h('details.cred', { id: 'dtC' }, h('summary', null, 'De quem são as fotos'), h('ul', null, LG().filter(x => FT[x.id]).map(x => h('li', null, x.n + ': ' + FT[x.id][0] + ', ', fora(FT[x.id][2], FT[x.id][1] + ', Wikimedia Commons')))));
 
   // ---------- Início ----------
   const TX = { roteiro: 'O que fazer em cada dia', lugares: 'Mapa e fotos', dicas: 'O que quem já foi ensina', eventos: 'Dados, IA e onde achar mais', planejar: 'Tarefas, dinheiro, mala e sonhos' };
   const evDe = d => [...(D.ev || []), ...((M.lo_ev || {}).l || [])].filter(e => e[0] === d);
-  const cartaoDia = (d, cheio) => { const x = (D.dias || {})[soma(d, -desl())] || ['', ''], ev = ve('eventos') ? evDe(d) : [], l = doDia(d), f = l.filter(y => FT[y.id]);
+  const PER = [['m', 'Manhã'], ['t', 'Tarde'], ['n', 'Fim do dia'], ['', 'Quando der']];
+  const cartaoDia = (d, cheio) => { const x = (D.dias || {})[soma(d, -desl())] || ['', ''], ev = ve('eventos') ? evDe(d) : [], fixo = ev.filter(e => !(D.ev || []).includes(e) || !D.evop), op = ev.filter(e => !fixo.includes(e)), l = PER.flatMap(([k]) => doDia(d).filter(y => (y.h || '') === k));
+    const um = y => h('li' + (foi(y) ? '.fez' : ''), null, foto(y.id, '') || h('span.sf', { 'aria-hidden': 'true' }, y.n[0]), h('div', null, RO ? h('b', null, y.n) : h('label', null, h('input', { type: 'checkbox', id: 'fo' + (cheio ? 'h' : '') + y.id, checked: foi(y), change: () => poeLug(y, { ok: !foi(y) }) }), h('b', null, y.n)), h('p', null, y.x), (y.r > 0 || y.p > 0) && h('small', null, [y.r > 0 && 'Precisa reservar', y.p > 0 && '£' + String(y.p).replace('.', ',')].filter(Boolean).join('. '))));
     return h('article.dia' + (d === hj() ? '.hoje' : ''), { id: 'd' + d }, h('div.dd', null, h('b', null, d.slice(8)), h('span', null, sem(d))), h('div', null, h('h3', null, x[0] || 'Dia livre'), x[1] && h('p', null, x[1]),
-      f.length > 0 && h('div.tira', null, f.slice(0, 4).map(y => foto(y.id, y.n))),
-      ev.map(e => h('p.ev', null, h('b', null, (e[1] ? e[1] + ', ' : '') + e[2]), ' ' + e[3] + ' ', e[4] && fora(e[4], 'Ver evento'))),
-      l.length > 0 && h('ul.ld', null, l.map(y => h('li' + (foi(y) ? '.fez' : ''), null, h('label', null, !RO && h('input', { type: 'checkbox', id: 'fo' + (cheio ? 'h' : '') + y.id, checked: foi(y), change: () => poeLug(y, { ok: !foi(y) }) }), h('span', null, y.n)), y.r > 0 && h('small', null, 'Precisa reservar')))),
-      l.length > 1 && l.every(y => y.lat) && h('p', null, fora('https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + l[l.length - 1].lat + ',' + l[l.length - 1].lon + '&origin=' + l[0].lat + ',' + l[0].lon + (l.length > 2 ? '&waypoints=' + l.slice(1, -1).map(y => y.lat + ',' + y.lon).join('%7C') : ''), 'Abrir a rota deste dia no Google Maps')))); };
+      fixo.map(e => h('p.ev', null, h('b', null, (e[1] ? e[1] + ', ' : '') + e[2]), ' ' + e[3] + ' ', e[4] && fora(e[4], 'Ver evento'))),
+      PER.map(([k, nome]) => { const q = l.filter(y => (y.h || '') === k); return q.length > 0 && h('section.per', null, h('h4', null, nome), h('ul.pd', null, q.map(um))); }),
+      l.length > 1 && l.every(y => y.lat) && h('p', null, fora('https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + l[l.length - 1].lat + ',' + l[l.length - 1].lon + '&origin=' + l[0].lat + ',' + l[0].lon + (l.length > 2 ? '&waypoints=' + l.slice(1, -1).map(y => y.lat + ',' + y.lon).join('%7C') : ''), 'Abrir a rota deste dia no Google Maps')),
+      op.length > 0 && h('p.g', null, 'Se sobrar tempo: ', op.map((e, i) => [i > 0 && ', ', e[4] ? fora(e[4], e[2]) : e[2]]), '.'))); };
   const capa = (t1, t2, t3, ex) => h('header.capa', null, foto('tow', '', 'cf'), h('div.ct', null, t1 && h('p', null, t1), h('h1', { id: 'tit', tabindex: '-1' }, t2), t3 && h('p', null, t3), ex));
   const portas = () => h('section', null, h('h2', null, 'Para onde ir'), h('div.portas', null, AB().slice(1).map(([k, nome]) => h('button.porta.l-' + k, { type: 'button', id: 'ir' + k, click: () => vai(k) }, foto({ roteiro: 'eye', lugares: 'ben', dicas: 'bor', eventos: 'hor', planejar: 'buc' }[k], ''), h('span', null, h('b', null, nome), h('small', null, TX[k]))))));
   function inicio() {
@@ -80,7 +89,7 @@
       h('p', null, h('a', { href: '/central/' }, 'Voltar para a Minha Central'))];
   }
   function roteiro() {
-    const l = dias(), semDia = D.lug.filter(x => !diaDe(x)).length;
+    const l = dias(), semDia = LG().filter(x => !diaDe(x)).length;
     return [topo('Roteiro', 'Um dia de cada vez', nDias() + ' dias, de ' + br(de()) + ' a ' + br(ate()) + '.'), h('div.dias', null, l.map(d => cartaoDia(d))), !RO && semDia > 0 && h('p', null, semDia + ' lugares ainda sem dia. ', bt('Escolher na lista', () => { filtro = 'sem'; vai('lugares'); }, 'lk', { id: 'mS' }))];
   }
 
@@ -107,9 +116,9 @@
   // ---------- Lugares: mapa de verdade (Leaflet com OpenStreetMap) ----------
   let mapaEl = null, mapa = null, camada = null, chaveMapa = '', leaf = null;
   const carregaMapa = () => leaf || (leaf = new Promise((ok2, no) => { if (window.L) return ok2(); const e = h('script', { src: '/assets/js/vendor/leaflet.js' }); e.onload = ok2; e.onerror = () => { leaf = null; no(new Error('mapa')); }; document.head.append(e); }));
-  const passa = x => !filtro || (filtro === 'sem' ? !diaDe(x) : filtro[0] === 'd' ? diaDe(x) === filtro.slice(1) : x.b === filtro.slice(1));
+  const passa = x => !filtro || (filtro === 'sem' ? !diaDe(x) : filtro === 'novo' ? !!x.novo : filtro[0] === 'd' ? diaDe(x) === filtro.slice(1) : x.b === filtro.slice(1));
   function pintaMapa() {
-    const L = D.lug.filter(x => x.lat && passa(x) && (filtro ? true : x.b !== 'edim' && x.id !== 'pot')), k = filtro + '|' + L.map(x => x.id + (foi(x) ? 1 : 0) + diaDe(x)).join();
+    const L = LG().filter(x => x.lat && passa(x) && (filtro ? true : x.b !== 'edim' && x.id !== 'pot')), k = filtro + '|' + L.map(x => x.id + (foi(x) ? 1 : 0) + diaDe(x)).join();
     if (!mapaEl) mapaEl = h('div.mapa', { id: 'mapa', role: 'region', 'aria-label': 'Mapa dos lugares. A lista abaixo tem os mesmos lugares.' });
     if (k === chaveMapa) return; chaveMapa = k;
     carregaMapa().then(() => {
@@ -123,13 +132,30 @@
   }
   const preco = x => x.p ? '£' + String(x.p).replace('.', ',') + ', ' + rs(x.p * cambio()) + ' por pessoa' : /preço a confirmar/i.test(x.t) ? 'Preço a confirmar' : 'Grátis';
   function lugares() {
-    const L = D.lug.filter(passa), op = (v, t2) => h('option', { value: v, selected: filtro === v }, t2), comDia = RO ? !!D.de : true; pintaMapa();
-    const um = x => h('article.lu' + (foi(x) ? '.fez' : ''), { id: 'l' + x.id }, h('div.lf', null, foto(x.id, 'Foto: ' + x.n) || h('span.sf', { 'aria-hidden': 'true' }, x.n[0])), h('div.lt', null, h('h3', null, x.n), h('p', null, x.x), h('p.pc', null, h('b', null, preco(x)), x.t && !/preço a confirmar/i.test(x.t) ? '. ' + x.t : ''), h('p.lkz', null, noMaps(x) && fora(noMaps(x), 'Como chegar'), x.u && fora(x.u, /instagram/.test(x.u) ? 'Ver o post' : /youtube/.test(x.u) ? 'Ver o vídeo' : 'Site oficial')),
+    const L = LG().filter(passa), novos = RO ? [] : chegaram(), saiu = novos.filter(x => lug(x).fora), op = (v, t2) => h('option', { value: v, selected: filtro === v }, t2), comDia = RO ? !!D.de : true; pintaMapa();
+    const um = x => h('article.lu' + (foi(x) ? '.fez' : ''), { id: 'l' + x.id }, h('div.lf', null, foto(x.id, 'Foto: ' + x.n) || h('span.sf', { 'aria-hidden': 'true' }, x.n[0])), h('div.lt', null, h('h3', null, x.n), h('p', null, x.x), h('p.pc', null, h('b', null, preco(x)), x.t && !/preço a confirmar/i.test(x.t) ? '. ' + x.t : ''), h('p.lkz', null, noMaps(x) && fora(noMaps(x), 'Como chegar'), x.u && fora(x.u, /instagram/.test(x.u) ? 'Ver o post' : /tiktok/.test(x.u) ? 'Ver no TikTok' : /youtube/.test(x.u) ? 'Ver o vídeo' : 'Site oficial'), x.novo && !RO && bt('Tirar', () => poeLug(x, { fora: true }), 'lk', { id: 'tl' + x.id, 'aria-label': 'Tirar ' + x.n })), x.novo && h('p.g', null, 'Chegou dos seus salvos em ' + br(x.novo) + '.'),
       RO ? comDia && diaDe(x) && h('p.g', null, 'Dia ' + br(diaDe(x))) : h('p.qd', null, h('label', { for: 's' + x.id }, 'Dia'), h('select', { id: 's' + x.id, change: e => poeLug(x, { d: e.target.value }) }, h('option', { value: '', selected: !diaDe(x) }, 'Sem dia'), dias().map(d => h('option', { value: d, selected: diaDe(x) === d }, br(d) + ', ' + sem(d)))))));
-    return [topo('Lugares', 'Onde ir', D.lug.length + ' lugares, com foto, preço e como chegar.'),
-      h('p.sel', null, h('label', { for: 'fil' }, 'Mostrar'), h('select', { id: 'fil', change: e => { filtro = e.target.value; desenha(); } }, op('', 'Londres inteira'), h('optgroup', { label: 'Por região' }, D.bairros.map(([k, n]) => op('b' + k, n))), comDia && h('optgroup', { label: 'Por dia' }, dias().filter(d => doDia(d).length).map(d => op('d' + d, br(d) + ', ' + sem(d)))), !RO && op('sem', 'Ainda sem dia'))),
+    return [topo('Lugares', 'Onde ir', LG().length + ' lugares, com foto, preço e como chegar.'),
+      h('p.sel', null, h('label', { for: 'fil' }, 'Mostrar'), h('select', { id: 'fil', change: e => { filtro = e.target.value; desenha(); } }, op('', 'Londres inteira'), h('optgroup', { label: 'Por região' }, D.bairros.map(([k, n]) => op('b' + k, n))), novos.length > saiu.length && op('novo', 'Chegaram dos salvos'), comDia && h('optgroup', { label: 'Por dia' }, dias().filter(d => doDia(d).length).map(d => op('d' + d, br(d) + ', ' + sem(d)))), !RO && op('sem', 'Ainda sem dia'))),
       mapaEl, h('p.semr.g', null, 'O mapa precisa de internet. A lista abaixo funciona sem.'), comDia && h('p.leg', null, h('i.tem'), 'com dia marcado ', h('i'), 'sem dia ', h('i.foi'), 'já fomos'),
-      D.bairros.filter(([k]) => L.some(x => x.b === k)).map(([k, n]) => h('section', null, h('h2', null, n), h('div.lus', null, L.filter(x => x.b === k).map(um)))), D.fon && h('p.g', null, D.fon), creditos()];
+      D.bairros.filter(([k]) => L.some(x => x.b === k)).map(([k, n]) => h('section', null, h('h2', null, n), h('div.lus', null, L.filter(x => x.b === k).map(um)))), !RO && entrada(novos.length - saiu.length, saiu), D.fon && h('p.g', null, D.fon), creditos()];
+  }
+
+  // ---------- Lugares que chegam dos salvos ----------
+  // O código aparece uma vez só. No banco fica o resumo dele, que não serve para entrar em lugar nenhum.
+  let ent, codigoNovo = '', erroEnt = '';
+  const leEnt = () => { if (ent !== undefined || navigator.onLine === false) return; ent = null; sb.from('central_entradas').select('criado_em,usado_em,vezes').eq('tipo', 'londres').maybeSingle().then(({ data }) => { ent = data || false; if (aba === 'lugares') desenha(); }); };
+  async function criaCodigo() {
+    const b = crypto.getRandomValues(new Uint8Array(32)), c = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), r = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const x = await sb.from('central_entradas').delete().eq('tipo', 'londres'), y = x.error ? x : await sb.from('central_entradas').insert({ user_id: uid, tipo: 'londres', resumo: r });
+    erroEnt = y.error ? 'Não consegui criar. Confira a internet e tente de novo.' : ''; codigoNovo = y.error ? '' : c; ent = y.error ? undefined : { vezes: 0 }; desenha();
+  }
+  function entrada(n, saiu) {
+    leEnt(); const lig = ent && ent.vezes > 0;
+    return h('details.entra', { id: 'dtN' }, h('summary', null, 'Receber lugares do Instagram e do TikTok'), h('p', null, lig ? 'Ligado. Última entrega em ' + br(iso(new Date(ent.usado_em))) + '. ' + (n === 1 ? '1 lugar chegou.' : n + ' lugares chegaram.') : 'Os lugares dos seus posts salvos entram aqui sozinhos. Falta ligar uma vez.'),
+      codigoNovo ? [h('p', null, h('b', null, 'Copie agora: o código só aparece esta vez.')), h('p.cod', { id: 'codN' }, codigoNovo), h('div.row', null, bt('Copiar código', () => navigator.clipboard.writeText(codigoNovo).then(() => st('Código copiado.'), () => st('Não consegui copiar. Selecione e copie.')), 'p', { id: 'cpN' }), h('a.b', { href: D.gh || 'https://github.com', target: '_blank', rel: 'noopener' }, 'Abrir o GitHub')), h('p.g', null, 'No GitHub, em Name escreva LONDRES_CODIGO. Em Secret, cole o código. Toque em Add secret.')]
+        : h('div.row', null, bt(ent ? 'Trocar o código' : 'Criar código', criaCodigo, ent ? 'q' : 'p', { id: 'crN' })), erroEnt && h('p', { role: 'alert' }, erroEnt), ent && !codigoNovo && h('p.g', null, 'Trocar o código desliga o anterior.'),
+      saiu.length > 0 && h('p', null, saiu.length + (saiu.length === 1 ? ' lugar retirado. ' : ' lugares retirados. '), bt('Trazer de volta', () => { const f = { ...((M.lo_lug || {}).f || {}) }; saiu.forEach(x => { f[x.id] = { ...f[x.id], fora: false }; }); salva('lo_lug', { f, at: hj() }); }, 'lk', { id: 'vtN' })));
   }
 
   // ---------- Dicas ----------
@@ -143,7 +169,7 @@
   // ---------- Eventos ----------
   function eventos() {
     const meus = (M.lo_ev || {}).l || [], linha = (q, t2, x, u, ex) => h('li', null, h('b.eq', null, q), h('div', null, h('h3', null, t2), x && h('p', null, x), h('p.lkz', null, u && fora(u, 'Abrir a página'), ex)));
-    return [topo('Eventos', 'Dados e IA em Londres', D.quando || ''),
+    return [topo('Eventos', 'Dados e IA em Londres', (D.evop ? D.evop + ' ' : '') + (D.quando || '')),
       h('section', null, h('h2', null, 'Nos dias da viagem'), h('ul.evs', null, [...(D.ev || []), ...meus].sort((a, b) => a[0] < b[0] ? -1 : 1).map(e => linha(br(e[0]), e[2], (e[1] ? e[1] + '. ' : '') + e[3], e[4], !RO && meus.includes(e) && bt('Tirar', () => salva('lo_ev', { l: meus.filter(y => y !== e), at: hj() }), 'lk', { 'aria-label': 'Tirar ' + e[2] }))))),
       !RO && h('details', { id: 'dtE' }, h('summary', null, 'Achei um evento, quero guardar'), h('form.duas', { id: 'fev' }, h('p', null, h('label', { for: 'evT' }, 'Nome'), h('input', { type: 'text', id: 'evT', maxlength: 90, autocomplete: 'off' })), h('p', null, h('label', { for: 'evD' }, 'Dia'), h('input', { type: 'date', id: 'evD' })), h('p', null, h('label', { for: 'evU' }, 'Link'), h('input', { type: 'text', id: 'evU', maxlength: 300, inputmode: 'url', autocomplete: 'off', placeholder: 'https://' })), h('button', null, 'Guardar evento'))),
       D.perto && h('section', null, h('h2', null, 'Logo antes, logo depois ou pago'), h('ul.evs', null, D.perto.map(e => linha(e[0], e[1], e[2], e[3])))),
@@ -161,11 +187,11 @@
     PROIB = barra();
     const tem2 = k => P.includes(k), datas = tem2('roteiro') || tem2('preparar') || tem2('dinheiro'), d = { cambio: D.cambio, bairros: D.bairros, fon: D.fon, lug: [] }, m = {};
     if (datas) { d.de = de(); d.ate = ate(); }
-    if (tem2('lugares') || tem2('roteiro')) d.lug = D.lug.map(x => ({ ...x, d: tem2('roteiro') ? diaDe(x) : '' }));
-    if (tem2('roteiro')) { d.dias = Object.fromEntries(Object.entries(D.dias || {}).map(([k, v]) => [move(k), v])); const f = {}; D.lug.forEach(x => { if (foi(x)) f[x.id] = { ok: true }; }); m.lo_lug = { f }; }
-    if (tem2('dicas')) d.dicas = D.dicas; if (tem2('eventos')) { ['ev', 'perto', 'onl', 'plat', 'quando'].forEach(k => { d[k] = D[k]; }); m.lo_ev = M.lo_ev; }
+    if (tem2('lugares') || tem2('roteiro')) d.lug = LG().map(({ novo, ...x }) => ({ ...x, ft: FT[x.id] && FT[x.id][3] ? FT[x.id] : undefined, d: tem2('roteiro') ? diaDe(x) : '' }));
+    if (tem2('roteiro')) { d.dias = Object.fromEntries(Object.entries(D.dias || {}).map(([k, v]) => [move(k), v])); const f = {}; LG().forEach(x => { if (foi(x)) f[x.id] = { ok: true }; }); m.lo_lug = { f }; }
+    if (tem2('dicas')) d.dicas = D.dicas; if (tem2('eventos')) { ['ev', 'evop', 'perto', 'onl', 'plat', 'quando'].forEach(k => { d[k] = D[k]; }); m.lo_ev = M.lo_ev; }
     if (tem2('preparar')) { const v = x => !PROIB.test(x[1] + ' ' + x[2]); d.prep = D.prep.map(([k, n, q, l]) => [k, n, k === 'agora' ? q : move(q), l.filter(v)]); const o = ok(), ids = d.prep.flatMap(x => x[3].map(y => y[0])); m.lo_ok = { f: Object.fromEntries(ids.filter(k => o[k]).map(k => [k, 1])) }; }
-    if (tem2('dinheiro')) { d.orc = { ...D.orc, meta: 0, red: '' }; const { sal, ...o } = M.lo_orc || {}; m.lo_orc = o; if (!d.lug.length) d.pago = D.lug.filter(x => diaDe(x) && x.p).map(x => ({ p: x.p, d: diaDe(x) })); }
+    if (tem2('dinheiro')) { d.orc = { ...D.orc, meta: 0, red: '' }; const { sal, ...o } = M.lo_orc || {}; m.lo_orc = o; if (!d.lug.length) d.pago = LG().filter(x => diaDe(x) && x.p).map(x => ({ p: x.p, d: diaDe(x) })); }
     if (tem2('sonhos')) { d.son = D.son; Object.keys(M).filter(k => /^lo_(so|ft)_/.test(k) && M[k]).forEach(k => { m[k] = M[k]; }); }
     if (tem2('seguranca')) ['tel', 'sau', 'gol', 'fra', 'mala', 'clima'].forEach(k => { d[k] = D[k]; });
     return JSON.parse(JSON.stringify({ D: limpa(d), M: limpa(m) }));
@@ -239,7 +265,7 @@
   }
   let ligada = false;
   // As fotos ficam no aparelho do dono, para abrir no avião e no metrô
-  const guardaFotos = () => { if ('serviceWorker' in navigator && !(navigator.connection && navigator.connection.saveData)) navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ fotos: Object.keys(FT).map(k => '/assets/img/londres/' + k + '.webp') }), () => { /* sem cópia das telas */ }); };
+  const guardaFotos = () => { if ('serviceWorker' in navigator && !(navigator.connection && navigator.connection.saveData)) navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ fotos: Object.keys(FT).filter(k => !FT[k][3]).map(k => '/assets/img/londres/' + k + '.webp') }), () => { /* sem cópia das telas */ }); };
   function semConexao() { if (D) st('Sem conexão. Mostrando a cópia deste aparelho.'); else { tela('boot'); $('boot').textContent = SR.SEM; } RV.caiu(); }
   const RV = CV ? { caiu() {}, ok() {}, tenta() {} } : SR.vigia({ n: () => F.n(), em: () => em, pronto: () => ligada, tenta: async () => { const s2 = await SR.sessao(sb); if (!s2) { D = null; tela('login'); return false; } if (!ligada) { if (!(await abre(s2))) throw new Error('rede'); return; } const r = await F.envia(); if (r) guarda(); await baixa(); desenha(); st('Sincronizado.'); } });
   async function entrar(f) { const b = f.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = window.SemRede.erroLogin(error); return; } $('se').value = ''; abre(data.session); }
@@ -253,7 +279,7 @@
   let ult = Date.now(); document.addEventListener('visibilitychange', () => { if (RO || document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); RV.tenta(); });
   SR.liga('/londres/sw.js', '/londres/');
   // Aberta por um link de acesso: não olha login nem cópia do aparelho, só o que o link traz
-  if (CV) LK.abre(sb, CV).then(r => { if (!r || r.tipo !== 'londres') { tela('boot'); $('boot').textContent = 'Este link não está mais ativo. Peça outro a quem mandou.'; $('boot').classList.add('fim'); return; } RO = r.partes; D = r.dados.D; M = r.dados.M || {}; aba = 'inicio'; tela('app'); desenha(); }, () => { tela('boot'); $('boot').textContent = 'Não consegui abrir. Confira a internet e tente de novo.'; });
+  if (CV) LK.abre(sb, CV).then(r => { if (!r || r.tipo !== 'londres') { tela('boot'); $('boot').textContent = 'Este link não está mais ativo. Peça outro a quem mandou.'; $('boot').classList.add('fim'); return; } RO = r.partes; D = r.dados.D; M = r.dados.M || {}; (D.lug || []).forEach(x => { if (x.ft && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(x.ft[3] || '')) FT[x.id] = x.ft; }); aba = 'inicio'; tela('app'); desenha(); }, () => { tela('boot'); $('boot').textContent = 'Não consegui abrir. Confira a internet e tente de novo.'; });
   else {
     // Abre na hora com a última cópia e atualiza por trás. Sem internet, fica na cópia.
     const eu = SR.dono(), c = eu && copia(); if (c && c.uid === eu && c.D) { usa(c); st('Atualizando...'); } if (eu && navigator.onLine === false) semConexao();
