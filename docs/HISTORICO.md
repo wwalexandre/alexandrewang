@@ -472,3 +472,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 
 - **Ícone "Gravar reunião":** abre o app já gravando, porque o botão Power do Samsung só abria o app, mesmo com o atalho Gravar escolhido. O atalho usa agora a mesma porta.
 - **Tela bloqueada:** o pedido espera o desbloqueio, em vez de começar com o microfone cortado, e vence em 1 minuto.
+- **App 1.2.1:** o aviso de gravar saía uma vez só e podia chegar antes de a tela desbloquear. Agora se repete. Ajustes mostra a versão instalada e quem abriu o app, para não adivinhar na próxima falha.

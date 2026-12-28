@@ -351,11 +351,13 @@
   }
   const talvezBaixe = async () => { if (await LC.ve() || G || semNet() || LC.redePaga()) return; baixaLC(); };
   const secaoLC = () => { setTimeout(dizLC); return h('section', null, h('h2', null, 'Transcrição sem internet'), h('p.g', { id: 'lc', role: 'status' }), h('p', null, bt('Baixar agora', baixaLC, 'q', { id: 'lcB', hidden: true })), h('p.g', null, 'Português, inglês e espanhol, inclusive misturados. Erra mais do que a versão com internet, que refaz o texto depois.')); };
-  // O app Android é este mesmo site dentro de um app. Dentro dele o convite não aparece
-  const secaoApp = () => !window.AppReunioes && h('section', null, h('h2', null, 'App para Android'),
+  // O app Android é este mesmo site dentro de um app. Dentro dele aparece a versão instalada
+  const APP = '1.2.1';
+  const versaoApp = () => { const a = window.AppReunioes, [v, p] = (a.versao ? a.versao() : '').split('|'); return h('section', null, h('h2', null, 'App neste celular'), h('p.g', null, v ? 'Versão ' + v + ' instalada.' + (p ? ' Aberto por: ' + p + '.' : '') : 'Versão antiga instalada. Para o botão Power gravar direto, abra esta mesma página no Chrome, em Ajustes, e baixe a versão ' + APP + '.'), v && v !== APP && h('p', null, h('a.baixa', { href: 'https://alexandrewang.vercel.app/reunioes/Reunioes.apk' }, 'Baixar a versão ' + APP))); };
+  const secaoApp = () => window.AppReunioes ? versaoApp() : h('section', null, h('h2', null, 'App para Android'),
     h('p.g', null, /Android/.test(navigator.userAgent) ? 'Grava com a tela apagada, tem widget, botão no painel de cima e o ícone "Gravar reunião", que já abre gravando e serve para o botão Power.' : 'Abra esta tela no celular Android para baixar e instalar.'),
     h('p', null, h('a.baixa', { href: '/reunioes/Reunioes.apk', download: 'Reunioes.apk' }, 'Baixar o app')),
-    h('p.g', null, 'Versão 1.2.0, menos de 1 MB. Instala por cima da anterior, sem perder nada. Depois de baixar, abra o arquivo e autorize a instalação. As novidades do site chegam sozinhas.'));
+    h('p.g', null, 'Versão ' + APP + ', menos de 1 MB. Instala por cima da anterior, sem perder nada. Depois de baixar, abra o arquivo e autorize a instalação. As novidades do site chegam sozinhas.'));
   const leChaves = async () => { const { data } = await sb.from('reuniao_chaves').select('id,nome,criada_em,usada_em').order('criada_em'); chaves = data || []; };
 
   // ---------- Navegação ----------
