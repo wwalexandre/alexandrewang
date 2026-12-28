@@ -361,11 +361,13 @@ await t('api: a pesquisa reveza os serviços e segue com o Google fora', async (
     if (u.includes('api.tavily.com')) { assert.ok(!/ZEBRA/.test(o.body)); return cai('tavily') ? J({}, 432) : J({ results: [{ title: 'Guia', url: 'https://www.exemplo.com/a', content: 'Combo escoa estoque.' }] }); }
     if (u.includes('groq.com')) { const b = JSON.parse(o.body); if (b.tools) return cai(b.model.slice(-4)) ? J({}, 429) : J({ choices: [{ message: { content: 'Combo escoa.\nLinha dois.', executed_tools: [{ u: 'https://site.com/x' }] } }] }); return J({ choices: [{ message: { content: JSON.stringify({ r: 'Combo escoa.\nLinha dois.' }) } }] }); }
     if (u.includes('wikipedia.org')) return cai('wiki') ? J({}, 500) : J({ query: { pages: { 1: { index: 1, title: 'Estoque', extract: 'Texto.' } } } });
-    if (u.includes(':generateContent')) return cai('google') ? J({}, 429) : J({ candidates: [{ content: { parts: [{ text: 'Combo escoa.\nLinha dois.' }] }, groundingMetadata: { groundingChunks: [{ web: { title: 'g.com' } }] } }] }); return antes(u, o); };
+    if (u.includes(':generateContent')) return (String(o.body).includes('google_search') ? cai('google') : fora.has('google')) ? J({}, 429) : J({ candidates: [{ content: { parts: [{ text: 'Combo escoa.\nLinha dois.' }] }, groundingMetadata: { groundingChunks: [{ web: { title: 'g.com' } }] } }] }); return antes(u, o); };
   const W = () => { foi = []; return P({ acao: 'ajudar', id: ID, pedido: 'web', trecho: 'ações para escoar estoque', para: 'Como baixar a cobertura?', idioma: 'pt' }); };
   try {
     for (let i = 0; i < 3; i++) { const r = await W(); assert.equal(r.s, 200); assert.equal(r.j.abre, 'Combo escoa.'); assert.deepEqual(r.j.fontes, ['site.com']); assert.ok(!foi.includes('tavily')); }
-    process.env.TAVILY_API_KEY = 'x'; fora = new Set(); const primeiro = new Set(); for (let i = 0; i < 3; i++) { assert.equal((await W()).s, 200); primeiro.add(foi[0]); } assert.deepEqual([...primeiro].sort(), ['-20b', 'google', 'tavily']);
+    process.env.TAVILY_API_KEY = 'x'; fora = new Set(); const primeiro = new Set(); for (let i = 0; i < 3; i++) { assert.equal((await W()).s, 200); primeiro.add(foi[0]); assert.equal(foi.length, 1); } assert.deepEqual([...primeiro].sort(), ['google', 'tavily']);
+    for (const um of ['google', 'tavily']) { fora = new Set([um]); for (let i = 0; i < 2; i++) { assert.equal((await W()).s, 200); assert.ok(!foi.some(x => /20b/.test(x)), 'o Groq espera os dois'); } }
+    fora = new Set(['google', 'tavily']); const g = await W(); assert.deepEqual(g.j.fontes, ['site.com']); assert.deepEqual(foi.slice(0, 2).sort(), ['google', 'tavily']);
     fora = new Set(['google', '-20b', '120b']); let r = await W(); assert.deepEqual(r.j.fontes, ['exemplo.com']); fora.add('tavily'); r = await W(); assert.deepEqual(r.j.fontes, ['Wikipédia, Estoque']); fora.add('wiki'); assert.notEqual((await W()).s, 200);
   } finally { globalThis.fetch = antes; ks.forEach((k, i) => { if (v[i] === undefined) delete process.env[k]; else process.env[k] = v[i]; }); }
 });

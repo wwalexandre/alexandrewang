@@ -338,8 +338,8 @@ const semAno = l => { const m = /^(.*\S)\s+(?:em|en|in|de|of)\s+(?:19|20)\d\d\.?
 const PESQUISA = en => 'Responda em ' + LINGUA[en][0] + ' simples' + '. Primeira linha: a resposta direta, até 28 palavras. Depois, 3 ou 4 linhas com dado concreto, cada uma com até 26 palavras e com o ano do dado. Uma informação por linha, sem marcador, sem título, sem link e sem travessão.';
 // Quem lê o texto achado também reveza: Google, Groq e os gratuitos do OpenRouter
 const leitor = (sis, msg, le) => { const c = [[() => lite(sis, msg, 700, 8000, 0, LEVE2).then(le), 2500]]; if (process.env.GROQ_API_KEY) c.push([() => groq(sis, msg, 1500, 9000).then(le), 2500]); c.push([() => lite(sis, msg, 700, 8000, 0.2, TEXTO[0]).then(le), 2500]); if (chaveLivre()) c.push([() => roteia(sis, msg, 1500, 10000).then(le), 1000]); return corrida(c); };
-// Cada pesquisa começa por um serviço diferente, para a cota de um só não acabar primeiro
-let vezWeb = Math.floor(Math.random() * 3);
+// Google e Tavily se alternam no começo, para a cota de um só não acabar primeiro
+let vezWeb = Math.floor(Math.random() * 2);
 const gira = (l, n) => l.map((_, i) => l[(i + n) % l.length]);
 async function pesquisar(b) {
   const q = texto(b.trecho, 400), en = qual(b.idioma), assunto = texto(b.assunto, 200), para = texto(b.para, 240); if (q.length < 6) throw new Erro(400, 'vazia');
@@ -366,8 +366,9 @@ async function pesquisar(b) {
     const r = await pede(h + encodeURIComponent(nomes || q), { headers: { 'User-Agent': 'AssistentePrivado/1.0' } }, 6000); if (!r.ok) throw recusa(r); const l = Object.values(((await r.json()).query || {}).pages || {}).filter(x => x.extract).sort((a, b) => a.index - b.index); if (!l.length) throw new Erro(502, 'servico');
     return leitor(soTexto(' Se o TEXTO não responde à pergunta ou fala de outra empresa, r é "NADA".'), junta(l.map(x => x.title + ': ' + x.extract.slice(0, 2500))), t => arruma(inicioFim(t).r, l.slice(0, 1).map(x => 'Wikipédia, ' + x.title)));
   };
-  const gq = process.env.GROQ_API_KEY, l = [[google(0.1), 2500]]; if (gq) l.push([doGroq('openai/gpt-oss-20b'), 2500]); if (process.env.TAVILY_API_KEY) l.push([tavily, 3000]);
-  return corrida([...gira(l, vezWeb++ % l.length), ...(gq ? [[doGroq('openai/gpt-oss-120b'), 2500]] : []), [wiki, 2500], [google(0.9), 2000]]);
+  const gq = process.env.GROQ_API_KEY, l = [google(0.1)]; if (process.env.TAVILY_API_KEY) l.push(tavily);
+  // O Groq já trocou "subiu" por "reduziu" num número: só entra depois dos outros dois, por isso a última espera antes dele é maior
+  const f = gira(l, vezWeb++ % l.length); return corrida([...f.map((x, i) => [x, i === f.length - 1 ? 6000 : 3000]), ...(gq ? [[doGroq('openai/gpt-oss-120b'), 2500], [doGroq('openai/gpt-oss-20b'), 2500]] : []), [wiki, 2500], [google(0.9), 2000]]);
 }
 const PREPARO_R = ['Você prepara uma pessoa para uma conversa de trabalho (reunião, alinhamento ou estudo de um assunto). ESTUDADO é o que saiu dos arquivos dela. CONVERSA é o que ela contou sobre o encontro.', 'Responda só com um JSON com estas chaves:',
   'foco: 2 ou 3 frases sobre o que as pessoas dessa conversa vão querer saber ou decidir.', 'perguntas: de 5 a 7 {p, k, dica}. p: pergunta provável, no idioma da conversa. k: número do cartão de ESTUDADO que responde, ou 0. dica: em português, até 15 palavras, o que destacar.',
