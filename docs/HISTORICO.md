@@ -521,3 +521,20 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 
 - Veio da branch `londres-animacao-etapa1`, publicada junto com a etapa 2. Abertura com degradê e saudação pela hora de Londres, contagem e progresso revelados, portas escalonadas, sublinhado da aba deslizando na cor da seção, faixa de dias com anterior, próximo e progresso da viagem, cartões com entrada ao filtrar, ficha abrindo e fechando no mesmo ponto, resposta ao toque, esqueleto de foto e modo noite pela hora de Londres com botão manual e preferência salva.
 - Identidade preservada: Barlow, Barlow Condensed, branco, azul-marinho, cor por seção, capa, portas, navegação, login, cópia sem internet e sincronização. Movimento só com `transform` e `opacity`, entre 180 e 320 ms na interface, até 600 ms em abertura e tema, com movimento reduzido respeitado.
+
+### 28/12/2026: Central, Calendário limpo
+
+- Publicado com o OK do Alexandre. Mesma linha visual de Metas e Dinheiro: um fundo só, números finos, laranja apenas onde pede atenção. As cores são as de `.vz,.ca` em `central-visao.css`.
+- **O dia primeiro:** antes vinham 16 botões na frente. Agora há período, "Filtrar", a faixa da semana e a lista do dia escolhido. As três da semana ficam abaixo dele.
+- **Filtrar:** os assuntos aparecem só ao tocar. Com um assunto ligado, o painel dele abre. Sem filtro, o painel fica em "Ano".
+- **Arrastar:** a atividade vai para qualquer dia da faixa, do mês ou da lista "Depois, nesta semana". Todo destino tem `data-solta` e `data-dia`.
+- **Saiu:** os oito cartões da semana no computador e o campo de pôr em cada cartão.
+- **Efeito em outra tela:** as regras soltas de `.cd` saíram de `central-cal.css`. Elas mudavam sem querer os cartões do Quadro, que voltaram ao desenho de `central.css`.
+
+#### Meu progresso limpo
+
+- Publicado com o OK do Alexandre. O desenho saiu do `central.js` e foi para `assets/js/central-progresso.js` e `assets/css/central-progresso.css`. Os dados e os formulários continuam no `central.js`. Teste das contas: `tests/progresso.mjs`.
+- **Régua dos dias:** 56 dias no computador e 28 no celular. Arrastar mostra o que foi feito em cada dia, com desfazer e anotar.
+- **Semana:** uma linha por atividade, sete pontos e "Fiz hoje". Substitui os cartões, as colunas por semana e os quadradinhos dos 14 dias.
+- **Horas de preparação:** feito, passou sem fazer e pela frente em uma barra de riscos. A curva fica em "Ver dia a dia".
+- **Contagem:** o "Entendi" de um aviso (`viu_`) não conta mais como dia de avanço. Ouvir o resumo do dia (`ouv_`) aparece no histórico. A frase do topo só fala em sequência com dias seguidos de verdade.

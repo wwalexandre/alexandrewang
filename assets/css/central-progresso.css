@@ -1,0 +1,24 @@
+/* Meu progresso, versão limpa. Usa as cores e o cabeçalho de .vz (central-visao.css) */
+.pg .g{margin:12px 0}.pg .vzS{margin:0 0 16px}.pg section{margin-top:56px}
+/* Régua dos dias. --x é a posição do dia escolhido, de 0 a 1 */
+.pgF{background:var(--vp);border-radius:24px;padding:26px 28px 12px}.pgG{position:relative;height:150px}.pgG svg{display:block;width:100%;height:100%;overflow:visible}
+.pgG path{fill:none;stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke}.pgG .f{stroke:var(--v)}.pgG .r{stroke:var(--vr)}.pgG .v{stroke:var(--vo)}.pgG svg{position:relative;z-index:1}
+.pgM{position:absolute;top:-14px;bottom:-6px;left:calc(var(--x)*100%);width:2px;margin-left:-1px;background:color-mix(in srgb,var(--vo) 30%,transparent);pointer-events:none}.pgM::before{content:"";position:absolute;top:-4px;left:-6px;width:14px;height:14px;border-radius:50%;background:var(--vo);box-shadow:0 0 0 5px var(--vp)}
+.vz .pgG input[type=range]{inset:-16px 0 -8px;width:100%;height:calc(100% + 24px)}.pgF:has(input:focus-visible) .pgM::before{outline:3px solid var(--foco);outline-offset:4px}
+.pgE{position:relative;height:24px;margin-top:12px;color:var(--g);font-size:15px}.pgE span{position:absolute;transform:translateX(-50%);white-space:nowrap}.pgE span:last-child{color:var(--v);font-weight:600}
+.pg .pgW{margin-top:26px;gap:10px 64px;align-items:start}.pgL{min-height:150px}.pgW details:first-child{border-top:0}.pgL h2{font-size:26px;margin:0 0 6px}.pgL ul{list-style:none;margin:0 0 14px;padding:0}.pgL li{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:46px;border-bottom:1px solid var(--l)}.pgL .lk{flex:none;min-height:44px;padding:0;font-size:15px;color:var(--g)}
+/* A semana, uma linha por atividade */
+.pgS{list-style:none;margin:0;padding:0}.pgS li{display:grid;grid-template-columns:minmax(0,1fr) 154px 64px 112px;gap:4px 28px;align-items:center;min-height:66px;border-top:1px solid var(--l)}.pgS li:last-child{border-bottom:1px solid var(--l)}
+.pgN a,.pgN span{display:inline-flex;align-items:center;min-height:30px;font-weight:600;color:var(--v)}.pgN small{display:block;font-size:15px;line-height:1.3;color:var(--g)}
+.pgD{display:flex;justify-content:space-between;align-items:center;height:28px}.pgD i{width:6px;height:6px;border-radius:3px;background:var(--vr)}.pgD .f{height:28px;background:var(--v)}.pgD .h:not(.f){background:var(--vo)}
+.pgC{margin:0;color:var(--g);white-space:nowrap}.pgC b{color:var(--v);font-size:22px;font-weight:400}.pgO{color:var(--g);text-align:center}.pgS button{padding:0 12px}
+/* Horas, trilha e ano */
+.pg .pgH{height:52px;margin-bottom:18px}.pg .pgH::after{display:none}.pg .vzTr p span::before{content:"";display:inline-block;width:4px;height:14px;border-radius:2px;margin-right:9px;vertical-align:-1px;background:var(--v)}.pg .vzTr .d span::before{background:var(--vo)}.pg .vzTr .r span::before{background:var(--vr)}
+.pg .ln.feito{stroke:var(--v)}.pg .pt.feito{fill:var(--v)}.pg .leg i{border-color:var(--v)}
+.pg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 64px}
+.pgT{list-style:none;margin:0 0 16px;padding:0}.pgT li{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:42px;border-top:1px solid var(--l)}.pgQ{display:flex;gap:9px;align-items:flex-end;height:20px}.pgQ i{width:4px;height:8px;border-radius:2px;background:var(--vr)}.pgQ .f{height:20px;background:var(--v)}
+.pgY{list-style:none;margin:0;padding:0;display:flex;gap:6px}.pgY li{flex:1 1 130px;min-width:0;border-top:4px solid var(--vr);padding:14px 10px 0 0;color:var(--g)}.pgY .foi{border-color:var(--v)}.pgY .ja{border-color:var(--vo);flex-basis:230px}.pgY b,.pgY small{display:block;line-height:1.3}.pgY b{font-weight:600}.pgY .ja b{color:var(--v);font-size:20px}.pgY small{font-size:15px}.pgY p{margin:6px 0 0;color:var(--v);line-height:1.35}
+@media(max-width:900px){.pg2{grid-template-columns:minmax(0,1fr)}.pgY{display:block}.pgY li{border-top:0;border-left:4px solid var(--vr);padding:8px 0 12px 16px}}
+@media(max-width:720px){.pg section{margin-top:44px}.pgF{padding:24px 16px 10px;border-radius:20px}.pgG{height:120px}.pgS li{grid-template-columns:minmax(0,1fr) 58px 104px;gap:0 14px;padding:10px 0}.pgN{grid-column:1/3}.pgD{max-width:170px;height:24px}.pgD .f{height:24px}.pgS button,.pgO{grid-column:3;grid-row:1/3}.pgW details:first-child{border-top:1px solid var(--l)}.pgL{min-height:130px}.pg .vzTr{gap:14px}.pg .vzTr span{font-size:15px;line-height:1.25}}
+/* Movimento: a régua se desenha ao chegar, e o risco de hoje cresce quando ele marca */
+@media(prefers-reduced-motion:no-preference){.chega .pgG svg,.chega .pgH svg{animation:pgab .8s cubic-bezier(.2,.7,.2,1) both}@keyframes pgab{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% -2% -10% -2%)}}.pgD .novo{animation:pgcr .5s cubic-bezier(.2,1.5,.4,1) both;transform-origin:bottom}@keyframes pgcr{from{transform:scaleY(.2)}}}
