@@ -4,14 +4,14 @@
 (function () {
   'use strict';
   const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: (u, o) => fetch(u, { ...o, signal: (o && o.signal) || AbortSignal.timeout(/\/storage\//.test(String((u && u.url) || u)) ? 180000 : 20000) }) } });
-  const T = window.ReunioesTexto, A = window.ReunioesAudio, LC = window.ReunioesLocal, $ = i => document.getElementById(i), app = $('app');
+  const T = window.ReunioesTexto, PA = window.ReunioesPastas, A = window.ReunioesAudio, LC = window.ReunioesLocal, $ = i => document.getElementById(i), app = $('app');
   const h = (t, p, ...c) => { const [tag, ...cl] = t.split('.'), n = document.createElement(tag); if (cl.length) n.className = cl.join(' '); for (const [k, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (typeof v === 'function') n.addEventListener(k, v); else if (k === 'value' || k === 'checked' || k === 'disabled') n[k] = v; else n.setAttribute(k, v === true ? '' : v); } n.append(...c.flat(9).filter(x => x != null && x !== false && x !== '')); return n; };
   const bt = (t, f, cl, p) => h('button' + (cl ? '.' + cl : ''), { type: 'button', click: f, ...p }, t);
-  const CAMPOS = 'id,titulo,estado,inicio,duracao_s,resumo,atualizado_em', PADRAO = ['S&OP', 'S&OE', 'IBP', 'MRP', 'MAPE', 'Bias', 'FVA', 'Lag 3', 'SKU', 'SAP', 'FEFO', 'SLOB', 'SIT', 'OTIF', 'forecast', 'sell-in', 'sell-out', 'lead time', 'shelf life', 'back order', 'Demand Review', 'Supply Review', 'root cause', 'Kinaxis', 'Power BI', 'Databricks'];
+  const CAMPOS = 'id,titulo,estado,inicio,duracao_s,resumo,atualizado_em,assunto,assunto_meu', PADRAO = ['S&OP', 'S&OE', 'IBP', 'MRP', 'MAPE', 'Bias', 'FVA', 'Lag 3', 'SKU', 'SAP', 'FEFO', 'SLOB', 'SIT', 'OTIF', 'forecast', 'sell-in', 'sell-out', 'lead time', 'shelf life', 'back order', 'Demand Review', 'Supply Review', 'root cause', 'Kinaxis', 'Power BI', 'Databricks'];
   const fSP = o => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', ...o }), diaSP = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d), horaSP = d => fSP({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
   const minutos = s => (s < 60 ? 'menos de 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + 'h' + String(Math.round(s % 3600 / 60)).padStart(2, '0'));
   const nomeDia = d => { const x = diaSP(d), hj = diaSP(new Date()); return x === hj ? 'Hoje' : x === diaSP(new Date(Date.now() - 864e5)) ? 'Ontem' : fSP({ weekday: 'long', day: 'numeric', month: 'long', ...(x.slice(0, 4) !== hj.slice(0, 4) ? { year: 'numeric' } : {}) }).format(d); };
-  let uid = '', L = null, M = null, G = null, ev = [], ligado = { google: true, deepgram: false, reserva: false }, vocab = PADRAO, pares = [], corr = null, busca = '', achados = null, form = { titulo: '', sistema: A.podeSistema() && localStorage.getItem('reunioes_som') !== 'mic', dica: localStorage.getItem('reunioes_dica') === 'nao' ? 'nao' : 'cartoes' }, chaves = null, nova = null, aba = 'resumo', renomeia = '', apagar = false, conversaIA = [];
+  let uid = '', L = null, M = null, G = null, ev = [], ligado = { google: true, deepgram: false, reserva: false }, vocab = PADRAO, pares = [], minhas = [], daCentral = [], pasta = '', corr = null, busca = '', achados = null, form = { titulo: '', sistema: A.podeSistema() && localStorage.getItem('reunioes_som') !== 'mic', dica: localStorage.getItem('reunioes_dica') === 'nao' ? 'nao' : 'cartoes' }, chaves = null, nova = null, aba = 'resumo', renomeia = '', apagar = false, conversaIA = [];
   const revendo = new Set(); // partes sendo ouvidas de novo
   const proc = {}; // o que está acontecendo com cada reunião: { fase, erro }
   let relog; const st = (t, fica) => { $('st').textContent = t; clearTimeout(relog); if (t && !fica) relog = setTimeout(() => { $('st').textContent = ''; }, 5000); };
@@ -140,7 +140,7 @@
   }
   async function resume(r, titulo, nomes) {
     fase(r, 'Resumindo'); let j; try { j = await pensa('resumir', r); } catch (e) { if (e.message !== 'vazia') throw e; await muda(r, { estado: 'pronta' }); return fase(r); } const v = { resumo: j.resumo, nomes: { ...j.nomes, ...nomes }, estado: 'pronta' };
-    if (/^Reunião de \d/.test(titulo) && j.resumo.titulo) v.titulo = j.resumo.titulo; await muda(r, v); fase(r);
+    if (/^Reunião de \d/.test(titulo) && j.resumo.titulo) v.titulo = j.resumo.titulo; const an = (L || []).find(x => x.id === r); if (an && an.assunto === PA.MUDA.id) v.assunto = null; await muda(r, v); fase(r); lista().catch(() => {}).then(() => separa());
     // Com o resumo pronto, a conversa vira melhoria. Se falhar, o botão da aba continua lá
     setTimeout(async () => { try { EN.sozinha(certo(await sb.from('reunioes').select('*').eq('id', r).single())).catch(() => {}); } catch (e) { /* fica para o botão */ } }, 3000);
   }
@@ -244,12 +244,12 @@
   // As reuniões, separadas por dia
   function porDia(l) {
     const dias = []; for (const m of l) { const d = nomeDia(new Date(m.inicio)); if (!dias.length || dias[dias.length - 1][0] !== d) dias.push([d, []]); dias[dias.length - 1][1].push(m); }
-    return dias.map(([d, x]) => h('div.dia', null, h('h3', null, d), h('ul', null, x.map(m => h('li', null, h('a', { href: '#/r/' + m.id }, h('span.hr', null, horaSP(new Date(m.inicio))), h('span.tx', null, h('b', null, m.titulo), h('span', null, (proc[m.id] && (proc[m.id].fase || 'Falta transcrever')) || (m.resumo && m.resumo.resumo) || (m.estado === 'gravando' ? 'Sem transcrição neste aparelho' : 'Sem resumo'))), h('small', null, minutos(m.duracao_s))))))));
+    return dias.map(([d, x]) => h('div.dia', null, h('h3', null, d), h('ul', null, x.map(m => h('li', null, h('a', { href: '#/r/' + m.id }, h('span.hr', null, horaSP(new Date(m.inicio))), h('span.tx', null, h('b', null, m.titulo), h('span', null, (proc[m.id] && (proc[m.id].fase || 'Falta transcrever')) || (m.resumo && m.resumo.resumo) || (m.estado === 'gravando' ? 'Sem transcrição neste aparelho' : 'Sem resumo')), marca(m)), h('small', null, minutos(m.duracao_s))))))));
   }
   function todas() {
-    const l = achados || L || [];
+    const l = achados || L || [], v = naPasta(l);
     return h('section.arquivo', null, h('div.cab', null, h('h1', { id: 'tit', tabindex: '-1' }, 'Suas reuniões'), h('input', { id: 'bus', type: 'search', 'aria-label': 'Buscar nas reuniões', placeholder: 'Buscar uma palavra dita', value: busca, input: e => { busca = e.target.value; clearTimeout(procura.t); procura.t = setTimeout(procura, 350); } })),
-      !l.length && h('p.vazio', null, achados ? 'Nenhuma reunião tem essas palavras.' : L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), porDia(l));
+      !l.length && h('p.vazio', null, achados ? 'Nenhuma reunião tem essas palavras.' : L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), l.length > 0 && filtros(l), l.length > 0 && !v.length && h('p.vazio', null, 'Nada nesta pasta.', ' ', bt('Ver todas', () => { pasta = ''; desenha(); }, 'lk')), porDia(v));
   }
   async function procura() {
     const w = T.simples(busca).split(/\s+/).filter(x => x.length > 1); if (!w.length) achados = null;
@@ -317,20 +317,55 @@
   function baixa(m) { if (window.AppReunioes) { st(window.AppReunioes.salvar(nomeArq(m), T.markdown(m)) ? 'Salvo na pasta Downloads.' : 'Não consegui salvar.'); return; } const a = h('a', { href: URL.createObjectURL(new Blob([T.markdown(m)], { type: 'text/markdown' })), download: nomeArq(m) }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   function reuniao(m) {
     const p = proc[m.id], abas = [['resumo', 'Resumo', resumo], ['conversa', 'Conversa', conversa], ['perguntar', 'Perguntar', perguntar], ...(m.falas.length ? [['entrevista', EN.eh(m.id) ? 'Entrevista' : 'Melhorar', x => EN.depois(x, vaiPara)]] : [])];
-    return [h('header.mt', null, h('h1', { id: 'tit', tabindex: '-1', contenteditable: 'plaintext-only', spellcheck: 'false', 'aria-label': 'Título, toque para mudar', blur: e => { const t = e.target.textContent.trim().slice(0, 200); if (t && t !== m.titulo) salva(m.id, { titulo: t }, 'Título salvo.'); else e.target.textContent = m.titulo; }, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } }, m.titulo), h('p.g', null, [nomeDia(new Date(m.inicio)) + ' às ' + horaSP(new Date(m.inicio)), minutos(m.duracao_s)].filter(Boolean).join(', '))),
+    return [h('header.mt', null, h('h1', { id: 'tit', tabindex: '-1', contenteditable: 'plaintext-only', spellcheck: 'false', 'aria-label': 'Título, toque para mudar', blur: e => { const t = e.target.textContent.trim().slice(0, 200); if (t && t !== m.titulo) salva(m.id, { titulo: t }, 'Título salvo.'); else e.target.textContent = m.titulo; }, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } }, m.titulo), h('p.g', null, [nomeDia(new Date(m.inicio)) + ' às ' + horaSP(new Date(m.inicio)), minutos(m.duracao_s)].filter(Boolean).join(', ')), escolhePasta(m)),
       p && p.fase ? h('p.anda', { role: 'status' }, p.fase + '...') : [...revendo].some(k => k.startsWith(m.id)) && h('p.anda', { role: 'status' }, 'Ouvindo de novo para corrigir palavras. Você já pode usar o texto.'), p && p.erro && h('p.erro', { role: 'alert' }, p.erro + ' ', bt('Tentar de novo', () => { proc[m.id] = null; processa(m.id); }, 'lk')),
       !m.falas.some(f => f.v) && faixa(m), h('div.abas', { role: 'tablist' }, abas.map(([k, n]) => bt(n, () => { aba = k; desenha(); $('ab_' + k).focus(); }, '', { role: 'tab', id: 'ab_' + k, 'aria-selected': String(aba === k), 'aria-controls': 'pan' }))), h('div.pan', { id: 'pan', role: 'tabpanel', 'aria-labelledby': 'ab_' + aba }, /^(resumo|conversa)$/.test(aba) && consertar(m), abas.find(x => x[0] === aba)[2](m)), SOM.barra(m),
       h('footer.row', null, bt('Copiar tudo', () => copia(T.markdown(m), 'Copiado. Cole em qualquer IA ou no Obsidian.'), 'q'), bt('Baixar para o Obsidian', () => baixa(m), 'q'), m.falas.length > 0 && !(p && p.fase) && bt(m.resumo ? 'Resumir de novo' : 'Resumir', () => resume(m.id, m.titulo, m.nomes).catch(e => fase(m.id, '', dizErro(e))), 'q'),
         m.falas.length > 0 && !EN.eh(m.id) && bt('Avaliar como entrevista', () => EN.marca(m.id, m.titulo, null).then(() => { aba = 'entrevista'; desenha(); }, () => st('Não consegui abrir. Tente de novo.')), 'q'),
         apagar ? [h('span', null, 'Apagar o texto e o áudio? Não dá para desfazer.'), bt('Apagar', async () => { try { certo(await sb.from('reunioes').delete().eq('id', m.id)); SOM.fecha(); await SOM.apaga(m.id).catch(() => st('O texto foi apagado. A cópia do áudio na nuvem some sozinha em até 30 dias.', true)); await A.guarda.apaga(m.id); C.tira('r:' + m.id); C.tira('vivo:' + m.id); espera.g(espera.l().filter(x => x.id !== m.id)); sb.from('entrevista').delete().eq('id', 'av_' + m.id).then(() => {}); devo.g(m.id); muda_depois.g(m.id); L = L && L.filter(x => x.id !== m.id); location.hash = '#/reunioes'; st('Reunião apagada.'); } catch (e) { st('Não apagou. Tente de novo.'); } }, 'per'), bt('Manter', () => { apagar = false; desenha(); }, 'q')] : bt('Apagar', () => { apagar = true; desenha(); }, 'lk'))];
   }
+  // ---------- Pastas ----------
+  // As pastas são os assuntos da Central, três próprias das gravações e as que o dono criar. A IA separa; a escolha dele nunca é trocada
+  let prontas = false, separando = false; const tentei = new Set();
+  async function assuntos() { let l = null; if (!semNet()) { const { data } = await sb.from('central_docs').select('assuntos:dados->assuntos').eq('id', 'conteudo').maybeSingle(); if (data && Array.isArray(data.assuntos)) { l = data.assuntos.map(x => ({ id: x.id, n: x.n, cor: x.cor })); C.poe('assuntos', l); } } daCentral = l || await C.le('assuntos') || []; }
+  const pastas = () => PA.monta(daCentral, minhas), daPasta = m => PA.acha(pastas(), m.assunto);
+  async function separa() {
+    if (!prontas || separando || semNet() || !L) return; separando = true;
+    try {
+      const l = L.filter(m => m.estado === 'pronta' && !daPasta(m) && !m.assunto_meu && !tentei.has(m.id) && !(proc[m.id] && proc[m.id].fase)).slice(0, 40), itens = []; if (!l.length) return;
+      for (const m of l) {
+        tentei.add(m.id); if (m.resumo) { itens.push({ m, x: [m.resumo.resumo, ...(m.resumo.pontos || []).map(p => p.t)].join(' ') }); continue; }
+        const d = certo(await sb.from('reunioes').select('falas,notas').eq('id', m.id).maybeSingle()); if (!d) continue; const x = (d.notas + ' ' + d.falas.map(f => f.x).join(' ')).trim(); if (x) itens.push({ m, x: x.slice(0, 700) }); else await muda(m.id, { assunto: PA.MUDA.id });
+      }
+      if (itens.length) { const { r } = await api('separar', undefined, { pastas: pastas().map(({ id, n, d }) => ({ id, n, d })), itens: itens.map(i => ({ t: i.m.titulo, x: i.x })), exemplos: L.filter(m => m.assunto_meu && daPasta(m)).slice(0, 20).map(m => ({ t: m.titulo, p: m.assunto })) }); for (const [i, p] of Object.entries(r)) { const m = itens[i] && itens[i].m; if (m && !m.assunto_meu) await muda(m.id, { assunto: p }); } }
+    } catch (e) { /* fica em "Sem pasta" e tenta de novo na próxima vez que abrir */ }
+    finally { separando = false; if (!G && !digitando() && /^(#\/?(reunioes|r\/.*)?)?$/.test(location.hash)) desenha(); }
+  }
+  const marca = m => { const p = daPasta(m); return p && h('span.pst', { style: '--p:' + p.cor }, p.n); };
+  function filtros(l) {
+    const c = PA.conta(pastas(), l), b = (id, n, q, cor) => bt([cor && h('i', { style: '--p:' + cor, 'aria-hidden': 'true' }), n, h('small', null, String(q))], () => { pasta = pasta === id ? '' : id; desenha(); const x = $('pf_' + (id || 'todas')); if (x) x.focus({ preventScroll: true }); }, 'pf', { id: 'pf_' + (id || 'todas'), 'aria-pressed': String(pasta === id) });
+    return h('div.pastas', { role: 'group', 'aria-label': 'Pastas' }, b('', 'Todas', l.length), c.l.map(x => b(x.id, x.n, x.q, x.cor)), c.falta > 0 && b('-', separando ? 'Separando' : 'Sem pasta', c.falta));
+  }
+  const naPasta = l => (!pasta ? l : l.filter(m => { const p = daPasta(m); return pasta === '-' ? !p : p && p.id === pasta; }));
+  // Trocar a pasta na própria reunião. "Nova pasta" abre um campo no mesmo lugar
+  let criando = '';
+  function escolhePasta(m) {
+    const p = daPasta(m), poe = id => { salva(m.id, { assunto: id, assunto_meu: true }, 'Pasta trocada.'); criando = ''; desenha(); };
+    if (criando === m.id) return h('form.npasta', { submit: async e => { e.preventDefault(); const n = $('nP').value.trim().slice(0, 40); if (!n) return; const ja = pastas().find(x => T.simples(x.n) === T.simples(n)); if (ja) return poe(ja.id); const nv = { id: PA.idDe(n, pastas()), n, cor: ['#1f5fb5', '#0b706b', '#a3264f', '#8a4b2a', '#5f6b00', '#5a46b8'][minhas.length % 6] }; try { await salvaCfg(v => ({ ...v, pastas: (v.pastas || []).concat(nv) })); poe(nv.id); } catch (x) { st(x.message === 'rede' ? 'Criar pasta precisa de internet.' : 'Não criou. Tente de novo.', true); } } },
+      h('label', { for: 'nP' }, 'Nome da pasta'), h('input', { id: 'nP', type: 'text', maxlength: 40, autocomplete: 'off' }), h('button', null, 'Criar'), bt('Cancelar', () => { criando = ''; desenha(); }, 'q'));
+    return h('label.epasta', { style: '--p:' + (p ? p.cor : '#8794aa') }, h('i', { 'aria-hidden': 'true' }), 'Pasta', h('select', { id: 'sP', change: e => { const v = e.target.value; if (v === '+') { criando = m.id; desenha(); $('nP').focus(); } else if (v) poe(v); } },
+      !p && h('option', { value: '' }, 'Sem pasta'), pastas().concat(p === PA.MUDA ? PA.MUDA : []).map(x => h('option', { value: x.id, ...(p && p.id === x.id ? { selected: true } : {}) }, x.n)), h('option', { value: '+' }, 'Nova pasta...')));
+  }
+  // Tirar uma pasta criada não apaga gravação: a IA separa de novo
+  const suasPastas = () => minhas.length > 0 && h('section', null, h('h2', null, 'Suas pastas'), h('p.g', null, 'Tirar a pasta não apaga nenhuma gravação. Elas são separadas de novo.'), h('ul.pts', null, minhas.map(x => h('li', null, x.n + ' ', bt('Tirar', async () => { try { await salvaCfg(v => ({ ...v, pastas: (v.pastas || []).filter(y => y.id !== x.id) })); if (!L) await lista(); for (const m of (L || []).filter(y => y.assunto === x.id)) { await muda(m.id, { assunto: null, assunto_meu: false }); tentei.delete(m.id); } st('Pasta tirada.'); desenha(); separa(); } catch (e) { st('Não tirou. Confira a internet e tente de novo.', true); } }, 'lk', { 'aria-label': 'Tirar a pasta ' + x.n })))));
+
   // ---------- Correção feita pelo dono ----------
   // Lê a versão do banco antes de gravar: outro aparelho pode ter ensinado outra palavra
   async function salvaCfg(f) {
     if (semNet()) throw new Error('rede'); const d = certo(await sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle()), v = f({ vocab, pares, ...(d && d.dados) });
     certo(await sb.from('central_docs').upsert({ user_id: uid, id: 'reunioes_cfg', dados: v, atualizado_em: new Date().toISOString() }, { onConflict: 'user_id,id' })); poeCfg(v);
   }
-  const poeCfg = d => { if (Array.isArray(d.vocab)) { vocab = d.vocab; C.poe('vocab', vocab); } pares = Array.isArray(d.pares) ? d.pares : []; C.poe('pares', pares); };
+  const poeCfg = d => { if (Array.isArray(d.vocab)) { vocab = d.vocab; C.poe('vocab', vocab); } pares = Array.isArray(d.pares) ? d.pares : []; C.poe('pares', pares); minhas = Array.isArray(d.pastas) ? d.pastas : []; C.poe('pastas', minhas); };
   async function corrigePalavra(m, de, para, sempre) {
     de = de.trim().replace(/\s+/g, ' '); para = para.trim().replace(/\s+/g, ' '); const certa = vocab.find(x => T.simples(x) === T.simples(para)); if (certa) para = certa; if (!de || !para || de === para) throw new Error('igual');
     if (sempre) await salvaCfg(d => ({ ...d, pares: T.poePar(d.pares, de, para), vocab: [para].concat((d.vocab || []).filter(x => T.simples(x) !== T.simples(para) && T.simples(x) !== T.simples(de))).slice(0, 300) }));
@@ -372,7 +407,7 @@
   function conectar() {
     const url = location.origin + '/api/mcp', campo = (t, v) => h('div.copia', null, h('span', null, t), h('code', null, v), bt('Copiar', () => copia(v, 'Copiado.'), 'q'));
     const gera = async e => { e.preventDefault(); const b = crypto.getRandomValues(new Uint8Array(32)), k = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), hs = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].map(x => x.toString(16).padStart(2, '0')).join(''); const { error } = await sb.from('reuniao_chaves').insert({ nome: $('chN').value.trim().slice(0, 60) || 'Claude', hash: hs }); if (error) return st('Não criou a chave. Tente de novo.'); nova = k; await leChaves(); desenha(); };
-    const naMao = /Android/.test(navigator.userAgent); return [h('h1', { id: 'tit', tabindex: '-1' }, 'Ajustes'), naMao && secaoApp(), nomes(), trocas(), secaoLC(), !naMao && secaoApp(), h('section', null, h('h2', null, 'Ligar às suas IAs'), h('p.g', null, 'Com a chave, o Claude lê e busca nas suas reuniões de qualquer aparelho. Ele não apaga nem muda nada.')),
+    const naMao = /Android/.test(navigator.userAgent); return [h('h1', { id: 'tit', tabindex: '-1' }, 'Ajustes'), naMao && secaoApp(), nomes(), trocas(), suasPastas(), secaoLC(), !naMao && secaoApp(), h('section', null, h('h2', null, 'Ligar às suas IAs'), h('p.g', null, 'Com a chave, o Claude lê e busca nas suas reuniões de qualquer aparelho. Ele não apaga nem muda nada.')),
       nova ? h('section.nova', null, h('h2', null, 'Copie agora: a chave não aparece de novo'), campo('Endereço', url), campo('Chave', nova), h('h3', null, 'No Claude'), h('ol', null, ['Abra Configurações, Conectores, e toque em adicionar conector personalizado.', 'Cole o endereço.', 'Em Sign-in method, escolha API key, com Authorization: Bearer, e cole a chave.', 'Pergunte: o que ficou combinado na minha última reunião?'].map(x => h('li', null, x))), bt('Já copiei', () => { nova = null; desenha(); }, 'q')) :
         h('form.fch', { submit: gera }, h('label', { for: 'chN' }, 'Para qual IA'), h('input', { id: 'chN', type: 'text', maxlength: 60, value: 'Claude' }), h('p.g', null, 'O texto das reuniões vai para essa IA quando ela consultar.'), h('button', null, 'Criar chave')),
       h('section', null, h('h2', null, 'Chaves ativas'), !(chaves || []).length ? h('p.g', null, 'Nenhuma ainda.') : h('ul.chs', null, chaves.map(c => h('li', null, h('span', null, h('b', null, c.nome), h('small', null, (c.usada_em ? 'Usada em ' + fSP({ day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(c.usada_em)) : 'Nunca usada'))), bt('Cortar acesso', async () => { await sb.from('reuniao_chaves').delete().eq('id', c.id); await leChaves(); desenha(); st('Acesso cortado.'); }, 'q'))))),
@@ -438,8 +473,8 @@
     if (!semNet()) { const { data: d } = await Promise.race([sb.rpc('is_admin'), sono(6000).then(() => ({}))]); if (d === false) { C.limpa(); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } }
     const du = await C.le('uid'); if (du && du !== uid) await C.limpa(); C.poe('uid', uid); await achaParada().catch(() => {});
     tela('app'); rota(); pede(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    await Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), (semNet() ? Promise.all([C.le('vocab'), C.le('pares')]).then(([v, q]) => { if (v) vocab = v; if (q) pares = q; }) : sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && data.dados) poeCfg(data.dados); }))]);
-    if (!G && !form.abrindo) desenha(); retoma().catch(() => {}); recebe(); setTimeout(talvezBaixe, 4000);
+    await Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), assuntos(), (semNet() ? Promise.all([C.le('vocab'), C.le('pares'), C.le('pastas')]).then(([v, q, k]) => { if (v) vocab = v; if (q) pares = q; if (k) minhas = k; }) : sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && data.dados) poeCfg(data.dados); }))]);
+    prontas = true; if (!G && !form.abrindo) desenha(); retoma().catch(() => {}); separa(); recebe(); setTimeout(talvezBaixe, 4000);
   }
   $('login').addEventListener('submit', async e => { e.preventDefault(); const b = e.target.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); });
   $('mfa').addEventListener('submit', async e => { e.preventDefault(); const b = e.target.querySelector('button'), er = $('mfaErr'), code = $('cod').value.replace(/\D/g, ''); er.textContent = ''; if (code.length !== 6) { er.textContent = 'Digite os 6 números do app.'; return; } b.disabled = true; const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0], { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true }; b.disabled = false; if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; } $('cod').value = ''; const { data: q } = await sb.auth.getSession(); if (q.session) abre(q.session); });

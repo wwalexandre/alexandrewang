@@ -62,6 +62,22 @@ Quem falha descansa 10 minutos. Resumo e perguntas: `gemini-3.5-flash-lite`, `ge
 
 Botão nas abas Resumo e Conversa. A pessoa toca na sigla suspeita ou escreve, diz o certo, e a troca vale para as falas, o título e o resumo, que se refaz (menos quando já há passo marcado, para não perder a marca). A avaliação da aba Melhorar também se refaz. Com "Trocar sempre", o par entra em `central_docs`, linha `reunioes_cfg`, campo `pares`, e o termo certo vai para o começo do `vocab`. Daí em diante a troca vale no texto ao vivo e na versão final. Toda troca fica em `r` e dá para desfazer; em Ajustes dá para tirar o par. Editar uma fala à mão oferece a mesma troca. Palavra comum ou de até 2 letras não vira regra.
 
+## Pastas
+
+- **De onde vêm:** três próprias (processo seletivo, supply chain, estudos), os assuntos da Central e as que o dono criar. A regra fica em `reunioes-pastas.js`.
+- **Quem separa:** a IA, ação `separar` em `api/reuniao.js`, ao abrir a lista e depois de cada resumo. Só aceita pasta que existe. Usa como exemplo as escolhas do dono.
+- **Escolha do dono manda:** com `assunto_meu` ligado, a IA não mexe. Tirar uma pasta não apaga gravação.
+- **Sem fala:** gravação vazia vai para esse grupo. Nada é apagado.
+- **MCP:** `listar_reunioes` aceita `pasta` e mostra o nome dela.
+
+## Mandar para a IA
+
+- **O que vai:** a conversa até agora, a pergunta escrita (se houver), fatos, cartões e notas de estudo. Volta o que dizer, o porquê em partes, conta, exemplo e pergunta de volta.
+- **Internet:** a pesquisa sai logo depois, sozinha, só com o tema. Se falhar, a resposta da IA continua na tela.
+- **Notas de estudo:** linha `saber` em `entrevista`, privada. A página baixa uma vez, guarda no aparelho e só baixa de novo quando muda. Nunca entram no repositório.
+- **Dica rápida:** passou a receber o que foi dito antes da pergunta e até 4 notas.
+- **Método não vira experiência:** "eu uso o FVA" vira "dá para usar o FVA".
+
 ## Segunda escuta
 
 Depois da transcrição, `gemini-3.6-flash` ouve a parte de novo e aponta palavras erradas. O servidor só aceita a troca se: não tiver número; não mudar nome de pessoa, a não ser para um termo da lista "Nomes e siglas"; e o som for parecido. A original fica guardada e a tela tem "Desfazer". O plano grátis tem limite baixo para este modelo: quando acaba, o texto fica como veio da transcrição.

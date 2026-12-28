@@ -128,6 +128,7 @@ if (SB_URL && SB_KEY) {
   // O áudio das reuniões fica num balde fechado: sem login não lista, não baixa e não grava
   const la = await sb('/storage/v1/object/list/reunioes-audio', { method: 'POST', body: JSON.stringify({ prefix: '', limit: 5 }) }), lj = await la.json().catch(() => null);
   conferir('banco: áudio das reuniões não lista sem login', la.status >= 400 || (Array.isArray(lj) && lj.length === 0), 'status ' + la.status);
+  const pst = await sb('/rest/v1/rpc/reuniao_pasta', { method: 'POST', body: JSON.stringify({ p_dono: '11111111-1111-4111-8111-111111111111', p_id: 'outros' }) }); conferir('banco: ninguém de fora chama a função das pastas', pst.status >= 400, 'status ' + pst.status);
   const lp = await sb('/storage/v1/object/public/reunioes-audio/x.webm'); conferir('banco: áudio das reuniões não é público', lp.status >= 400, 'status ' + lp.status);
   const lu = await sb('/storage/v1/object/reunioes-audio/teste.webm', { method: 'POST', body: 'x', headers: { 'Content-Type': 'audio/webm' } }); conferir('banco: ninguém sem login grava áudio', lu.status >= 400, 'status ' + lu.status);
   for (const c of ['A'.repeat(43), '', "' or 1=1 --"]) {

@@ -485,3 +485,9 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Atalho para o BodyOS:** o painel de Saúde da Central abre o aplicativo de saúde, que tem endereço, login e banco próprios. A Central não lê nenhum dado de lá.
 - **Novidade sem recarregar:** com a Central aberta, ela confere a cada minuto se algo mudou na nuvem e mostra. Antes, só ao sair e voltar para a aba.
 - **Atlas:** um projeto pode aparecer também em uma área. O BodyOS está em Projetos e em Vida.
+
+## 28/12/2026: pastas e "Mandar para a IA" em Reuniões
+
+- **Pastas:** as gravações ganham assunto, no padrão da Central. A IA separa e o dono troca ou cria pasta na própria tela.
+- **Mandar para a IA:** botão que leva a conversa até ali, responde em partes e pesquisa na internet em seguida.
+- **Dicas mais fundas:** a dica rápida só recebia a última pergunta. Agora recebe também o que foi dito antes e as notas de estudo.

@@ -3,14 +3,22 @@
 (function () {
   'use strict';
   window.EntrevistaTela = function ({ h, bt, st, sb, api, pensa, dono, desenha, grava, som, erro, data, hoje, copia, semNet }) {
-    const E = window.ReunioesEntrevista, T = window.ReunioesTexto, Q = window.ReunioesArquivos, TR = window.ReunioesTrilha, A = window.ReunioesAudio, $ = i => document.getElementById(i), LOCAL = 0.5, CERTO = 0.4;
+    const E = window.ReunioesEntrevista, T = window.ReunioesTexto, Q = window.ReunioesArquivos, TR = window.ReunioesTrilha, A = window.ReunioesAudio, PA = window.ReunioesPastas, $ = i => document.getElementById(i), LOCAL = 0.5, CERTO = 0.4;
     let base = null, preps = [], avs = {}, ix = E.indice([]), busca = '', fazendo = '', falhou = '', apagando = '', quem = '', tr = { c: {}, dias: {} };
     const VAZIA = () => ({ tipo: 'entrevista', empresa: '', cargo: '', pessoa: '', idioma: 'pt', texto: '', dia: '', arqs: [] }); let vaga = VAZIA();
     const ehEnt = p => !p || p.tipo === 'entrevista' || p.tipo === 'trilha' || !p.tipo, conj = p => (ehEnt(p) ? cartas() : []).concat((p && p.cartas) || []);
     const cartas = () => (base && base.cartas) || [], carta = (k, p) => conj(p).find(c => c.k === k), agoraISO = () => new Date().toISOString();
     const guarda = async (id, dados) => { const { error } = await sb.from('entrevista').upsert({ user_id: dono(), id, dados, atualizado_em: agoraISO() }, { onConflict: 'user_id,id' }); if (error) throw new Error('banco'); };
+    // Notas de estudo do segundo cérebro: arquivo grande, então só baixa quando mudou e fica guardado no aparelho
+    let sx = null, lendoSaber = null;
+    const saber = () => (lendoSaber = lendoSaber || (async () => {
+      let d = await copia.le('saber'); if (d) sx = PA.indice(d.notas);
+      if (!semNet()) try { const { data: v } = await sb.from('entrevista').select('atualizado_em').eq('id', 'saber').maybeSingle(); if (v && (!d || d.em !== v.atualizado_em)) { const { data } = await sb.from('entrevista').select('dados').eq('id', 'saber').maybeSingle(); if (data) { d = { em: v.atualizado_em, notas: data.dados.notas }; sx = PA.indice(d.notas); copia.poe('saber', d); } } } catch (e) { /* segue com a cópia */ }
+      if (!sx) lendoSaber = null;
+    })().catch(() => { lendoSaber = null; }));
+    const notas = (q, n) => (sx ? PA.procura(sx, q, n) : []).map(x => ({ t: x.t, x: x.x.slice(0, 800) }));
     async function carrega() {
-      let l = null; if (!semNet()) { const { data, error } = await sb.from('entrevista').select('id,dados,atualizado_em'); if (!error) { l = data || []; copia.poe('entrevista', l); } }
+      let l = null; if (!semNet()) { const { data, error } = await sb.from('entrevista').select('id,dados,atualizado_em').neq('id', 'saber'); if (!error) { l = data || []; copia.poe('entrevista', l); } }
       if (!l) l = await copia.le('entrevista'); if (!l) throw new Error('banco'); // sem internet, vale a última cópia deste aparelho
       base = null; preps = []; avs = {}; for (const x of l || []) { if (x.id === 'base') base = { ...x.dados, cartas: E.proprias(x.dados.cartas) }; else if (x.id === 'treino') tr = { c: {}, dias: {}, ...x.dados }; else if (x.id.startsWith('prep_')) preps.push({ id: x.id, em: x.atualizado_em, ...x.dados }); else avs[x.id.slice(3)] = x.dados; }
       preps.sort((a, b) => ((a.criado || a.em) < (b.criado || b.em) ? 1 : -1)); ix = E.indice(cartas());
@@ -179,7 +187,7 @@
     const PONTE = { pt: 'Boa pergunta. Deixa eu pensar no melhor exemplo.', en: 'Good question. Let me think of the best example.', es: 'Buena pregunta. Déjeme pensar en el mejor ejemplo.' }, PONTE_R = { pt: 'Boa pergunta. Deixa eu conferir esse ponto.', en: 'Good question. Let me check that point.', es: 'Buena pregunta. Déjeme revisar ese punto.' };
     let G = null, S = null, rel;
     // leve: gravação comum. Mostra dica só quando os cartões ajudam, e não chama a IA a toda hora
-    function nova(g, prep, leve) { G = g; const l = conj(prep), f = (prep && prep.fatos) || []; S = { prep, l, ix: E.indice(l), fx: E.indice(f.map((x, i) => ({ k: i, p: x.x }))), ultima: '', vez: 0, em: 0, atual: null, antes: [], muda: null, leve: !!leve }; clearTimeout(rel); if (!base) carrega().then(() => { if (base && G === g && !g.fim) { nova(g, prep, leve); pinta(); } }).catch(() => {}); }
+    function nova(g, prep, leve) { G = g; const l = conj(prep), f = (prep && prep.fatos) || []; S = { prep, l, ix: E.indice(l), fx: E.indice(f.map((x, i) => ({ k: i, p: x.x }))), ultima: '', vez: 0, em: 0, atual: null, antes: [], muda: null, leve: !!leve }; clearTimeout(rel); saber(); if (!base) carrega().then(() => { if (base && G === g && !g.fim) { nova(g, prep, leve); pinta(); } }).catch(() => {}); }
     const desliga = () => { S = null; clearTimeout(rel); };
     const resumoPrep = p => (p ? [(ehEnt(p) ? 'Empresa: ' : 'Assunto: ') + p.empresa, (ehEnt(p) ? 'Cargo: ' : 'Objetivo: ') + p.cargo, 'Com quem: ' + p.pessoa, 'O que quer ouvir: ' + ((p.r && p.r.foco) || []).join(' ')].join('\n').slice(0, 1500) : '');
     // O texto ao vivo chama isto a cada mudança. Espera a frase parar de crescer e só então responde
@@ -214,23 +222,38 @@
     const mem = () => (base && base.memoria) || [];
     // Os fatos da carreira que têm a ver com a pergunta, e sempre os limites: o que ele não fez
     const lembra = (q, en) => { const l = mem(), t = l.filter(x => !x.n).map((x, i) => ({ k: i, p: x.p, q: x.q, pq: x.s, v: x.v, x })); return [...E.acha(E.indice(t), q, 8).map(y => y.c.x), ...l.filter(x => x.n)].map(x => (en === 'es' && x.s) || (en ? x.q : x.p)); };
+    // A conversa até agora, inteira: G.texto guarda só o fim, as linhas guardam tudo
+    const dito = n => ((G && G.linhas && G.linhas.length ? G.linhas.map(x => x.x).join(' ') : (G && G.texto) || '') + ' ' + ((G && G.parcial) || '')).trim().slice(-n);
+    // Mandar para a IA: vai a conversa toda, os fatos e as notas do segundo cérebro. A resposta chega primeiro; a internet, logo depois
+    async function fundo(pergunta) {
+      if (!S) return; const s = S, c = $('eP'), escrito = (pergunta || (c && c.value) || '').trim(), t = dito(14000); clearTimeout(rel); s.muda = null; const vez = ++s.vez;
+      if (semNet()) { troca({ aviso: 'Mandar para a IA precisa de internet. Escreva a pergunta embaixo: os seus cartões e as contas funcionam sem ela.' }); return pinta(); }
+      if (t.length < 30 && escrito.length < 6) { troca({ aviso: 'Ainda ouvi pouco. Espere a conversa andar ou escreva a pergunta embaixo.' }); return pinta(); }
+      if (c && !pergunta) c.value = ''; const alvo = escrito || t.slice(-900), en = LG(E.idioma(escrito || t.slice(-600))), at = { q: escrito, en, conselho: true, lendo: true, fixa: true, desde: Date.now(), espera: true, outras: [] }; troca(at); pinta(); mostra();
+      await Promise.race([saber(), new Promise(ok => setTimeout(ok, 1500))]); const n = notas(alvo, 8), fp = (s.prep && s.prep.fatos) || [];
+      try {
+        const r = await socorro(G.id, { pedido: 'fundo', conversa: t, trecho: escrito, idioma: en || 'pt', memoria: lembra(alvo, en), cartas: E.acha(s.ix, alvo, 6).map(({ c: x }) => ({ k: x.k, i: x.i, p: lado(x, en).q, x: [lado(x, en).a, ...lado(x, en).l].join(' ') })), fatos: E.acha(s.fx, alvo, fp.length > 24 ? 24 : 12).map(x => x.c.p), conceitos: [window.ReunioesIdeias.guia(alvo, en), window.ReunioesConceitos.guia(alvo, en)].filter(Boolean).join('\n'), saber: n, preparo: resumoPrep(s.prep) });
+        at.fundo = r; at.a = r.diga; at.l = []; at.q = r.q || at.q; at.busca = r.busca; at.notas = ((sx && [escrito, r.busca, r.q].filter(Boolean).map(x => PA.procura(sx, x, 2, 0.4)).find(x => x.length)) || []).map(x => x.t).filter((x, i, l) => l.indexOf(x) === i); at.desde = Date.now();
+      } catch (e) { at.aviso = 'A IA não respondeu. Toque de novo em alguns segundos.'; if (c && !pergunta && !c.value) c.value = escrito; }
+      at.espera = at.lendo = false; if (S !== s) return; if (vez === s.vez || s.atual === at) pinta(); if (at.busca) pesquisa(at);
+    }
     // Pesquisa na internet: só a pergunta sai, e a tela mostra de onde veio
     async function pesquisa(a) {
-      if (!S || a.web) return; const s = S, p = s.prep; a.web = { espera: true }; a.fixa = true; a.desde = Date.now(); pinta();
-      try { const r = await socorro(G.id, { pedido: 'web', trecho: a.q, assunto: ehEnt(p) ? [p.empresa, p.cargo].filter(Boolean).join(', ') : '', idioma: a.en || 'pt' }); a.web = r; } catch (e) { a.web = { falhou: true }; }
-      if (S === s) pinta();
+      if (!S || a.web) return; const s = S, p = s.prep; a.web = { espera: true }; a.fixa = true; a.desde = Date.now(); if (s.atual === a) pinta();
+      try { const r = await socorro(G.id, { pedido: 'web', trecho: a.busca || a.q, ...(a.busca ? { para: a.q } : {}), assunto: ehEnt(p) ? [p.empresa, p.cargo].filter(Boolean).join(', ') : '', idioma: a.en || 'pt' }); a.web = r; } catch (e) { a.web = { falhou: true }; }
+      if (S === s && s.atual === a) pinta();
     }
     // Pergunta nova: o começo da resposta tem de estar à vista, e não atrás do topo fixo
     const mostra = () => { const n = $('eA'); if (!n) return; const t = document.querySelector('.comdica .topo'), alto = t && getComputedStyle(t).position === 'sticky' ? t.offsetHeight + 8 : 0, y = n.getBoundingClientRect().top; if (y < alto || y > innerHeight * 0.6) scrollBy({ top: y - alto, behavior: 'auto' }); };
     const troca = a => { if (S.atual && (S.atual.c || S.atual.a)) S.antes = [S.atual, ...S.antes.filter(x => x.q !== S.atual.q)].slice(0, 4); S.atual = a; };
     async function responde(q, trecho, pediu, fixa) {
       // O que ele pediu por botão ou por escrito fica 15 segundos na tela: a pergunta nova entra como botão
-      if (!pediu && S.atual && S.atual.fixa && Date.now() - S.atual.desde < 15000) { S.ultima = q; S.atual.nova = q; return pinta(); }
+      if (!pediu && S.atual && S.atual.fixa && Date.now() - S.atual.desde < (S.atual.fundo || S.atual.lendo ? 90000 : 15000)) { S.ultima = q; S.atual.nova = q; return pinta(); }
       const vez = ++S.vez, s = S, en = LG(E.idioma(q)), caso = E.pedeCaso(q), fp = (S.prep && S.prep.fatos) || [], arq = fp.length > 0 && E.soDoArquivo(q, fp.map(x => x.x), S.l.filter(c => !c.a)), top = E.acha(S.ix, q, 14).filter(x => !(caso && x.c.i) && !(arq && !x.c.a)).slice(0, 12), forte = top[0] && top[0].nota >= LOCAL && !top[0].c.a && tem(top[0].c, en) ? top[0].c : null, ideias = caso || arq || forte ? null : window.ReunioesIdeias.acha(q), tc = arq || ideias ? null : window.ReunioesConceitos.acha(q, mem()), tec = tc && !tc.so && forte && top[0].nota >= 0.6 && !/\d/.test(q) ? null : tc, ks = new Set(top.map(x => x.c.k)); S.ultima = q; S.em = Date.now();
       troca({ q, en, fixa, c: ideias || tec || forte, espera: !(tec && tec.so), outras: ideias ? [] : top.slice(!tec && forte ? 1 : 0, 3).map(x => x.c), desde: Date.now() }); pinta(); if (pediu) mostra(); const at = S.atual; if (tec && tec.so) return;
       const perto = E.acha(s.fx, q + ' ' + top.slice(0, 2).map(x => x.c.p).join(' '), 12).map(x => x.c.p), fatos = arq ? E.fatosDe(q, fp.map(x => x.x), s.l.filter(c => !c.a), perto) : perto;
       try {
-        const r = await socorro(G.id, { tipo: ehEnt(s.prep) ? 'entrevista' : 'reuniao', fatos, cartas: s.l.filter(c => !(caso && c.i) && !arq).map(c => ({ i: c.i, k: c.k, ...(tem(c, en) ? {} : { s: 0 }), p: lado(c, en).q, ...(ks.has(c.k) ? { x: [lado(c, en).a, ...lado(c, en).l].join(' ') } : {}) })), trecho: (trecho || q), memoria: lembra(q, en), conceitos: [!caso && window.ReunioesIdeias.guia(q, en), window.ReunioesConceitos.guia(q, en)].filter(Boolean).join('\n'), idioma: en || 'pt', preparo: resumoPrep(s.prep) });
+        const r = await socorro(G.id, { tipo: ehEnt(s.prep) ? 'entrevista' : 'reuniao', fatos, cartas: s.l.filter(c => !(caso && c.i) && !arq).map(c => ({ i: c.i, k: c.k, ...(tem(c, en) ? {} : { s: 0 }), p: lado(c, en).q, ...(ks.has(c.k) ? { x: [lado(c, en).a, ...lado(c, en).l].join(' ') } : {}) })), trecho: (trecho || q), antes: dito(2600), saber: notas(q, 4), memoria: lembra(q, en), conceitos: [!caso && window.ReunioesIdeias.guia(q, en), window.ReunioesConceitos.guia(q, en)].filter(Boolean).join('\n'), idioma: en || 'pt', preparo: resumoPrep(s.prep) });
         if (S !== s) return;
         // Conversa fiada ou vídeo tocando: não ocupa a tela, volta o que estava antes
         if (r.tipo === 'fora' && !pediu) { if (S.atual === at) S.atual = S.antes.shift() || null; return pinta(); }
@@ -246,20 +269,22 @@
     // A conta e o exemplo vêm logo depois da resposta direta
     const conta = (c, x, m, en) => [c && h('p.conta', null, c), x && h('p.exemplo', null, h('b', null, ['Exemplo: ', 'Example: ', 'Ejemplo: '][N3(en)]), x), m && h('p.g', null, m)];
     const minha = (t, en) => h('p.minha', null, h('b', null, ['Seu caso: ', 'Your case: ', 'Su caso: '][N3(en)]), t);
+    // Resposta completa: o que dizer, o porquê em partes com nome, a conta, o exemplo e a pergunta de volta
+    const completa = (f, a) => [h('p.abre', null, f.diga), h('dl.partes', null, f.l.map(x => [h('dt', null, x.t), h('dd', null, x.x)])), conta(f.conta, f.ex, '', a.en), f.minha && minha(f.minha, a.en), f.volta && h('p.volta-p', null, h('b', null, ['Pergunte de volta: ', 'Ask back: ', 'Pregunte: '][N3(a.en)]), f.volta), a.notas && a.notas.length > 0 && h('p.g', { lang: 'pt' }, 'Notas suas parecidas: ' + a.notas.join('; '))];
     const daWeb = (w, l) => h('div.web', { lang: l }, w.espera ? h('p.g', null, 'Pesquisando na internet') : w.falhou ? h('p.g', null, 'A pesquisa não respondeu.') : [h('p', null, h('b', null, 'Da internet: '), w.abre), w.l.length > 0 && h('ul.tres', null, w.l.map(x => h('li', null, x))), h('p.g', null, 'Fontes: ' + w.fontes.join(', '))]);
     function pinta() {
       const n = $('eA'); if (!n || !S) return; const a = S.atual, l = (a && a.en) || 'pt';
       if (!a) { n.replaceChildren(h('p.esp', null, 'A resposta aparece aqui quando fizerem uma pergunta.'), h('p.g', null, 'Se ele não perceber a pergunta, toque em Me ajuda.'), ...pontos().slice(0, 1).map(z => h('p.minha', null, h('b', null, 'Lembre: '), z.x))); return; }
       const c = a.c && lado(a.c, a.en), vai = (t, f, p) => bt(t, f, 'chip', p), abre = x => { troca({ q: S.atual.q, en: S.atual.en, c: x, outras: [S.atual.c, ...(S.atual.outras || [])].filter(y => y && y !== x).slice(0, 3) }); pinta(); };
       n.replaceChildren(...[a.nova && bt('Perguntaram: ' + a.nova.slice(-110), () => { const x = a.nova; a.nova = ''; responde(x, x, true); }, 'chip.novo'), a.q && h('p.perg', { lang: l }, a.q.length > 170 ? '...' + a.q.slice(-165) : a.q), a.aviso && h('p.g', null, a.aviso), (a.c ? a.c.i : a.ideia) && h('p.ideia', null, (a.c && a.c.i === 2 ? ['Jeito de agir: diga "eu faria"', 'Jeito de agir: diga "I would"', 'Jeito de agir: diga "yo haría"'] : ['Ideia do mercado: diga "eu testaria"', 'Ideia do mercado: diga "I would"', 'Ideia do mercado: diga "yo probaría"'])[N3(a.en)]),
-        c ? h('div', { lang: l }, resposta(c.a, a.c.tec ? [] : c.l), a.c.tec && conta(a.c.conta[N3(a.en)], a.c.ex[N3(a.en)], c.l[0], a.en), a.c.tec && a.c.minha[N3(a.en)] && minha(a.c.minha[N3(a.en)], a.en), a.c.a && a.c.onde && h('p.g', null, 'De ' + a.c.a + ', ' + a.c.onde)) : a.a ? h('div', { lang: l }, resposta(a.a, a.l), a.mais && conta(a.mais.conta, a.mais.ex, '', a.en), a.mais && a.mais.minha && minha(a.mais.minha, a.en)) : a.espera && !a.conselho && h('div', { lang: l }, h('p.abre.ponte', null, (ehEnt(S.prep) ? PONTE : PONTE_R)[l])),
+        c ? h('div', { lang: l }, resposta(c.a, a.c.tec ? [] : c.l), a.c.tec && conta(a.c.conta[N3(a.en)], a.c.ex[N3(a.en)], c.l[0], a.en), a.c.tec && a.c.minha[N3(a.en)] && minha(a.c.minha[N3(a.en)], a.en), a.c.a && a.c.onde && h('p.g', null, 'De ' + a.c.a + ', ' + a.c.onde)) : a.fundo ? h('div', { lang: l }, completa(a.fundo, a)) : a.a ? h('div', { lang: l }, resposta(a.a, a.l), a.mais && conta(a.mais.conta, a.mais.ex, '', a.en), a.mais && a.mais.minha && minha(a.mais.minha, a.en)) : a.espera && !a.conselho && h('div', { lang: l }, h('p.abre.ponte', null, (ehEnt(S.prep) ? PONTE : PONTE_R)[l])),
         a.web && daWeb(a.web, l),
-        h('p.sts', { role: 'status' }, a.conselho ? (a.espera ? 'Pensando no que foi dito' : a.a ? 'Sugestão da IA. Use se fizer sentido.' : '') : a.espera ? (c ? 'Conferindo' : 'Buscando a sua resposta. Diga a frase acima e respire.')   : a.a && !c && !a.ideia ? a.mais && a.mais.tipo === 'conceito' ? 'Explicação da IA. Confira antes de dizer.' : a.mais && a.mais.tipo === 'arquivo' ? 'Montada agora com os seus arquivos. Confira antes de dizer.' : 'Montada agora com os seus fatos. Confira antes de dizer.' : ''),
-        h('div.chips', null, a.q && !a.conselho && !a.web && vai('Pesquisar na internet', () => pesquisa(a)), a.c && ['', 'en', 'es'].filter(x => x !== a.en && tem(a.c, x) && (!a.en || !x)).map(x => vai('Ver em ' + emQue(x), () => { a.en = x; pinta(); })), a.alt && vai('Outra resposta', () => { const x = a.alt; a.alt = null; a.outras = [a.c, ...a.outras].slice(0, 3); a.c = null; a.a = x.a; a.l = x.l; a.mais = x.mais; a.ideia = x.ideia; pinta(); }), (a.outras || []).map(x => vai(lado(x, a.en).q, () => abre(x), { lang: l }))),
+        h('p.sts', { role: 'status' }, a.conselho ? (a.lendo ? 'Lendo a conversa e as suas notas' : a.espera ? 'Pensando no que foi dito' : a.fundo ? 'Resposta da IA. Confira antes de dizer.' : a.a ? 'Sugestão da IA. Use se fizer sentido.' : '') : a.espera ? (c ? 'Conferindo' : 'Buscando a sua resposta. Diga a frase acima e respire.')   : a.a && !c && !a.ideia ? a.mais && a.mais.tipo === 'conceito' ? 'Explicação da IA. Confira antes de dizer.' : a.mais && a.mais.tipo === 'arquivo' ? 'Montada agora com os seus arquivos. Confira antes de dizer.' : 'Montada agora com os seus fatos. Confira antes de dizer.' : ''),
+        h('div.chips', null, a.q && !a.conselho && !a.espera && vai('Aprofundar com a IA', () => fundo(a.q)), a.q && !a.conselho && !a.web && vai('Pesquisar na internet', () => pesquisa(a)), a.c && ['', 'en', 'es'].filter(x => x !== a.en && tem(a.c, x) && (!a.en || !x)).map(x => vai('Ver em ' + emQue(x), () => { a.en = x; pinta(); })), a.alt && vai('Outra resposta', () => { const x = a.alt; a.alt = null; a.outras = [a.c, ...a.outras].slice(0, 3); a.c = null; a.a = x.a; a.l = x.l; a.mais = x.mais; a.ideia = x.ideia; pinta(); }), (a.outras || []).map(x => vai(lado(x, a.en).q, () => abre(x), { lang: l }))),
         S.antes.length > 0 && h('div.chips.ant', null, h('span', null, 'Antes:'), S.antes.map(x => vai((x.c ? lado(x.c, x.en).q : x.q).slice(0, 60), () => { S.antes = S.antes.filter(y => y !== x); troca(x); pinta(); })))].filter(Boolean));
     }
     const aoVivo = sem => [h('div.memoria', { id: 'eA' }),
-      h('div.ajudas', null, !sem && bt('Me ajuda', ajuda, '', { id: 'eMe' }), bt('Contraponto', () => conselho('contra'), 'q'), bt('Perguntar', () => conselho('perguntar'), 'q', { 'aria-label': 'O que perguntar' }),
+      h('div.ajudas', null, !sem && bt('Me ajuda', ajuda, '', { id: 'eMe' }), bt('Mandar para a IA', () => fundo(), '', { id: 'eIA' }), bt('Contraponto', () => conselho('contra'), 'q'), bt('Perguntar', () => conselho('perguntar'), 'q', { 'aria-label': 'O que perguntar' }),
         h('label.arq.q', null, 'Arquivo', h('input', { type: 'file', 'aria-label': 'Subir arquivo', multiple: true, accept: ACEITA, change: e => { arquivoAgora([...e.target.files]); e.target.value = ''; } }))),
       h('form.pede', { submit: escrita }, h('input', { id: 'eP', type: 'text', maxlength: 400, autocomplete: 'off', 'aria-label': 'Escreva uma pergunta', placeholder: 'Ou escreva a pergunta aqui' }), h('button.q', null, 'Responder')), h('p.sts', { id: 'eF', role: 'status' })];
     // Escolha na tela de gravar: de onde vêm as dicas
