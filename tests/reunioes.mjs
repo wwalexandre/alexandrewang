@@ -369,6 +369,15 @@ await t('api: a pesquisa reveza os serviços e segue com o Google fora', async (
     fora = new Set(['google', '-20b', '120b']); let r = await W(); assert.deepEqual(r.j.fontes, ['exemplo.com']); fora.add('tavily'); r = await W(); assert.deepEqual(r.j.fontes, ['Wikipédia, Estoque']); fora.add('wiki'); assert.notEqual((await W()).s, 200);
   } finally { globalThis.fetch = antes; ks.forEach((k, i) => { if (v[i] === undefined) delete process.env[k]; else process.env[k] = v[i]; }); }
 });
+await t('api: a pesquisa tira o ano colado em conselho e guarda o que é dado', async () => {
+  const antes = globalThis.fetch, v = [process.env.GROQ_API_KEY, process.env.TAVILY_API_KEY]; delete process.env.GROQ_API_KEY; delete process.env.TAVILY_API_KEY; let linhas = [];
+  globalThis.fetch = (u, o) => String(u).includes(':generateContent') ? Promise.resolve(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: ['Direto.', ...linhas].join('\n') }] }, groundingMetadata: { groundingChunks: [{ web: { title: 'g.com' } }] } }] }))) : antes(u, o);
+  const W = async l => { linhas = l; const r = await P({ acao: 'ajudar', id: ID, pedido: 'web', trecho: 'ajuste manual da previsão', para: 'Como?', idioma: 'pt' }); assert.equal(r.s, 200); return r.j.l; };
+  try {
+    assert.deepEqual(await W(['O FVA positivo indica que o ajuste reduziu o erro em 2024.', 'Adote desconto progressivo perto do vencimento em 2024.', 'Equilibrar el stock evita desperdicios según la gestión multicanal de 2024.', 'Smaller orders cut excess stock, in 2025.']), ['O FVA positivo indica que o ajuste reduziu o erro.', 'Adote desconto progressivo perto do vencimento.', 'Equilibrar el stock evita desperdicios según la gestión multicanal.', 'Smaller orders cut excess stock.']);
+    const fica = ['O setor cresceu 12% em 2024.', 'A nova lei entrou em vigor em 2024.', 'O preço subiu em dezembro de 2024.', '2023: Storing data costs less in a lake.']; assert.deepEqual(await W(fica), fica);
+  } finally { globalThis.fetch = antes; ['GROQ_API_KEY', 'TAVILY_API_KEY'].forEach((k, i) => { if (v[i] !== undefined) process.env[k] = v[i]; }); }
+});
 await t('método não vira experiência', () => { assert.equal(R.metodo('Eu meço o FVA. Se subiu, eu comparo de novo.'), 'Dá para medir o FVA. Se subiu, dá para comparar de novo.'); assert.equal(R.metodo('Fine. I use this setup.'), 'Fine. You can use this setup.'); assert.equal(R.metodo('Eu reduziria o pedido.'), 'Eu reduziria o pedido.'); });
 await t('api: a dica rápida recebe o que foi dito antes', async () => { texto = JSON.stringify({ tipo: 'conceito', k: [], serve: 'nao', abre: 'É o erro médio da previsão.', l: ['Quanto menor, melhor.'] }); saiu.length = 0; assert.equal((await P({ acao: 'ajudar', id: ID, trecho: 'E isso serve para quê?', antes: 'Falamos do ZEBRA.', idioma: 'pt', cartas: [] })).s, 200); assert.ok(saiu.find(x => x.u.includes(':generateContent')).b.includes('ZEBRA')); });
 
