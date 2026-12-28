@@ -33,9 +33,20 @@
     // Continuação de uma frase cortada no meio não começa com maiúscula
     const diz = (t, f) => { if (segue && /^\p{Lu}[\p{Ll}]*(?!\p{Lu})/u.test(t)) t = t[0].toLowerCase() + t.slice(1); texto(t, f); };
     const escuta = (a, fim) => { if (a.length >= HZ * 1.2 && (fim || !sabe || a.length < HZ * 3)) { const i = m.idioma(a); if (i && i.l !== l && i.p > (sabe ? 0.6 : 0.4)) l = i.l; if (i && i.p > 0.6) sabe = true; } return m.escreve(a, l, fim); };
-    const fecha = () => { const a = b.subarray(0, n), t = m.voz(a) ? frase(escuta(a, true)) : ''; diz(t, true); fala = segue = false; visto = 0; corta(Math.max(0, n - HZ * 0.3)); };
+    // Trocou de idioma no meio do trecho: acha o ponto (cada lado com 3 s ou mais, e certeza dos dois lados)
+    function virada(a) {
+      const N = HZ * 3; if (a.length < N * 2) return 0; const i = m.idioma(a.subarray(0, N)), f = m.idioma(a.subarray(a.length - N));
+      if (!i || !f || i.l === f.l || i.p < 0.8 || f.p < 0.8) return 0; let x = N, y = a.length - N;
+      while (y - x > HZ * 0.7) { const q = (x + y) >> 1, k = m.idioma(a.subarray(Math.max(0, q - HZ), q + HZ)); if (k && k.l === i.l) x = q; else y = q; }
+      // Corta no ponto mais quieto ali perto, para não partir uma palavra
+      let melhor = Infinity, onde = (x + y) >> 1; for (let q = Math.max(0, x - HZ * 0.6 | 0); q < Math.min(a.length - 1600, y + HZ * 0.6); q += 400) { let e = 0; for (let z = q; z < q + 1600; z += 4) e += a[z] * a[z]; if (e < melhor) { melhor = e; onde = q + 800; } }
+      return onde;
+    }
+    const separa = () => { const k = virada(b.subarray(0, n)); if (!k) return; const a = b.slice(0, k), i = m.idioma(a), t = frase(m.escreve(a, i ? i.l : l, true)); if (t) diz(t, true); segue = false; corta(k); const f = m.idioma(b.subarray(0, n)); if (f) l = f.l; visto = 0; };
+    const fecha = () => { separa(); const a = b.subarray(0, n), t = m.voz(a) ? frase(escuta(a, true)) : ''; diz(t, true); fala = segue = false; visto = 0; corta(Math.max(0, n - HZ * 0.3)); };
     // Fala sem pausa: fecha no maior respiro entre palavras perto do fim, para não partir uma no meio
     function parte() {
+      const antes = n; separa(); if (n < antes) { visto = n; return; }
       const w = escuta(b.subarray(0, n), true); let k = 0, r = -1; for (let i = Math.ceil(w.length * 0.6); i < w.length - 1; i++) { const v = w[i].start - w[i - 1].end + (/[.?!]$/.test(w[i - 1].text) ? 1 : 0); if (v >= r) { r = v; k = i; } }
       if (k < 3) return fecha(); const t = frase(w.slice(0, k)); diz(t, true); segue = !/[.?!]$/.test(t); corta(Math.max(0, Math.floor((w[k - 1].end + w[k].start) / 2 * HZ))); visto = n;
     }

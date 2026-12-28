@@ -39,7 +39,7 @@
   // Duas quedas ou travadas seguidas: a reserva transcreve de 10 em 10 segundos até o serviço voltar.
   const PEDACO = 100, SOBRA = 8, VOZ = 600; // pedaços de 0,1 s
   function legenda({ token, texto: escreve, aviso, reserva }) {
-    let ws = null, pronto = false, fim = false, recente = [], base = 0, falhas = 0, troca, religa, mudo = 0, limite = 80, ocupada = false, ligando = false, parcial = '', dito = '', emenda = false, solta = '', L = null, local = false, passa = false, quebrou = false, folga;
+    let ws = null, pronto = false, fim = false, recente = [], base = 0, falhas = 0, troca, religa, mudo = 0, limite = 80, ocupada = false, ligando = false, parcial = '', dito = '', emenda = false, solta = '', L = null, local = false, passa = false, quebrou = false, folga, prova = false, esp = '', provado = 0;
     // `emenda`: a primeira frase depois de uma queda pode repetir o fim da anterior. `solta`: frase guardada sem o serviço ter fechado
     const X = window.ReunioesTexto, fecha = x => { parcial = ''; emenda = false; dito = (dito + ' ' + x).slice(-600); if (x) escreve(x, true); };
     function texto(cru, f) {
@@ -48,11 +48,13 @@
       const t = X.fala(cru, parcial, f); if (t === null) return; const x = emenda ? X.semRepetir(dito, t) : t; if (f) { solta = ''; return fecha(x); } parcial = x; if (x) escreve(x, false);
     }
     // Sem internet, ou com ela ruim, quem escreve é o motor deste aparelho. Ele recebe tudo o que ficou sem texto e segue dali
-    const Q = window.ReunioesLocal, temLocal = () => !!Q && Q.tem() && !quebrou, daqui = (t, f) => { const x = emenda ? X.semRepetir(dito, t) : t; if (f) return x ? fecha(x) : void escreve(parcial = '', false); parcial = x; escreve(x, false); };
+    const Q = window.ReunioesLocal, temLocal = () => !!Q && Q.tem() && !quebrou, daqui = (t, f) => { if (prova) { if (f && t) esp = (esp + ' ' + t).trim(); const y = f ? esp : (esp + ' ' + t).trim(); if (y) escreve(emenda ? X.semRepetir(dito, y) : y, false); return; } if (!local) return; const x = emenda ? X.semRepetir(dito, t) : t; if (f) return x ? fecha(x) : void escreve(parcial = '', false); parcial = x; escreve(x, false); };
+    // Rede só engasgada: num trecho de até 16 s, o texto do aparelho é provisório e o som fica guardado. Se o serviço volta nesse tempo, ele ouve de novo e escreve por cima
+    const firma = () => { if (!prova) return; prova = false; const x = emenda ? X.semRepetir(dito, esp) : esp; esp = ''; if (x) fecha(x); tira(provado); provado = 0; };
     function assume() {
       if (!temLocal() || (!semRede() && recente.length < (falhas ? 25 : 40))) return false;
-      clearTimeout(folga); if (!L) try { L = Q.abre({ texto: daqui, erro: () => { L = null; local = passa = false; quebrou = true; if (!fim) cai(); } }); } catch (e) { quebrou = true; return false; }
-      local = true; recente.forEach(L.som); tira(recente.length); diz(); return true;
+      clearTimeout(folga); if (!L) try { L = Q.abre({ texto: daqui, erro: () => { firma(); L = null; local = passa = false; quebrou = true; if (!fim) cai(); } }); } catch (e) { quebrou = true; return false; }
+      local = true; recente.forEach(L.som); if (semRede()) tira(recente.length); else { prova = true; esp = ''; provado = recente.length; } diz(); return true;
     }
     const diz = () => aviso(semRede() ? 'Sem internet. O texto está saindo deste aparelho, e a versão final melhora quando ela voltar.' : 'Internet ruim. O texto está saindo deste aparelho até ela firmar.');
     const b64 = p => { const u = new Uint8Array(p.buffer); let s = ''; for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(s); };
@@ -69,6 +71,7 @@
         let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : new TextDecoder().decode(e.data)); } catch (x) { return; }
         if (m.setupComplete) {
           clearTimeout(demora); if (fim) return w.close(); if (!local) return entra(w, velho);
+          if (prova) { prova = local = false; esp = ''; provado = 0; parcial = ''; L.acaba(); L = null; return entra(w, velho); }
           // O aparelho termina a frase dele antes de passar a vez. O que for dito nesse meio tempo espera e vai para o serviço
           passa = true; L.fecha().then(() => { passa = false; if (fim) return w.close(); if (w.readyState === 1) { local = false; emenda = false; return entra(w, velho); } if (L) { recente.forEach(L.som); tira(recente.length); } }); return;
         }
@@ -99,15 +102,15 @@
     return {
       som(p) {
         if (fim) return; recente.push(p); if (recente.length > 600) tira(1);
-        if (!pronto || ws.readyState !== 1) { if (passa) return; if (local) { L.som(p); return tira(recente.length); } return void (assume() || socorro()); } manda(ws, p);
+        if (!pronto || ws.readyState !== 1) { if (passa) return; if (local) { L.som(p); if (prova) { provado++; if (semRede() || provado > 160) firma(); return; } return tira(recente.length); } return void (assume() || socorro()); } manda(ws, p);
         // Rede morta sem aviso: o som se acumula sem sair. Três segundos presos e o aparelho assume
         if (ws.bufferedAmount > 130000 && performance.now() - ws.em > 6000) return saiu();
         // Ligado, com voz chegando e nenhum texto: começa de novo. Com música ou ruído, espera cada vez mais
         if (temVoz(p) && ++mudo > limite) { limite = Math.min(1200, limite * 2); const w = ws; pronto = false; ws = null; w.close(); salva(w); cai(); }
       },
       // Na pausa, a frase em andamento já vira texto guardado
-      pausa() { if (local && L && !passa) L.fecha(); },
-      para() { fim = true; clearTimeout(folga); clearTimeout(troca); clearTimeout(religa); if (window.removeEventListener) { window.removeEventListener('offline', saiu); window.removeEventListener('online', voltou); } if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } if (!L) return Promise.resolve(); const l = L; return (local ? l.fecha() : Promise.resolve()).then(l.acaba); }
+      pausa() { firma(); if (local && L && !passa) L.fecha(); },
+      para() { firma(); fim = true; clearTimeout(folga); clearTimeout(troca); clearTimeout(religa); if (window.removeEventListener) { window.removeEventListener('offline', saiu); window.removeEventListener('online', voltou); } if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } if (!L) return Promise.resolve(); const l = L; return (local ? l.fecha() : Promise.resolve()).then(l.acaba); }
     };
   }
 

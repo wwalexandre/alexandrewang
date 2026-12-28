@@ -24,6 +24,8 @@ Página privada `/reunioes/`, com o login da Central. Feita em 27/12/2026.
 
 - **Motor no aparelho:** `reunioes/motor/`, baseado no TinyASR (GPL-3.0, origem e versão em `ORIGEM.md`). São 39 MB, baixados uma vez, conferidos por SHA-256 e guardados no aparelho. Sem rede móvel paga, baixa sozinho 4 s depois de abrir; em rede móvel, só com um toque.
 - **Quando entra:** serviço online desligado, sem resposta ou com o som parado na fila. Não depende só do aviso do navegador, que às vezes diz que há rede quando não há. Assume em cerca de 3 s, recebe também o som que o serviço não respondeu e devolve a vez depois de fechar a frase.
+- **O online é o principal:** se a rede só engasga, o texto do aparelho é provisório por até 16 s de fala. Voltando nesse tempo, o serviço ouve de novo e escreve por cima. Sem rede de verdade, ou passando disso, o texto do aparelho fica guardado.
+- **Idiomas misturados:** cada trecho é lido num idioma só; quando ele muda no meio, o trecho é dividido no ponto da troca. Portunhol dentro da mesma frase ainda sai com erro.
 - **Isolamento:** o motor roda num worker com política própria (`connect-src 'none'`) e o WebAssembly só importa um relógio. Ele não alcança a rede.
 - **Memória:** cerca de 140 MB a mais enquanto transcreve. É solta depois de 90 s de internet firme.
 - **Erro nos trechos medidos, com frases fechadas:** português 9,8%, inglês 4,6% a 10,6%, espanhol 3,1% numa entrevista montada e 22,3% numa palestra com aplausos. É pior que o online, por isso a versão final é refeita quando a rede volta.
