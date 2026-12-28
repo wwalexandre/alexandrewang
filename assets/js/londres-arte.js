@@ -34,5 +34,6 @@
   const RIO = [[-.24, 51.4835], [-.2310, 51.4790], [-.2217, 51.4722], [-.2060, 51.4655], [-.1900, 51.4665], [-.1780, 51.4775], [-.1630, 51.4838], [-.1500, 51.4852], [-.1350, 51.4845], [-.1262, 51.4885], [-.1235, 51.4960], [-.1217, 51.5030], [-.1165, 51.5080], [-.1050, 51.5097], [-.0950, 51.5090], [-.0850, 51.5066], [-.0750, 51.5046], [-.0620, 51.5020], [-.0500, 51.5058], [-.0300, 51.5075]];
   const W = 720, ox = -.236, oy = 51.538, k = W / (.196 * .6225), X = lo => (lo - ox) * .6225 * k, Y = la => (oy - la) * k, H = Math.round(Y(51.4645));
   const curva = q => q.reduce((a, [x, y], i) => { if (!i) return 'M' + X(x) + ' ' + Y(y); const [px, py] = q[i - 1], mx = (X(px) + X(x)) / 2, my = (Y(py) + Y(y)) / 2; return a + (i === 1 ? 'L' + mx + ' ' + my : 'Q' + X(px) + ' ' + Y(py) + ' ' + mx + ' ' + my); }, '');
-  window.LondresArte = { s, ponte, cena, icone, mapa: { X, Y, W, H, rio: curva(RIO) } };
+  const busao = () => s('svg', { viewBox: '-1 -1 60 40', 'aria-hidden': 'true' }, onibus());
+  window.LondresArte = { s, ponte, cena, icone, onibus: busao, mapa: { X, Y, W, H, rio: curva(RIO) } };
 })();

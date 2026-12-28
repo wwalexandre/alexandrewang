@@ -507,3 +507,17 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Ordenar o dia** (`assets/js/londres-dia.js`, documento `lo_ord`): menor deslocamento, sem mudar o ritmo do dia, a reserva nem o que já foi visitado. Só aparece com ganho de 5 minutos ou mais, e dá para voltar.
 - **Plano de chuva:** nos 7 dias antes, com 50% de chance ou mais e pelo menos 1 mm no período. Sugere um lugar coberto da própria lista e o parque vai para um dia seco. Nada muda sem o toque do dono.
 - **Aprendido:** a previsão ia direto do navegador para fora, e a checagem de segurança recusou. Passou para `api/tempo.js`, e a página continua sem falar com site de fora.
+
+### 28/12/2026: Londres, animação e transição, etapa 2
+
+- Publicada com o OK do Alexandre. A branch `londres-movimento` juntou a etapa 1 com o voto, a chuva e o caminho. Arquivo novo: `assets/js/londres-movimento.js`.
+- **Transição por área:** porta do metrô (Roteiro), pino que cresce do ponto tocado (Lugares), capa de guia (Dicas), cortina (Eventos), painel de estação (Planejar). Cerca de meio segundo. Entre abas da mesma área continua a transição curta.
+- **Mouse:** a foto da porta acompanha o cursor, a capa ganha uma lanterna à noite, o cartão mostra o metrô mais perto e levanta o pino no mapa. No celular, nada depende disso.
+- **Voto:** a foto se arrasta para os lados. Menos de 96 px não conta, para rolagem não virar voto. Os botões continuam.
+- **Corrigido da etapa 1:** o menu do celular perdia a posição fixa, o brilho das fotos piscava sem parar, a marca do menu saía sempre do zero e o botão de noite cobria o "Próximo" no celular.
+- **Aprendido:** quem manda na troca de tela é o relógio, não o fim da animação. Com a aba escondida, o navegador para de desenhar e a página ficaria presa atrás do pano.
+
+### 28/12/2026: Londres, animação e transição, etapa 1
+
+- Veio da branch `londres-animacao-etapa1`, publicada junto com a etapa 2. Abertura com degradê e saudação pela hora de Londres, contagem e progresso revelados, portas escalonadas, sublinhado da aba deslizando na cor da seção, faixa de dias com anterior, próximo e progresso da viagem, cartões com entrada ao filtrar, ficha abrindo e fechando no mesmo ponto, resposta ao toque, esqueleto de foto e modo noite pela hora de Londres com botão manual e preferência salva.
+- Identidade preservada: Barlow, Barlow Condensed, branco, azul-marinho, cor por seção, capa, portas, navegação, login, cópia sem internet e sincronização. Movimento só com `transform` e `opacity`, entre 180 e 320 ms na interface, até 600 ms em abertura e tema, com movimento reduzido respeitado.

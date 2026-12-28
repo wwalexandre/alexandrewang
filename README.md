@@ -25,7 +25,7 @@ Este README serve para duas coisas: explicar o site e permitir que **qualquer pe
 
 ## Estado atual (leia primeiro)
 
-Atualizado em 27/12/2026.
+Atualizado em 28/12/2026.
 
 | Item | Situação |
 |---|---|
@@ -42,6 +42,7 @@ Atualizado em 27/12/2026.
 | Sem internet | Feito em 27/12/2026. Central, TV, Dados, Inglês, Londres e Treinos abrem com a última cópia do aparelho, guardam o que for mudado e enviam na volta. Tudo passa por `assets/js/semrede.js` (fila, junção de dois aparelhos, faixa de aviso) e `assets/js/sw-base.js` (telas guardadas). Arquivo novo numa dessas páginas entra na lista do `sw.js` da pasta; `node tests/semrede.mjs` confere. Links de acesso continuam pedindo internet, para poderem ser desligados. |
 | Lugares novos em Londres | Feito em 28/12/2026. Outra IA grava uma lista num repositório privado, o GitHub Actions envia a `londres_receber` e o lugar aparece na página, sem publicar o site. O roteiro ganhou foto por lugar e períodos do dia. Se a foto não puder carregar, aparece a letra do lugar |
 | Londres: ficha, filtro e dinheiro | Feito em 28/12/2026. Cada lugar abre uma ficha com mapa, preço, metrô e dicas (`londres-ficha.js`, documento `lo_det`). A legenda do mapa filtra. O dinheiro virou painel por dia, tipo e atração (`londres-dinheiro.js`) |
+| Londres: animação e transição | Etapas 1 e 2 no ar desde 28/12/2026. Etapa 1: abertura e saudação pela hora de Londres, faixa de dias, modo noite com botão. Etapa 2 (`londres-movimento.js`): cada área abre de um jeito, a foto acompanha o mouse, o cartão acende o pino do mapa, o ônibus anda no roteiro e o voto se arrasta |
 | Londres: eventos e melhorias | 28/12/2026. Qualquer IA propõe evento, correção de preço e ideia por `londres_novidades`, e um robô do GitHub Actions lê agendas abertas sem IA. A escolha do dono fica em `lo_evd` e `lo_idd`, que a entrada nunca escreve. Mudança de código continua por branch, com prévia da Vercel e OK antes da `main`. |
 | Central atualizada por outra IA | Feito em 28/12/2026. Uma IA grava arquivos num repositório privado, o GitHub Actions envia a `central_receber` e a página muda, sem publicar o site. Informação mais velha não entra por cima da mais nova. |
 | Treino de inglês | Desde 27/12/2026, em `/ingles/`, com o login da Central. As perguntas ficam no documento privado `en_base`, nunca no repositório |
