@@ -498,3 +498,10 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Pastas:** as gravações ganham assunto, no padrão da Central. A IA separa e o dono troca ou cria pasta na própria tela.
 - **Mandar para a IA:** botão que leva a conversa até ali, responde em partes e pesquisa na internet em seguida.
 - **Dicas mais fundas:** a dica rápida só recebia a última pergunta. Agora recebe também o que foi dito antes e as notas de estudo.
+
+### 28/12/2026: Londres com voto, chuva e caminho
+
+- **Voto de cada um** (`assets/js/londres-voto.js`, documentos `lo_vot` e `lo_vtl`, função `votar_link`): um lugar por vez. O voto do outro só aparece depois do seu. O resultado separa o que todos querem, o que falta conversar e o que ninguém faz questão.
+- **Ordenar o dia** (`assets/js/londres-dia.js`, documento `lo_ord`): menor deslocamento, sem mudar o ritmo do dia, a reserva nem o que já foi visitado. Só aparece com ganho de 5 minutos ou mais, e dá para voltar.
+- **Plano de chuva:** nos 7 dias antes, com 50% de chance ou mais e pelo menos 1 mm no período. Sugere um lugar coberto da própria lista e o parque vai para um dia seco. Nada muda sem o toque do dono.
+- **Aprendido:** a previsão ia direto do navegador para fora, e a checagem de segurança recusou. Passou para `api/tempo.js`, e a página continua sem falar com site de fora.

@@ -1,7 +1,7 @@
 // Guarda as telas para abrir sem internet. Só arquivos públicos: os dados ficam na cópia do aparelho.
 // Arquivo novo na página? Acrescente aqui. O tests/semrede.mjs confere.
 importScripts('/assets/js/sw-base.js');
-self.guardaTelas('treinos-2', [
+self.guardaTelas('treinos-3', [
   '/treinos/',
   '/treinos/icone-192.png',
   '/treinos/icone-180.png',

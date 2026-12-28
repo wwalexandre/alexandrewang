@@ -95,6 +95,10 @@ conferir('assistente privado recusa quem não entrou', (await pedir(assistente, 
 const falsoIA = await pedir(assistente, { method: 'POST', headers: { authorization: 'Bearer aaa.bbb.ccc', 'content-type': 'application/json' }, body: JSON.stringify({ pergunta: 'Qual é o plano de hoje?' }) });
 conferir('assistente privado recusa sessão falsa', falsoIA.status === 401, 'status ' + falsoIA.status);
 
+const tempo = await pedir(SITE + '/api/tempo'), jTempo = await tempo.json().catch(() => ({}));
+conferir('previsão responde só com os números', tempo.status === 200 ? Object.keys(jTempo).sort().join() === 'em,l' : tempo.status === 502, 'status ' + tempo.status);
+conferir('previsão recusa POST', (await pedir(SITE + '/api/tempo', { method: 'POST' })).status === 405);
+
 for (const c of ['reuniao', 'mcp']) {
   const u = SITE + '/api/' + c, post = (h, b) => pedir(u, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(b) });
   conferir(`${c} recusa GET`, (await pedir(u)).status === 405);
@@ -117,6 +121,10 @@ if (SB_URL && SB_KEY) {
     conferir(`banco: leitura pública de ${t} funciona`, r.status === 200, 'status ' + r.status);
     const w = await sb(`/rest/v1/${t}`, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ slug: 'teste-vigia' }) });
     conferir(`banco: público não grava em ${t}`, w.status >= 400, 'status ' + w.status);
+  }
+  for (const [c, l, v] of [['A'.repeat(43), 'lib', 'quero'], ['', 'lib', 'quero'], ["' or 1=1 --", 'lib', '<b>']]) {
+    const r = await sb('/rest/v1/rpc/votar_link', { method: 'POST', body: JSON.stringify({ p_chave: c, p_lugar: l, p_voto: v }) });
+    conferir('banco: chave errada não vota', r.status === 200 && (await r.json().catch(() => null)) === false, 'status ' + r.status);
   }
   const ins = await sb('/rest/v1/admins', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({}) });
   conferir('banco: ninguém vira admin pela API', ins.status >= 400, 'status ' + ins.status);
