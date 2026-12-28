@@ -47,7 +47,7 @@
     try { const r = await F.envia(); if (!r) return; guarda(); if (r.mudou) desenha(); st('Salvo em todos os aparelhos.'); RV.ok(); }
     catch (e) { guarda(); st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); RV.caiu(); }
   }
-  const salva = (id, v) => { M[id] = v; pend[id] = Date.now() + Math.random(); guarda(); desenha(); envia(); };
+  const salva = (id, v) => { M[id] = CT.comNome(D, M, id, v); pend[id] = Date.now() + Math.random(); guarda(); desenha(); envia(); };
   async function baixa() {
     const tudo = [], t0 = Date.now();
     for (let i = 0; ; i += 1000) {
@@ -179,9 +179,9 @@
       if (!v || !v.at) continue;
       const p = /^(\d{4}-\d\d-\d\d)_(.+)$/.exec(id);
       if (p && v.ok) {
-        const t = fixo[p[2]] || (p[2] === 't' ? 'Treino: ' + fixoDe(p[1])[1] : tx[id]);
+        const t = fixo[p[2]] || (p[2] === 't' ? 'Treino: ' + fixoDe(p[1])[1] : v.t || tx[id]);
         if (t) o.push({ d: v.at, t, k: p[2] === 'ler' ? 'leitura' : p[2], id });
-      } else if (id.startsWith('x_') && v.ok) { if (tx[id]) o.push({ d: v.at, t: tx[id], k: '', id });
+      } else if (id.startsWith('x_') && v.ok) { if (v.t || tx[id]) o.push({ d: v.at, t: v.t || tx[id], k: '', id });
       } else if (id.startsWith('r_') && v.ok) o.push({ d: v.at, t: v.t, k: v.k, m: v.m, id });
       else if (id.startsWith('q_') && v.ok) o.push({ d: v.at, t: v.n + (v.n === 1 ? ' pergunta' : ' perguntas') + ' no Treinar, ' + v.c + (v.c === 1 ? ' certa' : ' certas'), k: 'perguntas' });
       else if (id.startsWith('c_') && v.col === 'feito' && !v.del) o.push({ d: v.at, t: 'Cartão concluído: ' + v.t, k: '' });
@@ -425,7 +425,7 @@
     const x = achaT(ficha); if (!x) { aba = 'hoje'; return hoje(); }
     return [musicaB(), CP.tela({ br, tarefas: daMeta, D, M, h, bt, det, x, salva, marca, ok, url, copia, soma, quandoE, dura, prox: proxDia(x.d > hj() ? x.d : hj()), hoje: hj(), g: metaT(x), metas: D.metas, vai, volta: () => vai(deT === 'tarefa' ? 'hoje' : deT), sql: q => { sqlQ = q; vai('sql'); }, lab: l => { const x = CL.acha(l[0]), f = (M['lab_' + l[0]] || {}).f || {}; deLab = true; abreLab(l[0], (l[1] && !f[l[1]] ? l[1] : (x.M.find(m => !f[m.id]) || x.M[0]).id)); } })].flat(2);
   }
-  const varios = l => { l.forEach(([id, v]) => { M[id] = v; pend[id] = Date.now() + Math.random(); }); guarda(); desenha(); envia(); };
+  const varios = l => { l.forEach(([id, v]) => { M[id] = CT.comNome(D, M, id, v); pend[id] = Date.now() + Math.random(); }); guarda(); desenha(); envia(); };
   const sql = () => [!ficha && !sqlQ && sub(SUBT), (ficha || sqlQ) && bt('Voltar', () => (ficha ? vai('tarefa') : vai('treinar')), 'lk', { id: 'tVolta' }), CS.tela({ h, bt, det, M, desenha, casca: c => CL.acha('dbx').casca({ h, ic: CL.ic, k: (id, x, cl, nm) => h('button' + (cl ? '.' + cl.trim().split(/\s+/).join('.') : ''), { type: 'button', 'data-lb': id, 'aria-label': nm || null, click: () => st(CL.acha('dbx').G[id] || 'Este botão é só da tela de treino.') }, x) }, 'sb-sql', c, '.dbsql'), salva, varios, copia, hoje: hj(), quais: sqlQ })];
   // Calendário: o que é compromisso, passo do plano e chegada de meta, no mesmo lugar
   const chaveT = x => (x.nova ? 'tn_' + x.id.slice(2) : 'ed_' + x.id);

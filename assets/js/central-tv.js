@@ -31,6 +31,7 @@
     D = c; M = n; em = Date.now(); const { data: ap } = await sb.from('central_apps').select('app,resumo'); if (ap) A = Object.fromEntries(ap.map(x => [x.app, x.resumo || {}])); if (M.en_resumo) A.ingles = M.en_resumo; if (D) guarda();
   }
   async function salva(id, v) {
+    v = window.CentralTarefas.comNome(D || {}, M, id, v);
     const antes = M[id]; M[id] = v;
     try { const c = JSON.parse(localStorage.getItem(CH) || 'null') || {}; if (!(id in (c.pend || {}))) { c.base = { ...c.base }; if (antes === undefined) delete c.base[id]; else c.base[id] = JSON.stringify(antes); } c.pend = { ...c.pend, [id]: Date.now() + Math.random() }; c.M = { ...c.M, [id]: v }; localStorage.setItem(CH, JSON.stringify(c)); } catch (e) { /* sem espaço */ }
     anima = false; desenha(); await envia();

@@ -440,3 +440,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Sair da conta** agora apaga também as cópias de Treinos, Dados e Inglês do aparelho. Antes só apagava Central e Londres.
 - **Compartilhar por link** aparece na primeira tela de Londres, em Hoje e em Projetos na Central.
 - **Aprendido:** sem a conta, o banco responde lista vazia, e não erro. Nunca trocar a cópia por uma resposta vazia.
+- **Concluídas não se perdem:** cada tarefa feita guarda o próprio nome (`t`) junto da marca. Se o plano trocar ou tirar a tarefa, ela continua concluída e no histórico. Conferir com `node tests/concluidas.mjs`.
