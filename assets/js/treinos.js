@@ -2,7 +2,8 @@
 // ou de um link de acesso. Este arquivo é público e não tem dado pessoal. Todo texto entra como texto.
 (() => {
   'use strict';
-  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
+  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: window.SemRede.busca } });
+  const CV = window.Links && window.Links.daUrl();
   const LK = window.Links;
   const $ = i => document.getElementById(i), NS = 'http://www.w3.org/2000/svg';
   const cria = n => (t, p, ...c) => { const [g, ...k] = t.split('.'), e = n ? document.createElementNS(NS, g) : document.createElement(g); if (k.length) e.setAttribute('class', k.join(' ')); for (const a in p || {}) { const v = p[a]; if (v == null || v === false) continue; if (a === 'click' || a === 'change') e.addEventListener(a, v); else if (a === 'value' || a === 'checked') e[a] = v; else e.setAttribute(a, v === true ? '' : v); } e.append(...c.flat(9).filter(x => x != null && x !== false)); return e; };
@@ -16,10 +17,15 @@
   let D = null, M = {}, uid = '', pend = {}, aba = 'inicio', fp = 'Gold+', fr = '', ft = '', mes = '', dia = '', enviando = false, voltando = false, sPl = 'Gold+', sN = '3', sQ = '2';
 
   // ---------- Dados ----------
-  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, M, pend })); } catch (e) { /* sem espaço */ } }, st = t => { $('st').textContent = t; };
-  async function envia() { if (enviando || !Object.keys(pend).length) return; enviando = true; const l = { ...pend }; let error = true; try { ({ error } = await sb.from('central_docs').upsert(Object.keys(l).map(id => ({ user_id: uid, id, dados: M[id], atualizado_em: new Date().toISOString() })), { onConflict: 'user_id,id' })); } catch (e) { /* sem internet */ } enviando = false; if (error) { st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); return; } for (const k in l) if (pend[k] === l[k]) delete pend[k]; guarda(); st('Salvo em todos os aparelhos.'); if (Object.keys(pend).length) envia(); }
+  const SR = window.SemRede, F = SR.fila({ sb, le: () => ({ uid, M, pend }) }); let em = 0;
+  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, M, pend, base: F.base(), em })); } catch (e) { /* sem espaço */ } }, st = t => { $('st').textContent = t; };
+  async function envia() {
+    if (!Object.keys(pend).length) return; if (navigator.onLine === false) { RV.caiu(); return; }
+    try { const r = await F.envia(); if (!r) return; guarda(); if (r.mudou) desenha(); st('Salvo no celular e no computador.'); RV.ok(); }
+    catch (e) { guarda(); st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); RV.caiu(); }
+  }
   const salva = (id, v) => { if (RO) return; M[id] = v; pend[id] = Date.now() + Math.random(); guarda(); desenha(); envia(); };
-  async function baixa() { const { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.treinos,id.like.tr\\_*'); if (error) throw error; const N = {}; let d = null; data.forEach(x => { if (x.id === 'treinos') d = x.dados; else N[x.id] = x.dados; }); for (const k in pend) N[k] = M[k]; D = d; M = N; guarda(); }
+  async function baixa() { const t0 = Date.now(), { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.treinos,id.like.tr\\_*'); if (error) throw error; const N = {}; let d = null; data.forEach(x => { if (x.id === 'treinos') d = x.dados; else N[x.id] = x.dados; }); if (D && !d) throw new Error('sessao'); D = d; M = F.recebe(N, t0); em = Date.now(); guarda(); }
   const ok = () => (M.tr_ok || {}).f || {}, lug = i => D.lug.find(x => x.id === i), feitos = () => (M.tr_fui || {}).f || {}, topoD = i => soma(D.topo.de, i);
   // O roteiro do mês do topo já vem pronto; o que for mudado no calendário vale mais.
   const plano = d => { const m = (M.tr_cal || {}).f || {}; if (d in m) return m[d] ? { id: m[d], x: '' } : null; const y = D.topo && D.topo.sem.find(z => topoD(z[0]) === d); return y ? { id: y[1], x: y[2] } : null; };
@@ -27,7 +33,7 @@
   // ---------- Início ----------
   const raia = () => s('svg', { viewBox: '0 0 600 400', class: 'raia', 'aria-hidden': 'true' }, [0, 1, 2, 3].map(i => s('rect', { x: 20 + i * 42, y: 20 + i * 42, width: 2400, height: 360 - i * 84, rx: 180 - i * 42, class: 'r' + i })));
   function inicio() {
-    const f = ok(), n = (D.agora || []).find(x => !f[x[0]]), T = { planos: 'O que cada plano abre e quanto custa', lugares: 'Mapa e lista, pelo plano que vocês têm', cal: 'Mês a mês, com o mês do topo pronto', links: 'Mandar para alguém ver' };
+    const f = ok(), n = (D.agora || []).find(x => !f[x[0]]), T = { planos: 'O que cada plano abre e quanto custa', lugares: 'Mapa e lista, pelo plano que vocês têm', cal: 'Mês a mês, com o mês do topo pronto', links: 'Criar um link para alguém ver' };
     return [h('header.capa.pista', null, raia(), h('div.ct', null, h('h1', { id: 'tit', tabindex: '-1' }, D.conclusao), h('p', null, D.porque))),
       !RO && n && h('section.uma', null, h('h2', null, 'Primeiro, isto'), h('p.ut', null, n[1]), h('p', null, n[2] + ' Até ' + br(n[3]) + '.'), h('div.row', null, bt('Já fiz', () => marca(n[0]), 'p', { id: 'umaF' }))),
       ve('planos') && D.planos && h('section', null, h('h2', null, 'A subida, em quatro degraus'), h('ol.deg', null, D.planos.map(p => h('li.' + COR[p[0]], null, h('b', null, p[0]), h('span', null, din(p[1]) + ' por pessoa'), h('p', null, p[3]))))),
@@ -100,14 +106,17 @@
   // ---------- Entrada ----------
   const tela = k => { if (k === 'app') document.title = 'Treinos'; ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; };
   const copia = () => { try { return JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { return null; } };
-  const usa = c => { uid = c.uid; D = c.D; M = c.M || {}; pend = c.pend || {}; tela('app'); desenha(); };
+  const usa = c => { uid = c.uid; D = c.D; M = c.M || {}; pend = c.pend || {}; em = c.em || 0; F.abre(c); tela('app'); desenha(); };
   async function abre(sessao) {
-    try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; } } catch (e) { /* sem internet: segue com a cópia */ }
-    const c = copia(); uid = sessao.user.id; if (c && c.uid === uid && c.D) usa(c); else { D = null; M = {}; pend = {}; }
-    try { await baixa(); if (!D) { tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } tela('app'); desenha(); st('Sincronizado.'); envia(); DL.atualiza(); }
-    catch (e) { if (D) st('Sem conexão. Mostrando a cópia deste aparelho.'); else { tela('boot'); $('boot').textContent = 'Não consegui carregar. Confira a internet e abra de novo.'; } }
+    try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return true; } } catch (e) { /* sem internet: segue com a cópia */ }
+    if (!(D && uid === sessao.user.id)) { const c = copia(); uid = sessao.user.id; if (c && c.uid === uid && c.D) usa(c); else { D = null; M = {}; pend = {}; em = 0; } }
+    try { await baixa(); if (!D) { tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return true; } tela('app'); desenha(); st('Sincronizado.'); ligada = true; await envia(); DL.atualiza(); return !Object.keys(pend).length; }
+    catch (e) { semConexao(); return false; }
   }
-  async function entrar(f) { const b = f.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); }
+  let ligada = false;
+  function semConexao() { if (D) st('Sem conexão. Mostrando a cópia deste aparelho.'); else { tela('boot'); $('boot').textContent = SR.SEM; } RV.caiu(); }
+  const RV = CV ? { caiu() {}, ok() {}, tenta() {} } : SR.vigia({ n: () => F.n(), em: () => em, pronto: () => ligada, tenta: async () => { const s2 = await SR.sessao(sb); if (!s2) { D = null; tela('login'); return false; } if (!ligada) { if (!(await abre(s2))) throw new Error('rede'); return; } const r = await F.envia(); if (r) guarda(); await baixa(); desenha(); st('Sincronizado.'); } });
+  async function entrar(f) { const b = f.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = window.SemRede.erroLogin(error); return; } $('se').value = ''; abre(data.session); }
   async function codigo(f) {
     const b = f.querySelector('button'), er = $('mfaErr'), code = $('cod').value.replace(/\D/g, ''); er.textContent = ''; if (code.length !== 6) { er.textContent = 'Digite os 6 números do app.'; return; } b.disabled = true;
     const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0], { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true }; b.disabled = false;
@@ -115,13 +124,13 @@
   }
   const h0 = location.hash.slice(1); if (TELA[h0]) aba = h0;
   addEventListener('popstate', e => { const k = RO ? (e.state && e.state.k) || 'inicio' : location.hash.slice(1) || 'inicio'; if (D && k !== aba) { voltando = true; vai(k); voltando = false; } });
-  let ult = Date.now(); document.addEventListener('visibilitychange', async () => { if (RO || document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); try { await envia(); await baixa(); desenha(); st('Sincronizado.'); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); } });
-  addEventListener('online', envia);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/treinos/sw.js', { scope: '/treinos/' }).catch(() => { /* sem o modo offline, o resto funciona */ });
-  // Sem internet, a sessão pode não renovar: vale a cópia que já está neste aparelho
-  const semRede = () => { const c = !navigator.onLine && copia(); if (c && c.D) { usa(c); st('Sem conexão. Mostrando a cópia deste aparelho.'); } else tela('login'); };
+  let ult = Date.now(); document.addEventListener('visibilitychange', () => { if (RO || document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); RV.tenta(); });
+  SR.liga('/treinos/sw.js', '/treinos/');
   // Aberta por um link de acesso: não olha login nem cópia do aparelho, só o que o link traz
-  const CV = LK && LK.daUrl();
   if (CV) LK.abre(sb, CV).then(r => { if (!r || r.tipo !== 'treinos') { tela('boot'); $('boot').textContent = 'Este link não está mais ativo. Peça outro a quem mandou.'; $('boot').classList.add('fim'); return; } RO = r.partes; D = r.dados.D; M = r.dados.M || {}; aba = 'inicio'; tela('app'); desenha(); }, () => { tela('boot'); $('boot').textContent = 'Não consegui abrir. Confira a internet e tente de novo.'; });
-  else sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else semRede(); }, semRede);
+  else {
+    // Abre na hora com a última cópia e atualiza por trás. Sem internet, fica na cópia.
+    const eu = SR.dono(), c = eu && copia(); if (c && c.uid === eu && c.D) { usa(c); st('Atualizando...'); } if (eu && navigator.onLine === false) semConexao();
+    SR.sessao(sb).then(x => { if (x) abre(x); else { D = null; tela('login'); } }, semConexao);
+  }
 })();

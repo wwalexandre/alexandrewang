@@ -3,7 +3,7 @@
 // Todo texto entra como texto, nunca como HTML.
 (function () {
   'use strict';
-  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
+  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: window.SemRede.busca } });
   const $ = i => document.getElementById(i), { cena, icone } = window.LondresArte, FT = window.LondresFotos || {}, LK = window.Links;
   const h = (t, p, ...c) => { const [tag, ...cl] = t.split('.'), n = document.createElement(tag); if (cl.length) n.className = cl.join(' '); for (const [k, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (k === 'click' || k === 'change') n.addEventListener(k, v); else if (k === 'value' || k === 'checked') n[k] = v; else n.setAttribute(k, v === true ? '' : v); } n.append(...c.flat(9).filter(x => x != null && x !== false)); return n; };
   const bt = (t, f, cl, p) => h('button' + (cl ? '.' + cl : ''), { type: 'button', click: f, ...p }, t);
@@ -18,17 +18,19 @@
   const aberto = new Set();
 
   // ---------- Cópia no aparelho e banco ----------
-  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, M, pend })); } catch (e) { /* sem espaço */ } }, st = t => { $('st').textContent = t; };
+  const CV = LK && LK.daUrl(); // aberta por um link de acesso
+  const SR = window.SemRede, F = SR.fila({ sb, le: () => ({ uid, M, pend }) }); let em = 0;
+  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, M, pend, base: F.base(), em })); } catch (e) { /* sem espaço */ } }, st = t => { $('st').textContent = t; };
   async function envia() {
-    if (enviando || !Object.keys(pend).length) return; enviando = true; const lote = { ...pend }; let error = true;
-    try { ({ error } = await sb.from('central_docs').upsert(Object.keys(lote).map(id => ({ user_id: uid, id, dados: M[id], atualizado_em: new Date().toISOString() })), { onConflict: 'user_id,id' })); } catch (e) { /* sem internet */ }
-    enviando = false; if (error) { st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); return; }
-    for (const k in lote) if (pend[k] === lote[k]) delete pend[k]; guarda(); st('Salvo no celular e no computador.'); if (Object.keys(pend).length) envia();
+    if (!Object.keys(pend).length) return; if (navigator.onLine === false) { RV.caiu(); return; }
+    try { const r = await F.envia(); if (!r) return; guarda(); if (r.mudou) desenha(); st('Salvo no celular e no computador.'); RV.ok(); }
+    catch (e) { guarda(); st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); RV.caiu(); }
   }
   const salva = (id, v) => { if (RO) return; M[id] = v; pend[id] = Date.now() + Math.random(); guarda(); desenha(); envia(); };
   async function baixa() {
-    const { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.londres,id.eq.cf_londres,id.like.lo_*'); if (error) throw error;
-    const n = {}; for (const x of data) if (x.id === 'londres') D = x.dados; else n[x.id] = x.dados; for (const k in pend) n[k] = M[k]; M = n; guarda();
+    const t0 = Date.now(), { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.londres,id.eq.cf_londres,id.like.lo_*'); if (error) throw error;
+    if (D && !data.some(x => x.id === 'londres')) throw new Error('sessao'); // sem a conta, o banco responde vazio: nunca apagar a cópia por isso
+    const n = {}; for (const x of data) if (x.id === 'londres') D = x.dados; else n[x.id] = x.dados; M = F.recebe(n, t0); em = Date.now(); guarda();
   }
 
   // ---------- Contas ----------
@@ -72,6 +74,7 @@
       la && cartaoDia(hj(), true),
       x && h('section.uma', null, h('h2', null, 'Se for fazer uma coisa só'), h('p.ut', null, x.t), h('p', null, x.x), h('div.row', null, bt('Já fiz', () => marca(x.id), 'p', { id: 'umaF' }), x.u && h('a.b', { href: x.u, ...(x.u[0] === '#' ? {} : { target: '_blank', rel: 'noopener' }) }, x.ut))),
       D.aviso && !ok().lic && h('p.aviso', null, D.aviso), portas(),
+      h('p', { style: 'margin-top:20px' }, bt('Compartilhar por link', () => vai('links'), 'p', { id: 'irL' })),
       h('section', null, h('h2', null, 'Como está o preparo'), h('div.linhas', null, SUB0.slice(0, 4).map(([k, nome]) => { const [q, t2, un, txt] = g[k]; return h('button.linha.l-planejar', { type: 'button', id: 'pr' + k, click: () => vai(k) }, h('span.ln', null, icone(k), h('b', null, nome)), h('span.tr', { 'aria-hidden': 'true' }, Array.from({ length: t2 }, (_, i2) => h('i' + (i2 < q ? '.f' : '')))), h('span.lq', null, txt || q + ' de ' + t2 + ' ' + un)); }))),
       h('section', null, h('details', { id: 'dtD' }, h('summary', null, 'Mudar as datas'), h('form.duas', { id: 'fdat' }, h('p', null, h('label', { for: 'dde' }, 'Primeiro dia'), h('input', { type: 'date', id: 'dde', value: de(), required: true })), h('p', null, h('label', { for: 'dat' }, 'Último dia'), h('input', { type: 'date', id: 'dat', value: ate(), required: true })), h('button', null, 'Salvar datas')), h('p.g', null, 'O roteiro, os prazos e a conta mudam junto. Os eventos ficam na data deles.')), D.nota && h('p.g', null, D.nota)),
       h('p', null, h('a', { href: '/central/' }, 'Voltar para a Minha Central'))];
@@ -227,14 +230,19 @@
   // ---------- Entrada ----------
   const tela = k => { if (k === 'app') document.title = 'Londres'; ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; };
   const copia = () => { try { return JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { return null; } };
-  const usa = c => { uid = c.uid; D = c.D; M = c.M || {}; pend = c.pend || {}; tela('app'); desenha(); };
+  const usa = c => { uid = c.uid; D = c.D; M = c.M || {}; pend = c.pend || {}; em = c.em || 0; F.abre(c); tela('app'); desenha(); };
   async function abre(sessao) {
-    try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; } } catch (e) { /* sem internet: segue com a cópia */ }
-    const c = copia(); uid = sessao.user.id; if (c && c.uid === uid && c.D) usa(c); else { D = null; M = {}; pend = {}; }
-    try { await baixa(); if (!D) { tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } tela('app'); desenha(); st('Sincronizado.'); envia(); DL.atualiza(); }
-    catch (e) { if (D) st('Sem conexão. Mostrando a cópia deste aparelho.'); else { tela('boot'); $('boot').textContent = 'Não consegui carregar. Confira a internet e abra de novo.'; } }
+    try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return true; } } catch (e) { /* sem internet: segue com a cópia */ }
+    if (!(D && uid === sessao.user.id)) { const c = copia(); uid = sessao.user.id; if (c && c.uid === uid && c.D) usa(c); else { D = null; M = {}; pend = {}; em = 0; } }
+    try { await baixa(); if (!D) { tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return true; } tela('app'); desenha(); st('Sincronizado.'); ligada = true; await envia(); DL.atualiza(); guardaFotos(); return !Object.keys(pend).length; }
+    catch (e) { semConexao(); return false; }
   }
-  async function entrar(f) { const b = f.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); }
+  let ligada = false;
+  // As fotos ficam no aparelho do dono, para abrir no avião e no metrô
+  const guardaFotos = () => { if ('serviceWorker' in navigator && !(navigator.connection && navigator.connection.saveData)) navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ fotos: Object.keys(FT).map(k => '/assets/img/londres/' + k + '.webp') }), () => { /* sem cópia das telas */ }); };
+  function semConexao() { if (D) st('Sem conexão. Mostrando a cópia deste aparelho.'); else { tela('boot'); $('boot').textContent = SR.SEM; } RV.caiu(); }
+  const RV = CV ? { caiu() {}, ok() {}, tenta() {} } : SR.vigia({ n: () => F.n(), em: () => em, pronto: () => ligada, tenta: async () => { const s2 = await SR.sessao(sb); if (!s2) { D = null; tela('login'); return false; } if (!ligada) { if (!(await abre(s2))) throw new Error('rede'); return; } const r = await F.envia(); if (r) guarda(); await baixa(); desenha(); st('Sincronizado.'); } });
+  async function entrar(f) { const b = f.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = window.SemRede.erroLogin(error); return; } $('se').value = ''; abre(data.session); }
   async function codigo(f) {
     const b = f.querySelector('button'), er = $('mfaErr'), code = $('cod').value.replace(/\D/g, ''); er.textContent = ''; if (code.length !== 6) { er.textContent = 'Digite os 6 números do app.'; return; } b.disabled = true;
     const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0], { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true }; b.disabled = false;
@@ -242,13 +250,13 @@
   }
   const h0 = location.hash.slice(1); if (TELA[h0]) aba = h0; else if (h0 === 'planejar') aba = 'preparar';
   addEventListener('popstate', e => { const k = RO ? (e.state && e.state.k) || 'inicio' : location.hash.slice(1) || 'inicio'; if (D && k !== aba) { voltando = true; vai(k); voltando = false; } });
-  let ult = Date.now(); document.addEventListener('visibilitychange', async () => { if (RO || document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); try { await envia(); await baixa(); desenha(); st('Sincronizado.'); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); } });
-  addEventListener('online', envia);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/londres/sw.js', { scope: '/londres/' }).catch(() => { /* sem o modo offline, o resto funciona */ });
-  // Sem internet, a sessão pode não renovar: vale a cópia que já está neste aparelho
-  const semRede = () => { const c = !navigator.onLine && copia(); if (c && c.D) { usa(c); st('Sem conexão. Mostrando a cópia deste aparelho.'); } else tela('login'); };
+  let ult = Date.now(); document.addEventListener('visibilitychange', () => { if (RO || document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); RV.tenta(); });
+  SR.liga('/londres/sw.js', '/londres/');
   // Aberta por um link de acesso: não olha login nem cópia do aparelho, só o que o link traz
-  const CV = LK && LK.daUrl();
   if (CV) LK.abre(sb, CV).then(r => { if (!r || r.tipo !== 'londres') { tela('boot'); $('boot').textContent = 'Este link não está mais ativo. Peça outro a quem mandou.'; $('boot').classList.add('fim'); return; } RO = r.partes; D = r.dados.D; M = r.dados.M || {}; aba = 'inicio'; tela('app'); desenha(); }, () => { tela('boot'); $('boot').textContent = 'Não consegui abrir. Confira a internet e tente de novo.'; });
-  else sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else semRede(); }, semRede);
+  else {
+    // Abre na hora com a última cópia e atualiza por trás. Sem internet, fica na cópia.
+    const eu = SR.dono(), c = eu && copia(); if (c && c.uid === eu && c.D) { usa(c); st('Atualizando...'); } if (eu && navigator.onLine === false) semConexao();
+    SR.sessao(sb).then(x => { if (x) abre(x); else { D = null; tela('login'); } }, semConexao);
+  }
 })();

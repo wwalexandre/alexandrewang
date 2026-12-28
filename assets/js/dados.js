@@ -3,7 +3,7 @@
 // Arquivo público: exemplos inventados, nenhum dado pessoal.
 (function () {
   'use strict';
-  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
+  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: window.SemRede.busca } });
   const $ = i => document.getElementById(i), AR = window.DadosArte, CL = window.CentralLab, CS = window.CentralSQL;
   const h = (t, p, ...c) => { const [tag, ...cl] = t.split('.'), n = document.createElement(tag); if (cl.length) n.className = cl.join(' '); for (const [k, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (k === 'click' || k === 'change' || k === 'submit') n.addEventListener(k, v); else if (k === 'value' || k === 'checked') n[k] = v; else n.setAttribute(k, v === true ? '' : v); } n.append(...c.flat(9).filter(x => x != null && x !== false)); return n; };
   const bt = (t, f, cl, p) => h('button' + (cl ? '.' + cl.trim().split(/\s+/).join('.') : ''), { type: 'button', click: f, ...p }, t), p2 = n => String(n).padStart(2, '0'), hj = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
@@ -12,17 +12,17 @@
   const aberto = new Set();
 
   // ---------- Banco: o mesmo da Central ----------
-  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, M, pend })); } catch (e) { /* sem espaço */ } }, st = t => { $('st').textContent = t; aviso = t; const a = $('avD'); if (a) a.textContent = t; };
+  const SR = window.SemRede, F = SR.fila({ sb, le: () => ({ uid, M, pend }) }); let em = 0;
+  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, M, pend, base: F.base(), em })); } catch (e) { /* sem espaço */ } }, st = t => { $('st').textContent = t; aviso = t; const a = $('avD'); if (a) a.textContent = t; };
   async function envia() {
-    if (enviando || !Object.keys(pend).length) return; enviando = true; const lote = { ...pend }; let error = true;
-    try { ({ error } = await sb.from('central_docs').upsert(Object.keys(lote).map(id => ({ user_id: uid, id, dados: M[id], atualizado_em: new Date().toISOString() })), { onConflict: 'user_id,id' })); } catch (e) { /* sem internet */ }
-    enviando = false; if (error) { st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); return; }
-    for (const k in lote) if (pend[k] === lote[k]) delete pend[k]; guarda(); st('Salvo aqui e na Central.'); if (Object.keys(pend).length) envia();
+    if (!Object.keys(pend).length) return; if (navigator.onLine === false) { RV.caiu(); return; }
+    try { const r = await F.envia(); if (!r) return; guarda(); if (r.mudou) desenha(); st('Salvo aqui e na Central.'); RV.ok(); }
+    catch (e) { guarda(); st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); RV.caiu(); }
   }
-  const varios = l => { l.forEach(([k, v]) => { M[k] = v; pend[k] = Math.random(); }); guarda(); desenha(); envia(); }, salva = (k, v) => varios([[k, v]]);
+  const varios = l => { l.forEach(([k, v]) => { M[k] = v; pend[k] = Date.now() + Math.random(); }); guarda(); desenha(); envia(); }, salva = (k, v) => varios([[k, v]]);
   async function baixa() {
-    const { data, error } = await sb.from('central_docs').select('id,dados').or('id.like.lab_*,id.like.sql_*,id.eq.caso_dados,id.eq.bingo,id.eq.dados_trilha'); if (error) throw error;
-    const n = {}; for (const x of data) n[x.id] = x.dados; for (const k in pend) n[k] = M[k]; M = n; guarda();
+    const t0 = Date.now(), { data, error } = await sb.from('central_docs').select('id,dados').or('id.like.lab_*,id.like.sql_*,id.eq.caso_dados,id.eq.bingo,id.eq.dados_trilha'); if (error) throw error;
+    const n = {}; for (const x of data) n[x.id] = x.dados; M = F.recebe(n, t0); em = Date.now(); guarda();
   }
 
   // ---------- As paradas ----------
@@ -108,17 +108,24 @@
   const tela = k => { ['boot', 'login', 'mfa'].forEach(x => { $(x).hidden = x !== k; }); $('app').hidden = true; $('fora').hidden = k === 'ok'; $('palco').hidden = k !== 'ok'; };
   const mostra = () => { const n = parseInt(location.hash.slice(1), 10), k = location.hash.slice(1); tela('ok'); if (n >= 0 && n <= N) i = n; else { const j = P.findIndex(p => p.k === k); if (j > 0) i = j; } monta(); pinta(); };
   async function abre(sessao) {
-    try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; } } catch (e) { /* sem internet: segue com a cópia */ }
-    uid = sessao.user.id; let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* cópia ruim */ } const tem = c && c.uid === uid; if (tem) { M = c.M || {}; pend = c.pend || {}; mostra(); }
+    try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return true; } } catch (e) { /* sem internet: segue com a cópia */ }
+    if (!(comCopia && uid === sessao.user.id)) daCopia(sessao.user.id);
     // Quem decide se a conta é a dona é o banco: sem o documento, não há acesso
-    try { const { data: dono, error } = await sb.from('central_docs').select('id').eq('id', 'conteudo'); if (error) throw error; if (!dono.length) { try { localStorage.removeItem(CH); } catch (e) { /* nada */ } tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } await baixa(); if (!tem) mostra(); else desenha(); envia(); }
-    catch (e) { if (!tem) { tela('boot'); $('boot').textContent = 'Não consegui carregar. Confira a internet e abra de novo.'; } }
+    try { const { data: dono, error } = await sb.from('central_docs').select('id').eq('id', 'conteudo'); if (error) throw error; if (!dono.length) { comCopia = false; try { localStorage.removeItem(CH); } catch (e) { /* nada */ } tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return true; } await baixa(); if (!comCopia) { comCopia = true; mostra(); } else desenha(); ligada = true; await envia(); return !Object.keys(pend).length; }
+    catch (e) { semConexao(); return false; }
   }
+  let comCopia = false, ligada = false;
+  function daCopia(id) { let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* cópia ruim */ } uid = id; comCopia = !!(c && c.uid === id); if (comCopia) { M = c.M || {}; pend = c.pend || {}; em = c.em || 0; F.abre(c); mostra(); } else { M = {}; pend = {}; em = 0; } return comCopia; }
+  function semConexao() { if (comCopia) st('Sem conexão. Mostrando a cópia deste aparelho.'); else { tela('boot'); $('boot').textContent = SR.SEM; } RV.caiu(); }
+  const RV = SR.vigia({ n: () => F.n(), em: () => em, pronto: () => ligada, tenta: async () => { const s = await SR.sessao(sb); if (!s) { comCopia = false; tela('login'); return false; } if (!ligada) { if (!(await abre(s))) throw new Error('rede'); return; } const r = await F.envia(); if (r) guarda(); await baixa(); desenha(); st('Sincronizado.'); } });
   document.addEventListener('submit', async e => {
     e.preventDefault(); const b = e.target.querySelector('button');
-    if (e.target.id === 'login') { const er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); }
+    if (e.target.id === 'login') { const er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = window.SemRede.erroLogin(error); return; } $('se').value = ''; abre(data.session); }
     if (e.target.id === 'mfa') { const er = $('mfaErr'), code = $('cod').value.replace(/\D/g, ''); er.textContent = ''; if (code.length !== 6) { er.textContent = 'Digite os 6 números do app.'; return; } b.disabled = true; const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0], { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true }; b.disabled = false; if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; } $('cod').value = ''; const { data: q } = await sb.auth.getSession(); if (q.session) abre(q.session); }
   });
-  addEventListener('online', envia);
-  sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else tela('login'); }, () => tela('login'));
+  let ult = Date.now(); document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !comCopia || Date.now() - ult < 15000) return; ult = Date.now(); RV.tenta(); });
+  SR.liga('/dados/sw.js', '/dados/');
+  // Abre na hora com a última cópia e atualiza por trás. Sem internet, fica na cópia.
+  if (SR.dono()) { daCopia(SR.dono()); if (navigator.onLine === false) semConexao(); }
+  SR.sessao(sb).then(s => { if (s) abre(s); else { comCopia = false; tela('login'); } }, semConexao);
 })();
