@@ -32,4 +32,8 @@ const g = V.junta(['a', 'b', 'c', 'd', 'e'].map(id => ({ id })), { a: 'quero', b
 assert.deepEqual([g.todos, g.div, g.nenhum].map(x => x.map(y => y.x.id).join('')), ['a', 'b', 'c']);
 assert.equal(V.frase(g.div[0].l), 'Você quer, Ana não.');
 assert.equal(V.frase([{ nome: 'Você', v: 'nao' }, { nome: 'Ana', v: 'quero' }]), 'Ana quer, você não.');
+// Arrastar pouco não é voto, e cada área tem a sua transição
+const M = R('../assets/js/londres-movimento.js');
+assert.deepEqual([0, 40, -95, 96, -96].map(M.voto), ['', '', '', 'quero', 'nao']); assert.equal(M.giro(9999), 9);
+const T = ['roteiro', 'lugares', 'dicas', 'eventos', 'planejar'].map(k => M.TROCA[k][0]); assert.equal(new Set(T).size, 5);
 console.log('Londres: tudo certo.');

@@ -13,14 +13,15 @@
   const frase = l => { const q = l.filter(y => y.v === 'quero').map(y => y.nome), n = l.filter(y => y.v !== 'quero').map(y => y.nome.replace('Você', 'você')); return lista(q) + (q.length > 1 ? ' querem, ' : q[0] === 'Você' ? ' quer, ' : ' quer, ') + lista(n) + ' não.'; };
   // A: { h, bt, foto, br, todos, eu, outros, vota, preco, regiao, diaDe, foi, abre, ro, muda, links, tem }
   function cria(A) {
-    const { h, bt } = A, pulados = new Set(); let ult = '';
+    const { h, bt } = A, pulados = new Set(); let ult = '', visto = '';
     const faltam = () => { const e = A.eu(), l = A.todos().filter(x => !A.foi(x) && !e[x.id]), n = l.filter(x => !pulados.has(x.id)); if (!n.length) pulados.clear(); return n.length ? n : l; };
     const da = (x, v) => { ult = x.id; pulados.delete(x.id); A.vota(x.id, v); const t = document.getElementById('vtq'); if (t) t.focus({ preventScroll: true }); };
     function cartao(x, i, n) {
-      return h('article.vt', null, h('button.vt-f', { type: 'button', id: 'vtF', 'aria-label': 'Ver detalhes de ' + x.n, click: e => A.abre(x.id, e.currentTarget) }, A.foto(x.id, '') || h('span.sf', { 'aria-hidden': 'true' }, x.n[0])),
+      const novo = visto !== x.id; visto = x.id;
+      return h('article.vt' + (novo ? '.vem' : ''), null, h('button.vt-f', { type: 'button', id: 'vtF', 'aria-label': 'Ver detalhes de ' + x.n, click: e => A.abre(x.id, e.currentTarget) }, A.foto(x.id, '') || h('span.sf', { 'aria-hidden': 'true' }, x.n[0]), h('span.sim', { 'aria-hidden': 'true' }, 'Quero ir'), h('span.nao', { 'aria-hidden': 'true' }, 'Não faço questão')),
         h('div.vt-c', null, h('p.g', null, [A.regiao(x), A.preco(x)].filter(Boolean).join('. ')), h('h2', null, x.n), h('p', null, x.x),
           h('div.vt-b', null, bt('Quero ir', () => da(x, 'quero'), 'p', { id: 'vtq', 'aria-label': 'Quero ir: ' + x.n }), bt('Não faço questão', () => da(x, 'nao'), 'q', { id: 'vtn', 'aria-label': 'Não faço questão: ' + x.n })),
-          h('p.vt-r', null, h('span.g', null, n - i === 1 ? 'Último' : 'Faltam ' + (n - i)), n - i > 1 && bt('Pular', () => { pulados.add(x.id); A.muda(); }, 'lk', { id: 'vtp' }), ult && bt('Voltar um', () => { const u = ult; ult = ''; A.vota(u, ''); pulados.clear(); }, 'lk', { id: 'vtu' }))));
+          h('p.g.vt-m', null, 'Ou arraste a foto: direita quer dizer sim, esquerda quer dizer não.'), h('p.vt-r', null, h('span.g', null, n - i === 1 ? 'Último' : 'Faltam ' + (n - i)), n - i > 1 && bt('Pular', () => { pulados.add(x.id); A.muda(); }, 'lk', { id: 'vtp' }), ult && bt('Voltar um', () => { const u = ult; ult = ''; A.vota(u, ''); pulados.clear(); }, 'lk', { id: 'vtu' }))));
     }
     const linha = (r, tipo) => { const { x, l } = r, d = A.tem() ? A.diaDe(x) : ''; return h('li', null, h('button.bf', { type: 'button', id: 'fv' + x.id, 'aria-label': 'Ver detalhes de ' + x.n, click: e => A.abre(x.id, e.currentTarget) }, A.foto(x.id, '') || h('span.sf', { 'aria-hidden': 'true' }, x.n[0])),
       h('div', null, h('b', null, x.n), tipo === 'div' && h('p', null, frase(l)), A.tem() && h('p.g', null, d ? 'No roteiro em ' + A.br(d) : 'Ainda sem dia'),
