@@ -138,6 +138,11 @@ if (SB_URL && SB_KEY) {
     conferir('banco: link de acesso recusa chave errada', r.status >= 400 || v === 'null' || v === '', 'status ' + r.status);
   }
   for (const c of ['A'.repeat(43), '', "' or 1=1 --"]) {
+    const r = await sb('/rest/v1/rpc/central_receber', { method: 'POST', body: JSON.stringify({ p_codigo: c, p_dados: {} }) });
+    const v = (await r.text()).trim();
+    conferir('banco: entrada da Central recusa código errado', r.status >= 400 || v === 'null' || v === '', 'status ' + r.status);
+  }
+  for (const c of ['A'.repeat(43), '', "' or 1=1 --"]) {
     const r = await sb('/rest/v1/rpc/londres_receber', { method: 'POST', body: JSON.stringify({ p_codigo: c, p_lugares: [] }) });
     const v = (await r.text()).trim();
     conferir('banco: entrada de lugares recusa código errado', r.status >= 400 || v === 'null' || v === '', 'status ' + r.status);
