@@ -38,7 +38,7 @@
   // ---------- Dados: cópia no aparelho e banco ----------
   const CH = 'central_v3';
   const SR = window.SemRede, F = SR.fila({ sb, le: () => ({ uid, M, pend }) });
-  let em = 0; // hora da última leitura da nuvem
+  let em = 0, selo = ''; // hora da última leitura da nuvem e a mudança mais nova que ela trouxe
   const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, P, M, A, AG, pend, base: F.base(), em })); } catch (e) { st('Este aparelho está sem espaço para guardar a cópia. Só vale o que subir para a nuvem.'); } };
   const st = t => { $('st').textContent = t; };
   async function envia() {
@@ -51,12 +51,12 @@
   async function baixa() {
     const tudo = [], t0 = Date.now();
     for (let i = 0; ; i += 1000) {
-      const { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.en_resumo,id.not.like.en\\_*').order('id').range(i, i + 999);
+      const { data, error } = await sb.from('central_docs').select('id,dados,atualizado_em').or('id.eq.en_resumo,id.not.like.en\\_*').order('id').range(i, i + 999);
       if (error) throw error;
       tudo.push(...data);
       if (data.length < 1000) break;
     }
-    const novo = {};
+    const novo = {}; selo = tudo.reduce((a, x) => ((x.atualizado_em || '') > a ? x.atualizado_em : a), '');
     if (D && !tudo.some(x => x.id === 'conteudo')) throw new Error('sessao'); // sem a conta, o banco responde vazio: nunca apagar a cópia por isso
     for (const x of tudo) if (x.id === 'conteudo') D = x.dados; else if (x.id === 'projetos') P = x.dados; else novo[x.id] = x.dados;
     M = F.recebe(novo, t0);
@@ -766,6 +766,13 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); RV.tenta(); });
   // Aberta na tela, a agenda se atualiza a cada 5 minutos, sem atrapalhar quem está digitando
   setInterval(() => { const f = document.activeElement; if (D && !RV.fora() && document.visibilityState === 'visible' && (aba === 'hoje' || aba === 'cal') && !(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) puxaAgenda(); }, 3e5);
+  // Aberta na tela, confere a cada minuto se algo mudou na nuvem (projeto novo, outro aparelho) e só então baixa.
+  // Não mexe na tela enquanto ele digita, treina ou está com uma janela aberta.
+  const livre = () => { const f = document.activeElement; return D && ligada && !RV.fora() && document.visibilityState === 'visible' && !['tarefa', 'sql', 'lab', 'bd', 'dados'].includes(aba) && !CM.ocupado() && !document.querySelector('dialog[open]') && !(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.type !== 'checkbox'); };
+  setInterval(async () => {
+    if (!livre()) return;
+    try { const { data } = await sb.from('central_docs').select('atualizado_em').or('id.eq.en_resumo,id.not.like.en\\_*').order('atualizado_em', { ascending: false }).limit(1); if (data && data[0] && data[0].atualizado_em > selo && livre()) { ult = Date.now(); RV.tenta(); } } catch (e) { /* a próxima volta tenta de novo */ }
+  }, 6e4);
   SR.liga('/central/sw.js', '/central/');
   // Abre na hora com a última cópia e atualiza por trás. Sem internet, fica na cópia.
   if (SR.dono()) { if (daCopia(SR.dono())) st('Atualizando...'); if (navigator.onLine === false) semConexao(); }

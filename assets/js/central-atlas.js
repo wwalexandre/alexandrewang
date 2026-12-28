@@ -85,10 +85,12 @@
         S.pasta && h('div.fda', null, h('h3', null, S.pasta), h('ul.anl', null, G[S.k][S.pasta].slice().sort((x, y) => A.n[x][0].localeCompare(A.n[y][0], 'pt')).map(i => nota(i))))); };
     const futuro = ns => { const f = (D.futuro || []).filter(x => ns.includes(x[0])); return f.length > 0 && h('section', null, h('h2', null, 'Aonde isto leva'), h('div.fut', null, f.map(x => h('div', null, h('h3', null, x[0]), h('p', null, h('b', null, 'Em 5 anos: '), x[1]), h('p', null, h('b', null, 'O passo de agora: '), x[4]))))); };
     const PROJ = () => [['uso', 'Em uso'], ['ar', 'No ar'], ['parado', 'Parados']].map(([k, n]) => { const q = o.projetos.filter(p => p[2] === k); return q.length > 0 && h('section', null, h('h2', null, n + ' (' + q.length + ')'), h('ul.anl', null, q.map(projeto))); });
+    // Projeto que também pertence a uma área traz a área no sétimo campo
+    const daArea = () => { const q = o.projetos.filter(p => p[6] === S.k); return q.length > 0 && h('section', null, h('h2', null, 'Seus aplicativos'), h('ul.anl', null, q.map(projeto))); };
     const cart = () => { const q = o.cartoes().filter(c => c.col === 'fazendo' || c.col === 'semana').slice(0, 5); return q.length > 0 && h('section', null, h('h2', null, 'O que está andando'), h('ul.anl', null, q.map(c => h('li', null, h('b', null, c.t), h('small', null, c.col === 'fazendo' ? 'Fazendo' : 'A seguir')))), h('p', null, bt('Abrir o quadro', () => o.vai('quadro'), 'lk'))); };
     const corpo = { pro: () => [cart(), PROJ()], din: () => [o.cofres(), futuro(['Dinheiro'])], vid: () => [g && pasta(g), futuro(['Corpo', 'Mente', 'Relação e viagens'])], ano: () => [h('section', null, h('h2', null, 'Cada quadradinho é um dia'), o.quadros()), h('section', null, h('h2', null, 'As quatro metas'), h('div.psts', null, D.metas.map(pasta)))] }[S.k] || (() => [g && pasta(g), S.k === 'car' && futuro(['Carreira'])]);
     setTimeout(() => { const i = document.getElementById('ix' + S.k); if (i && i.parentNode.scrollWidth > i.parentNode.clientWidth) i.parentNode.scrollLeft = i.offsetLeft - 60; }, 0);
-    return [h('div.at2', { style: '--ac:' + a[2] }, cab, h('div.atc', null, h('div.atm', null, S.k !== 'ano' && agora, corpo(), nots()), abas))];
+    return [h('div.at2', { style: '--ac:' + a[2] }, cab, h('div.atc', null, h('div.atm', null, S.k !== 'ano' && agora, daArea(), corpo(), nots()), abas))];
   }
   window.CentralAtlas = { tela, roda, agrupa, onde: () => (S.k ? acha(S.k)[1] : 'Roda'), abre: k => { S.k = k; S.pasta = ''; } };
 })();

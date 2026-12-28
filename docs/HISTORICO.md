@@ -483,3 +483,5 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 ## 28/12/2026: saúde na Central
 
 - **Atalho para o BodyOS:** o painel de Saúde da Central abre o aplicativo de saúde, que tem endereço, login e banco próprios. A Central não lê nenhum dado de lá.
+- **Novidade sem recarregar:** com a Central aberta, ela confere a cada minuto se algo mudou na nuvem e mostra. Antes, só ao sair e voltar para a aba.
+- **Atlas:** um projeto pode aparecer também em uma área. O BodyOS está em Projetos e em Vida.
