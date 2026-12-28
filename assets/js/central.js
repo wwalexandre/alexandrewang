@@ -26,11 +26,11 @@
   const COL = [['fazendo', 'Fazendo'], ['semana', 'A seguir'], ['espera', 'Esperando'], ['ideias', 'Ideias'], ['feito', 'Feito']];
   const AB = [['hoje', 'Hoje'], ['cal', 'Calendário'], ['mural', 'Mural'], ['atlas', 'Atlas'], ['treinar', 'Treinar'], ['projetos', 'Projetos'], ['painel', 'Progresso']];
   // Telas que moram dentro de uma aba. Os endereços antigos continuam valendo.
-  const DENTRO = { tarefa: 'hoje', sql: 'treinar', bd: 'treinar', lab: 'treinar', dados: 'treinar', quadro: 'projetos', novo: 'projetos', mais: 'painel', uso: 'painel', links: 'painel' }, TELAS = ['hoje', 'cal', 'tarefa', 'mural', 'atlas', 'treinar', 'dados', 'sql', 'bd', 'lab', 'projetos', 'quadro', 'novo', 'painel', 'uso', 'mais', 'links'];
-  const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo, CA = window.CentralAtlas, CU = window.CentralUso, CT = window.CentralTarefas, CW = window.CentralCaminho, CIC = window.CentralCiclo, OUV = window.CentralOuvir, CP = window.CentralPlano, CS = window.CentralSQL, CC = window.CentralCal, CL = window.CentralLab, CR = window.CentralRola, CF = window.CentralCofres, CB = window.CentralBingo, CI = window.CentralIdeias, CD = window.CentralDados, CO = window.CentralComando, CN = window.CentralNovo;
+  const DENTRO = { tarefa: 'hoje', sql: 'treinar', bd: 'treinar', lab: 'treinar', dados: 'treinar', quadro: 'projetos', novo: 'projetos', mais: 'painel', uso: 'painel', links: 'painel', metas: 'painel', dinheiro: 'painel' }, TELAS = ['hoje', 'cal', 'tarefa', 'mural', 'atlas', 'treinar', 'dados', 'sql', 'bd', 'lab', 'projetos', 'quadro', 'novo', 'painel', 'uso', 'mais', 'links', 'metas', 'dinheiro'];
+  const { DES, reduz, fotoDe } = window.CentralCenas, CM = window.CentralMundo, CA = window.CentralAtlas, CU = window.CentralUso, CT = window.CentralTarefas, CW = window.CentralCaminho, CIC = window.CentralCiclo, OUV = window.CentralOuvir, CP = window.CentralPlano, CS = window.CentralSQL, CC = window.CentralCal, CL = window.CentralLab, CR = window.CentralRola, CF = window.CentralCofres, CB = window.CentralBingo, CI = window.CentralIdeias, CD = window.CentralDados, CO = window.CentralComando, CV = window.CentralVisao, CN = window.CentralNovo;
   const sub = l => h('div.sub', { role: 'group', 'aria-label': 'Partes desta aba' }, l.map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k || (k === 'dados' && (aba === 'lab' || aba === 'sql'))) })));
   const SUBJ = [['projetos', 'Seus sites e projetos'], ['quadro', 'Quadro'], ['novo', 'Atualizações']];
-  const SUBP = [['painel', 'Meu progresso'], ['uso', 'Tempo e cliques'], ['mais', 'Semana, agenda e ajustes'], ['links', 'Compartilhar']];
+  const SUBP = [['metas', 'Metas'], ['dinheiro', 'Dinheiro'], ['painel', 'Meu progresso'], ['uso', 'Tempo e cliques'], ['mais', 'Semana, agenda e ajustes'], ['links', 'Compartilhar']];
   const SIT = { uso: 'Uso agora', ar: 'No ar', parado: 'Parado', arquivo: 'Arquivo' };
   let deLab = false, ficha = '', deT = 'hoje', sqlQ = null, dm = 0, D = null, P = [], M = {}, A = {}, AG = null, usar = '', agMsg = '', uid = '', aba = 'hoje', edit = '', avisoQ = '', busca = '', filtro = 'uso', pend = {}, gat = false, mao = [], vira = false, feitas = 0, assunto = '', curva = '';
   const aberto = new Set(); let trilhaAberta = '';
@@ -355,7 +355,7 @@
       bt('Abrir meus cofres e a parte de dinheiro', () => { CA.abre('din'); vai('atlas'); }, 'q', { id: 'muD' })];
   // O mapa das seis áreas. O toque dele vale mais que a marca automática
   const mapa = d => CM.mundo({ hoje: d, get: (k, x) => CM.estado(k, x, M, A) || (x < d && parado(x) ? 'f' : ''), manual: k => { const g = M['gd_' + d], a = CM.AREAS.find(y => y.k === k); return CM.valor(g, a) != null; }, marca: (k, v) => salva('gd_' + d, CM.novo(M['gd_' + d], k, v, d)), acao: (n, t) => salva('c_n' + Date.now(), { t, a: 'Ação de ' + n, col: 'semana', at: d }) });
-  const FAIXA = { treinar: ['Treinar', ['saber', 'mente']], projetos: ['Projetos', ['grana', 'carreta']], painel: ['Progresso', ['gente', 'corpo']] };
+  const FAIXA = { treinar: ['Treinar', ['saber', 'mente']], projetos: ['Projetos', ['grana', 'carreta']] };
   // Os próximos 5 e 10 anos em um caderno: uma área por folha
   let folha = 0;
   function caderno(lado) {
@@ -591,7 +591,7 @@
   const ENT = 'central_entrada', entrada = v => { try { if (v === undefined) return localStorage.getItem(ENT) !== 'nao'; localStorage.setItem(ENT, v ? hj() : 'nao'); } catch (e) { /* sem espaço */ } return true; };
   function atlas() {
     if (!M.atlas) return [h('h1.tb', null, 'Meu Atlas'), h('p', null, 'O Atlas ainda não chegou neste aparelho. Abra com internet uma vez.')];
-    const o = calO(); return CA.tela({ ...o, url, dados: M.atlas, projetos: P, val, abreT, vai, cartoes, entrada, chega: chegou, ceu: CM.ceu(), chegadas: CC.chegadas(D), cofres: () => [CF.tela({ h, bt, det, D, M, hoje: hj(), salva }), patrimonio()], quadros: () => CC.quadros({ ...o, vaiDia: d => { CC.vaiPara(d); vai('cal'); } }) });
+    const o = calO(); return CA.tela({ ...o, url, dados: M.atlas, projetos: P, val, abreT, vai, cartoes, entrada, chega: chegou, ceu: CM.ceu(), chegadas: CC.chegadas(D), cofres: () => CV.dinheiro(visao()), quadros: () => CC.quadros({ ...o, vaiDia: d => { CC.vaiPara(d); vai('cal'); } }) });
   }
   // Treinos com meta por semana: o que saiu do tempo gasto, e qual está parado há mais dias
   const resultado = (de, ate) => {
@@ -613,6 +613,9 @@
   const links = () => [sub(SUBP), h('h2', null, 'Compartilhar uma parte da Central'), h('p', null, 'A Central continua só sua. Aqui você cria um link para uma pessoa ver as partes que escolher.'), LKD.painel()];
   // Um aviso por dia, no máximo. "Entendi" guarda e só volta amanhã.
   const notou = () => { const cic = CIC.aviso({ h, bt, u: usoC(), desfaz, vai }); if (cic) return cic; const d = hj(); if (parado(d) || ok('viu_' + d)) return null; const n = CU.nota(optU()); return n && h('section.notou', null, h('h2', null, n.t), h('p', null, n.x), h('div.row', null, bt(n.b, () => vai(n.ir)), bt('Entendi', () => marca('viu_' + d, true), 'q'))); };
+  // Versão limpa: a régua das metas e o caminho do dinheiro
+  const visao = () => ({ h, bt, det, D, M, hoje: hj(), val, salva, CF, patrimonio, redesenha: desenha, abre: vai, chegadas: CC.chegadas(D) });
+  const metas = () => [sub(SUBP), CV.metas(visao())], dinheiro = () => [sub(SUBP), CV.dinheiro(visao())];
   function painel() {
     const d = hj(), s = soma(d, -((dt(d).getDay() + 6) % 7)), wd = [0, 1, 2, 3, 4, 5, 6].map(i => soma(s, i));
     const wt = wd.flatMap(x => (diaDe(x).f ? [] : tarefas(x))), wf = wt.filter(t => ok(t.id)).length, n = k => wd.filter(x => ok(x + k)).length;
@@ -646,9 +649,10 @@
     const f = document.activeElement && document.activeElement.id, y = scrollY, txt = {};
     document.querySelectorAll('#app input[type=text],#app textarea').forEach(x => { txt[x.id] = [x.value, x.defaultValue]; });
     if (aba === 'atlas' && !aj().atlas) aba = 'hoje'; // o Atlas só aparece depois de aprovado pelo dono
-    $('nav').replaceChildren(...AB.filter(x => x[0] !== 'atlas' || aj().atlas).map(([k, n]) => bt(n, () => vai(k), '', { role: 'tab', id: 'tab-' + k, 'aria-selected': String(k === (DENTRO[aba] || aba)) })));
-    $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, cal, mural, atlas, treinar, dados, tarefa, sql, bd, lab, projetos, quadro, novo, painel, uso, mais, links }[aba]()].flat(9).filter(Boolean));
+    $('nav').replaceChildren(...AB.filter(x => x[0] !== 'atlas' || aj().atlas).map(([k, n]) => bt(n, () => vai(k === 'painel' ? 'metas' : k), '', { role: 'tab', id: 'tab-' + k, 'aria-selected': String(k === (DENTRO[aba] || aba)) })));
+    $('app').className = 'tela-' + aba + (chegou ? ' chega' : ''); $('app').replaceChildren(...[{ hoje, cal, mural, atlas, treinar, dados, tarefa, sql, bd, lab, projetos, quadro, novo, painel, uso, mais, links, metas, dinheiro }[aba]()].flat(9).filter(Boolean));
     if (aj().barra && !['hoje', 'tarefa', 'sql', 'lab', 'bd', 'treinar'].includes(aba) && !parado(hj())) { const x = tarefas(hj()).find(y => !fora(y.id)); if (x) $('app').prepend(h('p.agb', null, h('b', null, 'Agora: '), bt(semTempo(x.t), () => abreT(x.id), 'lk tt', { id: 'agb', 'data-u': 'Barra: atividade de agora' }))); }
+    if (['painel', 'uso', 'mais', 'links'].includes(aba)) $('app').prepend(h('h1.tb', null, 'Progresso'));
     const fx = FAIXA[DENTRO[aba] || aba]; if (fx && !(aba === 'lab' && CL.na())) $('app').prepend(CM.faixa(fx[1], h(aba === 'treinar' ? 'h2' : 'h1', null, fx[0])));
     for (const id in txt) if ($(id) && txt[id][0] !== txt[id][1] && id !== 'gi') { $(id).value = txt[id][0]; if (/^sq\d/.test(id)) $(id).dispatchEvent(new Event('input')); }
     if (f && $(f) && document.activeElement !== $(f)) $(f).focus({ preventScroll: true });
@@ -692,6 +696,7 @@
     }
     if (CI.envia(id, { M, hoje: hj(), salva, desenha })) return;
     if (CO.envia(id, { $, D, M, hoje: hj(), salva })) return;
+    if (CV.envia(id, { $, M, hoje: hj(), salva, CF, abre: (k, v) => (v ? aberto.add(k) : aberto.delete(k)) })) return;
     if (CF.envia(id, { $, D, M, hoje: hj(), salva, abre: (k, v) => (v ? aberto.add(k) : aberto.delete(k)) })) return;
     if (id.startsWith('fcd_')) { const d = id.slice(4), i = $('nd' + d), n = i.value.trim(); if (!n) { i.focus(); return; } i.value = ''; salva('tn_' + Date.now(), { t: n, d, g: '', as: CC.marcados(), at: hj() }); return; }
     if (id.startsWith('ftw_')) { const i = $('ntw'), n = i.value.trim(); if (!n) { i.focus(); return; } i.value = ''; CC.poeTres(calO(), id.slice(4), n); return; }
