@@ -77,6 +77,7 @@ Botão nas abas Resumo e Conversa. A pessoa toca na sigla suspeita ou escreve, d
 - **Ordem das IAs:** as duas do Google primeiro, a reserva depois. A tela avisa quando foi a reserva que respondeu.
 - **Rodízio da pesquisa:** Google e Tavily se alternam no começo. O Groq (dois modelos) só entra quando os dois falham ou passam do tempo, porque já errou a direção de um número. A Wikipédia fica por último. Se um falha, entra o próximo. O Tavily só liga com `TAVILY_API_KEY` na Vercel e recebe só a frase de busca, nunca a conversa.
 - **Ano na pesquisa:** o ano no fim de um conselho sai (`semAno`). Fica quando a linha tem outro número, fala de lei ou de uma data.
+- **FEFO na pesquisa:** com validade na linha, FIFO vira FEFO (`fefo`). Frase que nega ou compara os dois fica como veio.
 - **Notas de estudo:** linha `saber` em `entrevista`, privada. A página baixa uma vez, guarda no aparelho e só baixa de novo quando muda. Nunca entram no repositório.
 - **Dica rápida:** passou a receber o que foi dito antes da pergunta e até 4 notas.
 - **Método não vira experiência:** "eu uso o FVA" vira "dá para usar o FVA".
