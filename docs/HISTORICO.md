@@ -541,4 +541,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 
 ## 28/12/2026: CaixaCerto
 
-- Card do Microsoft AI Foundry (PT e EN): o agente passou a se chamar CaixaCerto no site, e o link do Foundry, que pedia login, virou uma imagem com prints reais do teste (dados fictícios). Branch `conquistas-foundry-fotos`, aguardando o OK para a `main`.
+- Card do Microsoft AI Foundry (PT e EN): o agente passou a se chamar CaixaCerto no site, e o link do Foundry, que pedia login, virou uma imagem com prints reais do teste (dados fictícios). Publicado na `main` em 28/12/2026 com o OK do Alexandre.
