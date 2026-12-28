@@ -94,7 +94,7 @@
     function fecha() {
       if (!dlg || !dlg.open || fechando) return; const o = orig && document.getElementById(orig), im = o && (o.querySelector('img,.sf') || o), r = im && im.getBoundingClientRect(), g = dlg.querySelector('.fi-g'), p = g.getBoundingClientRect();
       if (A.calmo() || !r || !r.width || r.bottom < 0 || r.top > innerHeight || p.bottom < 0) { dlg.close(); return; }
-      fechando = true; dlg.classList.add('indo'); dlg.querySelector('.fi-c').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' });
+      fechando = true; dlg.classList.add('indo'); dlg.querySelector('.fi-c').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
       const fim = () => { dlg.classList.remove('indo'); fechando = false; if (dlg.open) dlg.close(); }; g.animate([{ transformOrigin: '0 0', transform: 'none' }, de(r, p)], { duration: 280, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.then(fim, fim);
     }
     return { abre, fecha, linha, fechado, aberta: () => !!(dlg && dlg.open), refaz() { if (!dlg || !dlg.open || fechando) return; const x = acha(at); if (x) pinta(x); else dlg.close(); } };

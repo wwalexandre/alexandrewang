@@ -128,7 +128,7 @@ button:active,.b:active,.leg button:active,.linha:active,.fdia:active{transform:
 @keyframes diaEntraVolta{from{opacity:.35;transform:translateX(-18px)}to{opacity:1;transform:none}}
 .lu.entra{animation:sobe .28s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*28ms)}
 .lf,.pd .bf,.fi-g{position:relative;background:var(--s)}
-.lf:after,.pd .bf:after{content:"";position:absolute;inset:0;background:var(--s);opacity:.55;animation:esqueleto .9s ease-in-out infinite alternate;pointer-events:none}
+.lf:after,.pd .bf:after{content:"";position:absolute;inset:0;background:var(--s);opacity:.55;animation:esqueleto .32s ease-in-out infinite alternate;pointer-events:none}
 .lf img,.pd .bf img,.lf .sf{position:relative;z-index:1;animation:fotoEntra .24s ease both}
 @keyframes esqueleto{from{opacity:.25}to{opacity:.65}}
 @keyframes fotoEntra{from{opacity:0}to{opacity:1}}
