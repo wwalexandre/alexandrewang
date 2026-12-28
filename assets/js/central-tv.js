@@ -1,7 +1,7 @@
 // O painel da Central para TV. Usa o mesmo login e os mesmos dados de /central.
 // O conteúdo pessoal fica só no banco. Aqui só entra texto genérico.
 (() => {
-  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
+  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: window.SemRede.busca } });
   const $ = i => document.getElementById(i), CH = 'central_v3';
   const h = (t, p, ...c) => {
     const [a, ...k] = t.split('.'), n = document.createElement(a); if (k.length) n.className = k.join(' ');
@@ -18,27 +18,30 @@
   const CM = window.CentralMundo;
 
   // ---------- Dados ----------
-  const guarda = () => { try { const c = JSON.parse(localStorage.getItem(CH) || 'null') || {}; localStorage.setItem(CH, JSON.stringify({ ...c, uid, D, M: { ...c.M, ...M }, A, pend: c.pend || {} })); } catch (e) { /* sem espaço */ } };
+  const SR = window.SemRede; let em = 0;
+  const guarda = () => { try { const c = JSON.parse(localStorage.getItem(CH) || 'null') || {}; localStorage.setItem(CH, JSON.stringify({ ...c, uid, D, M: { ...c.M, ...M }, A, pend: c.pend || {}, em })); } catch (e) { /* sem espaço */ } };
   const st = t => { $('st').replaceChildren(h('span', null, t), h('span', null, h('a', { href: '/central/', style: 'color:inherit' }, 'Abrir a Minha Central'), ' ', document.fullscreenEnabled && h('a', { href: '#', style: 'color:inherit;margin-left:1rem', click: e => { e.preventDefault(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } }, 'Tela cheia'), h('a', { href: '#', id: 'rodar', style: 'color:inherit;margin-left:1rem', click: e => { e.preventDefault(); roda(!volta); } }, volta ? 'Parar de alternar' : 'Alternar telas'))); };
   async function baixa() {
     const tudo = [];
     for (let i = 0; ; i += 1000) { const { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.en_resumo,id.not.like.en\\_*').order('id').range(i, i + 999); if (error) throw error; tudo.push(...data); if (data.length < 1000) break; }
+    if (D && !tudo.some(x => x.id === 'conteudo')) throw new Error('sessao'); // sem a conta, o banco responde vazio
     const n = {}; let c = null; for (const x of tudo) if (x.id === 'conteudo') c = x.dados; else if (x.id !== 'projetos') n[x.id] = x.dados;
     // Marcações que ainda não subiram valem mais que a cópia do banco
     try { const l = JSON.parse(localStorage.getItem(CH) || 'null'); if (l && l.uid === uid) for (const k in l.pend || {}) if (l.M[k]) n[k] = l.M[k]; } catch (e) { /* nada */ }
-    D = c; M = n; const { data: ap } = await sb.from('central_apps').select('app,resumo'); if (ap) A = Object.fromEntries(ap.map(x => [x.app, x.resumo || {}])); if (M.en_resumo) A.ingles = M.en_resumo; if (D) guarda();
+    D = c; M = n; em = Date.now(); const { data: ap } = await sb.from('central_apps').select('app,resumo'); if (ap) A = Object.fromEntries(ap.map(x => [x.app, x.resumo || {}])); if (M.en_resumo) A.ingles = M.en_resumo; if (D) guarda();
   }
   async function salva(id, v) {
-    M[id] = v;
-    try { const c = JSON.parse(localStorage.getItem(CH) || 'null') || {}; c.pend = { ...c.pend, [id]: Date.now() + Math.random() }; c.M = { ...c.M, [id]: v }; localStorage.setItem(CH, JSON.stringify(c)); } catch (e) { /* sem espaço */ }
+    v = window.CentralTarefas.comNome(D || {}, M, id, v);
+    const antes = M[id]; M[id] = v;
+    try { const c = JSON.parse(localStorage.getItem(CH) || 'null') || {}; if (!(id in (c.pend || {}))) { c.base = { ...c.base }; if (antes === undefined) delete c.base[id]; else c.base[id] = JSON.stringify(antes); } c.pend = { ...c.pend, [id]: Date.now() + Math.random() }; c.M = { ...c.M, [id]: v }; localStorage.setItem(CH, JSON.stringify(c)); } catch (e) { /* sem espaço */ }
     anima = false; desenha(); await envia();
   }
   async function envia() {
     let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* nada */ }
     const l = c && c.uid === uid ? { ...c.pend } : {}, ids = Object.keys(l).filter(k => c.M[k]); if (!ids.length) return;
-    let error = true; try { ({ error } = await sb.from('central_docs').upsert(ids.map(id => ({ user_id: uid, id, dados: c.M[id], atualizado_em: new Date().toISOString() })), { onConflict: 'user_id,id' })); } catch (e) { /* sem internet */ }
-    if (error) { st('Sem conexão. Ficou salvo aqui e sobe depois.'); return; }
-    try { const n = JSON.parse(localStorage.getItem(CH)); for (const k of ids) if (n.pend[k] === l[k]) delete n.pend[k]; localStorage.setItem(CH, JSON.stringify(n)); } catch (e) { /* nada */ }
+    let fim = null; try { fim = await SR.manda(sb, uid, Object.fromEntries(ids.map(id => [id, { meu: c.M[id], base: (c.base || {})[id], em: l[id] }]))); } catch (e) { /* sem internet */ }
+    if (!fim) { st('Sem conexão. Ficou salvo aqui e sobe depois.'); return; }
+    try { const n = JSON.parse(localStorage.getItem(CH)); for (const k of ids) if (n.pend[k] === l[k]) { delete n.pend[k]; n.M[k] = M[k] = fim[k]; } localStorage.setItem(CH, JSON.stringify(n)); } catch (e) { /* nada */ }
     st('Salvo em todos os aparelhos.');
   }
 
@@ -105,17 +108,18 @@
 
   const entrada = t => { $('topo').hidden = true; $('tela').replaceChildren(h('div', { id: 'boot' }, h('p', null, t), h('p', { style: 'margin-top:1rem' }, h('a.bt', { href: '/central/' }, 'Entrar na Minha Central')))); };
   async function abre() {
-    const { data } = await sb.auth.getSession(); if (!data || !data.session) { entrada('Este painel é privado. Entre com a sua conta e volte aqui.'); return; }
+    let ss = null, rede = true; try { ss = await SR.sessao(sb); } catch (e) { rede = false; } if (navigator.onLine === false) rede = false;
+    const dono = ss ? ss.user.id : rede ? '' : SR.dono(); if (!dono) { entrada('Este painel é privado. Entre com a sua conta e volte aqui.'); return; }
     try { const { data: nv } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (nv && nv.nextLevel === 'aal2' && nv.currentLevel !== 'aal2') { entrada('Falta o código do celular. Confirme na Minha Central e volte aqui.'); return; } } catch (e) { /* sem internet */ }
-    uid = data.session.user.id; const h0 = location.hash.slice(1); if (CENAS.some(x => x[0] === h0)) cena = h0;
-    try { const c = JSON.parse(localStorage.getItem(CH) || 'null'); if (c && c.uid === uid && c.D) { D = c.D; M = c.M || {}; A = c.A || {}; desenha(); st('Atualizando...'); } } catch (e) { /* nada */ }
+    uid = dono; const h0 = location.hash.slice(1); if (CENAS.some(x => x[0] === h0)) cena = h0;
+    try { const c = JSON.parse(localStorage.getItem(CH) || 'null'); if (c && c.uid === uid && c.D) { D = c.D; M = c.M || {}; A = c.A || {}; em = c.em || 0; desenha(); st('Atualizando...'); } } catch (e) { /* nada */ }
     const tinha = !!D;
-    try { await envia(); await baixa(); if (!D) { entrada('Esta conta não tem acesso ao painel.'); return; } anima = !tinha; desenha(); st('Atualizado às ' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes())); }
-    catch (e) { if (D) st('Sem conexão. Mostrando a cópia deste aparelho.'); else entrada('Não consegui carregar. Confira a internet e abra de novo.'); }
+    try { if (!rede) throw new Error('rede'); await envia(); await baixa(); if (!D) { entrada('Esta conta não tem acesso ao painel.'); return; } anima = !tinha; desenha(); st('Atualizado às ' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes())); }
+    catch (e) { if (D) st('Sem conexão. Versão de ' + (SR.quando(em) || 'antes') + '.'); else entrada(SR.SEM); }
   }
   setInterval(relogio, 5000);
-  setInterval(async () => { if (!D || CM.ocupado() || document.visibilityState !== 'visible') return; try { await envia(); await baixa(); anima = false; desenha(); st('Atualizado às ' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes())); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); } }, 300000);
+  setInterval(async () => { if (!D || CM.ocupado() || document.visibilityState !== 'visible') return; try { await envia(); await baixa(); anima = false; desenha(); st('Atualizado às ' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes())); } catch (e) { st('Sem conexão. Versão de ' + (SR.quando(em) || 'antes') + '.'); } }, 300000);
   // Na TV, a tela não apaga enquanto o painel estiver aberto
   const acesa = async () => { try { if (document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) { /* navegador sem suporte */ } };
-  document.addEventListener('visibilitychange', acesa); acesa(); abre();
+  document.addEventListener('visibilitychange', acesa); acesa(); abre(); addEventListener('online', () => abre()); SR.liga('/central/sw.js', '/central/');
 })();

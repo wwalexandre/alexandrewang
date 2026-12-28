@@ -431,3 +431,13 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Durante a conversa:** resposta curta na tela em português ou inglês, tirada dos cartões ou dos arquivos.
 - **App Android 1.1.0:** widget, atalhos e botão rápido. O pedido de gravar vem de dentro do app, nunca de um endereço.
 - **Aprendido:** o modelo às vezes devolve texto onde o pedido é lista ("42, 49"); aceitar os dois. Repetir um pedido com temperatura 0 repete o erro.
+
+## 27/12/2026: sites privados sem internet
+
+- **Problema:** a Central, a TV e o Dados nem abriam sem internet. Inglês, Londres e Treinos podiam pedir login quando a sessão vencia sem rede. E uma mudança feita sem internet apagava a que outro aparelho tinha feito no mesmo documento.
+- **Agora:** abre na hora com a última cópia; a faixa no topo diz de quando ela é e quantas mudanças esperam; na volta, junta campo a campo. No mesmo campo, vale o mexido por último. A versão anterior continua em `central_versoes`.
+- **Internet que não responde** conta como sem internet: a página abre da cópia em 4 segundos e avisa em 8.
+- **Sair da conta** agora apaga também as cópias de Treinos, Dados e Inglês do aparelho. Antes só apagava Central e Londres.
+- **Compartilhar por link** aparece na primeira tela de Londres, em Hoje e em Projetos na Central.
+- **Aprendido:** sem a conta, o banco responde lista vazia, e não erro. Nunca trocar a cópia por uma resposta vazia.
+- **Concluídas não se perdem:** cada tarefa feita guarda o próprio nome (`t`) junto da marca. Se o plano trocar ou tirar a tarefa, ela continua concluída e no histórico. Conferir com `node tests/concluidas.mjs`.

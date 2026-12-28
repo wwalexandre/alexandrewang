@@ -5,7 +5,7 @@
 // - correção: o assistente gratuito da Central (/api/assistente, modo ingles). Sem ele, compare com a resposta pronta.
 (function () {
   'use strict';
-  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
+  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: window.SemRede.busca } });
   const $ = i => document.getElementById(i), CB = 'ingles_base', CD = 'ingles_dono', CH = 'ingles_v1', CF = 'ingles_fila';
   const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem espaço */ } };
   const tira = () => [CB, CD, CH, CF].forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
@@ -84,26 +84,31 @@
     return n;
   }
   async function abre(s) {
-    try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; } } catch (e) { /* sem internet: segue com a cópia */ }
+    try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return true; } } catch (e) { /* sem internet: segue com a cópia */ }
     uid = s.user.id; if (le(CD) && le(CD) !== uid) { tira(); for (const k of Object.keys(fila)) delete fila[k]; }
     const tem = le(CB); if (tem) mostra(tem);
     try {
       const n = await baixa(), B = n.base; delete n.base;
-      if (!B) { if (!tem) { tira(); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; } return; }
-      poe(CB, B); poe(CD, uid);
+      if (!B) { if (!tem) { tira(); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return true; } return false; }
+      poe(CB, B); poe(CD, uid); poe('ingles_em', Date.now());
       // Junta o aparelho com a nuvem: em cada documento vale o que foi mexido por último
       const M = le(CH) || {}; for (const k in M) if (!n[k] || (M[k].em || 0) > (n[k].em || 0)) { n[k] = M[k]; fila[k] = fila[k] || 1; }
       poe(CH, n); if (T) { T.recebe(n); T.estado('Salvo na nuvem'); } else { mostra(B); T.estado('Salvo na nuvem'); T.recebe(n); }
-    } catch (e) { if (!T) { tela('boot'); $('boot').textContent = 'Não consegui carregar. Confira a internet e abra de novo.'; } else T.estado('Sem conexão. Salvo neste aparelho'); }
+      junto1 = true; return true;
+    } catch (e) { semConexao(); return false; }
   }
   document.addEventListener('submit', async e => {
     e.preventDefault(); const b = e.target.querySelector('button');
-    if (e.target.id === 'login') { const er = $('loginErr'); er.textContent = ''; b.disabled = true; let r; try { r = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); } catch (x) { r = { error: true, data: {} }; } b.disabled = false; if (r.error || !r.data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(r.data.session); }
+    if (e.target.id === 'login') { const er = $('loginErr'); er.textContent = ''; b.disabled = true; let r; try { r = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); } catch (x) { r = { error: { name: 'AuthRetryableFetchError' }, data: {} }; } b.disabled = false; if (r.error || !r.data.session) { er.textContent = window.SemRede.erroLogin(r.error); return; } $('se').value = ''; abre(r.data.session); }
     if (e.target.id === 'mfa') { const er = $('mfaErr'), code = $('cod').value.replace(/\D/g, ''); er.textContent = ''; if (code.length !== 6) { er.textContent = 'Digite os 6 números do app.'; return; } b.disabled = true; const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0], { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true }; b.disabled = false; if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; } const { data: d } = await sb.auth.getSession(); abre(d.session); }
   });
+  const SN = window.SemRede; let junto1 = false;
+  function semConexao() { if (!T) { tela('boot'); $('boot').textContent = SN.SEM; } else T.estado('Sem conexão. Salvo neste aparelho'); RV.caiu(); }
   // Voltou para a página ou para a internet: sobe o que falta e pega o que mudou em outro aparelho
-  const denovo = () => { if (T && uid && document.visibilityState === 'visible') sb.auth.getSession().then(({ data }) => data.session && abre(data.session)); };
-  document.addEventListener('visibilitychange', denovo); addEventListener('online', denovo);
-  sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else tela('login'); }, () => tela('login'));
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/ingles/sw.js', { scope: '/ingles/' }).catch(() => { /* sem o modo offline, o resto funciona */ });
+  const RV = SN.vigia({ n: () => Object.keys(fila).length, em: () => le('ingles_em'), pronto: () => junto1, tenta: async () => { const s = await SN.sessao(sb); if (!s) { tela('login'); return false; } if (!(await abre(s))) throw new Error('rede'); for (let i = 0; i < 40 && Object.keys(fila).length; i++) await new Promise(r => setTimeout(r, 250)); if (Object.keys(fila).length) throw new Error('rede'); } });
+  document.addEventListener('visibilitychange', () => { if (T && uid && document.visibilityState === 'visible') RV.tenta(); });
+  SN.liga('/ingles/sw.js', '/ingles/');
+  // Abre na hora com a última cópia e atualiza por trás. Sem internet, fica na cópia.
+  const eu = SN.dono(); if (eu && le(CD) === eu && le(CB)) { uid = eu; mostra(le(CB)); } if (eu && navigator.onLine === false) semConexao();
+  SN.sessao(sb).then(s => { if (s) abre(s); else tela('login'); }, semConexao);
 })();

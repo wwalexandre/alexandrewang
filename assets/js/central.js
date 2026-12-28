@@ -3,7 +3,7 @@
 // que só abre para o admin logado (RLS com is_admin()). Todo texto entra como texto, nunca como HTML.
 (function () {
   'use strict';
-  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
+  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: window.SemRede.busca } });
   const $ = i => document.getElementById(i);
   const h = (t, p, ...c) => {
     const [tag, ...cl] = t.split('.'), n = document.createElement(tag);
@@ -37,26 +37,19 @@
 
   // ---------- Dados: cópia no aparelho e banco ----------
   const CH = 'central_v3';
-  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, P, M, A, AG, pend })); } catch (e) { /* sem espaço */ } };
+  const SR = window.SemRede, F = SR.fila({ sb, le: () => ({ uid, M, pend }) });
+  let em = 0; // hora da última leitura da nuvem
+  const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ uid, D, P, M, A, AG, pend, base: F.base(), em })); } catch (e) { st('Este aparelho está sem espaço para guardar a cópia. Só vale o que subir para a nuvem.'); } };
   const st = t => { $('st').textContent = t; };
-  let enviando = false;
   async function envia() {
-    if (enviando || !Object.keys(pend).length) return;
-    enviando = true;
-    const lote = { ...pend };
-    let error = true;
-    try {
-      ({ error } = await sb.from('central_docs').upsert(Object.keys(lote).map(id => ({ user_id: uid, id, dados: M[id], atualizado_em: new Date().toISOString() })), { onConflict: 'user_id,id' }));
-    } catch (e) { /* sem internet */ }
-    enviando = false;
-    if (error) { st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); return; }
-    for (const k in lote) if (pend[k] === lote[k]) delete pend[k];
-    guarda(); st('Salvo em todos os aparelhos.');
-    if (Object.keys(pend).length) envia();
+    if (!Object.keys(pend).length) return;
+    if (navigator.onLine === false) { RV.caiu(); return; }
+    try { const r = await F.envia(); if (!r) return; guarda(); if (r.mudou) desenha(); st('Salvo em todos os aparelhos.'); RV.ok(); }
+    catch (e) { guarda(); st('Sem conexão. Ficou salvo neste aparelho e sobe depois.'); RV.caiu(); }
   }
-  const salva = (id, v) => { M[id] = v; pend[id] = Date.now() + Math.random(); guarda(); desenha(); envia(); };
+  const salva = (id, v) => { M[id] = CT.comNome(D, M, id, v); pend[id] = Date.now() + Math.random(); guarda(); desenha(); envia(); };
   async function baixa() {
-    const tudo = [];
+    const tudo = [], t0 = Date.now();
     for (let i = 0; ; i += 1000) {
       const { data, error } = await sb.from('central_docs').select('id,dados').or('id.eq.en_resumo,id.not.like.en\\_*').order('id').range(i, i + 999);
       if (error) throw error;
@@ -64,14 +57,14 @@
       if (data.length < 1000) break;
     }
     const novo = {};
+    if (D && !tudo.some(x => x.id === 'conteudo')) throw new Error('sessao'); // sem a conta, o banco responde vazio: nunca apagar a cópia por isso
     for (const x of tudo) if (x.id === 'conteudo') D = x.dados; else if (x.id === 'projetos') P = x.dados; else novo[x.id] = x.dados;
-    for (const k in pend) novo[k] = M[k];
-    M = novo;
+    M = F.recebe(novo, t0);
     // Progresso que os sites de treino gravam sozinhos. Se falhar, vale a última cópia.
     const { data: ap } = await sb.from('central_apps').select('app,resumo,atualizado_em');
     if (ap) A = Object.fromEntries(ap.map(x => [x.app, { ...x.resumo, em: x.atualizado_em }]));
     if (M.en_resumo) A.ingles = M.en_resumo;
-    guarda();
+    em = Date.now(); guarda();
   }
 
   // ---------- Regras ----------
@@ -152,7 +145,7 @@
     const a = M.agenda_copia || { ev: [] }, d = hj(), fim = soma(d, 190), ch = e => [e.d, e.f, e.h, e.a, e.t, e.dia].join('|'), vivos = eventosAg();
     const ev = [...vivos, ...a.ev.filter(e => e.d > fim && !vivos.some(x => ch(x) === ch(e)))].sort((x, y) => (x.d + (x.h || '') < y.d + (y.h || '') ? -1 : 1)), hr = new Date().toTimeString().slice(0, 5);
     if (a.em === d && JSON.stringify(a.ev.map(ch)) === JSON.stringify(ev.map(ch))) return;
-    M.agenda_copia = { em: d, hr, ev, por: 'site' }; pend.agenda_copia = Math.random(); envia();
+    M.agenda_copia = { em: d, hr, ev, por: 'site' }; pend.agenda_copia = Date.now() + Math.random(); envia();
   };
   async function puxaAgenda() {
     if (!agendas().length) return;
@@ -186,9 +179,9 @@
       if (!v || !v.at) continue;
       const p = /^(\d{4}-\d\d-\d\d)_(.+)$/.exec(id);
       if (p && v.ok) {
-        const t = fixo[p[2]] || (p[2] === 't' ? 'Treino: ' + fixoDe(p[1])[1] : tx[id]);
+        const t = fixo[p[2]] || (p[2] === 't' ? 'Treino: ' + fixoDe(p[1])[1] : v.t || tx[id]);
         if (t) o.push({ d: v.at, t, k: p[2] === 'ler' ? 'leitura' : p[2], id });
-      } else if (id.startsWith('x_') && v.ok) { if (tx[id]) o.push({ d: v.at, t: tx[id], k: '', id });
+      } else if (id.startsWith('x_') && v.ok) { if (v.t || tx[id]) o.push({ d: v.at, t: v.t || tx[id], k: '', id });
       } else if (id.startsWith('r_') && v.ok) o.push({ d: v.at, t: v.t, k: v.k, m: v.m, id });
       else if (id.startsWith('q_') && v.ok) o.push({ d: v.at, t: v.n + (v.n === 1 ? ' pergunta' : ' perguntas') + ' no Treinar, ' + v.c + (v.c === 1 ? ' certa' : ' certas'), k: 'perguntas' });
       else if (id.startsWith('c_') && v.col === 'feito' && !v.del) o.push({ d: v.at, t: 'Cartão concluído: ' + v.t, k: '' });
@@ -205,7 +198,7 @@
   const novoReg = (k, t, m, d) => salva('r_' + Date.now(), { ok: true, at: d || hj(), k, t, m });
   async function copia(b, texto, feito) { try { await navigator.clipboard.writeText(texto); b.textContent = feito || 'Copiado'; } catch (e) { b.textContent = 'Não copiou'; } }
   function pegaCodigo(trocar) {
-    if (!M.codigo || trocar) { M.codigo = { c: [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('') }; pend.codigo = Math.random(); guarda(); }
+    if (!M.codigo || trocar) { M.codigo = { c: [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('') }; pend.codigo = Date.now() + Math.random(); guarda(); }
     envia(); return M.codigo.c;
   }
   function progresso() {
@@ -242,7 +235,7 @@
     const novas = D.cartas.filter(c => !cx(c)).map((c, i) => [c, D.cartas.filter((x, j) => x[1] === c[1] && !cx(x) && D.cartas.indexOf(c) > j).length, (temas.indexOf(c[1]) - giro + temas.length) % temas.length]).sort((a, b) => foco(a[0]) - foco(b[0]) || a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
     mao = [...venc, ...novas].filter(c => !assunto || c[1] === assunto).slice(0, rodada()); vira = false; feitas = 0;
   };
-  const responde = certo => { const c = mao.shift(), b = certo ? Math.min(4, (cx(c) ? cx(c).b : -1) + 1) : 0; vira = false; feitas++; const q = 'q_' + hj(), w = M[q] || { n: 0, c: 0 }, p = (w.t || {})[c[1]] || [0, 0]; M[q] = { ok: true, at: hj(), n: w.n + 1, c: w.c + (certo ? 1 : 0), t: { ...w.t, [c[1]]: [p[0] + 1, p[1] + (certo ? 1 : 0)] } }; pend[q] = Math.random(); salva('s_' + c[0], { ok: true, at: hj(), b, due: soma(hj(), PASSO[b]) }); };
+  const responde = certo => { const c = mao.shift(), b = certo ? Math.min(4, (cx(c) ? cx(c).b : -1) + 1) : 0; vira = false; feitas++; const q = 'q_' + hj(), w = M[q] || { n: 0, c: 0 }, p = (w.t || {})[c[1]] || [0, 0]; M[q] = { ok: true, at: hj(), n: w.n + 1, c: w.c + (certo ? 1 : 0), t: { ...w.t, [c[1]]: [p[0] + 1, p[1] + (certo ? 1 : 0)] } }; pend[q] = Date.now() + Math.random(); salva('s_' + c[0], { ok: true, at: hj(), b, due: soma(hj(), PASSO[b]) }); };
   const SUBT = [['treinar', 'Treinos'], ['dados', 'Dados'], ['bd', 'Trilha da BD']], sqlF = () => CS.feitos(M), sqlN = CS.EX.length;
   const abreLab = (k, m) => { CL.abre(k, m); vai('lab'); };
   const lab = () => [!CL.na() && sub(SUBT), CL.tela({ h, bt, M, salva, desenha, barra, hoje: hj(), sql: () => { sqlQ = null; ficha = ''; vai('sql'); }, sqlF: sqlF(), sqlN, volta: ficha && deLab ? () => { deLab = false; vai('tarefa'); } : null })];
@@ -432,14 +425,14 @@
     const x = achaT(ficha); if (!x) { aba = 'hoje'; return hoje(); }
     return [musicaB(), CP.tela({ br, tarefas: daMeta, D, M, h, bt, det, x, salva, marca, ok, url, copia, soma, quandoE, dura, prox: proxDia(x.d > hj() ? x.d : hj()), hoje: hj(), g: metaT(x), metas: D.metas, vai, volta: () => vai(deT === 'tarefa' ? 'hoje' : deT), sql: q => { sqlQ = q; vai('sql'); }, lab: l => { const x = CL.acha(l[0]), f = (M['lab_' + l[0]] || {}).f || {}; deLab = true; abreLab(l[0], (l[1] && !f[l[1]] ? l[1] : (x.M.find(m => !f[m.id]) || x.M[0]).id)); } })].flat(2);
   }
-  const varios = l => { l.forEach(([id, v]) => { M[id] = v; pend[id] = Math.random(); }); guarda(); desenha(); envia(); };
+  const varios = l => { l.forEach(([id, v]) => { M[id] = CT.comNome(D, M, id, v); pend[id] = Date.now() + Math.random(); }); guarda(); desenha(); envia(); };
   const sql = () => [!ficha && !sqlQ && sub(SUBT), (ficha || sqlQ) && bt('Voltar', () => (ficha ? vai('tarefa') : vai('treinar')), 'lk', { id: 'tVolta' }), CS.tela({ h, bt, det, M, desenha, casca: c => CL.acha('dbx').casca({ h, ic: CL.ic, k: (id, x, cl, nm) => h('button' + (cl ? '.' + cl.trim().split(/\s+/).join('.') : ''), { type: 'button', 'data-lb': id, 'aria-label': nm || null, click: () => st(CL.acha('dbx').G[id] || 'Este botão é só da tela de treino.') }, x) }, 'sb-sql', c, '.dbsql'), salva, varios, copia, hoje: hj(), quais: sqlQ })];
   // Calendário: o que é compromisso, passo do plano e chegada de meta, no mesmo lugar
   const chaveT = x => (x.nova ? 'tn_' + x.id.slice(2) : 'ed_' + x.id);
   const cal = () => CC.tela(calO());
   function calO() {
     const hoje = hj(), todas = () => CT.todas(D, M).filter(x => !x.del && !(M[x.id] && M[x.id].skip)).map(x => ({ ...x, tt: semTempo(x.t), min: Math.round(horas(x.t) * 60), as: (M[chaveT(x)] || {}).as })).sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : x.ord - y.ord));
-    const poe = l => { l.forEach(([k, v]) => { M[k] = v; pend[k] = Math.random(); }); guarda(); desenha(); envia(); };
+    const poe = l => { l.forEach(([k, v]) => { M[k] = v; pend[k] = Date.now() + Math.random(); }); guarda(); desenha(); envia(); };
     const at = ativos(); return { move: (x, d) => salva(chaveT(x), { ...M[chaveT(x)], d: x.nova || d !== x.de ? d : undefined, mv: undefined, at: hoje }), h, bt, det, salva, D, M, hoje, soma, dt, iso, br, dura, desenha, todas, ok, fora, tkt, parado, poe, fonte: fonteAg(), cel: matchMedia('(max-width:760px)').matches, ativo: x => at.has(x), agenda: agendaDia, eventos: eventosAg, tipo: tipoDia, livre: tempoLivre, cartoes, chave: chaveT, A, metaId: x => (metaT(x) || {}).id || '',
       decide: (c, v) => { const k = 'cc_' + c.id, a = M[k] || {}, l = []; let tn = a.tn || ''; if (v === 'sim') { let n = c.abre && c.abre > hoje ? c.abre : soma(hoje, 1); while (parado(n) && n < c.fecha) n = soma(n, 1); tn = tn || 'tn_' + Date.now(); l.push([tn, { t: 'Fazer a inscrição: ' + c.n + ' (30 min)', d: n, g: '', at: hoje }]); } else if (tn) l.push([tn, { ...M[tn], del: true, at: hoje }]); poe([...l, [k, { v, tn, at: hoje }]]); } };
   }
@@ -534,7 +527,7 @@
       h('p', null, bt('Fazer ' + rodada() + ' perguntas em vez do Reels', () => { novaMao(); vai('treinar'); }, 'q'), ' ', bt('Ver o que já fiz', () => vai('painel'), 'lk')),
       !folga && det('resto', 'Bom para todo dia: ler e mexer o corpo', tk(d + '_ler', 'Ler 10 minutos'), tk(d + '_corpo', 'Mexer o corpo')),
       !folga && folgas.length > 0 && det('folgas', 'Era para os dias de folga (' + folgas.length + ')', folgas.map(t => tkt(t))),
-      h('p', { style: 'margin-top:26px' }, bt('Quanto tempo gastei e onde cliquei', () => vai('uso'), 'lk', { id: 'irUso' }), ' ', bt('Fechar a semana, plano e ajustes', () => vai('mais'), 'lk'))
+      h('p', { style: 'margin-top:26px' }, bt('Quanto tempo gastei e onde cliquei', () => vai('uso'), 'lk', { id: 'irUso' }), ' ', bt('Fechar a semana, plano e ajustes', () => vai('mais'), 'lk'), ' ', bt('Compartilhar por link', () => vai('links'), 'lk', { id: 'irL' }))
     ];
     return [
       h('section.agora.dia0', { style: CM.ceu() }, CM.astro(), h('p', null, W[H.getDay()] + ', ' + br(d) + (sq ? '. ' + sq + (sq === 1 ? ' dia seguido' : ' dias seguidos') : '')), h('h1', { id: 'tit', 'data-s': 'Tarefa principal' }, luz === 1 && !folga ? 'Dia fechado. Pode largar o celular' : semTempo(tit)), acao, cron, !cel && mapa(d)),
@@ -571,7 +564,7 @@
   function projetos() {
     const i = h('input', { type: 'search', id: 'bp', placeholder: 'Buscar projeto', 'aria-label': 'Buscar projeto', value: busca });
     i.addEventListener('input', () => { busca = i.value; $('lp').replaceChildren(...listaP().flat(9)); });
-    return [sub(SUBJ), CO.tela({ h, bt, det, D, M, hoje: hj(), salva, varios, copia, url }), h('h2', null, 'Todos os projetos'), i, h('div.filtro', null, [['', 'Todos'], ...Object.entries(SIT)].map(([k, n]) => bt(n, () => { filtro = k; desenha(); }, 'q', { id: 'f' + k, 'aria-pressed': String(filtro === k) }))), h('div', { id: 'lp' }, listaP())];
+    return [sub(SUBJ), h('section', { id: 'compL' }, h('h2', null, 'Compartilhar por link'), h('p', null, 'Escolha o que mostrar. A pessoa abre sem senha e só olha.'), h('div.row', null, bt('Minha Central', () => vai('links'), '', { id: 'cpC' }), h('a.b', { href: '/londres/#links' }, 'Londres'), h('a.b', { href: '/treinos/#links' }, 'Treinos'))), CO.tela({ h, bt, det, D, M, hoje: hj(), salva, varios, copia, url }), h('h2', null, 'Todos os projetos'), i, h('div.filtro', null, [['', 'Todos'], ...Object.entries(SIT)].map(([k, n]) => bt(n, () => { filtro = k; desenha(); }, 'q', { id: 'f' + k, 'aria-pressed': String(filtro === k) }))), h('div', { id: 'lp' }, listaP())];
   }
   // Decisão com motivo, ação e prazo. No prazo, a pergunta é o que aconteceu e o que ficou de lição.
   function decisoes() {
@@ -646,7 +639,7 @@
       h('h2', null, 'Pausado de propósito'), D.parado.map(a => h('div.par', null, h('b', null, a[0]), h('p.g', null, a[1]))),
       h('h2', null, 'Trocar o Reels por esta página'), h('p', null, 'No iPhone ou iPad: app Atalhos, Automação, nova automação, App. Escolha Instagram e TikTok, "É aberto" e "Executar imediatamente". Na ação, use Abrir URLs com o endereço desta página terminando em #treinar.'), h('p', null, 'No Android: Bem-estar digital, limite de tempo para esses apps, e deixe esta página na tela inicial no lugar deles.'),
       h('h2', null, 'Este aparelho'), h('p', null, 'No celular ou tablet, abra o menu do navegador e escolha "Adicionar à tela inicial" para usar como aplicativo.'),
-      bt('Sair', async () => { await envia(); let lp = {}; try { lp = (JSON.parse(localStorage.getItem('londres_v1') || 'null') || {}).pend || {}; } catch (e) { /* nada */ } if (Object.keys(pend).length + Object.keys(lp).length && !window.confirm('Há marcações que ainda não subiram. Sair assim mesmo e perder?')) return; await CU.envia(); await sb.auth.signOut({ scope: 'local' }); CU.sai(); try { localStorage.removeItem(CH); localStorage.removeItem('londres_v1'); } catch (e) { /* nada */ } D = null; P = []; M = {}; A = {}; AG = null; pend = {}; $('app').replaceChildren(); tela('login'); st(''); }, 'q')];
+      bt('Sair', async () => { await envia(); const OUTROS = ['londres_v1', 'treinos_v1', 'dados_v1'], ler = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }, falta = OUTROS.reduce((n, k) => n + Object.keys(ler(k).pend || {}).length, Object.keys(pend).length + Object.keys(ler('ingles_fila')).length); if (falta && !window.confirm('Há marcações que ainda não subiram. Sair assim mesmo e perder?')) return; await CU.envia(); await sb.auth.signOut({ scope: 'local' }); SR.sai(); CU.sai(); try { [CH, ...OUTROS, 'ingles_base', 'ingles_dono', 'ingles_v1', 'ingles_fila', 'ingles_em'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nada */ } D = null; P = []; M = {}; A = {}; AG = null; pend = {}; $('app').replaceChildren(); tela('login'); st(''); }, 'q')];
   }
   function desenha() {
     if (!D) return;
@@ -686,8 +679,7 @@
     if (id === 'fag') {
       const u = $('agu').value.trim(); if (!ICAL.test(u)) { agMsg = 'Esse não é o endereço secreto. Ele começa com https://calendar.google.com/calendar/ical/ e termina com basic.ics.'; desenha(); return; }
       if (agendas().some(x => x.u === u)) { agMsg = 'Essa agenda já está ligada. Entre com o outro e-mail e copie o endereço dele.'; $('agu').value = ''; desenha(); return; }
-      agMsg = ''; $('agu').value = ''; M.agenda = { l: [...agendas(), { u }] }; pend.agenda = Math.random(); guarda(); desenha();
-      for (let i = 0; i < 20 && enviando; i++) await new Promise(r => setTimeout(r, 200));
+      agMsg = ''; $('agu').value = ''; M.agenda = { l: [...agendas(), { u }] }; pend.agenda = Date.now() + Math.random(); guarda(); desenha();
       await envia(); puxaAgenda(); return;
     }
     if (id === 'ffe') { const n = $('fn').value.trim(), de = $('fd').value, ate = $('fa').value; if (!n) { $('fn').focus(); return; } if (!de || !ate || ate < de) { $('fa').focus(); return; } $('fn').value = ''; salva('f_n' + Date.now(), { de, ate, n, tipo: $('ft').value }); return; }
@@ -720,32 +712,42 @@
   // ---------- Entrada ----------
   let ia = null;
   const tela = k => { ['boot', 'login', 'mfa', 'app'].forEach(x => { $(x).hidden = x !== k; }); $('nav').hidden = k !== 'app'; if (k === 'app' && !ia) ia = window.CentralIA.liga({ sb, h, bt, dados: () => ({ D, tela: aba, M: AG ? { ...M, agenda_copia: { em: hj(), ev: AG.ev } } : M, hoje: hj() }), faz: (a, v) => (a === 'tarefa' ? abreT(v) : a === 'sql' ? (sqlQ = v, vai('sql')) : vai(v)), aplica: l => varios(l), leva: t => { const c = M.carta_2027 || {}; if (c.lac) return false; salva('carta_2027', { ...c, t: t.slice(0, 4000), lac: false, at: hj() }); return true; }, cria: t => salva('c_n' + Date.now(), { t, a: 'Assistente', col: 'semana', at: hj() }) }); else if (k !== 'app' && ia) { ia.some(); ia = null; } };
-  async function abre(sessao) {
+  // A última cópia deste aparelho, se for desta conta
+  function daCopia(id) {
     let c = null; try { c = JSON.parse(localStorage.getItem(CH) || 'null'); } catch (e) { /* nada */ }
+    uid = id;
+    if (!(c && c.uid === id && c.D)) { M = {}; A = {}; AG = null; pend = {}; D = null; em = 0; return false; }
+    D = c.D; P = c.P || []; M = c.M || {}; A = c.A || {}; AG = c.AG || null; pend = c.pend || {}; em = c.em || 0; F.abre(c); tela('app'); desenha(); return true;
+  }
+  async function abre(sessao) {
     try {
       const { data: nv } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (nv && nv.nextLevel === 'aal2' && nv.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; }
+      if (nv && nv.nextLevel === 'aal2' && nv.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return true; }
     } catch (e) { /* sem internet: segue com a cópia do aparelho */ }
-    uid = sessao.user.id;
-    if (c && c.uid === uid && c.D) { D = c.D; P = c.P; M = c.M; A = c.A || {}; AG = c.AG || null; pend = c.pend || {}; tela('app'); desenha(); }
-    else { M = {}; A = {}; AG = null; pend = {}; D = null; }
+    if (!(D && uid === sessao.user.id)) daCopia(sessao.user.id);
     try {
       await baixa();
-      if (!D) { await sb.auth.signOut({ scope: 'local' }); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso à central.'; return; }
+      if (!D) { await sb.auth.signOut({ scope: 'local' }); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso à central.'; return true; }
       if (!location.hash && aba === 'hoje' && M.atlas && aj().atlas && entrada()) { let ja = ''; try { ja = localStorage.getItem(ENT); } catch (e) { /* nada */ } if (ja !== hj()) { entrada(true); aba = 'atlas'; } }
-      tela('app'); autoPlano(); chegou = aba === 'atlas'; desenha(); chegou = false; st('Sincronizado.'); envia(); puxaAgenda();
+      tela('app'); autoPlano(); chegou = aba === 'atlas'; desenha(); chegou = false; st('Sincronizado.'); ligada = true; await envia(); puxaAgenda();
       CU.liga({ sb, uid, onde: () => [aba, aba === 'treinar' ? (mao[0] ? mao[0][1] : '') : aba === 'atlas' ? CA.onde() : aba === 'bd' ? trilhaAberta : aba === 'tarefa' ? ((achaT(ficha) || {}).tt || '') : ''] });
       CU.envia().then(CU.baixa).then(() => { rodaCiclo(); if (aba === 'uso') desenha(); }, () => { /* sem internet: vale a última cópia */ });
-    } catch (e) {
-      if (D) st('Sem conexão. Mostrando a cópia deste aparelho.');
-      else { tela('boot'); $('boot').textContent = 'Não consegui carregar. Confira a internet e abra de novo.'; }
-    }
+      return !Object.keys(pend).length;
+    } catch (e) { semConexao(); return false; }
   }
+  let ligada = false;
+  function semConexao() { if (D) st('Sem conexão. Mostrando a cópia deste aparelho.'); else { tela('boot'); $('boot').textContent = SR.SEM; } RV.caiu(); }
+  // Sobe o que falta e pega o que mudou em outro aparelho
+  const RV = SR.vigia({ n: () => F.n(), em: () => em, pronto: () => ligada, tenta: async () => {
+    const s = await SR.sessao(sb); if (!s) { D = null; tela('login'); return false; }
+    if (!ligada) { if (!(await abre(s))) throw new Error('rede'); return; }
+    const r = await F.envia(); if (r) guarda(); await baixa(); autoPlano(); desenha(); st('Sincronizado.'); puxaAgenda();
+  } });
   async function entrar(f) {
     const b = f.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true;
     const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value });
     b.disabled = false;
-    if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; }
+    if (error || !data.session) { er.textContent = window.SemRede.erroLogin(error); return; }
     $('se').value = ''; abre(data.session);
   }
   async function codigo(f) {
@@ -761,12 +763,11 @@
   const h0 = location.hash.slice(1); if (TELAS.includes(h0)) aba = h0; if (h0 === 'ouvir') { aba = 'hoje'; ouvAb = true; }
   addEventListener('hashchange', () => { const k = location.hash.slice(1); if (D && k === 'ouvir') { ouvAb = true; aba = 'hoje'; desenha(); $('ouvir') && $('ouvir').scrollIntoView(); return; } if (D && k !== aba && (TELAS.includes(k) || visto.has(k) || !k)) { voltando = true; vai(k || 'hoje'); voltando = false; } });
   let ult = Date.now();
-  document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return;
-    ult = Date.now(); try { await envia(); await baixa(); autoPlano(); desenha(); st('Sincronizado.'); puxaAgenda(); } catch (e) { st('Sem conexão. Mostrando a cópia deste aparelho.'); }
-  });
-  addEventListener('online', envia);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); RV.tenta(); });
   // Aberta na tela, a agenda se atualiza a cada 5 minutos, sem atrapalhar quem está digitando
-  setInterval(() => { const f = document.activeElement; if (D && document.visibilityState === 'visible' && (aba === 'hoje' || aba === 'cal') && !(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) puxaAgenda(); }, 3e5);
-  sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else tela('login'); }, () => tela('login'));
+  setInterval(() => { const f = document.activeElement; if (D && !RV.fora() && document.visibilityState === 'visible' && (aba === 'hoje' || aba === 'cal') && !(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) puxaAgenda(); }, 3e5);
+  SR.liga('/central/sw.js', '/central/');
+  // Abre na hora com a última cópia e atualiza por trás. Sem internet, fica na cópia.
+  if (SR.dono()) { if (daCopia(SR.dono())) st('Atualizando...'); if (navigator.onLine === false) semConexao(); }
+  SR.sessao(sb).then(s => { if (s) abre(s); else { D = null; tela('login'); } }, semConexao);
 })();
