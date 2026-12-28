@@ -1,5 +1,5 @@
 /* Metas e Dinheiro, versão limpa: quase uma cor só. O laranja aparece apenas onde pede atenção. */
-.vz{--v:light-dark(#0e1828,#f4f6fa);--vp:light-dark(#f4f6f9,#111c30);--vr:light-dark(#cdd5e0,#33445f);--va:light-dark(#2458b8,#7aa7ff);--vo:light-dark(#d96a00,#f59a3c);--vt:light-dark(#b04e00,#f59a3c);padding-top:22px}
+.vz,.ca{--v:light-dark(#0e1828,#f4f6fa);--vp:light-dark(#f4f6f9,#111c30);--vr:light-dark(#cdd5e0,#33445f);--va:light-dark(#2458b8,#7aa7ff);--vo:light-dark(#d96a00,#f59a3c);--vt:light-dark(#b04e00,#f59a3c)}.vz{padding-top:22px}
 .vz h2{font-size:22px;margin:0 0 14px}.vz section{margin-top:48px}.vz button:not(.lk){border-radius:12px}.vz input:not([type=range]),.vz select{border-radius:12px;border-color:var(--vr)}
 .vzH{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:30px}.vzH h1{font-size:clamp(30px,4.4vw,44px)}.vzS{font-size:19px;color:var(--g);max-width:44ch}.vzH .lk{min-height:44px;padding:0}.vzX{color:var(--vt);font-weight:600}
 .vzD{display:flex;align-items:baseline;gap:12px;margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}.vzD b{font:400 clamp(72px,11vw,132px)/.8 Barlow,Arial,sans-serif;letter-spacing:-.05em}.vzD span{font-size:clamp(24px,3vw,34px);color:var(--g);min-width:2.1em}.vzD.din b{font-size:clamp(50px,8vw,96px)}.vzD.neg{color:var(--vt)}

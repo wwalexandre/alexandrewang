@@ -150,7 +150,7 @@
   // Uma explicação por tela: para que serve, o primeiro toque e quando voltar
   const TELA = {
     hoje: ['Hoje mostra só o que fazer agora.', 'Toque no nome da primeira atividade para ver o passo a passo. Terminou? Toque em "Já fiz".', 'Volte uma vez por dia, no mesmo horário.'],
-    cal: ['O Calendário junta seus compromissos, os passos do plano e o dia em que cada meta chega.', 'Toque em um dia para ver tudo o que tem nele. Toque em uma meta, no alto, para ver só o caminho até ela.', 'Olhe no domingo, para ver a semana. Em "Ano" você vê até dezembro de 2027.'],
+    cal: ['O Calendário junta seus compromissos, os passos do plano e o dia em que cada meta chega.', 'Toque em um dia da faixa para ver tudo o que tem nele. Em "Filtrar", escolha um assunto para ver só ele.', 'Olhe no domingo, para ver a semana. Em "Ano" você vê até dezembro de 2027.'],
     tarefa: ['Esta tela explica uma atividade: por que fazer, os passos e como saber que terminou.', 'Leia só o primeiro passo e faça. Depois volte para o segundo.', 'Quer trocar o texto, o tempo ou o dia? Use "Mudar esta atividade".'],
     mural: ['O Mural mostra aonde você quer chegar em 2027.', 'Escolha uma meta e leia de cima para baixo: objetivo, meta, atividades. "Concluí 1" conta uma entrega pronta da meta, como uma prova feita.', 'Volte uma vez por semana. No dia a dia, a aba Hoje basta.'],
     atlas: ['O Atlas mostra o que você já registrou, em seis áreas. Cada pedra é uma área.', 'Toque em uma pedra para ver as notas dela. Toque em uma nota para ver com o que ela se liga.', 'Serve para achar algo antigo ou se lembrar do que já fez.'],
