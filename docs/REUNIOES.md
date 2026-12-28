@@ -18,7 +18,7 @@ Página privada `/reunioes/`, com o login da Central. Feita em 27/12/2026.
 - Funciona: abrir, ler, gravar, anotar, ouvir o áudio do aparelho e perguntar por escrito aos cartões, conceitos e ideias. Não funciona: texto ao vivo por voz e respostas da IA. O áudio gravado vira texto quando a rede volta.
 
 - **Versão nova:** o app procura ao abrir, ao voltar para a tela e a cada hora. Parado, troca sozinho; em uso, mostra "Atualizar". Nunca troca durante a gravação. Vale também para o app Android, que abre esta página. Teste: publicar uma versão com o app aberto e gravando.
-- **Para testar queda de rede, corte a conexão de verdade** (um intermediário que recusa). O modo sem internet do Playwright derruba a página quando há service worker, no Edge e no Chrome.
+- **Para testar queda de rede, corte a conexão de verdade** (um intermediário que recusa). O modo sem internet do Playwright às vezes derruba a página de teste, no Edge e no Chrome; com o corte real ela não caiu.
 
 ## Telas
 
