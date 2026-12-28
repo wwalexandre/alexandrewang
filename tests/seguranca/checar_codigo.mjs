@@ -74,8 +74,8 @@ if (!diretiva('base-uri')) falha('CSP: falta base-uri');
 const hostsConexao = (diretiva('connect-src').match(/https?:\/\/[^\s]+/g) || []).sort();
 
 // Página com CSP própria: só pode abrir conexão a mais com os serviços desta lista, e nunca afrouxar script
-const PROPRIA = { '/reunioes(.*)': ['https://api.deepgram.com', 'https://generativelanguage.googleapis.com', 'wss://generativelanguage.googleapis.com'], '/londres(.*)': ['https://tile.openstreetmap.org'], '/treinos(.*)': ['https://tile.openstreetmap.org'] };
-const SO_IMAGEM = ['/londres(.*)', '/treinos(.*)']; // mapa: o endereço a mais só pode valer para imagem; o resto da CSP tem de ser igual à geral
+const PROPRIA = { '/reunioes(.*)': ['https://api.deepgram.com', 'https://generativelanguage.googleapis.com', 'wss://generativelanguage.googleapis.com'], '/londres(.*)': ['https://tile.openstreetmap.org', 'https://upload.wikimedia.org', 'https://thumb.wikimedia.org'], '/treinos(.*)': ['https://tile.openstreetmap.org'] };
+const SO_IMAGEM = ['/londres(.*)', '/treinos(.*)']; // mapa e, em Londres, foto do Wikimedia (OK do dono em 27/12/2026): o endereço a mais só pode valer para imagem; o resto da CSP tem de ser igual à geral
 const VOZ = ['/ingles(.*)']; // treino por voz: só o microfone, só no próprio site, com a CSP geral
 for (const h of vercel.headers || []) {
   if (h.source === '/(.*)') continue;
