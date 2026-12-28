@@ -47,8 +47,13 @@
   // Quando o som acaba, o modelo ao vivo às vezes escreve anotação própria ("*Context:* The user...") no lugar da fala.
   // Asterisco nunca é fala. E a frase fechada tem de lembrar o que já aparecia na tela; se não lembra, vale a da tela
   const lembra = (a, b) => { const w = x => simples(x).match(/[a-z0-9]+/g) || [], l = w(a), m = new Set(w(b)); return l.length ? l.filter(x => m.has(x)).length / l.length : 0; }, compr = t => (String(t).match(/\S+/g) || []).length;
+  // Quando a fala troca de idioma, o serviço às vezes fecha só a parte nova. O que estava na tela antes dela volta para o começo
+  function comeco(t, tela) {
+    const lim = l => l.map(w => simples(w).replace(/[^a-z0-9%]/g, '')), p = String(tela).trim().split(/\s+/), a = lim(p), b = lim(String(t).trim().split(/\s+/)); if (b.length < 3) return '';
+    for (let i = 4; i <= a.length - 3; i++) if (a[i] === b[0] && a[i + 1] === b[1] && a[i + 2] === b[2]) { const x = p.slice(0, i).join(' '); return lembra(x, t) < 0.3 ? x + ' ' : ''; } return '';
+  }
   function fala(t, tela, fim) {
-    if (/\*/.test(t)) return fim ? tela : null; return fim && compr(tela) > 5 && lembra(tela, t) < 0.3 ? tela : t;
+    if (/\*/.test(t)) return fim ? tela : null; if (!fim) return t; return compr(tela) > 5 && lembra(tela, t) < 0.3 ? tela : comeco(t, tela) + t;
   }
   // O serviço às vezes começa outra frase sem fechar a anterior: a da tela precisa ser guardada antes de sumir
   const virou = (tela, t) => compr(tela) > 5 && lembra(tela, t) < 0.3;

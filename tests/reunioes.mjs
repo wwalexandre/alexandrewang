@@ -233,9 +233,22 @@ await t('motor local: corta na pausa, não acumula e troca de idioma', async () 
   l = 'es'; som(3, 0.2); som(1.2, 0); assert.equal(usou.at(-1)[0], 'es'); assert.equal(saiu.length, 2); som(60, 0.2); assert.ok(saiu.length >= 6, 'fala sem pausa também vira texto'); assert.ok(Math.max(...usou.map(x => x[1])) <= 11.5, 'trecho nunca cresce sem limite');
   const n = saiu.length; o.fecha(); assert.equal(saiu.length, n + 1, 'encerrar fecha o que faltava'); o.fecha(); assert.equal(saiu.length, n + 1);
 });
+// Lê no próprio arquivo o que o motor pede de fora. Não compila: o Node 20 do GitHub não conhece as instruções do motor rápido
+const pedidos = b => {
+  let i = 8; const n = () => { let r = 0, k = 0, x; do { x = b[i++]; r += (x & 127) * 2 ** k; k += 7; } while (x & 128); return r; }, s = () => { const l = n(), t = b.toString('utf8', i, i + l); i += l; return t; }, l = [];
+  assert.equal(b.toString('latin1', 0, 4), '\0asm');
+  while (i < b.length) { const id = b[i++], fim = n() + i; if (id === 2) for (let q = n(); q > 0; q--) { s(); l.push(s()); assert.equal(b[i++], 0, 'só função pode vir de fora'); n(); } i = fim; }
+  assert.equal(i, b.length, 'arquivo inteiro'); return l;
+};
+await t('ao vivo: o fim da frase em um idioma não some quando a fala troca para outro', () => {
+  const tela = 'discover new uses for toilet paper Nosotros tenemos una ruptura en Bogotá desde segunda feira.', dito = 'Nosotros tenemos una ruptura en Bogotá desde segunda-feira.';
+  assert.equal(T.fala(dito, tela, true), 'discover new uses for toilet paper ' + dito); assert.equal(T.fala(dito, tela, false), dito);
+  // Correção normal do serviço não pode virar repetição
+  for (const [f, na] of [['Eu creio que a gente tem estoque sobrando.', 'Eu crio que a gente tem estoque sobrando'], ['A gente tem estoque sobrando aqui.', 'eh a gente tem estoque sobrando'], ['Nosotros podemos hacer una transferencia.', 'na Satros podemos hacer una transferencia'], ['O estoque de segurança cobre o lead time, e o estoque de segurança custa caro.', 'O estoque de segurança cobre o lead time e o estoque de segurança custa']]) assert.equal(T.fala(f, na, true), f);
+});
 await t('motor local: arquivos conferem, têm licença e não alcançam a rede', async () => {
   const { readFileSync, readdirSync } = await import('node:fs'), { createHash } = await import('node:crypto'), R0 = new URL('../reunioes/motor/', import.meta.url), js = readFileSync(new URL('../assets/js/reunioes-local.js', import.meta.url), 'utf8');
-  for (const f of readdirSync(R0).filter(x => /\.(bin|wasm)$/.test(x))) { const b = readFileSync(new URL(f, R0)), h = createHash('sha256').update(b).digest('hex'); assert.ok(f.includes(h.slice(0, 8)), f); assert.ok(js.includes(`'${f}', '${h}', ${b.length}`), f + ' fora da lista'); if (f.endsWith('.wasm')) assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(b)).map(x => x.name), ['now'], 'o motor só pode pedir o relógio'); }
+  for (const f of readdirSync(R0).filter(x => /\.(bin|wasm)$/.test(x))) { const b = readFileSync(new URL(f, R0)), h = createHash('sha256').update(b).digest('hex'); assert.ok(f.includes(h.slice(0, 8)), f); assert.ok(js.includes(`'${f}', '${h}', ${b.length}`), f + ' fora da lista'); if (f.endsWith('.wasm')) assert.deepEqual(pedidos(b), ['now'], 'o motor só pode pedir o relógio'); }
   assert.match(readFileSync(new URL('LICENSE.txt', R0), 'utf8'), /GNU GENERAL PUBLIC LICENSE/); const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers.find(x => x.source === '/reunioes/motor/(.*)').headers[0].value; assert.match(v, /connect-src 'none'/); assert.match(v, /default-src 'none'/);
 });
 await t('ao vivo: queda reenvia o som, silêncio não derruba, reserva entra', async () => {
