@@ -93,7 +93,7 @@
     return null;
   }
   // ---------- Relatório ----------
-  const TELAS = ['hoje', 'mural', 'atlas', 'treinar', 'bd', 'projetos', 'quadro', 'painel', 'uso', 'mais'];
+  const TELAS = ['hoje', 'mural', 'atlas', 'treinar', 'bd', 'projetos', 'quadro', 'painel', 'uso', 'mais', 'metas', 'dinheiro'];
   // O que o uso sugere mudar no site. Regras simples, com o número que levou a cada uma.
   function sugere(a, dias) {
     const l = [], ent = Object.values(a.ent).reduce((x, y) => x + y, 0);

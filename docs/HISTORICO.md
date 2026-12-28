@@ -485,3 +485,10 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Atalho para o BodyOS:** o painel de Saúde da Central abre o aplicativo de saúde, que tem endereço, login e banco próprios. A Central não lê nenhum dado de lá.
 - **Novidade sem recarregar:** com a Central aberta, ela confere a cada minuto se algo mudou na nuvem e mostra. Antes, só ao sair e voltar para a aba.
 - **Atlas:** um projeto pode aparecer também em uma área. O BodyOS está em Projetos e em Vida.
+
+### 28/12/2026: Metas e Dinheiro em versão limpa
+
+- **Metas** (`assets/js/central-visao.js`, aba Progresso): uma régua do ano com um ponteiro que se arrasta. Mostra, em cada data, o que já está feito e o que o plano pede. Prova com data marcada conta a partir do dia dela.
+- **Dinheiro:** o caminho do mês (entra, sai, vai para os cofres, sobra), os cofres e uma curva de dez anos. Os valores são digitados pelo dono e ficam no documento `mes_dinheiro`.
+- A aba Progresso ficou sem a ilustração do topo. O que havia nela continua em "Meu progresso".
+- **Aprendido:** divisão igual do ano esconde atraso quando a meta tem data marcada.
