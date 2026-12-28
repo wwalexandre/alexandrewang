@@ -353,9 +353,9 @@
   const secaoLC = () => { setTimeout(dizLC); return h('section', null, h('h2', null, 'Transcrição sem internet'), h('p.g', { id: 'lc', role: 'status' }), h('p', null, bt('Baixar agora', baixaLC, 'q', { id: 'lcB', hidden: true })), h('p.g', null, 'Português, inglês e espanhol, inclusive misturados. Erra mais do que a versão com internet, que refaz o texto depois.')); };
   // O app Android é este mesmo site dentro de um app. Dentro dele o convite não aparece
   const secaoApp = () => !window.AppReunioes && h('section', null, h('h2', null, 'App para Android'),
-    h('p.g', null, /Android/.test(navigator.userAgent) ? 'Grava com a tela apagada, tem widget e o botão "Gravar reunião" para o painel de cima.' : 'Abra esta tela no celular Android para baixar e instalar.'),
+    h('p.g', null, /Android/.test(navigator.userAgent) ? 'Grava com a tela apagada, tem widget, botão no painel de cima e o ícone "Gravar reunião", que já abre gravando e serve para o botão Power.' : 'Abra esta tela no celular Android para baixar e instalar.'),
     h('p', null, h('a.baixa', { href: '/reunioes/Reunioes.apk', download: 'Reunioes.apk' }, 'Baixar o app')),
-    h('p.g', null, 'Versão 1.1.0, menos de 1 MB. Depois de baixar, abra o arquivo e autorize a instalação. As novidades do site chegam sozinhas.'));
+    h('p.g', null, 'Versão 1.2.0, menos de 1 MB. Instala por cima da anterior, sem perder nada. Depois de baixar, abra o arquivo e autorize a instalação. As novidades do site chegam sozinhas.'));
   const leChaves = async () => { const { data } = await sb.from('reuniao_chaves').select('id,nome,criada_em,usada_em').order('criada_em'); chaves = data || []; };
 
   // ---------- Navegação ----------

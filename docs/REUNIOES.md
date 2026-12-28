@@ -92,7 +92,7 @@ Tempo depois de encerrar uma gravação de 1 minuto: texto ao vivo em 0,1 s, ver
 
 **Baixar pelo celular:** Ajustes, "App para Android" (`/reunioes/Reunioes.apk`). Ao trocar o arquivo, atualize a versão no texto da tela e a soma em `tests/reunioes.mjs`.
 
-Projeto em `D:\Projetos\reunioes-android` e chave em `D:\Projetos\reunioes-assinatura`, fora deste repositório. Abre `/reunioes/` e acrescenta: aviso fixo que mantém o microfone com a tela apagada, "Compartilhar" de um áudio para o app e salvar na pasta Downloads. A página conversa com ele por `window.AppReunioes` (`gravando`, `recebido`, `salvar`, `pede`). Desde a 1.1.0 tem widget, atalhos do ícone e botão rápido (gravar, treinar, preparar): a classe `Atalho` não é exportada, então outro app não consegue mandar gravar. **Falta testar em um celular.**
+Projeto em `D:\Projetos\reunioes-android` e chave em `D:\Projetos\reunioes-assinatura`, fora deste repositório. Abre `/reunioes/` e acrescenta: aviso fixo que mantém o microfone com a tela apagada, "Compartilhar" de um áudio para o app e salvar na pasta Downloads. A página conversa com ele por `window.AppReunioes` (`gravando`, `recebido`, `salvar`, `pede`). Desde a 1.1.0 tem widget, atalhos do ícone e botão rápido (gravar, treinar, preparar): a classe `Atalho` não é exportada. A 1.2.0 tem um segundo ícone, "Gravar reunião" (classe `Gravar`), para o botão Power do Samsung. Por ser um ícone, outro app também consegue abri-lo: ele só começa uma gravação, com a tela à vista e desbloqueada. O pedido espera o desbloqueio e vence em 1 minuto. **Falta testar em um celular.**
 
 ## Ligar uma IA (MCP)
 

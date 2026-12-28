@@ -467,3 +467,8 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Melhorias:** a ideia passa por três passos, ideia, prévia e feito, e cada um depende de um sim. A página avisa quando nenhuma IA procura evento há mais de 14 dias.
 - **Correção de preço e horário:** entra em `lo_det`; `p` vale também na conta da viagem.
 - **Aprendido:** num link de acesso sem as datas, a página não tem o período da viagem. Tela nova precisa ser testada também como visitante.
+
+## 28/12/2026: app Android 1.2.0
+
+- **Ícone "Gravar reunião":** abre o app já gravando, porque o botão Power do Samsung só abria o app, mesmo com o atalho Gravar escolhido. O atalho usa agora a mesma porta.
+- **Tela bloqueada:** o pedido espera o desbloqueio, em vez de começar com o microfone cortado, e vence em 1 minuto.
