@@ -530,3 +530,11 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Arrastar:** a atividade vai para qualquer dia da faixa, do mês ou da lista "Depois, nesta semana". Todo destino tem `data-solta` e `data-dia`.
 - **Saiu:** os oito cartões da semana no computador e o campo de pôr em cada cartão.
 - **Efeito em outra tela:** as regras soltas de `.cd` saíram de `central-cal.css`. Elas mudavam sem querer os cartões do Quadro, que voltaram ao desenho de `central.css`.
+
+#### Meu progresso limpo
+
+- Publicado com o OK do Alexandre. O desenho saiu do `central.js` e foi para `assets/js/central-progresso.js` e `assets/css/central-progresso.css`. Os dados e os formulários continuam no `central.js`. Teste das contas: `tests/progresso.mjs`.
+- **Régua dos dias:** 56 dias no computador e 28 no celular. Arrastar mostra o que foi feito em cada dia, com desfazer e anotar.
+- **Semana:** uma linha por atividade, sete pontos e "Fiz hoje". Substitui os cartões, as colunas por semana e os quadradinhos dos 14 dias.
+- **Horas de preparação:** feito, passou sem fazer e pela frente em uma barra de riscos. A curva fica em "Ver dia a dia".
+- **Contagem:** o "Entendi" de um aviso (`viu_`) não conta mais como dia de avanço. Ouvir o resumo do dia (`ouv_`) aparece no histórico. A frase do topo só fala em sequência com dias seguidos de verdade.

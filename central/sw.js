@@ -1,7 +1,7 @@
 // Guarda as telas para abrir sem internet. Só arquivos públicos: os dados ficam na cópia do aparelho.
 // Arquivo novo na página? Acrescente aqui. O tests/semrede.mjs confere.
 importScripts('/assets/js/sw-base.js');
-self.guardaTelas('central-7', [
+self.guardaTelas('central-8', [
   '/central/',
   '/central/tv.html',
   '/central/icone-192.png',
@@ -17,6 +17,7 @@ self.guardaTelas('central-7', [
   '/assets/css/central-lab.css',
   '/assets/css/central-metas.css',
   '/assets/css/central-visao.css',
+  '/assets/css/central-progresso.css',
   '/assets/css/links.css',
   '/assets/css/semrede.css',
   '/assets/js/vendor/supabase-js.umd.js',
@@ -26,6 +27,7 @@ self.guardaTelas('central-7', [
   '/assets/js/central-atlas.js',
   '/assets/js/central-cofres.js',
   '/assets/js/central-visao.js',
+  '/assets/js/central-progresso.js',
   '/assets/js/central-bingo.js',
   '/assets/js/central-ideias.js',
   '/assets/js/central-dados.js',

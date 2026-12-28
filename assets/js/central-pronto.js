@@ -159,7 +159,7 @@
     bd: ['A trilha da BD lista o que você vai usar no trabalho novo.', 'Marque só o que você já faz sem ajuda.', 'O que ficar sem marca é o que vale estudar primeiro.'],
     projetos: ['Aqui ficam os links de tudo o que você já criou.', 'Toque em "Abrir" no que você usa. Procura outro? Escreva o nome na busca.', 'Não precisa ler tudo. É uma gaveta, não uma lista de tarefas.'],
     quadro: ['O quadro mostra o que está para fazer, em andamento e pronto.', 'Puxe um cartão só quando terminar o anterior.', 'Poucos cartões em andamento fazem tudo andar mais rápido.'],
-    painel: ['Aqui você vê o que aprendeu e o que já fez.', 'Fez um treino fora da Central? Toque em "Fiz hoje" ao lado dele.', 'Olhe no domingo. Durante a semana, faça em vez de olhar.'],
+    painel: ['Aqui você vê se está avançando. Arraste a régua para ver o que fez em cada dia.', 'Fez um treino fora da Central? Toque em "Fiz hoje" ao lado dele.', 'Olhe no domingo. Durante a semana, faça em vez de olhar.'],
     uso: ['Esta tela conta quanto tempo você passou em cada parte da Central.', 'Leia só a primeira frase grande: ela diz se você treinou ou só organizou.', 'A revisão das 7h33 usa estes números para melhorar o site.'],
     novo: ['Aqui você vê o que mudou e de quando é cada informação.', 'Olhe primeiro as fontes: "Em dia" está certo, "Atrasada" quer dizer que a leitura não rodou.', 'Nas versões, peça para voltar a uma antiga se não gostou da nova.'],
     mais: ['Aqui você fecha a semana e ajusta feriados, viagens e agenda.', 'No domingo, responda às três perguntas do começo. Leva 20 minutos.', 'O resto você só mexe quando a rotina mudar.']
