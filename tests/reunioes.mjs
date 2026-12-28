@@ -246,6 +246,12 @@ await t('ao vivo: o fim da frase em um idioma não some quando a fala troca para
   // Correção normal do serviço não pode virar repetição
   for (const [f, na] of [['Eu creio que a gente tem estoque sobrando.', 'Eu crio que a gente tem estoque sobrando'], ['A gente tem estoque sobrando aqui.', 'eh a gente tem estoque sobrando'], ['Nosotros podemos hacer una transferencia.', 'na Satros podemos hacer una transferencia'], ['O estoque de segurança cobre o lead time, e o estoque de segurança custa caro.', 'O estoque de segurança cobre o lead time e o estoque de segurança custa']]) assert.equal(T.fala(f, na, true), f);
 });
+await t('app Android: o arquivo do site é o app assinado, e a página oferece o download', async () => {
+  const { readFileSync } = await import('node:fs'), { createHash } = await import('node:crypto'), b = readFileSync(new URL('../reunioes/Reunioes.apk', import.meta.url)), js = readFileSync(new URL('../assets/js/reunioes.js', import.meta.url), 'utf8');
+  // Trocar o app exige trocar esta soma de propósito: ninguém põe outro arquivo no lugar sem o teste avisar
+  assert.equal(createHash('sha256').update(b).digest('hex'), '1fa1d4637fed2712aba642085038ab12c1bd18131dbede6ea1759eceb430d4b1'); assert.match(js, /href: '\/reunioes\/Reunioes\.apk'/);
+  const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers.find(x => x.source === '/reunioes/Reunioes.apk').headers; assert.ok(v.some(x => x.value === 'application/vnd.android.package-archive')); assert.ok(v.some(x => /^attachment/.test(x.value)));
+});
 await t('motor local: arquivos conferem, têm licença e não alcançam a rede', async () => {
   const { readFileSync, readdirSync } = await import('node:fs'), { createHash } = await import('node:crypto'), R0 = new URL('../reunioes/motor/', import.meta.url), js = readFileSync(new URL('../assets/js/reunioes-local.js', import.meta.url), 'utf8');
   for (const f of readdirSync(R0).filter(x => /\.(bin|wasm)$/.test(x))) { const b = readFileSync(new URL(f, R0)), h = createHash('sha256').update(b).digest('hex'); assert.ok(f.includes(h.slice(0, 8)), f); assert.ok(js.includes(`'${f}', '${h}', ${b.length}`), f + ' fora da lista'); if (f.endsWith('.wasm')) assert.deepEqual(pedidos(b), ['now'], 'o motor só pode pedir o relógio'); }

@@ -9,6 +9,7 @@
 // - o banco com a chave pública: ler dados privados, gravar e virar admin precisam falhar.
 
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -60,6 +61,8 @@ conferir('robots.txt não entrega os endereços privados', !/londres|treinos|\/v
 conferir('reuniões: CSP própria igual à do vercel.json', reu.headers.get('content-security-policy') === cspReu, 'CSP diferente ou ausente');
 const swReu = await pedir(SITE + '/reunioes/sw.js');
 conferir('reuniões: modo offline publicado', swReu.status === 200 && /javascript/.test(swReu.headers.get('content-type') || ''), 'status ' + swReu.status);
+const app = await pedir(SITE + '/reunioes/Reunioes.apk'), somaApp = createHash('sha256').update(Buffer.from(await app.arrayBuffer())).digest('hex');
+conferir('reuniões: o app Android baixado é o mesmo do repositório', app.status === 200 && somaApp === createHash('sha256').update(readFileSync(join(RAIZ, 'reunioes/Reunioes.apk'))).digest('hex') && /android\.package-archive/.test(app.headers.get('content-type') || ''), 'status ' + app.status);
 const motor = await pedir(SITE + '/reunioes/motor/ouvinte.js'), cspMotor = motor.headers.get('content-security-policy') || '';
 conferir('reuniões: o motor sem internet abre e não alcança a rede', motor.status === 200 && /connect-src 'none'/.test(cspMotor) && /default-src 'none'/.test(cspMotor), 'status ' + motor.status + ' ' + cspMotor);
 conferir('microfone só em reuniões', /microphone=\(self\)/.test(reu.headers.get('permissions-policy') || '') && /microphone=\(\)/.test(cen.headers.get('permissions-policy') || ''));

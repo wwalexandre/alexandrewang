@@ -334,7 +334,7 @@
   function conectar() {
     const url = location.origin + '/api/mcp', campo = (t, v) => h('div.copia', null, h('span', null, t), h('code', null, v), bt('Copiar', () => copia(v, 'Copiado.'), 'q'));
     const gera = async e => { e.preventDefault(); const b = crypto.getRandomValues(new Uint8Array(32)), k = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), hs = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].map(x => x.toString(16).padStart(2, '0')).join(''); const { error } = await sb.from('reuniao_chaves').insert({ nome: $('chN').value.trim().slice(0, 60) || 'Claude', hash: hs }); if (error) return st('Não criou a chave. Tente de novo.'); nova = k; await leChaves(); desenha(); };
-    return [h('h1', { id: 'tit', tabindex: '-1' }, 'Ajustes'), nomes(), secaoLC(), h('section', null, h('h2', null, 'Ligar às suas IAs'), h('p.g', null, 'Com a chave, o Claude lê e busca nas suas reuniões de qualquer aparelho. Ele não apaga nem muda nada.')),
+    const naMao = /Android/.test(navigator.userAgent); return [h('h1', { id: 'tit', tabindex: '-1' }, 'Ajustes'), naMao && secaoApp(), nomes(), secaoLC(), !naMao && secaoApp(), h('section', null, h('h2', null, 'Ligar às suas IAs'), h('p.g', null, 'Com a chave, o Claude lê e busca nas suas reuniões de qualquer aparelho. Ele não apaga nem muda nada.')),
       nova ? h('section.nova', null, h('h2', null, 'Copie agora: a chave não aparece de novo'), campo('Endereço', url), campo('Chave', nova), h('h3', null, 'No Claude'), h('ol', null, ['Abra Configurações, Conectores, e toque em adicionar conector personalizado.', 'Cole o endereço.', 'Em Sign-in method, escolha API key, com Authorization: Bearer, e cole a chave.', 'Pergunte: o que ficou combinado na minha última reunião?'].map(x => h('li', null, x))), bt('Já copiei', () => { nova = null; desenha(); }, 'q')) :
         h('form.fch', { submit: gera }, h('label', { for: 'chN' }, 'Para qual IA'), h('input', { id: 'chN', type: 'text', maxlength: 60, value: 'Claude' }), h('p.g', null, 'O texto das reuniões vai para essa IA quando ela consultar.'), h('button', null, 'Criar chave')),
       h('section', null, h('h2', null, 'Chaves ativas'), !(chaves || []).length ? h('p.g', null, 'Nenhuma ainda.') : h('ul.chs', null, chaves.map(c => h('li', null, h('span', null, h('b', null, c.nome), h('small', null, (c.usada_em ? 'Usada em ' + fSP({ day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(c.usada_em)) : 'Nunca usada'))), bt('Cortar acesso', async () => { await sb.from('reuniao_chaves').delete().eq('id', c.id); await leChaves(); desenha(); st('Acesso cortado.'); }, 'q'))))),
@@ -351,6 +351,11 @@
   }
   const talvezBaixe = async () => { if (await LC.ve() || G || semNet() || LC.redePaga()) return; baixaLC(); };
   const secaoLC = () => { setTimeout(dizLC); return h('section', null, h('h2', null, 'Transcrição sem internet'), h('p.g', { id: 'lc', role: 'status' }), h('p', null, bt('Baixar agora', baixaLC, 'q', { id: 'lcB', hidden: true })), h('p.g', null, 'Português, inglês e espanhol, inclusive misturados. Erra mais do que a versão com internet, que refaz o texto depois.')); };
+  // O app Android é este mesmo site dentro de um app. Dentro dele o convite não aparece
+  const secaoApp = () => !window.AppReunioes && h('section', null, h('h2', null, 'App para Android'),
+    h('p.g', null, /Android/.test(navigator.userAgent) ? 'Grava com a tela apagada, tem widget e o botão "Gravar reunião" para o painel de cima.' : 'Abra esta tela no celular Android para baixar e instalar.'),
+    h('p', null, h('a.baixa', { href: '/reunioes/Reunioes.apk', download: 'Reunioes.apk' }, 'Baixar o app')),
+    h('p.g', null, 'Versão 1.1.0, menos de 1 MB. Depois de baixar, abra o arquivo e autorize a instalação. As novidades do site chegam sozinhas.'));
   const leChaves = async () => { const { data } = await sb.from('reuniao_chaves').select('id,nome,criada_em,usada_em').order('criada_em'); chaves = data || []; };
 
   // ---------- Navegação ----------
