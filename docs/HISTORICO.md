@@ -479,3 +479,7 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Botão "Corrigir uma palavra":** troca nas falas, no título e no resumo, e aprende para as próximas gravações. Antes, a correção de uma sigla só valia na fala editada, e o resumo seguia errado.
 - **Notas:** sigla escrita nas notas passa a valer sobre a sigla parecida que a transcrição ouviu.
 - **Aprendido:** a lista de siglas ajuda o serviço de voz, mas não garante. MAPE já estava nela e saiu MEI, por isso a troca é feita depois, no texto.
+
+## 28/12/2026: saúde na Central
+
+- **Atalho para o BodyOS:** o painel de Saúde da Central abre o aplicativo de saúde, que tem endereço, login e banco próprios. A Central não lê nenhum dado de lá.
