@@ -44,7 +44,8 @@
   }
 
   // Peças que são refeitas a cada toque (marca do menu, ônibus do roteiro) saem de onde estavam, e não do zero.
-  const onde = new Map();
+  // A peça já nasce com estilo(chave): se a tela for medida antes do desliza, ela não pisca no zero.
+  const onde = new Map(), estilo = (chave, padrao) => Object.entries(onde.get(chave) || padrao || {}).map(([k, v]) => k + ':' + v).join(';');
   function desliza(el, chave, props) {
     const antes = onde.get(chave); onde.set(chave, props);
     const poe = p => Object.entries(p).forEach(([k, v]) => el.style.setProperty(k, v));
@@ -87,5 +88,5 @@
   addEventListener('pointerup', larga); addEventListener('pointercancel', larga);
   addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('#vtF')) e.preventDefault(); });
 
-  window.LondresMovimento = { troca, desliza, calmo };
+  window.LondresMovimento = { troca, desliza, estilo, calmo };
 })();
