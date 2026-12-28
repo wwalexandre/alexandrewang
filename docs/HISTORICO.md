@@ -538,3 +538,7 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Semana:** uma linha por atividade, sete pontos e "Fiz hoje". Substitui os cartões, as colunas por semana e os quadradinhos dos 14 dias.
 - **Horas de preparação:** feito, passou sem fazer e pela frente em uma barra de riscos. A curva fica em "Ver dia a dia".
 - **Contagem:** o "Entendi" de um aviso (`viu_`) não conta mais como dia de avanço. Ouvir o resumo do dia (`ouv_`) aparece no histórico. A frase do topo só fala em sequência com dias seguidos de verdade.
+
+## 28/12/2026: CaixaCerto
+
+- Card do Microsoft AI Foundry (PT e EN): o agente passou a se chamar CaixaCerto no site, e o link do Foundry, que pedia login, virou uma imagem com prints reais do teste (dados fictícios). Branch `conquistas-foundry-fotos`, aguardando o OK para a `main`.
