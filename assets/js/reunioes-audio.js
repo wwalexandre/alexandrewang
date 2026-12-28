@@ -1,9 +1,9 @@
-// Gravador de /reunioes. O áudio é guardado neste aparelho (IndexedDB) em pedaços de 5 segundos: se a página
-// fechar no meio, o que foi gravado continua aqui e é transcrito depois. Some sozinho em 7 dias.
+// Gravador de /reunioes. O áudio é guardado neste aparelho (IndexedDB) em pedaços de 2 segundos: se a página
+// fechar no meio, o que foi gravado continua aqui e dá para seguir na mesma gravação. Some sozinho em 30 dias.
 (function () {
   'use strict';
   const IDIOMAS = ['pt-BR', 'en-US', 'es-US'];
-  const PARTE = 13 * 60, TAXA = 5000, GUARDA = 7 * 864e5, VIVO_MAX = 9 * 6e4; // o serviço separa quem fala em até 15 min por parte
+  const PARTE = 13 * 60, TAXA = 2000, GUARDA = 30 * 864e5, VIVO_MAX = 9 * 6e4; // o serviço separa quem fala em até 15 min por parte
   const WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
   const mimeLimpo = m => { const t = String(m || '').split(';')[0]; return t === 'audio/mp4' || t === 'audio/x-m4a' ? 'audio/m4a' : t; };
 
@@ -11,15 +11,27 @@
   let bd;
   const abre = () => bd || (bd = new Promise((ok, ruim) => { const r = indexedDB.open('reunioes', 1); r.onupgradeneeded = () => { r.result.createObjectStore('partes', { keyPath: ['r', 'n'] }); r.result.createObjectStore('pedacos', { keyPath: ['r', 'n', 'i'] }); }; r.onsuccess = () => ok(r.result); r.onerror = () => { bd = null; ruim(r.error); }; }));
   const faz = async (loja, modo, f) => { const d = await abre(); return new Promise((ok, ruim) => { const t = d.transaction(loja, modo), q = f(t.objectStore(loja)); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => ruim(t.error); }); };
+  const semRede = () => navigator.onLine === false;
   const daParte = (r, n) => IDBKeyRange.bound([r, n, -1], [r, n, 1e9]), daReuniao = r => IDBKeyRange.bound([r, -1], [r, 1e9]);
   const guarda = {
     parte: p => faz('partes', 'readwrite', s => s.put(p)), partes: r => faz('partes', 'readonly', s => (r ? s.getAll(daReuniao(r)) : s.getAll())),
     pedaco: p => faz('pedacos', 'readwrite', s => s.put(p)),
     async audio(p) { const l = await faz('pedacos', 'readonly', s => s.getAll(daParte(p.r, p.n))); return l.length ? new Blob(l.map(x => x.b), { type: p.mime }) : null; },
     async apaga(r) { for (const p of await guarda.partes(r)) await faz('pedacos', 'readwrite', s => s.delete(daParte(p.r, p.n))); await faz('partes', 'readwrite', s => s.delete(daReuniao(r))); },
-    // Só limpa o que já virou texto há mais de 7 dias. Áudio sem transcrição nunca é apagado sozinho.
-    async limpa() { for (const p of await guarda.partes()) if (p.estado === 'ok' && Date.now() - p.em > GUARDA) { await faz('pedacos', 'readwrite', s => s.delete(daParte(p.r, p.n))); await faz('partes', 'readwrite', s => s.delete([p.r, p.n])); } }
+    // Só limpa o que já virou texto há mais de 30 dias. Áudio sem transcrição nunca é apagado sozinho.
+    async limpa() {
+      const tira = async p => { await faz('pedacos', 'readwrite', s => s.delete(daParte(p.r, p.n))); await faz('partes', 'readwrite', s => s.delete([p.r, p.n])); }, l = (await guarda.partes()).filter(p => p.estado === 'ok').sort((a, b) => a.em - b.em);
+      for (const p of l) if (Date.now() - p.em > GUARDA) await tira(p);
+      // Aparelho quase cheio: sai primeiro o que também está na nuvem, do mais velho para o mais novo
+      const cheio = async () => { const e = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : {}; return e.quota > 0 && e.usage / e.quota > 0.85; };
+      for (const p of l) { if (Date.now() - p.em > GUARDA || p.nuvem !== 1) continue; if (!await cheio()) break; await tira(p); }
+    }
   };
+  // Cópia das telas para abrir sem internet: lista, textos, cartões e o texto ao vivo ainda não salvo. Fica só neste aparelho
+  let bc;
+  const abreC = () => bc || (bc = new Promise((ok, ruim) => { const r = indexedDB.open('reunioes-copia', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => { bc = null; ruim(r.error); }; }));
+  const fazC = async (modo, f) => { const d = await abreC(); return new Promise((ok, ruim) => { const t = d.transaction('c', modo), q = f(t.objectStore('c')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => ruim(t.error); }); };
+  const copia = { le: k => fazC('readonly', s => s.get(k)).catch(() => undefined), poe: (k, v) => fazC('readwrite', s => s.put(v, k)).catch(() => {}), tira: k => fazC('readwrite', s => s.delete(k)).catch(() => {}), chaves: () => fazC('readonly', s => s.getAllKeys()).catch(() => []), limpa: () => fazC('readwrite', s => s.clear()).catch(() => {}) };
 
   // ---------- Legenda ao vivo ----------
   // Só para ler na hora. O texto que fica é o da transcrição completa, que separa quem fala.
@@ -59,12 +71,15 @@
     }
     // Caiu no meio da frase: o que já apareceu fica, e só o som que faltava ouvir vai de novo
     function salva(w) { if (parcial) { texto(parcial, true); tira(Math.floor(ouvido(w)) - SOBRA - base); } emenda = true; }
-    function cai() { if (fim) return; clearTimeout(troca); clearTimeout(religa); falhas++; aviso(falhas > 1 && reserva ? 'Texto ao vivo na reserva: chega de 10 em 10 segundos. A gravação continua normal.' : falhas > 5 ? 'Texto ao vivo fora do ar agora. A gravação continua normal e o texto sai no fim.' : 'Reconectando o texto ao vivo. A gravação continua normal.'); religa = setTimeout(liga, falhas > 1 && reserva ? Math.min(20000, 6000 * (falhas - 1)) : Math.min(15000, 700 * falhas * falhas)); }
+    function cai() { if (fim) return; clearTimeout(troca); clearTimeout(religa); if (semRede()) { aviso('Sem internet. A gravação continua neste aparelho, e o que for dito agora entra no texto quando ela voltar.'); religa = setTimeout(liga, 10000); return; } falhas++; aviso(falhas > 1 && reserva ? 'Texto ao vivo na reserva: chega de 10 em 10 segundos. A gravação continua normal.' : falhas > 5 ? 'Texto ao vivo fora do ar agora. A gravação continua normal e o texto sai no fim.' : 'Reconectando o texto ao vivo. A gravação continua normal.'); religa = setTimeout(liga, falhas > 1 && reserva ? Math.min(20000, 6000 * (falhas - 1)) : Math.min(15000, 700 * falhas * falhas)); }
     async function socorro() {
-      if (ocupada || pronto || fim || falhas < 2 || !reserva || recente.length < PEDACO) return; ocupada = true; const l = recente.slice(0, PEDACO); tira(PEDACO);
+      if (ocupada || pronto || fim || semRede() || falhas < 2 || !reserva || recente.length < PEDACO) return; ocupada = true; const l = recente.slice(0, PEDACO); tira(PEDACO);
       try { if (l.some(temVoz)) { const x = new Float32Array(l.reduce((s, p) => s + p.length, 0)); let k = 0; for (const p of l) for (const v of p) x[k++] = v / 32768; const t = await reserva(x); if (t && !fim) texto(t, true); } }
       catch (e) { /* sem reserva agora: o texto sai no fim */ } finally { ocupada = false; }
     }
+    // O aparelho avisa quando a rede cai e volta: não espera o serviço perceber
+    const saiu = () => { const w = ws; pronto = false; ws = null; if (w) { w.close(); salva(w); } cai(); }, voltou = () => { if (fim || pronto) return; clearTimeout(religa); falhas = 0; liga(); };
+    if (window.addEventListener) { window.addEventListener('offline', saiu); window.addEventListener('online', voltou); }
     liga();
     return {
       som(p) {
@@ -73,13 +88,13 @@
         // Ligado, com voz chegando e nenhum texto: começa de novo. Com música ou ruído, espera cada vez mais
         if (temVoz(p) && ++mudo > limite) { limite = Math.min(1200, limite * 2); const w = ws; pronto = false; ws = null; w.close(); salva(w); cai(); }
       },
-      para() { fim = true; clearTimeout(troca); clearTimeout(religa); if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } }
+      para() { fim = true; clearTimeout(troca); clearTimeout(religa); if (window.removeEventListener) { window.removeEventListener('offline', saiu); window.removeEventListener('online', voltou); } if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } }
     };
   }
 
   // ---------- Gravador ----------
   const podeSistema = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
-  async function grava({ r, sistema, nivel, parte, vivo, aviso }) {
+  async function grava({ r, sistema, nivel, parte, vivo, aviso, de }) {
     if (!window.MediaRecorder || !navigator.mediaDevices) throw new Error('sem-gravador');
     const abertos = []; let tela = null, mic, ctx;
     const solta = () => { abertos.forEach(s => s.getTracks().forEach(t => t.stop())); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
@@ -96,24 +111,26 @@
     ctx.resume().catch(() => {});
 
     const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => MediaRecorder.isTypeSupported(m)) || '';
-    let n = 0, rec = null, gravado = 0, desde = 0, pausado = false, acabou = false, tiq, trava = null; const espera = [];
+    let n = de ? de.n : 0, rec = null, gravado = de ? de.t : 0, desde = 0, pausado = false, acabou = false, tiq, trava = null; const espera = [];
     const tempo = () => gravado + (desde ? (performance.now() - desde) / 1000 : 0);
     function nova() {
       n++; const m = n, t0 = tempo(), x = new MediaRecorder(som, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: /mp4/.test(mime) ? 64000 : 32000 }), p = { r, n: m, t0, mime: mimeLimpo(x.mimeType || mime), estado: 'gravando', em: Date.now() }; let i = 0, cad = guarda.parte(p);
       const grav = f => { cad = cad.then(f).catch(() => aviso('disco')); };
-      x.ondataavailable = e => { if (e.data && e.data.size) { const k = i++; grav(() => guarda.pedaco({ r, n: m, i: k, b: e.data })); grav(() => guarda.parte({ ...p, em: Date.now() })); } };
-      espera.push(new Promise(ok => { x.onstop = () => { grav(() => guarda.parte({ ...p, estado: 'fila', em: Date.now() })); cad.then(() => { parte(m); ok(); }); }; }));
+      x.ondataavailable = e => { if (e.data && e.data.size) { const k = i++, fim = tempo(); grav(() => guarda.pedaco({ r, n: m, i: k, b: e.data })); grav(() => guarda.parte({ ...p, fim, em: Date.now() })); } };
+      espera.push(new Promise(ok => { x.onstop = () => { const fim = tempo(); grav(() => guarda.parte({ ...p, fim, estado: 'fila', em: Date.now() })); cad.then(() => { parte(m); ok(); }); }; }));
       x.t0 = t0; x.start(TAXA); return x;
     }
     // A parte nova começa antes de a velha parar, para não perder palavra na troca
     const vira = () => { const velho = rec; rec = nova(); velho.stop(); };
     const acorda = async () => { try { if (!acabou && navigator.wakeLock && document.visibilityState === 'visible') trava = await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte ou bateria fraca */ } };
-    const volta = () => { if (document.visibilityState !== 'visible' || acabou) return; acorda(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); };
+    // Saindo da tela, guarda na hora o que ainda estava na memória
+    const descarrega = () => { if (!acabou && rec && rec.state === 'recording') try { rec.requestData(); } catch (e) { /* já parou */ } };
+    const volta = () => { if (document.visibilityState !== 'visible') return descarrega(); if (acabou) return; acorda(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); };
     no.port.onmessage = e => { if (pausado || acabou) return; if (olho) { olho.getFloatTimeDomainData(am); let q = 0; for (const v of am) q += v * v; if (Math.sqrt(q / am.length) > 0.006) ouviu = performance.now(); } nivel(e.data.nivel); if (vivo) vivo.som(e.data.pcm); };
     const caiu = q => () => { if (!acabou) aviso(q); };
     mic.getAudioTracks()[0].onended = caiu('microfone'); mic.getAudioTracks()[0].onmute = caiu('mudo'); mic.getAudioTracks()[0].onunmute = caiu('');
     if (tela) tela.getAudioTracks()[0].onended = caiu('sistema');
-    document.addEventListener('visibilitychange', volta);
+    document.addEventListener('visibilitychange', volta); window.addEventListener('pagehide', descarrega);
     const app = window.AppReunioes; if (app) app.gravando(true); // no Android, mantém o microfone ligado com a tela apagada
     let destrava = () => {}; if (navigator.locks) navigator.locks.request('gravando-' + r, () => new Promise(ok => { destrava = ok; })).catch(() => {});
     desde = performance.now(); rec = nova(); acorda();
@@ -124,7 +141,7 @@
       outroCalado: () => !!olho && ouviu > 0 && performance.now() - ouviu > 4000,
       pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; rec.pause(); nivel(0); },
       continua() { if (!pausado || acabou) return; pausado = false; desde = performance.now(); rec.resume(); },
-      async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); if (vivo) vivo.para(); document.removeEventListener('visibilitychange', volta); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); destrava(); if (app) app.gravando(false); return gravado; }
+      async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); if (vivo) vivo.para(); document.removeEventListener('visibilitychange', volta); window.removeEventListener('pagehide', descarrega); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); destrava(); if (app) app.gravando(false); return gravado; }
     };
   }
 
@@ -186,5 +203,5 @@
     }
     throw erro || new Error('desligado');
   }
-  window.ReunioesAudio = { IDIOMAS, guarda, grava, escuta, legenda, importa, transcreve, podeSistema };
+  window.ReunioesAudio = { IDIOMAS, guarda, copia, grava, escuta, legenda, importa, transcreve, podeSistema };
 })();

@@ -3,11 +3,11 @@
 // para o dono logado (RLS). Todo texto entra como texto, nunca como HTML.
 (function () {
   'use strict';
-  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true } });
+  const sb = window.supabase.createClient('https://apezjjrpvlglaawvhqoo.supabase.co', 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J', { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: (u, o) => fetch(u, { ...o, signal: (o && o.signal) || AbortSignal.timeout(/\/storage\//.test(String((u && u.url) || u)) ? 180000 : 20000) }) } });
   const T = window.ReunioesTexto, A = window.ReunioesAudio, $ = i => document.getElementById(i), app = $('app');
   const h = (t, p, ...c) => { const [tag, ...cl] = t.split('.'), n = document.createElement(tag); if (cl.length) n.className = cl.join(' '); for (const [k, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (typeof v === 'function') n.addEventListener(k, v); else if (k === 'value' || k === 'checked' || k === 'disabled') n[k] = v; else n.setAttribute(k, v === true ? '' : v); } n.append(...c.flat(9).filter(x => x != null && x !== false && x !== '')); return n; };
   const bt = (t, f, cl, p) => h('button' + (cl ? '.' + cl : ''), { type: 'button', click: f, ...p }, t);
-  const CAMPOS = 'id,titulo,estado,inicio,duracao_s,resumo', PADRAO = ['S&OP', 'S&OE', 'IBP', 'MRP', 'MAPE', 'SKU', 'SAP', 'FEFO', 'OTIF', 'forecast', 'lead time', 'Power BI', 'Databricks'];
+  const CAMPOS = 'id,titulo,estado,inicio,duracao_s,resumo,atualizado_em', PADRAO = ['S&OP', 'S&OE', 'IBP', 'MRP', 'MAPE', 'SKU', 'SAP', 'FEFO', 'OTIF', 'forecast', 'lead time', 'Power BI', 'Databricks'];
   const fSP = o => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', ...o }), diaSP = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d), horaSP = d => fSP({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
   const minutos = s => (s < 60 ? 'menos de 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + 'h' + String(Math.round(s % 3600 / 60)).padStart(2, '0'));
   const nomeDia = d => { const x = diaSP(d), hj = diaSP(new Date()); return x === hj ? 'Hoje' : x === diaSP(new Date(Date.now() - 864e5)) ? 'Ontem' : fSP({ weekday: 'long', day: 'numeric', month: 'long', ...(x.slice(0, 4) !== hj.slice(0, 4) ? { year: 'numeric' } : {}) }).format(d); };
@@ -19,15 +19,17 @@
   const dizErro = e => ERROS[e && e.message] || ERROS[navigator.onLine ? 'servico' : 'rede'];
 
   // ---------- Banco e servidor ----------
+  const semNet = () => navigator.onLine === false, sono = ms => new Promise(ok => setTimeout(ok, ms)), C = A.copia;
+  // Login guardado neste aparelho. Só abre as cópias daqui; o banco continua exigindo a sessão válida
+  const donoLocal = () => { try { let t = localStorage.getItem('sb-apezjjrpvlglaawvhqoo-auth-token') || ''; if (t.startsWith('base64-')) t = new TextDecoder().decode(Uint8Array.from(atob(t.slice(7).replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0))); const s = JSON.parse(t); return s && s.user && s.user.id ? { user: s.user } : null; } catch (e) { return null; } };
+  async function token() { if (semNet()) throw new Error('rede'); const { data, error } = await sb.auth.getSession(), s = data && data.session; if (!s) throw new Error(error && !error.status ? 'rede' : 'sessao'); return s.access_token; }
   async function api(acao, id, mais) {
-    const { data } = await sb.auth.getSession(), s = data && data.session; if (!s) throw new Error('sessao');
-    let r; try { r = await fetch('/api/reuniao', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ acao, id, ...mais }) }); } catch (e) { throw new Error('rede'); }
+    const tk = await token(); let r; try { r = await fetch('/api/reuniao', { method: 'POST', signal: AbortSignal.timeout(acao === 'vivo' ? 12000 : 65000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ acao, id, ...mais }) }); } catch (e) { throw new Error(e.name === 'TimeoutError' ? 'tempo' : 'rede'); }
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'servico'); return j;
   }
   // Só a reserva manda áudio pelo servidor do site
   async function manda(id, p) {
-    const { data } = await sb.auth.getSession(), s = data && data.session; if (!s) throw new Error('sessao');
-    let r; try { r = await fetch('/api/reuniao?' + new URLSearchParams({ acao: 'reserva', id, mime: p.mime, dur: Math.round(p.d) }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + s.access_token }, body: p.b }); } catch (e) { throw new Error('rede'); }
+    const tk = await token(); let r; try { r = await fetch('/api/reuniao?' + new URLSearchParams({ acao: 'reserva', id, mime: p.mime, dur: Math.round(p.d) }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + tk }, body: p.b }); } catch (e) { throw new Error('rede'); }
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'servico'); return j;
   }
   // Texto pela fila grátis do Google e, se ela falhar, pela reserva do OpenRouter
@@ -40,28 +42,47 @@
   const certo = ({ data, error }) => { if (error) throw new Error(navigator.onLine ? 'banco' : 'rede'); return data; };
   async function muda(id, v) {
     if (M && M.id === id) Object.assign(M, v); const l = L && L.find(x => x.id === id); if (l) for (const k in v) if (k in l) l[k] = v[k];
-    certo(await sb.from('reunioes').update(v).eq('id', id));
+    if (semNet()) throw new Error('rede'); certo(await sb.from('reunioes').update(v).eq('id', id));
   }
-  const salva = (id, v, ok) => muda(id, v).then(() => { if (ok) st(ok); }, e => st('Não salvou. ' + (e.message === 'rede' ? 'Sem internet.' : 'Tente de novo.'), true));
+  // Sem internet, título, notas e nomes esperam no aparelho. Correção no texto não espera: a versão final pode ter mudado as falas
+  const salva = (id, v, ok) => muda(id, v).then(() => { if (ok) st(ok); }, e => { if (e.message === 'rede' && !v.falas) { muda_depois.g(id, v); return st('Guardado neste aparelho. Vai para a nuvem quando a internet voltar.'); } st('Não salvou. ' + (e.message === 'rede' ? 'Sem internet.' : 'Tente de novo.'), true); });
   // Reunião criada sem internet: fica na lista de espera e entra no banco depois
   const espera = { l() { try { return JSON.parse(localStorage.getItem('reunioes_criar') || '[]'); } catch (e) { return []; } }, g(l) { localStorage.setItem('reunioes_criar', JSON.stringify(l)); } };
   // Anotações e duração também: ficam no aparelho até o banco confirmar
   const muda_depois = { l() { try { return JSON.parse(localStorage.getItem('reunioes_mudar') || '{}'); } catch (e) { return {}; } }, g(id, v) { const l = this.l(); if (v) l[id] = { ...l[id], ...v }; else delete l[id]; try { localStorage.setItem('reunioes_mudar', JSON.stringify(l)); } catch (e) { /* sem espaço: segue no banco */ } } };
+  // Usada pelo áudio importado
   async function cria(m) { espera.g(espera.l().filter(x => x.id !== m.id).concat(m)); await sobe(); }
-  async function sobe() { for (const m of espera.l()) { const { error } = await sb.from('reunioes').insert(m); if (error && error.code !== '23505') throw new Error('banco'); espera.g(espera.l().filter(x => x.id !== m.id)); }
+  async function sobe() { if (semNet()) throw new Error('rede'); for (const m of espera.l()) { const { error } = await sb.from('reunioes').insert(m); if (error && error.code !== '23505') throw new Error('banco'); espera.g(espera.l().filter(x => x.id !== m.id)); }
     for (const [id, v] of Object.entries(muda_depois.l())) { await muda(id, v); if (JSON.stringify(muda_depois.l()[id]) === JSON.stringify(v)) muda_depois.g(id); } }
-  async function lista() { L = certo(await sb.from('reunioes').select(CAMPOS).order('inicio', { ascending: false }).limit(300)); }
+  // Gravação feita sem internet ainda não está no banco: entra na lista do mesmo jeito
+  const comEspera = () => { L = L || []; const novas = espera.l().filter(m => !L.some(x => x.id === m.id)).map(m => ({ estado: 'gravando', duracao_s: 0, resumo: null, ...m, ...muda_depois.l()[m.id] })); if (novas.length) L = L.concat(novas).sort((a, b) => (Date.parse(a.inicio) < Date.parse(b.inicio) ? 1 : -1)); };
+  async function lista() {
+    try { if (semNet()) throw new Error('rede'); L = certo(await sb.from('reunioes').select(CAMPOS).order('inicio', { ascending: false }).limit(300)); C.poe('lista', L.slice()); copias().catch(() => {}); }
+    catch (e) { L = (await C.le('lista')) || L; throw e; } finally { comEspera(); }
+  }
+  // As 30 últimas ficam inteiras no aparelho, para ler sem internet. Só baixa a que mudou
+  let copiando = false;
+  async function copias() {
+    if (copiando || !L) return; copiando = true;
+    try { await sono(2500); const l = L.slice(0, 30); for (const k of await C.chaves()) if (/^r:/.test(k) && !L.some(x => 'r:' + x.id === k)) await C.tira(k); for (const x of l) { const c = await C.le('r:' + x.id); if (c && c.atualizado_em === x.atualizado_em) continue; if (semNet() || G) return; const { data } = await sb.from('reunioes').select('*').eq('id', x.id).maybeSingle(); if (data) await C.poe('r:' + x.id, data); } } finally { copiando = false; }
+  }
+  // A reunião como este aparelho a conhece: a cópia, ou o que foi gravado sem internet com o texto ao vivo
+  async function local(id) {
+    const c = await C.le('r:' + id), e = espera.l().find(x => x.id === id), l = (L || []).find(x => x.id === id); if (!c && !e && !l) return null;
+    const m = { falas: [], nomes: {}, notas: '', resumo: null, duracao_s: 0, estado: 'gravando', ...l, ...e, ...c, ...muda_depois.l()[id] }; if (!m.falas.length) m.falas = (await leVivo(id)).map(x => ({ n: 1, p: '0', t: x.t, d: x.d, x: x.x, v: 1 })); return m;
+  }
   async function agendaDoDia() {
-    const { data } = await sb.auth.getSession(); let l = null;
-    try { const r = await fetch('/api/agenda', { method: 'POST', headers: { Authorization: 'Bearer ' + data.session.access_token } }); if (r.ok) l = (await r.json()).ev; } catch (e) { /* usa a cópia */ }
+    if (semNet()) { ev = (await C.le('agenda')) || []; return; } let l = null;
+    try { const r = await fetch('/api/agenda', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + await token() } }); if (r.ok) l = (await r.json()).ev; } catch (e) { /* usa a cópia */ }
     if (!l) { const { data: c } = await sb.from('central_docs').select('dados').eq('id', 'agenda_copia').maybeSingle(); l = (c && c.dados && c.dados.ev) || []; }
-    ev = l.filter(e => !e.dia && e.h);
+    ev = l.filter(e => !e.dia && e.h); C.poe('agenda', ev);
   }
 
-  const EN = window.EntrevistaTela({ h, bt, st, sb, api, pensa, dono: () => uid, desenha: () => desenha(), grava: p => { form.titulo = EN.titulo(p); comeca({ prep: p }); }, som: () => [somOps(), form.erro && h('p.erro', { role: 'alert' }, form.erro)], erro: e => dizErro(e).replace(/ ?O áudio está guardado[^.]*\./, '').replace(/^Não ouvi nenhuma fala\.$/, 'A conversa é curta demais para avaliar.'), data: d => fSP({ day: '2-digit', month: '2-digit' }).format(d), hoje: () => diaSP(new Date()) });
+  const EN = window.EntrevistaTela({ h, bt, st, sb, api, pensa, copia: C, semNet, dono: () => uid, desenha: () => desenha(), grava: p => { form.titulo = EN.titulo(p); comeca({ prep: p }); }, som: () => [somOps(), form.erro && h('p.erro', { role: 'alert' }, form.erro)], erro: e => dizErro(e).replace(/ ?O áudio está guardado[^.]*\./, '').replace(/^Não ouvi nenhuma fala\.$/, 'A conversa é curta demais para avaliar.'), data: d => fSP({ day: '2-digit', month: '2-digit' }).format(d), hoje: () => diaSP(new Date()) });
   const palavras = r => [...new Set(vocab.concat(EN.nomes(r)))].slice(0, 300); // nomes dos arquivos preparados ajudam a transcrição
 
   // ---------- Do áudio ao texto ----------
+  const SOM = window.ReunioesSom.monta({ h, bt, sb, dono: () => uid, guarda: A.guarda, relogio: T.relogio, st, semNet, gravando: r => gravandoAgora(r) });
   let vez = Promise.resolve();
   // Muda as falas de uma vez por vez, para uma parte não apagar a outra
   const mudaFalas = (r, f) => { const g = vez.catch(() => {}).then(async () => { const m = certo(await sb.from('reunioes').select('falas').eq('id', r).single()), n = f(m.falas); if (n) await muda(r, { falas: n }); }); vez = g; return g; };
@@ -99,18 +120,19 @@
     const roda = async () => {
       fase(r, 'Transcrevendo'); devo.g(r, true);
       try {
-        await sobe(); const m = certo(await sb.from('reunioes').select('titulo,duracao_s,estado').eq('id', r).maybeSingle()); if (!m) { devo.g(r); return fase(r); } let fiz = 0, erro = null;
+        await sobe(); const m = certo(await sb.from('reunioes').select('titulo,duracao_s,estado').eq('id', r).maybeSingle()); if (!m) { devo.g(r); return fase(r); }
+        const viv = await leVivo(r); if (viv.length && !await gravandoAgora(r)) { await rascunho(r, viv); await C.tira('vivo:' + r); if (solto.le(r)) solto.tira(); } let fiz = 0, erro = null;
         while (!erro) {
           const viva = await gravandoAgora(r), falta = (await A.guarda.partes(r)).filter(p => p.estado === 'fila' || (p.estado === 'gravando' && !viva)); if (!falta.length) break; fiz += falta.length;
-          for (let i = 0; i < falta.length; i += 2) await Promise.all(falta.slice(i, i + 2).map(p => umaParte(r, p, Math.max(1, Math.min(785, (m.duracao_s || p.t0 + 785) - p.t0))).catch(e => { erro = erro || e; })));
+          for (let i = 0; i < falta.length; i += 2) await Promise.all(falta.slice(i, i + 2).map(p => umaParte(r, p, p.fim > p.t0 ? Math.max(1, p.fim - p.t0) : Math.max(1, Math.min(785, (m.duracao_s || p.t0 + 785) - p.t0))).catch(e => { erro = erro || e; })));
         }
         if (erro) throw erro; if (await gravandoAgora(r) || (!fiz && m.estado === 'pronta')) { devo.g(r); return fase(r); }
         const x = certo(await sb.from('reunioes').select('falas,notas,nomes').eq('id', r).single()), u = x.falas[x.falas.length - 1];
         if (!m.duracao_s && u) await muda(r, { duracao_s: Math.round(u.t + (u.d || 0)) });
         if (!x.falas.length && !x.notas) { await muda(r, { estado: 'pronta' }); devo.g(r); fase(r); return; }
-        await resume(r, m.titulo, x.nomes); devo.g(r); delete vezes[r];
+        await resume(r, m.titulo, x.nomes); devo.g(r); delete vezes[r]; SOM.sobe();
       } catch (e) {
-        const passa = /^(cota|tempo|servico|banco)$/.test(e && e.message) && (vezes[r] = (vezes[r] || 0) + 1) <= 8; fase(r, '', dizErro(e) + (passa ? ' Vou tentar de novo sozinho.' : ''));
+        const passa = /^(cota|tempo|servico|banco)$/.test(e && e.message) && (vezes[r] = (vezes[r] || 0) + 1) <= 8; if (e && e.message === 'rede' && !semNet()) setTimeout(() => processa(r), 30000); fase(r, '', dizErro(e) + (passa ? ' Vou tentar de novo sozinho.' : ''));
         if (passa) setTimeout(() => processa(r), Math.min(3e5, 1e4 * 2 ** vezes[r]));
       }
     };
@@ -123,36 +145,63 @@
     setTimeout(async () => { try { EN.sozinha(certo(await sb.from('reunioes').select('*').eq('id', r).single())).catch(() => {}); } catch (e) { /* fica para o botão */ } }, 3000);
   }
   // Áudio que ficou para trás (página fechada, sem internet): retoma sozinho
-  async function retoma() { const ids = [...new Set((await A.guarda.partes()).filter(p => p.estado !== 'ok' && !(G && G.id === p.r)).map(p => p.r).concat(devo.l()))]; for (const r of ids) await processa(r); }
+  async function retoma() { try { await sobe(); } catch (e) { /* tenta de novo na próxima */ } const ids = [...new Set((await A.guarda.partes()).filter(p => p.estado !== 'ok' && !(G && G.id === p.r)).map(p => p.r).concat(devo.l()))].filter(r => !(parou && parou.id === r)); for (const r of ids) await processa(r); SOM.sobe(); }
 
   // ---------- Gravar ----------
   const GERRO = { 'sem-gravador': 'Este navegador não grava áudio. Use o Chrome, o Edge ou o Safari atualizado.', microfone: 'O navegador não liberou o microfone. Toque no cadeado ao lado do endereço, permita o microfone e tente de novo.', 'sem-microfone': 'Não achei microfone neste aparelho. Ligue um fone ou microfone e tente de novo.', tela: 'Você fechou a janela de compartilhar. Para gravar o som do computador, escolha a aba ou a tela da reunião.', 'sem-som': 'A tela foi escolhida sem o som. Tente de novo e ligue a opção de compartilhar o áudio, no rodapé da janela.' };
-  async function comeca(ent) {
-    const pr = !ent && EN.prep(form.dica); if (pr) { ent = { prep: pr }; if (!form.titulo.trim()) form.titulo = EN.titulo(pr); } const dica = ent ? 'ent' : form.dica === 'nao' ? '' : 'leve';
-    const agora = new Date(), id = crypto.randomUUID(), m = { id, titulo: form.titulo.trim().slice(0, 200) || 'Reunião de ' + fSP({ day: '2-digit', month: '2-digit' }).format(agora) + ', ' + horaSP(agora).replace(':', 'h'), inicio: agora.toISOString() }; let g;
-    form.erro = ''; form.abrindo = true; desenha();
-    const vivo = { liga: null }; G = { id, titulo: m.titulo, notas: '', linhas: [], comeco: null, texto: '', parcial: '', aviso: '', av: '', onda: [], ent: ent || null, dica }; if (dica) EN.nova(G, ent ? ent.prep : null, !ent);
+  // A gravação aberta fica anotada no aparelho: se a página sair no meio, dá para seguir na mesma
+  const aberta = { le() { try { return JSON.parse(localStorage.getItem('reunioes_aberta') || 'null'); } catch (e) { return null; } }, poe(v) { try { localStorage.setItem('reunioes_aberta', JSON.stringify(v)); } catch (e) { /* segue sem */ } }, tira() { localStorage.removeItem('reunioes_aberta'); } };
+  let parou = null;
+  async function achaParada() {
+    const a = aberta.le(); if (!a || G || await gravandoAgora(a.id)) return; const ps = await A.guarda.partes(a.id); if (!ps.length) return aberta.tira();
+    parou = { ...a, n: Math.max(...ps.map(p => p.n)), s: Math.max(...ps.map(p => p.fim || p.t0)), em: Math.max(...ps.map(p => p.em)) }; const id = a.id;
+    // Quem não responde não fica sem o texto: depois de 2 minutos, ou se já faz meia hora, ela vira texto sozinha
+    if (Date.now() - parou.em > 18e5) return salvaParada(); setTimeout(() => { if (parou && parou.id === id && !form.abrindo) { salvaParada(); if (!M && !G) desenha(); } }, 12e4);
+  }
+  function salvaParada(abre) { const p = parou; if (!p) return; parou = null; aberta.tira(); muda_depois.g(p.id, { duracao_s: Math.round(p.s) }); if (abre) location.hash = '#/r/' + p.id; processa(p.id); }
+  const avisoParada = () => parou && !form.abrindo && h('section.parou', { role: 'alert' }, h('h2', null, 'Sua gravação parou às ' + horaSP(new Date(parou.em)).replace(':', 'h')), h('p', null, parou.titulo + '. ' + (parou.s < 60 ? Math.round(parou.s) + ' segundos' : minutos(parou.s)) + ' já estão guardados.'), h('div.row', null, bt('Continuar gravando', () => comeca(null, parou), 'rec', { id: 'gVolta' }), bt('Encerrar e resumir', () => salvaParada(true), 'q')));
+  // Voltar sem querer: a página segura uma volta, continua gravando e pergunta
+  const tranca = () => history.pushState({ gravando: 1 }, '', '#/');
+  let some; const tiraAviso = () => { clearTimeout(some); const n = $('volta'); if (n) n.remove(); };
+  function segurou() { tranca(); tiraAviso(); document.body.append(h('div.segurou', { id: 'volta', role: 'alertdialog', 'aria-label': 'Você ainda está gravando' }, h('p', null, 'Você ainda está gravando. Nada se perdeu.'), h('div.row', null, bt('Continuar gravando', tiraAviso, 'rec'), bt('Encerrar e salvar', () => { tiraAviso(); encerra(); }, 'q')))); some = setTimeout(tiraAviso, 12000); }
+  window.addEventListener('popstate', () => { if (G && G.g && !G.fim) segurou(); });
+  const comRede = () => { const n = $('gE'); if (G && G.g && n) n.textContent = G.g.pausado() ? 'em pausa' : semNet() ? 'gravando sem internet' : 'gravando'; };
+  // Fechar a página não espera o banco do aparelho terminar de gravar. Por isso a nota e a fala em andamento vão para o localStorage, que grava na hora
+  const solto = { le(id) { try { const v = JSON.parse(localStorage.getItem('reunioes_solto') || 'null'); return v && v.id === id ? v : null; } catch (e) { return null; } }, tira() { localStorage.removeItem('reunioes_solto'); } }; let soltoEm = 0;
+  function guardaVivo(ja) {
+    if (!G || G.fim || (!ja && Date.now() - soltoEm < 1000)) return; soltoEm = Date.now(); const x = G.parcial.trim();
+    try { localStorage.setItem('reunioes_solto', JSON.stringify({ id: G.id, notas: G.notas, fala: x ? { t: Math.round((G.comeco || 0) * 10) / 10, d: 2, x } : null })); } catch (e) { /* o áudio continua guardado */ }
+  }
+  const leVivo = async id => { const l = (await C.le('vivo:' + id)) || [], v = solto.le(id); return v && v.fala && !l.some(x => x.t >= v.fala.t) ? l.concat(v.fala) : l; };
+  window.addEventListener('pagehide', () => guardaVivo(true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardaVivo(true); });
+  async function comeca(ent, segue) {
+    if (segue) { form.sistema = segue.sistema && A.podeSistema(); const p = segue.prep && EN.prep(segue.prep); if (segue.ent || p) ent = { prep: p }; }
+    const pr = !ent && !segue && EN.prep(form.dica); if (pr) { ent = { prep: pr }; if (!form.titulo.trim()) form.titulo = EN.titulo(pr); } const dica = segue ? segue.dica : ent ? 'ent' : form.dica === 'nao' ? '' : 'leve';
+    const agora = new Date(), id = segue ? segue.id : crypto.randomUUID(), m = segue ? { id, titulo: segue.titulo, inicio: segue.inicio } : { id, titulo: form.titulo.trim().slice(0, 200) || 'Reunião de ' + fSP({ day: '2-digit', month: '2-digit' }).format(agora) + ', ' + horaSP(agora).replace(':', 'h'), inicio: agora.toISOString() }; let g;
+    form.erro = ''; form.abrindo = true; desenha(); const ja = segue ? await leVivo(id) : [];
+    const vivo = { liga: null }; G = { id, titulo: m.titulo, segue: !!segue, notas: segue ? (solto.le(id) || muda_depois.l()[id] || {}).notas || '' : '', linhas: ja, comeco: null, texto: ja.map(x => x.x).join(' ').slice(-6000), parcial: '', aviso: '', av: '', onda: [], ent: ent || null, dica }; if (dica) EN.nova(G, ent ? ent.prep : null, !ent);
     try {
       vivo.som = p => { if (vivo.liga) vivo.liga.som(p); }; vivo.para = () => vivo.liga && vivo.liga.para();
-      g = await A.grava({ r: id, sistema: form.sistema, vivo, nivel: v => { G && G.onda.push(v); }, aviso: q => { if (!G) return; G.aviso = { microfone: 'O microfone foi desligado. Encerre e grave de novo; o que já foi gravado está salvo.', mudo: 'O aparelho cortou o microfone, talvez por uma ligação.', sistema: 'O som do computador parou de ser compartilhado. O microfone continua gravando.', disco: 'Pouco espaço no aparelho. Encerre a gravação para não perder o que já foi dito.' }[q] || ''; pinta(); }, parte: () => { if (G && G.id === id && !G.fim) processa(id); } });
+      g = await A.grava({ r: id, de: segue ? { n: segue.n, t: segue.s } : null, sistema: form.sistema, vivo, nivel: v => { G && G.onda.push(v); }, aviso: q => { if (!G) return; G.aviso = { microfone: 'O microfone foi desligado. Encerre e grave de novo; o que já foi gravado está salvo.', mudo: 'O aparelho cortou o microfone, talvez por uma ligação.', sistema: 'O som do computador parou de ser compartilhado. O microfone continua gravando.', disco: 'Pouco espaço no aparelho. Encerre a gravação para não perder o que já foi dito.' }[q] || ''; pinta(); }, parte: () => { if (G && G.id === id && !G.fim) processa(id); } });
     } catch (e) { G = null; form.abrindo = false; form.erro = GERRO[e.message] || 'Não consegui começar a gravar. Tente de novo.'; return desenha(); }
-    form.abrindo = false; G.g = g; desenha(); window.addEventListener('beforeunload', segura);
+    form.abrindo = false; G.g = g; const anota = () => aberta.poe({ id, titulo: m.titulo, inicio: m.inicio, dica: G.dica, sistema: form.sistema, ent: !!ent, prep: (ent && ent.prep && ent.prep.id) || '' }); anota(); parou = null; desenha(); comRede(); tranca(); document.documentElement.classList.add('grav'); window.addEventListener('beforeunload', segura);
+    // O texto ao vivo começa já. Não espera o banco, que numa rede ruim demora
+    vivo.liga = A.legenda({ token: () => api('vivo', null, { vocab: palavras(id), idiomas: A.IDIOMAS }), reserva: async x => (await A.transcreve({ curto: true, audio: new Blob([T.wav(x)], { type: 'audio/wav' }), mime: 'audio/wav', dur: x.length / 16000, vocab: palavras(id), liga: ligado, api: (a, y) => api(a, id, y), manda: y => manda(id, y) })).falas.map(f => f.x).join(' '), texto: (t, fim) => { if (!G || G.id !== id) return; const s = G.g.tempo(); if (G.comeco === null) G.comeco = Math.max(0, s - 1); if (fim) { G.linhas.push({ t: Math.round(G.comeco * 10) / 10, d: Math.round((s - G.comeco) * 10) / 10, x: t.trim() }); G.comeco = null; G.texto = (G.texto + ' ' + t.trim()).slice(-6000); G.parcial = ''; if (!G.fim) C.poe('vivo:' + id, G.linhas.slice()); } else G.parcial = t; guardaVivo(fim); pinta(); if (G.dica) EN.ouve(); }, aviso: t => { if (G) { G.av = t; pinta(); } } });
     if (ent) EN.marca(id, m.titulo.replace(/^Entrevista: /, ''), ent.prep).catch(() => {});
-    try { await cria(m); if (L) L.unshift({ ...m, estado: 'gravando', duracao_s: 0, resumo: null }); if (G && G.id === id && !G.fim) vivo.liga = A.legenda({ token: () => api('vivo', id, { vocab: palavras(id), idiomas: A.IDIOMAS }), reserva: async x => (await A.transcreve({ curto: true, audio: new Blob([T.wav(x)], { type: 'audio/wav' }), mime: 'audio/wav', dur: x.length / 16000, vocab: palavras(id), liga: ligado, api: (a, y) => api(a, id, y), manda: y => manda(id, y) })).falas.map(f => f.x).join(' '), texto: (t, fim) => { if (!G || G.id !== id) return; const s = G.g.tempo(); if (G.comeco === null) G.comeco = Math.max(0, s - 1); if (fim) { G.linhas.push({ t: Math.round(G.comeco * 10) / 10, d: Math.round((s - G.comeco) * 10) / 10, x: t.trim() }); G.comeco = null; G.texto = (G.texto + ' ' + t.trim()).slice(-6000); G.parcial = ''; } else G.parcial = t; pinta(); if (G.dica) EN.ouve(); }, aviso: t => { if (G) { G.av = t; pinta(); } } }); }
-    catch (e) { if (G) { G.av = 'Sem conexão com o banco. O áudio está sendo guardado neste aparelho.'; pinta(); } }
+    if (segue) { processa(id); return; } try { espera.g(espera.l().filter(x => x.id !== m.id).concat(m)); if (L) L.unshift({ ...m, estado: 'gravando', duracao_s: 0, resumo: null }); await sobe(); } catch (e) { /* fica na lista de espera e sobe quando der */ }
   }
   const segura = e => { e.preventDefault(); e.returnValue = ''; };
   async function encerra() {
-    if (!G || G.fim) return; G.fim = true; const { id, notas, titulo, linhas } = G, ult = G.parcial.trim(); if (ult) linhas.push({ t: Math.round((G.comeco || 0) * 10) / 10, d: 2, x: ult }); $('gFim').disabled = true; $('gFim').textContent = 'Salvando';
-    const s = await G.g.para(); window.removeEventListener('beforeunload', segura); muda_depois.g(id, { duracao_s: Math.round(s), titulo, notas });
-    try { await Promise.race([sobe(), new Promise((ok, ruim) => setTimeout(() => ruim(new Error('tempo')), 8000))]); await rascunho(id, linhas); } catch (e) { st('Sem conexão. O áudio e as notas estão guardados neste aparelho.', true); }
+    if (!G || G.fim) return; G.fim = true; tiraAviso(); const { id, notas, titulo, linhas, segue } = G, ult = G.parcial.trim(); if (ult) linhas.push({ t: Math.round((G.comeco || 0) * 10) / 10, d: 2, x: ult }); $('gFim').disabled = true; $('gFim').textContent = 'Salvando';
+    const s = await G.g.para(); window.removeEventListener('beforeunload', segura); muda_depois.g(id, { duracao_s: Math.round(s), notas, ...(segue ? {} : { titulo }) }); await C.poe('vivo:' + id, linhas); solto.tira(); aberta.tira(); document.documentElement.classList.remove('grav');
+    try { await Promise.race([sobe(), new Promise((ok, ruim) => setTimeout(() => ruim(new Error('tempo')), 8000))]); await rascunho(id, linhas); await C.tira('vivo:' + id); } catch (e) { st('Sem conexão. O áudio e as notas estão guardados neste aparelho.', true); }
     G = null; form = { titulo: '', sistema: form.sistema, dica: form.dica === 'nao' ? 'nao' : 'cartoes' };
     location.hash = '#/r/' + id; processa(id);
   }
   async function traz(arq) {
     if (!arq) return; if (arq.size > 400e6) { form.erro = 'Arquivo maior que 400 MB. Corte em partes menores.'; return desenha(); }
     const id = crypto.randomUUID(), q = new Date(Math.min(arq.lastModified || Date.now(), Date.now())); form.erro = ''; form.lendo = true; desenha();
-    try { const s = await A.importa(id, arq); await cria({ id, titulo: form.titulo.trim().slice(0, 200) || arq.name.replace(/\.[^.]+$/, '').slice(0, 200) || 'Áudio importado', inicio: q.toISOString(), duracao_s: Math.round(s) }); await lista(); form.titulo = ''; form.lendo = false; location.hash = '#/r/' + id; processa(id); }
+    try { const s = await A.importa(id, arq); await cria({ id, titulo: form.titulo.trim().slice(0, 200) || arq.name.replace(/\.[^.]+$/, '').slice(0, 200) || 'Áudio importado', inicio: q.toISOString(), duracao_s: Math.round(s) }).catch(e => { if (e.message !== 'rede') throw e; }); await lista().catch(() => {}); form.titulo = ''; form.lendo = false; location.hash = '#/r/' + id; processa(id); }
     catch (e) { form.lendo = false; form.erro = e.message === 'arquivo' ? 'Não consegui abrir este arquivo. Use mp3, m4a, wav ou webm.' : dizErro(e); desenha(); }
   }
 
@@ -166,7 +215,7 @@
   }
   function painel() {
     const ja = T.agora(ev, diaSP(new Date()), horaSP(new Date())), pode = ligado.google || ligado.deepgram || ligado.reserva, vai = !pode || form.abrindo || form.lendo;
-    return h('section.grava', { 'aria-labelledby': 'tit' }, h('h1', { id: 'tit', tabindex: '-1' }, 'Gravar'),
+    return h('section.grava', { 'aria-labelledby': 'tit' }, h('h1', { id: 'tit', tabindex: '-1' }, 'Gravar'), avisoParada(), semNet() && h('p.semnet', { role: 'status' }, 'Sem internet. Pode gravar: o áudio fica neste aparelho e vira texto quando ela voltar.'),
       ja && ja.t !== form.titulo && h('p.ja', null, 'Na agenda agora: ' + ja.t + ' ', bt('Usar este nome', () => { form.titulo = ja.t; desenha(); }, 'lk')),
       form.erro && h('p.erro', { role: 'alert' }, form.erro),
       bt([h('span.bola', { 'aria-hidden': 'true' }), form.abrindo ? 'Abrindo o microfone' : 'Gravar agora'], () => comeca(), 'rec ja1', { id: 'gVai', disabled: vai }),
@@ -191,15 +240,15 @@
   }
   // Gravando: a tela é montada uma vez e só o que muda é pintado, para não atrapalhar quem está anotando
   function gravando() {
-    const pausa = bt('Pausar', e => { const g = G.g; if (g.pausado()) g.continua(); else g.pausa(); e.target.textContent = g.pausado() ? 'Continuar' : 'Pausar'; $('gE').textContent = g.pausado() ? 'em pausa' : 'gravando'; }, 'q');
+    const pausa = bt('Pausar', e => { const g = G.g; if (g.pausado()) g.continua(); else g.pausa(); e.target.textContent = g.pausado() ? 'Continuar' : 'Pausar'; comRede(); }, 'q');
     if (G.ent) return h('section.aovivo.ent', null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando'))), h('p.erro', { id: 'gA', role: 'alert' }), EN.aoVivo(true),
       h('div.row.fixo', null, bt('Me ajuda', EN.ajuda, 'rec', { id: 'eMe' }), bt('Encerrar', encerra, 'q', { id: 'gFim' }), pausa), h('canvas', { id: 'gO', 'aria-hidden': 'true' }), h('p.leg', { id: 'gL' }, 'O que for dito aparece aqui.'), h('p.g', { id: 'gV' }),
-      h('details', null, h('summary', null, 'Suas notas'), h('textarea', { id: 'gN', maxlength: 20000, 'aria-label': 'Suas notas', input: e => { G.notas = e.target.value; muda_depois.g(G.id, { notas: G.notas }); } }, G.notas)));
+      h('details', null, h('summary', null, 'Suas notas'), h('textarea', { id: 'gN', maxlength: 20000, 'aria-label': 'Suas notas', input: e => { G.notas = e.target.value; muda_depois.g(G.id, { notas: G.notas }); guardaVivo(true); } }, G.notas)));
     const fecha = h('div.row' + (G.dica ? '.ctl' : '.fixo'), null, G.dica ? [pausa, bt('Encerrar', encerra, 'rec', { id: 'gFim' })] : [bt('Encerrar e resumir', encerra, 'rec', { id: 'gFim' }), pausa]);
     return h('section.aovivo' + (G.dica ? '.comdica' : ''), null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando')), G.dica && fecha),
       h('canvas', { id: 'gO', 'aria-hidden': 'true' }), h('p.erro', { id: 'gA', role: 'alert' }),
       G.dica && h('section.dicas', { 'aria-label': 'Dicas para responder' }, EN.aoVivo(), h('p', null, bt('Desligar dicas', e => { G.dica = ''; EN.desliga(); e.target.closest('section').remove(); $('tit').focus({ preventScroll: true }); }, 'lk'))),
-      h('div.par', null, h('div', null, h('h2', null, 'Suas notas'), h('textarea', { id: 'gN', maxlength: 20000, 'aria-label': 'Suas notas', placeholder: 'Anote só o que não pode esquecer. O resumo dá prioridade a isso.', input: e => { G.notas = e.target.value; muda_depois.g(G.id, { notas: G.notas }); } }, G.notas)),
+      h('div.par', null, h('div', null, h('h2', null, 'Suas notas'), h('textarea', { id: 'gN', maxlength: 20000, 'aria-label': 'Suas notas', placeholder: 'Anote só o que não pode esquecer. O resumo dá prioridade a isso.', input: e => { G.notas = e.target.value; muda_depois.g(G.id, { notas: G.notas }); guardaVivo(true); } }, G.notas)),
         h('div', null, h('h2', null, 'Ao vivo'), h('p.leg', { id: 'gL' }, 'Fale, e o texto aparece aqui.'), h('p.g', { id: 'gV' }))),
       !G.dica && fecha,
       h('p.g', null, window.AppReunioes ? 'O app segue gravando com a tela apagada enquanto o aviso estiver no topo. Faça um teste curto antes da primeira reunião importante.' : /iPhone|iPad|Android/.test(navigator.userAgent) ? 'Deixe esta tela aberta: se o celular bloquear ou você trocar de app, a gravação pode parar.' : 'Pode trocar de aba. Só não feche esta.'));
@@ -224,23 +273,16 @@
   }
   function nomeia(m, velho, nome) { nome = nome.trim(); renomeia = ''; if (nome) { const r = T.rotulos(m), n = { ...m.nomes }; for (const c in r) if (r[c] === velho) n[c] = nome; salva(m.id, { nomes: n }, 'Nome salvo.'); } desenha(); }
   function vaiPara(t) { aba = 'conversa'; desenha(); const l = [...document.querySelectorAll('.fala')], a = l.filter(x => +x.dataset.t <= t + 1).pop() || l[0]; if (a) { a.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); a.classList.add('foco'); setTimeout(() => a.classList.remove('foco'), 2000); } }
-  let tocador = null, tocando = '';
-  async function toca(m, p, b) {
-    if (tocador) { tocador.pause(); URL.revokeObjectURL(tocador.src); tocador = null; document.querySelectorAll('.tq[aria-pressed=true]').forEach(x => x.setAttribute('aria-pressed', 'false')); if (tocando === p.t + '-' + p.n) { tocando = ''; return; } }
-    const parte = (await A.guarda.partes(m.id)).find(x => x.n === p.n), audio = parte && await A.guarda.audio(parte); if (!audio) return st('O áudio não está neste aparelho. Ele fica 7 dias, só onde foi gravado.');
-    const a = tocador = new Audio(URL.createObjectURL(audio)); tocando = p.t + '-' + p.n; b.setAttribute('aria-pressed', 'true'); a.onended = () => { b.setAttribute('aria-pressed', 'false'); tocando = ''; };
-    a.onloadedmetadata = () => { a.currentTime = Math.max(0, p.t - parte.t0 - .3); a.play().catch(() => st('O navegador não tocou este áudio.')); };
-  }
   function conversa(m) {
     if (!m.falas.length) return h('p.vazio', null, proc[m.id] && proc[m.id].fase ? 'A conversa aparece aqui em instantes.' : 'Não há texto nesta reunião.');
     const tr = m.falas.flatMap((f, i) => (f.r || []).map((x, k) => ({ i, k, de: x[0], para: x[1] })));
-    return [h('p.g', null, m.falas.some(f => f.v) ? 'Este é o texto ao vivo. A versão final, com quem falou, troca este aqui sozinha.' : 'Toque no texto para corrigir. Toque na hora para ouvir.'),
-      tr.length > 0 && h('details.tro', null, h('summary', null, tr.length === 1 ? '1 palavra corrigida na segunda escuta' : tr.length + ' trechos corrigidos na segunda escuta'), h('ul', null, tr.map(x => h('li', null, h('span', null, h('s', null, x.de), ' ', h('b', null, x.para)), bt('Desfazer', () => { salva(m.id, { falas: T.desfaz(m.falas, x.i, x.k) }, 'Voltou como estava.'); desenha(); }, 'lk', { 'aria-label': 'Desfazer a troca de ' + x.de + ' por ' + x.para }))))), T.paragrafos(m).map(p => h('article.fala.' + cor(m, p.quem), { 'data-t': p.t }, h('header', null, h('b', null, p.quem), bt(T.relogio(p.t), e => toca(m, p, e.currentTarget), 'tq', { 'aria-pressed': 'false', 'aria-label': 'Ouvir a partir de ' + T.relogio(p.t) })), h('p', null, p.l.map(({ f, i }) => [h('span', { contenteditable: 'plaintext-only', role: 'textbox', 'aria-label': 'Fala de ' + p.quem, spellcheck: 'false', blur: e => { const x = e.target.textContent.trim(); if (!x || x === f.x) { e.target.textContent = f.x; return; } salva(m.id, { falas: m.falas.map((y, k) => (k === i ? { ...y, x } : y)) }, 'Correção salva.'); f.x = x; }, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } }, f.x), ' ']))))];
+    return [h('p.g', null, m.falas.some(f => f.v) ? 'Este é o texto ao vivo. A versão final, com quem falou, troca este aqui sozinha.' : 'Toque no texto para corrigir. Toque na hora para ouvir aquele trecho.'),
+      tr.length > 0 && h('details.tro', null, h('summary', null, tr.length === 1 ? '1 palavra corrigida na segunda escuta' : tr.length + ' trechos corrigidos na segunda escuta'), h('ul', null, tr.map(x => h('li', null, h('span', null, h('s', null, x.de), ' ', h('b', null, x.para)), bt('Desfazer', () => { salva(m.id, { falas: T.desfaz(m.falas, x.i, x.k) }, 'Voltou como estava.'); desenha(); }, 'lk', { 'aria-label': 'Desfazer a troca de ' + x.de + ' por ' + x.para }))))), T.paragrafos(m).map(p => h('article.fala.' + cor(m, p.quem), { 'data-t': p.t }, h('header', null, h('b', null, p.quem), bt(T.relogio(p.t), () => SOM.de(m, p.t), 'tq', { 'aria-label': 'Ouvir a partir de ' + T.relogio(p.t) })), h('p', null, p.l.map(({ f, i }) => [h('span', { contenteditable: 'plaintext-only', role: 'textbox', 'aria-label': 'Fala de ' + p.quem, spellcheck: 'false', blur: e => { const x = e.target.textContent.trim(); if (!x || x === f.x) { e.target.textContent = f.x; return; } salva(m.id, { falas: m.falas.map((y, k) => (k === i ? { ...y, x } : y)) }, 'Correção salva.'); f.x = x; }, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } }, f.x), ' ']))))];
   }
   function resumo(m) {
     const s = m.resumo, bl = (t, l, f) => l && l.length > 0 && h('section', null, h('h2', null, t), f);
     const notas = h('section', null, h('h2', null, 'Suas notas'), h('textarea', { id: 'notas', 'aria-label': 'Suas notas', maxlength: 20000, change: e => salva(m.id, { notas: e.target.value }, 'Notas salvas.') }, m.notas || ''));
-    if (!s) return [h('p.vazio', null, proc[m.id] && proc[m.id].fase ? 'O resumo aparece aqui em instantes.' : m.falas.length ? (m.estado === 'pronta' ? 'Conversa curta demais para um resumo.' : 'Esta reunião ainda não tem resumo.') : m.estado === 'pronta' ? 'Não ouvi nenhuma fala nesta gravação.' : 'A transcrição ainda não terminou. Se você gravou em outro aparelho, abra esta página nele.'), m.falas.length > 0 && conversa(m), notas];
+    if (!s) return [h('p.vazio', null, proc[m.id] && proc[m.id].fase ? 'O resumo aparece aqui em instantes.' : m.falas.length ? (m.estado === 'pronta' ? 'Conversa curta demais para um resumo.' : 'Esta reunião ainda não tem resumo.') : m.estado === 'pronta' ? 'Não ouvi nenhuma fala nesta gravação.'  : semNet() ? 'O texto e o resumo aparecem aqui quando a internet voltar. O áudio já dá para ouvir.' : 'A transcrição ainda não terminou. Se você gravou em outro aparelho, abra esta página nele.'), m.falas.length > 0 && conversa(m), notas];
     return [h('p.lead', null, s.resumo),
       bl('Próximos passos', s.acoes, h('ul.ac', null, (s.acoes || []).map((a, i) => h('li' + (a.feito ? '.fez' : ''), null, h('label', null, h('input', { type: 'checkbox', checked: !!a.feito, change: e => { const l = s.acoes.map((x, k) => (k === i ? { ...x, feito: e.target.checked } : x)); salva(m.id, { resumo: { ...s, acoes: l } }); desenha(); } }), h('span', null, a.o, h('small', null, [a.quem || 'Sem responsável', a.ate ? 'até ' + T.dataBR(a.ate) : a.dito || 'sem prazo'].join(', ')))), !a.feito && h('span.leva', null, a.central ? h('small', null, 'Na Central') : bt('Levar para a Central', e => { e.target.disabled = true; EN.naCentral(a.o, a.ate && a.ate >= diaSP(new Date()) ? a.ate : diaSP(new Date())).then(ok => { if (ok) { salva(m.id, { resumo: { ...m.resumo, acoes: m.resumo.acoes.map((x, k) => (k === i ? { ...x, central: 1 } : x)) } }); desenha(); } else e.target.disabled = false; }); }, 'lk', { 'aria-label': 'Levar para a Central: ' + a.o }), a.ate && h('a', { href: T.agenda(a, m), target: '_blank', rel: 'noopener' }, 'Pôr na agenda')))))),
       bl('Decisões', s.decisoes, h('ul', null, (s.decisoes || []).map(x => h('li', null, x)))),
@@ -259,10 +301,10 @@
     const p = proc[m.id], abas = [['resumo', 'Resumo', resumo], ['conversa', 'Conversa', conversa], ['perguntar', 'Perguntar', perguntar], ...(m.falas.length ? [['entrevista', EN.eh(m.id) ? 'Entrevista' : 'Melhorar', x => EN.depois(x, vaiPara)]] : [])];
     return [h('p', null, h('a.volta', { href: '#/' }, 'Todas as reuniões')), h('header.mt', null, h('h1', { id: 'tit', tabindex: '-1', contenteditable: 'plaintext-only', spellcheck: 'false', 'aria-label': 'Título, toque para mudar', blur: e => { const t = e.target.textContent.trim().slice(0, 200); if (t && t !== m.titulo) salva(m.id, { titulo: t }, 'Título salvo.'); else e.target.textContent = m.titulo; }, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } }, m.titulo), h('p.g', null, [nomeDia(new Date(m.inicio)) + ' às ' + horaSP(new Date(m.inicio)), minutos(m.duracao_s)].filter(Boolean).join(', '))),
       p && p.fase ? h('p.anda', { role: 'status' }, p.fase + '...') : [...revendo].some(k => k.startsWith(m.id)) && h('p.anda', { role: 'status' }, 'Ouvindo de novo para corrigir palavras. Você já pode usar o texto.'), p && p.erro && h('p.erro', { role: 'alert' }, p.erro + ' ', bt('Tentar de novo', () => { proc[m.id] = null; processa(m.id); }, 'lk')),
-      !m.falas.some(f => f.v) && faixa(m), h('div.abas', { role: 'tablist' }, abas.map(([k, n]) => bt(n, () => { aba = k; desenha(); $('ab_' + k).focus(); }, '', { role: 'tab', id: 'ab_' + k, 'aria-selected': String(aba === k), 'aria-controls': 'pan' }))), h('div.pan', { id: 'pan', role: 'tabpanel', 'aria-labelledby': 'ab_' + aba }, abas.find(x => x[0] === aba)[2](m)),
+      !m.falas.some(f => f.v) && faixa(m), h('div.abas', { role: 'tablist' }, abas.map(([k, n]) => bt(n, () => { aba = k; desenha(); $('ab_' + k).focus(); }, '', { role: 'tab', id: 'ab_' + k, 'aria-selected': String(aba === k), 'aria-controls': 'pan' }))), h('div.pan', { id: 'pan', role: 'tabpanel', 'aria-labelledby': 'ab_' + aba }, abas.find(x => x[0] === aba)[2](m)), SOM.barra(m),
       h('footer.row', null, bt('Copiar tudo', () => copia(T.markdown(m), 'Copiado. Cole em qualquer IA ou no Obsidian.'), 'q'), bt('Baixar para o Obsidian', () => baixa(m), 'q'), m.falas.length > 0 && !(p && p.fase) && bt(m.resumo ? 'Resumir de novo' : 'Resumir', () => resume(m.id, m.titulo, m.nomes).catch(e => fase(m.id, '', dizErro(e))), 'q'),
         m.falas.length > 0 && !EN.eh(m.id) && bt('Avaliar como entrevista', () => EN.marca(m.id, m.titulo, null).then(() => { aba = 'entrevista'; desenha(); }, () => st('Não consegui abrir. Tente de novo.')), 'q'),
-        apagar ? [h('span', null, 'Apagar o texto e o áudio? Não dá para desfazer.'), bt('Apagar', async () => { try { certo(await sb.from('reunioes').delete().eq('id', m.id)); await A.guarda.apaga(m.id); sb.from('entrevista').delete().eq('id', 'av_' + m.id).then(() => {}); devo.g(m.id); muda_depois.g(m.id); L = L && L.filter(x => x.id !== m.id); location.hash = '#/'; st('Reunião apagada.'); } catch (e) { st('Não apagou. Tente de novo.'); } }, 'per'), bt('Manter', () => { apagar = false; desenha(); }, 'q')] : bt('Apagar', () => { apagar = true; desenha(); }, 'lk'))];
+        apagar ? [h('span', null, 'Apagar o texto e o áudio? Não dá para desfazer.'), bt('Apagar', async () => { try { certo(await sb.from('reunioes').delete().eq('id', m.id)); SOM.fecha(); await SOM.apaga(m.id).catch(() => st('O texto foi apagado. A cópia do áudio na nuvem some sozinha em até 30 dias.', true)); await A.guarda.apaga(m.id); C.tira('r:' + m.id); C.tira('vivo:' + m.id); espera.g(espera.l().filter(x => x.id !== m.id)); sb.from('entrevista').delete().eq('id', 'av_' + m.id).then(() => {}); devo.g(m.id); muda_depois.g(m.id); L = L && L.filter(x => x.id !== m.id); location.hash = '#/'; st('Reunião apagada.'); } catch (e) { st('Não apagou. Tente de novo.'); } }, 'per'), bt('Manter', () => { apagar = false; desenha(); }, 'q')] : bt('Apagar', () => { apagar = true; desenha(); }, 'lk'))];
   }
   function conectar() {
     const url = location.origin + '/api/mcp', campo = (t, v) => h('div.copia', null, h('span', null, t), h('code', null, v), bt('Copiar', () => copia(v, 'Copiado.'), 'q'));
@@ -284,10 +326,10 @@
   }
   async function rota() {
     if (G) { if (location.hash !== '#/') history.replaceState(null, '', '#/'); return; }
-    const m = /^#\/r\/([0-9a-f-]{36})$/.exec(location.hash); if (tocador) { tocador.pause(); tocador = null; tocando = ''; } M = null; aba = 'resumo'; renomeia = ''; apagar = false; conversaIA = []; form.erro = ''; EN.limpa(location.hash); if (location.hash !== '#/ligar') nova = null;
+    const m = /^#\/r\/([0-9a-f-]{36})$/.exec(location.hash); if (!m || m[1] !== (M && M.id)) SOM.fecha(); M = null; aba = 'resumo'; renomeia = ''; apagar = false; conversaIA = []; form.erro = ''; EN.limpa(location.hash); if (location.hash !== '#/ligar') nova = null;
     desenha(); scrollTo(0, 0);
-    if (m) { const { data, error } = await sb.from('reunioes').select('*').eq('id', m[1]).maybeSingle(); if (location.hash !== m[0]) return; if (!data) { st(error ? 'Não consegui abrir. Confira a internet.' : 'Essa reunião não existe mais.'); location.hash = '#/'; return; } M = data; }
-    else if (location.hash === '#/ligar') await leChaves(); else if (/^#\/(preparo|treino)/.test(location.hash)) await EN.carrega().catch(() => st('Sem conexão. Os cartões não abriram.', true)); else await lista().catch(() => st('Sem conexão. Você ainda pode gravar.', true));
+    if (m) { let data = null, error = null; if (!semNet()) ({ data, error } = await sb.from('reunioes').select('*').eq('id', m[1]).maybeSingle()); if (data) C.poe('r:' + data.id, data); else if (error || semNet() || espera.l().some(x => x.id === m[1])) { data = await local(m[1]); if (data) st('Sem internet. Esta é a cópia deste aparelho.'); error = true; } if (location.hash !== m[0]) return; if (!data) { st(error ? 'Não consegui abrir. Confira a internet.' : 'Essa reunião não existe mais.'); location.hash = '#/'; return; } M = data; }
+    else if (location.hash === '#/ligar') await leChaves(); else if (/^#\/(preparo|treino)/.test(location.hash)) await EN.carrega().catch(() => st('Sem conexão. Os cartões não abriram.', true)); else await lista().catch(() => {});
     if (!G) desenha(); const t = $('tit'); if (t && !t.isContentEditable) t.focus({ preventScroll: true });
   }
 
@@ -309,13 +351,29 @@
   async function abre(s) {
     uid = s.user.id;
     try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; } } catch (e) { /* sem internet: segue */ }
-    if (navigator.onLine) { const { data: d } = await sb.rpc('is_admin'); if (d === false) { tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } }
-    tela('app'); rota(); pede(); A.guarda.limpa().catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    await Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && Array.isArray(data.dados.vocab)) vocab = data.dados.vocab; })]);
+    if (!semNet()) { const { data: d } = await Promise.race([sb.rpc('is_admin'), sono(6000).then(() => ({}))]); if (d === false) { C.limpa(); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } }
+    const du = await C.le('uid'); if (du && du !== uid) await C.limpa(); C.poe('uid', uid); await achaParada().catch(() => {});
+    tela('app'); rota(); pede(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    await Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), (semNet() ? C.le('vocab').then(v => { if (v) vocab = v; }) : sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && Array.isArray(data.dados.vocab)) { vocab = data.dados.vocab; C.poe('vocab', vocab); } }))]);
     if (!G && !form.abrindo) desenha(); retoma().catch(() => {}); recebe();
   }
   $('login').addEventListener('submit', async e => { e.preventDefault(); const b = e.target.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); });
   $('mfa').addEventListener('submit', async e => { e.preventDefault(); const b = e.target.querySelector('button'), er = $('mfaErr'), code = $('cod').value.replace(/\D/g, ''); er.textContent = ''; if (code.length !== 6) { er.textContent = 'Digite os 6 números do app.'; return; } b.disabled = true; const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0], { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true }; b.disabled = false; if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; } $('cod').value = ''; const { data: q } = await sb.auth.getSession(); if (q.session) abre(q.session); });
-  window.addEventListener('hashchange', rota); window.addEventListener('online', () => { if (uid) { st(''); retoma().catch(() => {}); } });
-  sb.auth.getSession().then(({ data }) => { if (data && data.session) abre(data.session); else tela('login'); }, () => tela('login'));
+  window.addEventListener('hashchange', rota); window.addEventListener('offline', () => { comRede(); if (!G && !M && uid && !digitando()) desenha(); });
+  // A internet voltou: sobe o que esperava, transcreve e atualiza a tela. Se abriu sem internet, só agora dá para conferir o login
+  window.addEventListener('online', async () => {
+    comRede(); if (!uid) return; st(''); const { data, error } = await sb.auth.getSession(); if (data && !data.session && !(error && !error.status)) { if (!G) tela('login'); return; }
+    retoma().catch(() => {}); if (G) return; EN.carrega().catch(() => {}); SOM.rele(); if (!M && !location.hash.replace(/^#\/?/, '')) { await lista().catch(() => {}); if (!G && !M && !digitando()) desenha(); }
+  });
+  const digitando = () => { const e = document.activeElement; return !!e && app.contains(e) && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || e.isContentEditable); };
+  // Rede ruim não prende a entrada: em 5 segundos, abre com o login guardado neste aparelho
+  (async () => {
+    const eu = donoLocal(); if (semNet() && eu) return abre(eu); let r; try { r = await Promise.race([sb.auth.getSession(), ...(eu ? [sono(5000)] : [])]); } catch (e) { r = null; }
+    if (r && r.data && r.data.session) return abre(r.data.session); if (eu && (!r || (r.error && !r.error.status))) return abre(eu); tela('login');
+  })();
+  // Guarda a página no aparelho para abrir sem internet. Versão nova entra na próxima abertura, ou já, se nada está acontecendo
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+    const tinha = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && uid && !G && !form.abrindo && !form.lendo && performance.now() < 15000 && !digitando() && location.hash.length < 3) location.reload(); });
+    navigator.serviceWorker.register('/reunioes/sw.js', { scope: '/reunioes/' }).catch(() => { /* sem o modo offline, a página segue normal */ });
+  }
 })();

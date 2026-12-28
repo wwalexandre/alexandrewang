@@ -223,6 +223,19 @@ await t('resumo: combinado que ficou de fora é pedido de novo', async () => {
   assert.equal(await com('Perfecto, después te mando la planilla con el pronóstico del mes.'), 1); assert.equal(await com('I will confirm the lead time with the supplier by Friday, no problem.'), 1);
   assert.equal(await com('Hoje choveu bastante em São Paulo e o trânsito ficou bem parado.'), 0); assert.deepEqual(pediu, [false]);
 });
+await t('áudio na nuvem: nome, vencimento e espaço', () => {
+  const S = req('../assets/js/reunioes-som.js'), r = '11111111-1111-4111-8111-111111111111', D = 864e5, now = 100 * D;
+  assert.deepEqual(S.leNome(S.nome('u', { r, n: 2, t0: 780.4, mime: 'audio/webm' }).slice(2)), { r, n: 2, t0: 780.4, mime: 'audio/webm' }); assert.equal(S.leNome('../x.webm'), null);
+  const l = [{ em: 60 * D, tam: 1 }, { em: 80 * D, tam: 5e8 }, { em: 90 * D, tam: 2.99e8 }]; let x = S.sobra(l, 1e6, now, now); assert.deepEqual(x.sai, [l[0]]); assert.ok(x.cabe);
+  x = S.sobra(l, 5e6, now, now); assert.deepEqual(x.sai, [l[0], l[1]]); assert.ok(x.cabe); x = S.sobra(l, 5e6, now, 70 * D); assert.deepEqual(x.sai, [l[0]]); assert.ok(!x.cabe, 'áudio velho não tira o novo');
+  assert.equal(S.ondeEsta([{ t0: 0 }, { t0: 780 }, { t0: 1560 }], 779), 0); assert.equal(S.ondeEsta([{ t0: 0 }, { t0: 780 }], 780), 1);
+});
+const V = await import('./reunioes_versao.mjs');
+await t('modo offline: tudo o que a página usa está guardado, com a versão certa', () => {
+  const { readFileSync } = V.fs, sw = V.lista(), html = readFileSync(new URL('../reunioes/index.html', import.meta.url), 'utf8'), css = readFileSync(new URL('../assets/css/reunioes.css', import.meta.url), 'utf8');
+  for (const m of [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map(m => m[1]).concat([...css.matchAll(/url\(\.\.\/(fonts\/[^)]+)\)/g)].map(m => '/assets/' + m[1]), '/assets/js/reunioes-pcm.js', '/reunioes/')) assert.ok(sw.includes(m), 'falta no sw.js: ' + m);
+  assert.equal(V.gravada(), V.conta(), 'mudou um arquivo da página: rode node tests/reunioes_versao.mjs');
+});
 await t('planilha: cada linha vira um fato com todas as colunas', () => {
   const l = AQ.linhas('Aba Estoque\nSKU | Produto | Cobertura | Causa\nB1 | Creme X | 18 | Atraso de 12 dias\nC1 |  | 44 | \n\nAba Plano\nAção | Dono\nTrazer | Ana');
   assert.deepEqual(l, ['SKU: B1; Produto: Creme X; Cobertura: 18; Causa: Atraso de 12 dias (Aba Estoque)', 'SKU: C1; Cobertura: 44 (Aba Estoque)']); assert.equal(AQ.linhas('a;b;c\n1;2;3')[0], 'a: 1; b: 2; c: 3'); assert.deepEqual(AQ.linhas('Texto comum, sem tabela.\nOutra linha.'), []);

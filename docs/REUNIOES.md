@@ -4,11 +4,18 @@ Página privada `/reunioes/`, com o login da Central. Feita em 27/12/2026.
 
 ## Caminho do áudio
 
-1. O navegador grava e guarda no aparelho (IndexedDB) em pedaços de 5 segundos. Fechar a página ou perder a internet não perde a gravação: ao abrir de novo, ela é transcrita sozinha.
+1. O navegador grava e guarda no aparelho (IndexedDB) em pedaços de 2 segundos. Voltar sem querer não para a gravação: a página segura e pergunta. Se a página fechar, ao abrir de novo ela oferece "Continuar gravando" na mesma reunião, ou encerra e transcreve; sem resposta, transcreve sozinha em 2 minutos.
 2. A cada 13 minutos começa uma parte nova, transcrita enquanto a reunião segue. O serviço só separa quem fala em até 15 minutos por parte.
-3. O navegador manda o áudio direto ao serviço, com endereço ou token de uso curto dado por `api/reuniao.js`. Só na última reserva (Groq ou OpenRouter) ele passa pela função da Vercel, sem ficar guardado. Nunca passa pelo Supabase.
+3. O navegador manda o áudio direto ao serviço, com endereço ou token de uso curto dado por `api/reuniao.js`. Só na última reserva (Groq ou OpenRouter) ele passa pela função da Vercel, sem ficar guardado. O Supabase só guarda a cópia para ouvir depois.
 4. Ao encerrar, o texto ao vivo já entra como rascunho. A versão final de cada parte troca o rascunho dela.
-5. Só o texto vai para a tabela `reunioes`. O áudio some do aparelho 7 dias depois de transcrito; sem transcrição, nunca é apagado sozinho.
+5. Só o texto vai para a tabela `reunioes`. O áudio fica 30 dias no aparelho que gravou; sem transcrição, nunca é apagado sozinho.
+6. Depois de virar texto, uma cópia do áudio sobe para o balde fechado `reunioes-audio` (só o dono administrador lê, grava e apaga), para ouvir em qualquer aparelho. Vence em 30 dias. O teto é 800 MB, porque o plano grátis tem 1 GB para tudo: dá umas 55 horas a 32 kbps, metade disso no iPhone. Quando enche, sai o mais antigo da nuvem e fica a cópia do aparelho. Parte maior que 12 MB (áudio importado) não sobe.
+
+## Sem internet
+
+- `reunioes/sw.js` guarda os arquivos públicos da página, inteiros e numa versão só. **Mudou qualquer arquivo da página: rode `node tests/reunioes_versao.mjs` antes de publicar.** O teste avisa se faltou.
+- No aparelho ficam a lista, as 30 últimas reuniões, os cartões, a agenda e o texto ao vivo ainda não salvo (IndexedDB `reunioes-copia`). Somem se outra conta entrar.
+- Funciona: abrir, ler, gravar, anotar, ouvir o áudio do aparelho e perguntar por escrito aos cartões, conceitos e ideias. Não funciona: texto ao vivo por voz e respostas da IA. O áudio gravado vira texto quando a rede volta.
 
 ## Fila de serviços
 

@@ -58,6 +58,8 @@ for (const [c, n] of [['/londres/', 'londres'], ['/treinos/', 'treinos'], ['/ver
 const rob = await (await pedir(SITE + '/robots.txt')).text();
 conferir('robots.txt não entrega os endereços privados', !/londres|treinos|\/ver/i.test(rob), 'endereço privado no robots.txt');
 conferir('reuniões: CSP própria igual à do vercel.json', reu.headers.get('content-security-policy') === cspReu, 'CSP diferente ou ausente');
+const swReu = await pedir(SITE + '/reunioes/sw.js');
+conferir('reuniões: modo offline publicado', swReu.status === 200 && /javascript/.test(swReu.headers.get('content-type') || ''), 'status ' + swReu.status);
 conferir('microfone só em reuniões', /microphone=\(self\)/.test(reu.headers.get('permissions-policy') || '') && /microphone=\(\)/.test(cen.headers.get('permissions-policy') || ''));
 
 // 2. Arquivos que não podem abrir
@@ -118,6 +120,11 @@ if (SB_URL && SB_KEY) {
     const j = await r.json().catch(() => null);
     conferir('banco: progresso dos treinos recusa código errado', r.status >= 400 || (j && j.erro === 'codigo' && !('estado' in j)), 'status ' + r.status);
   }
+  // O áudio das reuniões fica num balde fechado: sem login não lista, não baixa e não grava
+  const la = await sb('/storage/v1/object/list/reunioes-audio', { method: 'POST', body: JSON.stringify({ prefix: '', limit: 5 }) }), lj = await la.json().catch(() => null);
+  conferir('banco: áudio das reuniões não lista sem login', la.status >= 400 || (Array.isArray(lj) && lj.length === 0), 'status ' + la.status);
+  const lp = await sb('/storage/v1/object/public/reunioes-audio/x.webm'); conferir('banco: áudio das reuniões não é público', lp.status >= 400, 'status ' + lp.status);
+  const lu = await sb('/storage/v1/object/reunioes-audio/teste.webm', { method: 'POST', body: 'x', headers: { 'Content-Type': 'audio/webm' } }); conferir('banco: ninguém sem login grava áudio', lu.status >= 400, 'status ' + lu.status);
   for (const c of ['A'.repeat(43), '', "' or 1=1 --"]) {
     const r = await sb('/rest/v1/rpc/mcp_reunioes', { method: 'POST', body: JSON.stringify({ p_chave: c, p_acao: 'listar', p_args: {} }) });
     const j = await r.json().catch(() => null);

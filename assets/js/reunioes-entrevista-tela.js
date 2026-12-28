@@ -2,7 +2,7 @@
 // Este arquivo é público: cartões, preparos e avaliações vêm da tabela entrevista, que só abre para o dono logado.
 (function () {
   'use strict';
-  window.EntrevistaTela = function ({ h, bt, st, sb, api, pensa, dono, desenha, grava, som, erro, data, hoje }) {
+  window.EntrevistaTela = function ({ h, bt, st, sb, api, pensa, dono, desenha, grava, som, erro, data, hoje, copia, semNet }) {
     const E = window.ReunioesEntrevista, T = window.ReunioesTexto, Q = window.ReunioesArquivos, TR = window.ReunioesTrilha, A = window.ReunioesAudio, $ = i => document.getElementById(i), LOCAL = 0.5, CERTO = 0.4;
     let base = null, preps = [], avs = {}, ix = E.indice([]), busca = '', fazendo = '', falhou = '', apagando = '', quem = '', tr = { c: {}, dias: {} };
     const VAZIA = () => ({ tipo: 'entrevista', empresa: '', cargo: '', pessoa: '', idioma: 'pt', texto: '', dia: '', arqs: [] }); let vaga = VAZIA();
@@ -10,7 +10,8 @@
     const cartas = () => (base && base.cartas) || [], carta = (k, p) => conj(p).find(c => c.k === k), agoraISO = () => new Date().toISOString();
     const guarda = async (id, dados) => { const { error } = await sb.from('entrevista').upsert({ user_id: dono(), id, dados, atualizado_em: agoraISO() }, { onConflict: 'user_id,id' }); if (error) throw new Error('banco'); };
     async function carrega() {
-      const { data: l, error } = await sb.from('entrevista').select('id,dados,atualizado_em'); if (error) throw new Error('banco');
+      let l = null; if (!semNet()) { const { data, error } = await sb.from('entrevista').select('id,dados,atualizado_em'); if (!error) { l = data || []; copia.poe('entrevista', l); } }
+      if (!l) l = await copia.le('entrevista'); if (!l) throw new Error('banco'); // sem internet, vale a última cópia deste aparelho
       base = null; preps = []; avs = {}; for (const x of l || []) { if (x.id === 'base') base = { ...x.dados, cartas: E.proprias(x.dados.cartas) }; else if (x.id === 'treino') tr = { c: {}, dias: {}, ...x.dados }; else if (x.id.startsWith('prep_')) preps.push({ id: x.id, em: x.atualizado_em, ...x.dados }); else avs[x.id.slice(3)] = x.dados; }
       preps.sort((a, b) => ((a.criado || a.em) < (b.criado || b.em) ? 1 : -1)); ix = E.indice(cartas());
       if (preps.some(p => (p.trilha || []).some(x => x.c && !x.ok))) daCentral().catch(() => {});
@@ -182,7 +183,7 @@
       if (!S || !G || !G.g || G.g.outroCalado()) return; const q = E.pergunta((G.texto + ' ' + G.parcial).slice(-900)); if (!q || E.mesma(S.ultima, q)) return;
       if (S.muda === q) return; S.muda = q; clearTimeout(rel); rel = setTimeout(() => { S.muda = null; responde(q); }, Math.max(/\?\s*$/.test(q) ? 600 : 1500, (S.leve ? 8000 : 2500) - (Date.now() - S.em)));
     }
-    function ajuda() { if (!S) return; const t = (G.texto + ' ' + G.parcial).trim().slice(-900); if (t.length < 6) { S.atual = { aviso: 'Ainda não ouvi nada. Fale ou espere a pergunta.' }; return pinta(); } clearTimeout(rel); S.muda = null; responde(E.pergunta(t) || t.slice(-300), t, true); }
+    function ajuda() { if (!S) return; const t = (G.texto + ' ' + G.parcial).trim().slice(-900); if (t.length < 6) { S.atual = { aviso: semNet() ? 'Sem internet eu não consigo ouvir. Escreva a pergunta embaixo: os seus cartões respondem na hora.' : 'Ainda não ouvi nada. Fale ou espere a pergunta.' }; pinta(); if (semNet() && $('eP')) $('eP').focus(); return; } clearTimeout(rel); S.muda = null; responde(E.pergunta(t) || t.slice(-300), t, true); }
     // Pergunta escrita: vale mesmo quando o texto ao vivo não pegou
     function escrita(e) { e.preventDefault(); const c = $('eP'), t = c.value.trim(); if (!S || t.length < 6) return; c.value = ''; clearTimeout(rel); S.muda = null; responde(t, t, true, true); }
     // O serviço grátis recusa de vez em quando: tenta mais uma vez antes de avisar
@@ -190,6 +191,7 @@
     // Contraponto e perguntas olham os últimos minutos da conversa, não só a última frase
     async function conselho(pedido) {
       if (!S) return; const s = S, t = (G.texto + ' ' + G.parcial).trim().slice(-3000), en = LG(E.idioma(t.slice(-600))), q = pedido === 'contra' ? 'Contraponto' : 'O que perguntar agora'; clearTimeout(rel); s.muda = null; const vez = ++s.vez;
+      if (semNet()) { troca({ aviso: (pedido === 'contra' ? 'O contraponto' : 'Esta sugestão') + ' precisa de internet. Escreva a pergunta embaixo: os seus cartões e as contas funcionam sem ela.' }); pinta(); if ($('eP')) $('eP').focus(); return; }
       if (t.length < 40) { troca({ aviso: 'Ainda ouvi pouco. Espere a conversa andar e toque de novo.' }); return pinta(); }
       const at = { q, en, conselho: true, fixa: true, desde: Date.now(), espera: true, outras: [] }; troca(at); pinta();
       try { const r = await socorro(G.id, { pedido, trecho: t, idioma: en || 'pt', fatos: E.doAssunto(E.acha(s.fx, t.slice(-900), 30).map(x => x.c.p), (s.prep && s.prep.nomes) || [], t).slice(0, 12), preparo: resumoPrep(s.prep) }); at.a = r.abre; at.l = r.l; } catch (e) { at.aviso = 'A IA não respondeu. Toque de novo em alguns segundos.'; }
@@ -232,7 +234,7 @@
         else { at.outras = l.concat(at.c || [], at.outras).filter((c, i, z) => c !== veio.c && z.indexOf(c) === i).slice(0, 3); at.c = veio.c || null; at.a = veio.a; at.l = veio.l; at.mais = veio.mais; at.ideia = veio.ideia; if (!at.c && !at.a) at.aviso = ehEnt(s.prep) ? 'Não achei uma resposta pronta. Conte o caso mais próximo.' : 'Não está nos seus arquivos. Diga que vai confirmar e volte com a resposta.'; }
         if (r.web && !at.c && !fatos.length) pesquisa(at);
         at.ms = Date.now() - at.desde;
-      } catch (e) { at.espera = false; if (!at.c) { at.c = top[0] && top[0].nota >= 0.3 ? top[0].c : null; at.outras = top.slice(at.c ? 1 : 0, 3).map(x => x.c); at.aviso = at.c ? 'Sem confirmação da IA. Este é o cartão mais parecido.' : 'A IA não respondeu. Veja se um destes ajuda ou toque em Me ajuda de novo.'; } }
+      } catch (e) { at.espera = false; if (!at.c) { at.c = top[0] && top[0].nota >= 0.3 ? top[0].c : null; at.outras = top.slice(at.c ? 1 : 0, 3).map(x => x.c); at.aviso = at.c ? (semNet() ? 'Sem internet para chamar a IA.' : 'Sem confirmação da IA.') + ' Este é o cartão mais parecido.' : (semNet() ? 'Sem internet para chamar a IA.' : 'A IA não respondeu.') + ' Veja se um destes ajuda ou toque em Me ajuda de novo.'; } }
       if (S === s && vez === S.vez) pinta(); else if (S === s) pinta();
     }
     // A conta e o exemplo vêm logo depois da resposta direta
