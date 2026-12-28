@@ -8,7 +8,7 @@
   // Termos que a transcrição costuma escrever errado, contados em 53 reuniões de planejamento. O terceiro item é a condição:
   // palavra que também existe com outro sentido ("baias", "ebp") só muda quando a frase fala do assunto
   const B = '(?<![\\p{L}\\d])', F = '(?![\\p{L}\\d])', PLANO = /forecast|previs|pron[oó]stic|demand|estoque|inventari|stock|mape|sku|planeja|planific|planning|ciclo|supply|erro\b/i;
-  const GRAFIA = [['quina(?:x|xis|xes|cs)|kinax(?:is|us)?|quinex|kinexis|kinaxes', 'Kinaxis'], ['for[ck]{1,2}[ae]?st|forquest|forecats|forcaste', 'forecast'], ['for[ck]{1,2}[ae]?sts|forquests', 'forecasts'], ['sandope?|snope?|s ?& ?op|s and op|s n op', 'S&OP'], ['eslobe?|islobe?|slobe', 'SLOB'], ['power ?bie', 'Power BI'], ['l(?:i|ea)d ?taime?|lid time', 'lead time'], ['sel(?:l)?[ -]?aut|sel ?out', 'sell-out'], ['r(?:o|u)(?:o)?t[ -]co[sz]e|ruth co[sz]e', 'root cause'], ['e ?bp|ibipi|ai ?bp', 'IBP', PLANO], ['b[au]ias|buys', 'Bias', /mape|forecast|fork|forc|previs|acur|accura|erro\b|error|kpi|indicador/i], ['shop life|shelf live', 'shelf life', PLANO], ['mapi|maip|meip|mape?i', 'MAPE', PLANO]].map(([r, v, q]) => [new RegExp(B + '(?:' + r + ')' + F, 'giu'), v, q]);
+  const GRAFIA = [['quina(?:x|xis|xes|cs)|kinax(?:is|us)?|quinex|kinexis|kinaxes', 'Kinaxis'], ['for[ck]{1,2}[ae]?st|forquest|forecats|forcaste', 'forecast'], ['for[ck]{1,2}[ae]?sts|forquests', 'forecasts'], ['sandope?|sn(?:do|[ou])p(?:e|i)?|s ?& ?op|s and op|s n op', 'S&OP'], ['eslobe?|islobe?|slobe', 'SLOB'], ['power ?bie', 'Power BI'], ['l(?:i|ea)d ?taime?|lid time', 'lead time'], ['sel(?:l)?[ -]?aut|sel ?out', 'sell-out'], ['r(?:o|u)(?:o)?t[ -]co[sz]e|ruth co[sz]e', 'root cause'], ['e ?bp|ibipi|ai ?bp', 'IBP', PLANO], ['forkest?r?ers|fork ?stackers?|for[ck]asters? ?(?:ac|ak)uras[iy]', 'forecast accuracy'], ['w ?mape', 'WMAPE'], ['supply ?chain', 'supply chain'], ['b[au]ias|buys', 'Bias', /mape|forecast|fork|forc|previs|acur|accura|erro\b|error|kpi|indicador/i], ['shop life|shelf live', 'shelf life', PLANO], ['mapi|maip|meip|mape?i', 'MAPE', PLANO]].map(([r, v, q]) => [new RegExp(B + '(?:' + r + ')' + F, 'giu'), v, q]);
   const grafia = t => GRAFIA.reduce((s, [r, v, q]) => (!q || q.test(s) ? s.replace(r, v) : s), String(t || ''));
   // Nome de cada código. Sem nome: Pessoa 1, 2... na ordem em que falaram. Em outra parte da gravação o serviço
   // recomeça a contagem, então o rótulo diz a parte em vez de fingir que é a mesma pessoa.
@@ -39,9 +39,10 @@
     // Fim de `antes`, descontando até 2 palavras que saíram cortadas
     for (let fora = 0; fora < 3; fora++) for (let q = Math.min(4, a.length - fora); q >= (fora ? 3 : 2); q--) {
       const f = a.slice(a.length - fora - q, a.length - fora); if (f.join('').length < 6) continue;
-      for (let i = Math.min(n.length - q, 70); i >= 0; i--) if (f.every((w, k) => w === n[i + k])) return b.slice(i + q).join(' ');
+      // Repetição curta ("processo de") só vale colada no começo: mais adiante é outra frase, e cortar apagaria o que foi dito
+      for (let i = Math.min(n.length - q, q > 3 ? 70 : q > 2 ? 14 : 4); i >= 0; i--) if (f.every((w, k) => w === n[i + k])) return b.slice(i + q).join(' ');
     }
-    return b.join(' ');
+    return (n.length > 1 && n[0] && n[0] === a[a.length - 1] ? b.slice(1) : b).join(' ');
   }
   // Quando o som acaba, o modelo ao vivo às vezes escreve anotação própria ("*Context:* The user...") no lugar da fala.
   // Asterisco nunca é fala. E a frase fechada tem de lembrar o que já aparecia na tela; se não lembra, vale a da tela

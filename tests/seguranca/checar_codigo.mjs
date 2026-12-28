@@ -77,12 +77,15 @@ const hostsConexao = (diretiva('connect-src').match(/https?:\/\/[^\s]+/g) || [])
 const PROPRIA = { '/reunioes(.*)': ['https://api.deepgram.com', 'https://generativelanguage.googleapis.com', 'wss://generativelanguage.googleapis.com'], '/londres(.*)': ['https://tile.openstreetmap.org', 'https://upload.wikimedia.org', 'https://thumb.wikimedia.org'], '/treinos(.*)': ['https://tile.openstreetmap.org'] };
 const SO_IMAGEM = ['/londres(.*)', '/treinos(.*)']; // mapa e, em Londres, foto do Wikimedia (OK do dono em 27/12/2026): o endereço a mais só pode valer para imagem; o resto da CSP tem de ser igual à geral
 const VOZ = ['/ingles(.*)']; // treino por voz: só o microfone, só no próprio site, com a CSP geral
+// Motor de transcrição sem internet: roda WebAssembly do próprio site e não abre conexão nenhuma. Vale só esta política, letra por letra
+const MOTOR = ['/reunioes/motor/(.*)', "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"];
 for (const h of vercel.headers || []) {
   if (h.source === '/(.*)') continue;
   const c = Object.fromEntries(h.headers.map(x => [x.key.toLowerCase(), x.value]));
   if (/microphone=\((?!\))|camera=\((?!\))|geolocation=\((?!\))/.test(c['permissions-policy'] || '') && (!(PROPRIA[h.source] || VOZ.includes(h.source)) || !/microphone=\(self\)/.test(c['permissions-policy']) || /camera=\((?!\))|geolocation=\((?!\))/.test(c['permissions-policy']))) falha(`Permissão de aparelho aberta em ${h.source}`);
   const p = c['content-security-policy']; if (!p) continue;
   if (/^default-src 'none'(; (frame-ancestors|base-uri|form-action|sandbox)( 'none')?)*;?$/.test(p.trim())) continue; // mais fechada que a geral
+  if (h.source === MOTOR[0] && p === MOTOR[1]) continue;
   if (!PROPRIA[h.source]) { falha(`CSP própria não prevista em ${h.source}`); continue; }
   const d = (n, t) => (t.split(';').map(s => s.trim()).find(s => s.startsWith(n + ' ')) || '').slice(n.length).trim();
   if (d('script-src', p) !== "'self'") falha(`CSP de ${h.source}: script-src precisa ser só 'self'`);

@@ -39,7 +39,7 @@
   // Duas quedas ou travadas seguidas: a reserva transcreve de 10 em 10 segundos até o serviço voltar.
   const PEDACO = 100, SOBRA = 8, VOZ = 600; // pedaços de 0,1 s
   function legenda({ token, texto: escreve, aviso, reserva }) {
-    let ws = null, pronto = false, fim = false, recente = [], base = 0, falhas = 0, troca, religa, mudo = 0, limite = 80, ocupada = false, ligando = false, parcial = '', dito = '', emenda = false, solta = '';
+    let ws = null, pronto = false, fim = false, recente = [], base = 0, falhas = 0, troca, religa, mudo = 0, limite = 80, ocupada = false, ligando = false, parcial = '', dito = '', emenda = false, solta = '', L = null, local = false, passa = false, quebrou = false, folga;
     // `emenda`: a primeira frase depois de uma queda pode repetir o fim da anterior. `solta`: frase guardada sem o serviço ter fechado
     const X = window.ReunioesTexto, fecha = x => { parcial = ''; emenda = false; dito = (dito + ' ' + x).slice(-600); if (x) escreve(x, true); };
     function texto(cru, f) {
@@ -47,11 +47,19 @@
       if (!/\*/.test(cru) && X.virou(parcial, cru)) { solta = parcial; fecha(parcial); }
       const t = X.fala(cru, parcial, f); if (t === null) return; const x = emenda ? X.semRepetir(dito, t) : t; if (f) { solta = ''; return fecha(x); } parcial = x; if (x) escreve(x, false);
     }
+    // Sem internet, ou com ela ruim, quem escreve é o motor deste aparelho. Ele recebe tudo o que ficou sem texto e segue dali
+    const Q = window.ReunioesLocal, temLocal = () => !!Q && Q.tem() && !quebrou, daqui = (t, f) => { const x = emenda ? X.semRepetir(dito, t) : t; if (f) return x ? fecha(x) : void escreve(parcial = '', false); parcial = x; escreve(x, false); };
+    function assume() {
+      if (!temLocal() || (!semRede() && recente.length < (falhas ? 25 : 40))) return false;
+      clearTimeout(folga); if (!L) try { L = Q.abre({ texto: daqui, erro: () => { L = null; local = passa = false; quebrou = true; if (!fim) cai(); } }); } catch (e) { quebrou = true; return false; }
+      local = true; recente.forEach(L.som); tira(recente.length); diz(); return true;
+    }
+    const diz = () => aviso(semRede() ? 'Sem internet. O texto está saindo deste aparelho, e a versão final melhora quando ela voltar.' : 'Internet ruim. O texto está saindo deste aparelho até ela firmar.');
     const b64 = p => { const u = new Uint8Array(p.buffer); let s = ''; for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(s); };
     const tira = n => { if (n > 0) base += recente.splice(0, n).length; };
     const manda = (w, p) => { w.foram++; w.send(JSON.stringify({ realtimeInput: { audio: { data: b64(p), mimeType: 'audio/pcm;rate=16000' } } })); };
     // Depois de um reenvio o serviço fica atrasado e escreve a cerca do dobro da velocidade. Só descarta o som que ele já teve tempo de ouvir
-    const ouvido = w => w.de + Math.min(w.foram, (performance.now() - w.em) / 50);
+    const ouvido = w => w.de + Math.min(w.foram - Math.ceil((w.bufferedAmount || 0) / 4350), (performance.now() - w.em) / 50); // sem contar o que ficou preso na saída
     const temVoz = p => { for (let i = 0; i < p.length; i += 8) if (p[i] > VOZ || p[i] < -VOZ) return true; return false; };
     async function liga() {
       if (fim || ligando) return; ligando = true; let c; try { c = await token(); } catch (e) { ligando = false; return pronto ? void 0 : cai(); } if (fim) return;
@@ -60,18 +68,25 @@
       w.onmessage = e => {
         let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : new TextDecoder().decode(e.data)); } catch (x) { return; }
         if (m.setupComplete) {
-          clearTimeout(demora); ligando = false; if (fim) return w.close(); const troquei = velho && velho === ws && velho.readyState === 1; ws = w; pronto = true; mudo = 0; w.foram = 0; w.em = performance.now(); w.de = troquei ? base + recente.length : base; aviso('');
-          if (troquei) { velho.send('{"realtimeInput":{"audioStreamEnd":true}}'); setTimeout(() => velho.close(), 4000); } else recente.forEach(p => manda(w, p));
-          clearTimeout(troca); troca = setTimeout(liga, VIVO_MAX); return;
+          clearTimeout(demora); if (fim) return w.close(); if (!local) return entra(w, velho);
+          // O aparelho termina a frase dele antes de passar a vez. O que for dito nesse meio tempo espera e vai para o serviço
+          passa = true; L.fecha().then(() => { passa = false; if (fim) return w.close(); if (w.readyState === 1) { local = false; emenda = false; return entra(w, velho); } if (L) { recente.forEach(L.som); tira(recente.length); } }); return;
         }
         const s = m.serverContent || {}, i = s.interimInputTranscription && s.interimInputTranscription.text, t = s.inputTranscription && s.inputTranscription.text;
         if (i || t) { mudo = 0; limite = 80; falhas = 0; } if (i) texto(i, false); if (t) { texto(t, true); tira(Math.floor(ouvido(w)) - SOBRA - base); }
       };
       w.onclose = () => { clearTimeout(demora); if (w === ws) { pronto = false; ws = null; salva(w); cai(); } else if (ligando && ws === velho) { ligando = false; if (!pronto) cai(); } };
     }
+    function entra(w, velho) {
+      ligando = false; const troquei = velho && velho === ws && velho.readyState === 1; ws = w; pronto = true; mudo = 0; w.foram = 0; w.em = performance.now(); w.de = troquei ? base + recente.length : base; aviso('');
+      if (troquei) { velho.send('{"realtimeInput":{"audioStreamEnd":true}}'); setTimeout(() => velho.close(), 4000); } else recente.forEach(p => manda(w, p));
+      clearTimeout(troca); troca = setTimeout(liga, VIVO_MAX);
+      // Internet firme por um minuto e meio: solta a memória do motor. Se cair de novo, ele volta em 1 ou 2 segundos
+      clearTimeout(folga); folga = setTimeout(() => { if (!local && !passa && L) { L.acaba(); L = null; } }, 9e4);
+    }
     // Caiu no meio da frase: o que já apareceu fica, e só o som que faltava ouvir vai de novo
     function salva(w) { if (parcial) { texto(parcial, true); tira(Math.floor(ouvido(w)) - SOBRA - base); } emenda = true; }
-    function cai() { if (fim) return; clearTimeout(troca); clearTimeout(religa); if (semRede()) { aviso('Sem internet. A gravação continua neste aparelho, e o que for dito agora entra no texto quando ela voltar.'); religa = setTimeout(liga, 10000); return; } falhas++; aviso(falhas > 1 && reserva ? 'Texto ao vivo na reserva: chega de 10 em 10 segundos. A gravação continua normal.' : falhas > 5 ? 'Texto ao vivo fora do ar agora. A gravação continua normal e o texto sai no fim.' : 'Reconectando o texto ao vivo. A gravação continua normal.'); religa = setTimeout(liga, falhas > 1 && reserva ? Math.min(20000, 6000 * (falhas - 1)) : Math.min(15000, 700 * falhas * falhas)); }
+    function cai() { if (fim) return; clearTimeout(troca); clearTimeout(religa); if (temLocal()) { if (!semRede()) falhas++; diz(); religa = setTimeout(liga, semRede() ? 10000 : Math.min(20000, 1500 * falhas)); return; } if (semRede()) { aviso('Sem internet. A gravação continua neste aparelho, e o que for dito agora entra no texto quando ela voltar.'); religa = setTimeout(liga, 10000); return; } falhas++; aviso(falhas > 1 && reserva ? 'Texto ao vivo na reserva: chega de 10 em 10 segundos. A gravação continua normal.' : falhas > 5 ? 'Texto ao vivo fora do ar agora. A gravação continua normal e o texto sai no fim.' : 'Reconectando o texto ao vivo. A gravação continua normal.'); religa = setTimeout(liga, falhas > 1 && reserva ? Math.min(20000, 6000 * (falhas - 1)) : Math.min(15000, 700 * falhas * falhas)); }
     async function socorro() {
       if (ocupada || pronto || fim || semRede() || falhas < 2 || !reserva || recente.length < PEDACO) return; ocupada = true; const l = recente.slice(0, PEDACO); tira(PEDACO);
       try { if (l.some(temVoz)) { const x = new Float32Array(l.reduce((s, p) => s + p.length, 0)); let k = 0; for (const p of l) for (const v of p) x[k++] = v / 32768; const t = await reserva(x); if (t && !fim) texto(t, true); } }
@@ -84,11 +99,15 @@
     return {
       som(p) {
         if (fim) return; recente.push(p); if (recente.length > 600) tira(1);
-        if (!pronto || ws.readyState !== 1) return void socorro(); manda(ws, p);
+        if (!pronto || ws.readyState !== 1) { if (passa) return; if (local) { L.som(p); return tira(recente.length); } return void (assume() || socorro()); } manda(ws, p);
+        // Rede morta sem aviso: o som se acumula sem sair. Três segundos presos e o aparelho assume
+        if (ws.bufferedAmount > 130000 && performance.now() - ws.em > 6000) return saiu();
         // Ligado, com voz chegando e nenhum texto: começa de novo. Com música ou ruído, espera cada vez mais
         if (temVoz(p) && ++mudo > limite) { limite = Math.min(1200, limite * 2); const w = ws; pronto = false; ws = null; w.close(); salva(w); cai(); }
       },
-      para() { fim = true; clearTimeout(troca); clearTimeout(religa); if (window.removeEventListener) { window.removeEventListener('offline', saiu); window.removeEventListener('online', voltou); } if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } }
+      // Na pausa, a frase em andamento já vira texto guardado
+      pausa() { if (local && L && !passa) L.fecha(); },
+      para() { fim = true; clearTimeout(folga); clearTimeout(troca); clearTimeout(religa); if (window.removeEventListener) { window.removeEventListener('offline', saiu); window.removeEventListener('online', voltou); } if (ws && ws.readyState === 1) { ws.send('{"realtimeInput":{"audioStreamEnd":true}}'); const w = ws; setTimeout(() => w.close(), 3000); } if (!L) return Promise.resolve(); const l = L; return (local ? l.fecha() : Promise.resolve()).then(l.acaba); }
     };
   }
 
@@ -126,7 +145,9 @@
     // Saindo da tela, guarda na hora o que ainda estava na memória
     const descarrega = () => { if (!acabou && rec && rec.state === 'recording') try { rec.requestData(); } catch (e) { /* já parou */ } };
     const volta = () => { if (document.visibilityState !== 'visible') return descarrega(); if (acabou) return; acorda(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); };
-    no.port.onmessage = e => { if (pausado || acabou) return; if (olho) { olho.getFloatTimeDomainData(am); let q = 0; for (const v of am) q += v * v; if (Math.sqrt(q / am.length) > 0.006) ouviu = performance.now(); } nivel(e.data.nivel); if (vivo) vivo.som(e.data.pcm); };
+    // Em pausa nada é guardado nem enviado. Só conta se tem fala, para avisar quem pausou sem querer
+    let falou = 0; const naPausa = p => { let a = 0; for (let i = 0; i < p.length; i += 8) a = Math.max(a, Math.abs(p[i])); falou = Math.max(0, falou + (a > VOZ * 2 ? 1 : -0.5)); if (falou > 30) { falou = -600; aviso('falando'); } };
+    no.port.onmessage = e => { if (acabou) return; if (pausado) return naPausa(e.data.pcm); if (olho) { olho.getFloatTimeDomainData(am); let q = 0; for (const v of am) q += v * v; if (Math.sqrt(q / am.length) > 0.006) ouviu = performance.now(); } nivel(e.data.nivel); if (vivo) vivo.som(e.data.pcm); };
     const caiu = q => () => { if (!acabou) aviso(q); };
     mic.getAudioTracks()[0].onended = caiu('microfone'); mic.getAudioTracks()[0].onmute = caiu('mudo'); mic.getAudioTracks()[0].onunmute = caiu('');
     if (tela) tela.getAudioTracks()[0].onended = caiu('sistema');
@@ -139,9 +160,9 @@
       tempo, pausado: () => pausado,
       // Só dá para saber no computador, onde o som da chamada chega separado do microfone. Enquanto a chamada não fez som nenhum, vale o microfone
       outroCalado: () => !!olho && ouviu > 0 && performance.now() - ouviu > 4000,
-      pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; rec.pause(); nivel(0); },
+      pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; falou = 0; rec.pause(); try { rec.requestData(); } catch (e) { /* já guardou */ } nivel(0); if (vivo && vivo.pausa) vivo.pausa(); },
       continua() { if (!pausado || acabou) return; pausado = false; desde = performance.now(); rec.resume(); },
-      async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); if (vivo) vivo.para(); document.removeEventListener('visibilitychange', volta); window.removeEventListener('pagehide', descarrega); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); destrava(); if (app) app.gravando(false); return gravado; }
+      async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); const dito = vivo ? Promise.resolve(vivo.para()).catch(() => {}) : null; document.removeEventListener('visibilitychange', volta); window.removeEventListener('pagehide', descarrega); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); await Promise.race([dito, new Promise(ok => setTimeout(ok, 6000))]); destrava(); if (app) app.gravando(false); return gravado; }
     };
   }
 

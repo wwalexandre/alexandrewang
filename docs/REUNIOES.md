@@ -15,10 +15,25 @@ Página privada `/reunioes/`, com o login da Central. Feita em 27/12/2026.
 
 - `reunioes/sw.js` guarda os arquivos públicos da página, inteiros e numa versão só. **Mudou qualquer arquivo da página: rode `node tests/reunioes_versao.mjs` antes de publicar.** O teste avisa se faltou.
 - No aparelho ficam a lista, as 30 últimas reuniões, os cartões, a agenda e o texto ao vivo ainda não salvo (IndexedDB `reunioes-copia`). Somem se outra conta entrar.
-- Funciona: abrir, ler, gravar, anotar, ouvir o áudio do aparelho e perguntar por escrito aos cartões, conceitos e ideias. Não funciona: texto ao vivo por voz e respostas da IA. O áudio gravado vira texto quando a rede volta.
+- Funciona: abrir, ler, gravar, anotar, ouvir o áudio do aparelho e perguntar por escrito aos cartões, conceitos e ideias. O texto ao vivo sai do próprio aparelho, depois de baixar o motor uma vez. Não funciona: respostas da IA. A versão final do texto é feita quando a rede volta.
 
 - **Versão nova:** o app procura ao abrir, ao voltar para a tela e a cada hora. Parado, troca sozinho; em uso, mostra "Atualizar". Nunca troca durante a gravação. Vale também para o app Android, que abre esta página. Teste: publicar uma versão com o app aberto e gravando.
 - **Para testar queda de rede, corte a conexão de verdade** (um intermediário que recusa). O modo sem internet do Playwright às vezes derruba a página de teste, no Edge e no Chrome; com o corte real ela não caiu.
+
+### Texto ao vivo sem internet
+
+- **Motor no aparelho:** `reunioes/motor/`, baseado no TinyASR (GPL-3.0, origem e versão em `ORIGEM.md`). São 39 MB, baixados uma vez, conferidos por SHA-256 e guardados no aparelho. Sem rede móvel paga, baixa sozinho 4 s depois de abrir; em rede móvel, só com um toque.
+- **Quando entra:** serviço online desligado, sem resposta ou com o som parado na fila. Não depende só do aviso do navegador, que às vezes diz que há rede quando não há. Assume em cerca de 3 s, recebe também o som que o serviço não respondeu e devolve a vez depois de fechar a frase.
+- **Isolamento:** o motor roda num worker com política própria (`connect-src 'none'`) e o WebAssembly só importa um relógio. Ele não alcança a rede.
+- **Memória:** cerca de 140 MB a mais enquanto transcreve. É solta depois de 90 s de internet firme.
+- **Erro nos trechos medidos, com frases fechadas:** português 9,8%, inglês 4,6% a 10,6%, espanhol 3,1% numa entrevista montada e 22,3% numa palestra com aplausos. É pior que o online, por isso a versão final é refeita quando a rede volta.
+
+### O texto não se perde
+
+- Pausar e Encerrar pedem confirmação, e a gravação segue até a resposta. Sem resposta em 8 s, o pedido some.
+- Em pausa, a tela mostra um aviso grande e avisa quando há gente falando.
+- Cada frase fechada é guardada no aparelho; com internet, o rascunho também vai para a nuvem a cada 20 s, mais ou menos. Se a página fechar, a tela Gravar mostra o último texto e continua a mesma gravação.
+- `semRepetir` só corta repetição curta quando ela está colada no começo: antes, "processo de" repetido mais adiante apagava a frase.
 
 ## Telas
 

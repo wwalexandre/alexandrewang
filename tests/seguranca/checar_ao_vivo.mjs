@@ -60,6 +60,8 @@ conferir('robots.txt não entrega os endereços privados', !/londres|treinos|\/v
 conferir('reuniões: CSP própria igual à do vercel.json', reu.headers.get('content-security-policy') === cspReu, 'CSP diferente ou ausente');
 const swReu = await pedir(SITE + '/reunioes/sw.js');
 conferir('reuniões: modo offline publicado', swReu.status === 200 && /javascript/.test(swReu.headers.get('content-type') || ''), 'status ' + swReu.status);
+const motor = await pedir(SITE + '/reunioes/motor/ouvinte.js'), cspMotor = motor.headers.get('content-security-policy') || '';
+conferir('reuniões: o motor sem internet abre e não alcança a rede', motor.status === 200 && /connect-src 'none'/.test(cspMotor) && /default-src 'none'/.test(cspMotor), 'status ' + motor.status + ' ' + cspMotor);
 conferir('microfone só em reuniões', /microphone=\(self\)/.test(reu.headers.get('permissions-policy') || '') && /microphone=\(\)/.test(cen.headers.get('permissions-policy') || ''));
 
 // 2. Arquivos que não podem abrir

@@ -96,3 +96,9 @@ dl{margin:0;max-width:70ch}dt{font-weight:600;margin-top:12px}dd{margin:0}
 .semnet.nv{margin:0 0 12px}
 .dob{margin-top:26px;border-top:1px solid var(--l)}.dob summary{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:64px;padding:10px 34px 10px 0;cursor:pointer;position:relative;list-style:none}.dob summary::-webkit-details-marker{display:none}.dob summary h2{margin:0}.dob summary:after{content:"";position:absolute;right:8px;top:50%;width:11px;height:11px;border:solid var(--g);border-width:0 2.5px 2.5px 0;translate:0 -70%;rotate:45deg}.dob[open] summary:after{rotate:225deg;translate:0 -30%}.tri{margin:16px 0}
 @media(max-width:820px){.menu{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;gap:0;background:var(--bg);border:0;border-top:1px solid var(--l);padding-bottom:env(safe-area-inset-bottom)}.menu a{flex:1;min-height:60px;padding:0 4px;border:0;border-top:3px solid transparent;margin:-1px 0 0}main:has(.menu)~#st{bottom:calc(74px + env(safe-area-inset-bottom))}}
+.dito{margin:12px 0 0;padding:0 0 0 14px;border-left:3px solid var(--lar);max-height:9.6em;overflow:auto;line-height:1.5}
+.pausada{border:2px solid var(--lar);border-radius:12px;padding:16px 18px;margin:14px 0}.pausada[hidden]{display:none}.pausada p{margin:0 0 12px;font-size:18px}.pausada .rec{min-height:56px;width:100%}
+
+:root{--teste:a}
+
+:root{--teste:b}

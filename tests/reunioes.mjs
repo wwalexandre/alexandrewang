@@ -200,6 +200,39 @@ await t('emenda depois da queda não repete nem engole', () => {
   assert.equal(T.semRepetir('vídeos que a gente vai começar a Buenas tardes, gracias por ve', 'começar. Buenas tardes, gracias por venir. Para empezar, cuénteme'), 'venir. Para empezar, cuénteme');
   assert.equal(T.semRepetir('fechou o forecast do mês', 'E o estoque de segurança?'), 'E o estoque de segurança?'); assert.equal(T.semRepetir('', 'Oi, tudo bem?'), 'Oi, tudo bem?'); assert.equal(T.semRepetir('a cobertura está em 12 dias', 'está em 12 dias'), '');
 });
+await t('emenda: repetição curta e comum não apaga a frase', () => {
+  const a = 'é nossa especialidade. Então vamos processo de', b = 'A verdade é que o S&OP é fundamentalmente um processo de tomada de decisão';
+  assert.equal(T.semRepetir(a, b), b); assert.equal(T.semRepetir('uma série de', 'De pequenos vídeos'), 'pequenos vídeos'); assert.equal(T.semRepetir('muito bem', 'E agora?'), 'E agora?');
+  assert.equal(T.grafia('o SndoP usa Forkesters e w mape'), 'o S&OP usa forecast accuracy e WMAPE');
+});
+await t('sem internet: o aparelho escreve, devolve a vez e não perde fala', async () => {
+  const { readFileSync } = await import('node:fs'), vm = await import('node:vm'), S = [], fila = []; let agora = 0, onLine = true, chegou = 0, abertos = 0, cb, tem = true, fechou = 0;
+  class WS { constructor() { this.readyState = 0; this.m = []; this.bufferedAmount = 0; S.push(this); } send(x) { this.m.push(x); } close() { if (this.readyState !== 3) { this.readyState = 3; this.onclose({}); } } abre() { this.readyState = 1; this.onopen(); this.onmessage({ data: '{"setupComplete":{}}' }); } sons() { return this.m.filter(x => x.includes('audio/pcm')).length; } }
+  const relogio = (f, ms) => { const o = { f, em: agora + ms }; fila.push(o); return o; }, anda = async ms => { const ate = agora + ms; for (;;) { const o = fila.filter(x => x.f && x.em <= ate).sort((a, b) => a.em - b.em)[0]; if (!o) break; agora = o.em; const f = o.f; o.f = null; f(); await new Promise(r => setImmediate(r)); } agora = ate; await new Promise(r => setImmediate(r)); };
+  const LC = { tem: () => tem, abre: o => { abertos++; cb = o; return { som() { chegou++; }, fecha: async () => { fechou++; o.texto('fim da frase local', true); }, acaba() {} }; } }, nav = { userAgent: '', get onLine() { return onLine; } };
+  const w = { indexedDB: {}, ReunioesTexto: T, ReunioesLocal: LC }; vm.runInContext(readFileSync(new URL('../assets/js/reunioes-audio.js', import.meta.url), 'utf8'), vm.createContext({ window: w, navigator: nav, IDBKeyRange: {}, WebSocket: WS, btoa: x => x.slice(0, 4), TextDecoder, setTimeout: relogio, clearTimeout: o => { if (o) o.f = null; }, performance: { now: () => agora }, console }));
+  const dito = []; let av = '', l = w.ReunioesAudio.legenda({ token: async () => { if (!onLine) throw new Error('rede'); return { token: 'x', setup: {} }; }, texto: (x, f) => dito.push([x, f]), aviso: x => { av = x; } });
+  const fala = async k => { for (let i = 0; i < k; i++) { l.som(new Int16Array(1600).fill(4000)); await anda(100); } };
+  await anda(0); S[0].abre(); await fala(20); assert.equal(abertos, 0, 'com internet boa o aparelho nem liga');
+  S[0].bufferedAmount = 2e5; onLine = false; await fala(60); assert.equal(abertos, 1, 'rede morta sem aviso: assume'); assert.equal(chegou, 80, 'recebe também o que o serviço não respondeu'); assert.match(av, /deste aparelho/);
+  cb.texto('oi do aparelho', false); assert.deepEqual(dito.at(-1), ['oi do aparelho', false]); cb.texto('Oi do aparelho.', true); assert.deepEqual(dito.at(-1), ['Oi do aparelho.', true]);
+  onLine = true; for (let i = 0; i < 30 && S.length < 2; i++) await fala(10); const c = chegou; S[1].abre(); l.som(new Int16Array(1600)); await anda(50); assert.equal(fechou, 1, 'termina a frase antes de passar a vez'); assert.equal(av, ''); assert.equal(chegou, c); assert.equal(S[1].sons(), 1, 'o que chegou na troca vai para o serviço');
+  onLine = false; S[1].close(); await fala(30); assert.ok(chegou > c); assert.equal(abertos, 1, 'segunda queda usa o mesmo motor'); cb.erro('motor'); await fala(5); assert.doesNotMatch(av, /deste aparelho/, 'motor quebrou: volta ao aviso antigo'); await l.para();
+  tem = false; l = w.ReunioesAudio.legenda({ token: async () => { throw new Error('rede'); }, texto() {}, aviso: x => { av = x; } }); await fala(50); assert.equal(abertos, 1); assert.match(av, /entra no texto quando ela voltar/); l.para();
+});
+await t('motor local: corta na pausa, não acumula e troca de idioma', async () => {
+  await import('../reunioes/motor/ouvinte.js'); const { ouvinte } = globalThis.ReunioesOuvinte, HZ = 16000; let l = 'pt'; const usou = [], saiu = [];
+  const m = { voz: a => { let q = 0; for (const v of a) if (v) q++; return q / HZ; }, idioma: () => ({ l, p: 0.9 }), escreve: (a, i, fim) => { usou.push([i, a.length / HZ, fim]); const n = Math.floor(a.length / HZ * 2); return Array.from({ length: n }, (_, k) => ({ text: 'p' + k, start: k / 2, end: k / 2 + 0.4 })); } };
+  const o = ouvinte(m, (t, f) => { if (f) saiu.push(t); }), som = (s, v) => { for (let i = 0; i < s * 10; i++) o.som(new Float32Array(1600).fill(v)); };
+  som(5, 0); assert.equal(usou.length, 0, 'silêncio não gasta nada'); som(3, 0.2); som(1.2, 0); assert.equal(saiu.length, 1, 'pausa fecha a frase');
+  l = 'es'; som(3, 0.2); som(1.2, 0); assert.equal(usou.at(-1)[0], 'es'); assert.equal(saiu.length, 2); som(60, 0.2); assert.ok(saiu.length >= 6, 'fala sem pausa também vira texto'); assert.ok(Math.max(...usou.map(x => x[1])) <= 11.5, 'trecho nunca cresce sem limite');
+  const n = saiu.length; o.fecha(); assert.equal(saiu.length, n + 1, 'encerrar fecha o que faltava'); o.fecha(); assert.equal(saiu.length, n + 1);
+});
+await t('motor local: arquivos conferem, têm licença e não alcançam a rede', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs'), { createHash } = await import('node:crypto'), R0 = new URL('../reunioes/motor/', import.meta.url), js = readFileSync(new URL('../assets/js/reunioes-local.js', import.meta.url), 'utf8');
+  for (const f of readdirSync(R0).filter(x => /\.(bin|wasm)$/.test(x))) { const b = readFileSync(new URL(f, R0)), h = createHash('sha256').update(b).digest('hex'); assert.ok(f.includes(h.slice(0, 8)), f); assert.ok(js.includes(`'${f}', '${h}', ${b.length}`), f + ' fora da lista'); if (f.endsWith('.wasm')) assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(b)).map(x => x.name), ['now'], 'o motor só pode pedir o relógio'); }
+  assert.match(readFileSync(new URL('LICENSE.txt', R0), 'utf8'), /GNU GENERAL PUBLIC LICENSE/); const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers.find(x => x.source === '/reunioes/motor/(.*)').headers[0].value; assert.match(v, /connect-src 'none'/); assert.match(v, /default-src 'none'/);
+});
 await t('ao vivo: queda reenvia o som, silêncio não derruba, reserva entra', async () => {
   const { readFileSync } = await import('node:fs'), vm = await import('node:vm'), S = [], fila = []; let agora = 0;
   class WS { constructor() { this.readyState = 0; this.m = []; S.push(this); } send(x) { this.m.push(x); } close() { if (this.readyState !== 3) { this.readyState = 3; this.onclose({}); } } abre() { this.readyState = 1; this.onopen(); this.diz({ setupComplete: {} }); } diz(o) { this.onmessage({ data: JSON.stringify(o) }); } sons() { return this.m.filter(x => x.includes('audio/pcm')).length; } }
