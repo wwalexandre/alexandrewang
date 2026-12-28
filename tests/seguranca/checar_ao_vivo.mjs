@@ -150,6 +150,11 @@ if (SB_URL && SB_KEY) {
     const v = (await r.text()).trim();
     conferir('banco: entrada de lugares recusa código errado', r.status >= 400 || v === 'null' || v === '', 'status ' + r.status);
   }
+  for (const c of ['A'.repeat(43), '', "' or 1=1 --"]) {
+    const r = await sb('/rest/v1/rpc/londres_novidades', { method: 'POST', body: JSON.stringify({ p_codigo: c, p_dados: {} }) });
+    const v = (await r.text()).trim();
+    conferir('banco: novidades de Londres recusam código errado', r.status >= 400 || v === 'null' || v === '', 'status ' + r.status);
+  }
   const ce = await sb('/rest/v1/central_entradas?select=*');
   const cj = await ce.json().catch(() => null);
   conferir('banco: público não lê central_entradas', ce.status >= 400 || (Array.isArray(cj) && cj.length === 0), 'status ' + ce.status);

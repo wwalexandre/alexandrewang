@@ -460,3 +460,10 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Painel de dinheiro** (`assets/js/londres-dinheiro.js`): cada gasto vira uma linha com tipo e dia, e o total e todos os gráficos somam as mesmas linhas. Tocar em um tipo ou em um dia filtra a tela.
 - **Detalhe do orçamento no banco:** `londres.orc.refei`, `orc.extras` e `orc.det`. Sem eles o painel mostra só o total de cada tipo.
 - **Aprendido:** o evento `close` de um `<dialog>` chega depois. Se a janela já abriu de novo, ele limpava o conteúdo novo. O teste que abre os 60 lugares em sequência pegou.
+
+### 28/12/2026: Londres aberta a qualquer IA
+
+- **Eventos com data** (`assets/js/londres-novidades.js`, documentos `lo_evn`, `lo_ide`, `lo_bus` e `lo_ped`): o dono responde "Queremos ir" ou "Não", e o evento entra no roteiro no dia escolhido. Os eventos de dados e IA ficaram recolhidos.
+- **Melhorias:** a ideia passa por três passos, ideia, prévia e feito, e cada um depende de um sim. A página avisa quando nenhuma IA procura evento há mais de 14 dias.
+- **Correção de preço e horário:** entra em `lo_det`; `p` vale também na conta da viagem.
+- **Aprendido:** num link de acesso sem as datas, a página não tem o período da viagem. Tela nova precisa ser testada também como visitante.

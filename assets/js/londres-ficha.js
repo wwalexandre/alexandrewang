@@ -62,7 +62,7 @@
         (d.s || x.u) && h('p.lkz', null, d.s && fora(d.s, /instagram/.test(d.s) ? 'Instagram do lugar' : 'Site do lugar'), x.u && x.u !== d.s && fora(x.u, /instagram/.test(x.u) ? 'Ver o post' : /tiktok/.test(x.u) ? 'Ver no TikTok' : /youtube/.test(x.u) ? 'Ver o vídeo' : 'Mais informações')),
         !RO && h('div.fi-a', null, h('p', null, h('label', { for: 'fiD' }, 'Dia da visita'), h('select', { id: 'fiD', change: e => A.muda(x, { d: e.target.value }) }, h('option', { value: '', selected: !v.d }, 'Sem dia'), A.dias().map(q => h('option', { value: q, selected: v.d === q }, br(q) + ', ' + sem(q) + (fechado(x, q) ? ' (fecha)' : ''))))),
           h('label.fi-f', null, h('input', { type: 'checkbox', id: 'fiF', checked: A.foi(x), change: () => A.muda(x, { ok: !A.foi(x) }) }), 'Já fomos'), x.novo && bt('Tirar da lista', () => { fecha(); A.muda(x, { fora: true }); }, 'lk', { id: 'fiX' })),
-        h('p.g.fi-o', null, (d.h || d.q ? 'Horário e preço lidos em ' + br(A.em()) + '. Confira no site antes de ir. ' : '') + 'Tempo lá e distâncias são estimativas.' + (A.temFoto(x) ? ' Autor da foto no fim da página Lugares.' : '')));
+        h('p.g.fi-o', null, (d.h || d.q ? 'Horário e preço lidos em ' + br(d.m || A.em()) + '. Confira no site antes de ir. ' : '') + 'Tempo lá e distâncias são estimativas.' + (A.temFoto(x) ? ' Autor da foto no fim da página Lugares.' : '')));
     }
     function pinta(x, foco) {
       const y = dlg.scrollTop, ft = foto(x.id, 'Foto: ' + x.n, 'fi-i') || h('span.sf', { 'aria-hidden': 'true' }, x.n[0]);
