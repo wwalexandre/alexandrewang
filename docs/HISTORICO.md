@@ -498,3 +498,8 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Pastas:** as gravações ganham assunto, no padrão da Central. A IA separa e o dono troca ou cria pasta na própria tela.
 - **Mandar para a IA:** botão que leva a conversa até ali, responde em partes e pesquisa na internet em seguida.
 - **Dicas mais fundas:** a dica rápida só recebia a última pergunta. Agora recebe também o que foi dito antes e as notas de estudo.
+
+### 28/12/2026: Londres, animação e transição, etapa 1 em prévia
+
+- Branch `londres-animacao-etapa1`, ainda sem ir para a `main`. Abertura com degradê e saudação pela hora de Londres, contagem e progresso revelados, portas escalonadas, sublinhado da aba deslizando na cor da seção, faixa de dias com anterior, próximo e progresso da viagem, cartões com entrada ao filtrar, ficha abrindo e fechando no mesmo ponto, resposta ao toque, esqueleto de foto e modo noite pela hora de Londres com botão manual e preferência salva.
+- Identidade preservada: Barlow, Barlow Condensed, branco, azul-marinho, cor por seção, capa, portas, navegação, login, cópia sem internet e sincronização. Movimento só com `transform` e `opacity`, entre 180 e 320 ms na interface, até 600 ms em abertura e tema, com movimento reduzido respeitado.

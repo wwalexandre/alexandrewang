@@ -85,3 +85,61 @@ details{border-top:1px solid var(--l);margin-top:30px}summary{cursor:pointer;min
 .nvs{list-style:none;margin:0;padding:0}.nv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 24px;padding:20px 0;border-top:1px solid var(--l)}.nv p{margin:3px 0}.nv .row{margin:12px 0 8px}.nv-q b{display:block;font:700 30px/1 var(--T);color:light-dark(var(--cor),#9cc4ff)}.nv-q span{color:var(--g)}
 .nv.quero{background:var(--s);border-radius:8px;border-top-color:transparent;padding:18px 16px;margin:8px 0}.nv-a{font-weight:600;border-left:4px solid #c22f35;padding-left:10px}.nv-d{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.nv-d select{font:inherit;padding:8px;min-height:44px;border:1px solid var(--g);border-radius:6px;background:var(--bg);color:inherit}.nv-t{margin-top:44px}.nv-h h2{margin-top:32px}
 @media(max-width:560px){.nv{grid-template-columns:minmax(0,1fr)}.nv-q{display:flex;gap:10px;align-items:baseline}}
+
+/* Etapa 1: movimento essencial, sem trocar a identidade. Só transform e opacity. */
+html[data-tema="claro"]{color-scheme:light;--bg:#fff;--ink:#0e1828;--g:#55617a;--l:#d5dbe6;--s:#eef2f8;--foco:#0050d8;--rio:#c9dcf2}
+html[data-tema="escuro"]{color-scheme:dark;--bg:#0a1220;--ink:#f4f6fa;--g:#adb9cc;--l:#2b3b55;--s:#142038;--foco:#8fc1ff;--rio:#1f3f6b}
+body,nav,.topo,.uma{transition:opacity .6s ease}
+.tema-b{position:fixed;top:8px;right:10px;z-index:30;min-height:40px;padding:0 13px;background:#0e1828;color:#fff;border:1px solid #ffffff66;box-shadow:0 2px 12px #0e182833}
+html[data-tema="escuro"] .tema-b{background:#f4f6fa;color:#0a1220}
+nav{position:sticky}
+.nav-ind{position:absolute;left:0;bottom:-1px;width:var(--w,0);height:5px;background:var(--cor-ind,var(--cor));opacity:0;transform:translateX(var(--x,0));transform-origin:left;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease;pointer-events:none}
+.nav-ind.on{opacity:1}
+nav [aria-current]{border-color:transparent}
+button,.b,.porta,.leg button,.linha,.fdia{transition:transform .18s ease,opacity .18s ease}
+button:active,.b:active,.leg button:active,.linha:active,.fdia:active{transform:scale(.985)}
+.porta:active{transform:scale(.992)}
+.porta img{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.capa:before{content:"";position:absolute;inset:0;z-index:0;opacity:.55;transition:opacity .6s ease}
+.capa.h-manha:before{background:linear-gradient(180deg,#f28c2833,transparent 46%)}
+.capa.h-tarde:before{background:linear-gradient(180deg,#2458b833,transparent 48%)}
+.capa.h-noite:before{background:linear-gradient(180deg,#0a122099,#0a122033 58%)}
+.saud{font-weight:600;color:#ffd08a}
+.capa.abre .ct>*{animation:sobe .42s cubic-bezier(.2,.8,.2,1) both}
+.capa.abre .ct>*:nth-child(2){animation-delay:.05s}.capa.abre .ct>*:nth-child(3){animation-delay:.1s}.capa.abre .ct>*:nth-child(4){animation-delay:.15s}.capa.abre .ct>*:nth-child(5){animation-delay:.2s}
+.capa.abre .prb i{animation:enche .5s cubic-bezier(.2,.8,.2,1) both}
+.porta.abre{animation:sobe .32s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes sobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes enche{from{transform:scaleX(0)}to{transform:scaleX(var(--w))}}
+.faixa-wrap{position:sticky;top:57px;z-index:4;margin:0 calc(50% - 50vw) 8px;padding:10px max(16px,3vw,calc(50vw - 560px + 3vw)) 12px;background:var(--bg);border-bottom:1px solid var(--l)}
+.faixa-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.faixa-topo p{margin:0;font-weight:600;text-align:center}
+.faixa-topo button{min-height:44px}
+.faixa-topo button:disabled{opacity:.45;cursor:default}
+.faixa-dias{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
+.faixa-dias::-webkit-scrollbar{display:none}
+.fdia{flex:none;min-width:72px;min-height:48px;padding:0 12px;background:var(--s);color:var(--ink);scroll-snap-align:center}
+.fdia[aria-current="date"]{background:#8f2440;color:#fff}
+.prog-viagem{height:6px;border-radius:3px;background:var(--s);overflow:hidden;margin-top:8px}
+.prog-viagem i{display:block;height:100%;background:#f28c28;transform:scaleX(var(--w));transform-origin:left;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.dia.atual{animation:diaEntra .3s cubic-bezier(.2,.8,.2,1) both}
+.dias[data-dir="-1"] .dia.atual{animation-name:diaEntraVolta}
+@keyframes diaEntra{from{opacity:.35;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes diaEntraVolta{from{opacity:.35;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.lu.entra{animation:sobe .28s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*28ms)}
+.lf,.pd .bf,.fi-g{position:relative;background:var(--s)}
+.lf:after,.pd .bf:after{content:"";position:absolute;inset:0;background:var(--s);opacity:.55;animation:esqueleto .9s ease-in-out infinite alternate;pointer-events:none}
+.lf img,.pd .bf img,.lf .sf{position:relative;z-index:1;animation:fotoEntra .24s ease both}
+@keyframes esqueleto{from{opacity:.25}to{opacity:.65}}
+@keyframes fotoEntra{from{opacity:0}to{opacity:1}}
+::view-transition-old(root){animation-duration:.26s}
+::view-transition-new(root){animation-duration:.32s}
+@media(max-width:760px){
+  .nav-ind{top:-1px;bottom:auto;height:4px}
+  .faixa-wrap{top:0}
+  .tema-b{top:8px;right:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .capa.abre .ct>*,.porta.abre,.lu.entra,.dia.atual{opacity:1;transform:none}
+}

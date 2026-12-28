@@ -87,7 +87,7 @@
       at = id; fechando = false; dlg.classList.remove('indo'); orig = origem && origem.id; const im = origem && (origem.querySelector('img,.sf') || origem), r = im && im.getBoundingClientRect();
       pinta(x, true); dlg.showModal(); document.documentElement.classList.add('fi-on'); dlg.scrollTop = 0; if (mapa) mapa.invalidateSize(); document.getElementById('fiZ').focus({ preventScroll: true });
       if (A.calmo() || !r || !r.width) return;
-      const g = dlg.querySelector('.fi-g'), c = dlg.querySelector('.fi-c'), i = g.querySelector('img'), solta = () => dlg.classList.remove('vindo'), move = () => { dlg.classList.add('vindo'); g.animate([de(r, g.getBoundingClientRect()), { transformOrigin: '0 0', transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(solta, solta); c.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 130, fill: 'backwards', easing: 'ease-out' }); };
+      const g = dlg.querySelector('.fi-g'), c = dlg.querySelector('.fi-c'), i = g.querySelector('img'), solta = () => dlg.classList.remove('vindo'), move = () => { dlg.classList.add('vindo'); g.animate([de(r, g.getBoundingClientRect()), { transformOrigin: '0 0', transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(solta, solta); c.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 60, fill: 'backwards', easing: 'ease-out' }); };
       if (i && !i.complete) i.decode().then(move, move); else move();
     }
     // Ao fechar, a foto volta para o cartão de onde saiu
@@ -95,7 +95,7 @@
       if (!dlg || !dlg.open || fechando) return; const o = orig && document.getElementById(orig), im = o && (o.querySelector('img,.sf') || o), r = im && im.getBoundingClientRect(), g = dlg.querySelector('.fi-g'), p = g.getBoundingClientRect();
       if (A.calmo() || !r || !r.width || r.bottom < 0 || r.top > innerHeight || p.bottom < 0) { dlg.close(); return; }
       fechando = true; dlg.classList.add('indo'); dlg.querySelector('.fi-c').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' });
-      const fim = () => { dlg.classList.remove('indo'); fechando = false; if (dlg.open) dlg.close(); }; g.animate([{ transformOrigin: '0 0', transform: 'none' }, de(r, p)], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.then(fim, fim);
+      const fim = () => { dlg.classList.remove('indo'); fechando = false; if (dlg.open) dlg.close(); }; g.animate([{ transformOrigin: '0 0', transform: 'none' }, de(r, p)], { duration: 280, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.then(fim, fim);
     }
     return { abre, fecha, linha, fechado, aberta: () => !!(dlg && dlg.open), refaz() { if (!dlg || !dlg.open || fechando) return; const x = acha(at); if (x) pinta(x); else dlg.close(); } };
   }
