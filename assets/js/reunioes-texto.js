@@ -5,6 +5,11 @@
   const relogio = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600); return (h ? h + ':' + p2(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + p2(s % 60); };
   const simples = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const cod = f => f.n + '-' + f.p;
+  // Termos que a transcrição costuma escrever errado, contados em 53 reuniões de planejamento. O terceiro item é a condição:
+  // palavra que também existe com outro sentido ("baias", "ebp") só muda quando a frase fala do assunto
+  const B = '(?<![\\p{L}\\d])', F = '(?![\\p{L}\\d])', PLANO = /forecast|previs|pron[oó]stic|demand|estoque|inventari|stock|mape|sku|planeja|planific|planning|ciclo|supply|erro\b/i;
+  const GRAFIA = [['quina(?:x|xis|xes|cs)|kinax(?:is|us)?|quinex|kinexis|kinaxes', 'Kinaxis'], ['for[ck]{1,2}[ae]?st|forquest|forecats|forcaste', 'forecast'], ['for[ck]{1,2}[ae]?sts|forquests', 'forecasts'], ['sandope?|snope?|s ?& ?op|s and op|s n op', 'S&OP'], ['eslobe?|islobe?|slobe', 'SLOB'], ['power ?bie', 'Power BI'], ['l(?:i|ea)d ?taime?|lid time', 'lead time'], ['sel(?:l)?[ -]?aut|sel ?out', 'sell-out'], ['r(?:o|u)(?:o)?t[ -]co[sz]e|ruth co[sz]e', 'root cause'], ['e ?bp|ibipi|ai ?bp', 'IBP', PLANO], ['b[au]ias|buys', 'Bias', /mape|forecast|fork|forc|previs|acur|accura|erro\b|error|kpi|indicador/i], ['shop life|shelf live', 'shelf life', PLANO], ['mapi|maip|meip|mape?i', 'MAPE', PLANO]].map(([r, v, q]) => [new RegExp(B + '(?:' + r + ')' + F, 'giu'), v, q]);
+  const grafia = t => GRAFIA.reduce((s, [r, v, q]) => (!q || q.test(s) ? s.replace(r, v) : s), String(t || ''));
   // Nome de cada código. Sem nome: Pessoa 1, 2... na ordem em que falaram. Em outra parte da gravação o serviço
   // recomeça a contagem, então o rótulo diz a parte em vez de fingir que é a mesma pessoa.
   function rotulos(m) {
@@ -86,5 +91,5 @@
     for (let i = 0; i < am.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, am[i])) * 32767, true);
     return b.buffer;
   }
-  return { relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, desfaz, markdown, agenda, agora, wav, dataBR };
+  return { grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, desfaz, markdown, agenda, agora, wav, dataBR };
 });

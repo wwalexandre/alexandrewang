@@ -17,6 +17,13 @@ Página privada `/reunioes/`, com o login da Central. Feita em 27/12/2026.
 - No aparelho ficam a lista, as 30 últimas reuniões, os cartões, a agenda e o texto ao vivo ainda não salvo (IndexedDB `reunioes-copia`). Somem se outra conta entrar.
 - Funciona: abrir, ler, gravar, anotar, ouvir o áudio do aparelho e perguntar por escrito aos cartões, conceitos e ideias. Não funciona: texto ao vivo por voz e respostas da IA. O áudio gravado vira texto quando a rede volta.
 
+- **Versão nova:** o app procura ao abrir, ao voltar para a tela e a cada hora. Parado, troca sozinho; em uso, mostra "Atualizar". Nunca troca durante a gravação. Vale também para o app Android, que abre esta página. Teste: publicar uma versão com o app aberto e gravando.
+- **Para testar queda de rede, corte a conexão de verdade** (um intermediário que recusa). O modo sem internet do Playwright derruba a página quando há service worker, no Edge e no Chrome.
+
+## Telas
+
+- Quatro lugares fixos: Gravar (`#/`), Reuniões (`#/reunioes`), Treinar (`#/preparo`) e Ajustes (`#/ligar`). O menu some na gravação e no treino, para um toque errado não tirar ninguém de lá.
+
 ## Fila de serviços
 
 Todas as gravações seguem a mesma fila, sem divisão por tipo. No plano grátis, o serviço pode usar o conteúdo para melhorar o produto dele; a tela de gravar avisa.
@@ -58,6 +65,7 @@ Tempo depois de encerrar uma gravação de 1 minuto: texto ao vivo em 0,1 s, ver
 
 - **Três usos separados:** Gravar (só transcreve), Preparar e treinar, e a ajuda na tela durante a conversa.
 - **Cartões** (`entrevista`, linha `base`): pergunta e resposta curta em português e inglês, aprovadas pelo dono. Cartão com `i: 1` é ideia de mercado, não experiência: a tela avisa e ele nunca responde a "conte uma vez em que" (`pedeCaso`).
+- **De onde veio o conhecimento:** 53 transcrições de reuniões de planejamento e 376 perguntas de treinamento viraram conceitos genéricos (`reunioes-conceitos.js`, texto e números próprios), cartões privados e a lista `GRAFIA` de `reunioes-texto.js`, com os termos que a transcrição mais erra. Nada das reuniões entra no repositório: nem nome, nem número, nem empresa.
 - **Na hora:** a página procura o cartão no próprio aparelho e mostra assim que a pergunta termina; a IA confirma ou troca em seguida. Sem IA, o cartão continua na tela. Resposta com número que não está na fonte cai; resposta no idioma errado também (`trocouIdioma`).
 - **Arquivos** (`reunioes-arquivos.js`): Word, PowerPoint, Excel, CSV e texto são lidos no aparelho e só o texto segue. PDF e imagem vão inteiros para o Google e são apagados depois de lidos; nesses, os números não são conferidos e a tela avisa.
 - **Trilha** (`reunioes-trilha.js`): conta de datas, sem IA. Vai de hoje até a véspera, com o simulado por último. Na Central, cada passo é uma `tn_<n>` com `u` apontando para `/reunioes/#/...`; `central-tarefas.js` recusa outro endereço. Feito de um lado aparece feito no outro.

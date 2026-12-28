@@ -125,6 +125,15 @@ await t('avaliar: reunião traz tema de cada ponto e o que estudar', async () =>
   texto = JSON.stringify({ bom: ['Ok.'], treinar: [{ x: 'Feche com dono e data.', tema: 'combinado' }, { x: 'Corte os vícios.', tema: 'xx' }], estudar: [{ t: 'MAPE', x: 'Erro ÷ real: 20 ÷ 100 = 20%.' }, { t: 'Giro', x: '10 ÷ 5 = 9.' }], antes: 'Melhorou.', perguntas: [], cartas: [] });
   const r = await P({ acao: 'avaliar', id: ID, tipo: 'reuniao', eu: 'Ana', codigos: ['1-0'], cartas: LC, antes: ['Antes: fale menos.'] }); assert.equal(r.s, 200); assert.deepEqual(r.j.temas, ['combinado', '']); assert.deepEqual(r.j.estudar.map(x => x.t), ['MAPE']); assert.equal(r.j.antes, 'Melhorou.');
 });
+await t('conceitos de planejamento: a pergunta acha o conceito nos três idiomas', () => {
+  const K = req('../assets/js/reunioes-conceitos.js'), Q = { sit: ['O que é SIT?', 'What is channel stock?', '¿Qué es el inventario en el canal?'], irrestrito: ['O que é forecast irrestrito?', 'What is unconstrained demand?'], netdemand: ['O que é net demand?', '¿Qué es la demanda neta?'], alocacao: ['Como funciona a alocação de produto?'], troca: ['O que é um code switch?'], agelimit: ['Qual a diferença entre shelf life e age limit?'], congelado: ['O que é frozen period?', '¿Qué es el período congelado?'], causaraiz: ['O que é uma RCA?'], licitacao: ['O que é uma licitação?'], cutoff: ['O que é cut-off?'], backorder: ['O que é backorder?'], budget: ['Qual a diferença entre budget e rolling forecast?'], mape: ['Como calcula o MAPE?'] };
+  for (const id in Q) for (const q of Q[id]) { const a = K.acha(q, []); assert.ok(a && a.id.split('+').includes(id), q + ' => ' + (a && a.id)); }
+});
+await t('grafia: conserta o termo que a transcrição erra, e deixa em paz a palavra que existe', () => {
+  const T = req('../assets/js/reunioes-texto.js');
+  for (const [a, b] of [['o quinax e o forkest do mês', 'o Kinaxis e o forecast do mês'], ['o forcast mudou', 'o forecast mudou'], ['o mape e o baias da família', 'o mape e o Bias da família'], ['reunião de sandop', 'reunião de S&OP'], ['o ciclo do ebp e o demand review', 'o ciclo do IBP e o demand review']]) assert.equal(T.grafia(a), b);
+  for (const x of ['as baias do estábulo estão limpas', 'he buys a car', 'Sinop é uma cidade', 'a pressão ebp do paciente', 'o forecast e o Kinaxis', 'no pico do mês', 'force a porta', 'a fortaleza']) assert.equal(T.grafia(x), x);
+});
 await t('ajudar: conceito traz a conta, e conta errada ou caso inventado sai', async () => {
   const C = { ...PA, trecho: 'Como se calcula o MAPE?', memoria: ['Na Sanofi, eu acompanhava MAPE em Lag 1.'] }, J = { tipo: 'conceito', k: [1], serve: 'sim', abre: 'MAPE é o erro percentual médio.', l: ['Quanto menor, melhor.'], conta: 'erro ÷ real × 100', ex: '20 ÷ 100 = 20%', minha: 1 };
   texto = JSON.stringify(J); let j = (await P(C)).j; assert.equal(j.serve, 'nao'); assert.equal(j.ex, J.ex); assert.equal(j.minha, C.memoria[0]);
