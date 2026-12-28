@@ -13,7 +13,7 @@
   const rs = v => 'R$ ' + Math.round(v).toLocaleString('pt-BR'), num = t => { const x = String(t || '').trim(), n = parseFloat(x.includes(',') ? x.replace(/\./g, '').replace(',', '.') : x.replace(/\.(?=\d{3}(\D|$))/g, '')); return n > 0 && n < 1e7 ? n : 0; };
   const AB0 = [['inicio', 'Início'], ['roteiro', 'Roteiro'], ['lugares', 'Lugares'], ['dicas', 'Dicas'], ['eventos', 'Eventos'], ['planejar', 'Planejar']], SUB0 = [['preparar', 'Tarefas'], ['dinheiro', 'Dinheiro'], ['sonhos', 'Sonhos'], ['seguranca', 'Segurança e mala'], ['melhorias', 'Melhorias'], ['links', 'Compartilhar']], CH = 'londres_v1';
   // RO: a página aberta por um link de acesso. Mostra só as partes escolhidas e não grava nada.
-  let RO = null; const ve = k => !RO || RO.includes(k), SUB = () => SUB0.filter(([k]) => RO ? RO.includes(k) : true), AB = () => AB0.filter(([k]) => k === 'inicio' || (k === 'planejar' ? SUB().length : ve(k))), mae = k => SUB0.some(x => x[0] === k) ? 'planejar' : k;
+  let RO = null; const ve = k => !RO || RO.includes(k), SUB = () => SUB0.filter(([k]) => RO ? RO.includes(k) : true), AB = () => [...AB0.slice(0, 1), ...(RO && RO.includes('votar') ? [['votar', 'Votar']] : []), ...AB0.slice(1)].filter(([k]) => k === 'inicio' || (k === 'planejar' ? SUB().length : ve(k))), mae = k => SUB0.some(x => x[0] === k) ? 'planejar' : k === 'votar' && !RO ? 'lugares' : k;
   let D = null, M = {}, pend = {}, uid = '', aba = 'inicio', filtro = '', leg = '', soLeg = false, tema = '', msg = '', enviando = false;
   const aberto = new Set();
 
@@ -47,7 +47,9 @@
   const LG = () => { if (RO) return D.lug; const c = chegaram(), P = (M.lo_det || {}).l || {}, l = c.length ? [...D.lug, ...c.filter(x => !lug(x).fora)] : D.lug; return l.some(x => P[x.id] && P[x.id].p != null) ? l.map(x => P[x.id] && P[x.id].p != null ? { ...x, p: P[x.id].p } : x) : l; };
   const lug = x => ((M.lo_lug || {}).f || {})[x.id] || {}, diaDe = x => { const v = lug(x).d; return v === undefined ? (x.d ? move(x.d) : '') : v; }, poeLug = (x, v) => salva('lo_lug', { f: { ...((M.lo_lug || {}).f || {}), [x.id]: { ...lug(x), ...v } }, at: hj() });
   const foi = x => !!lug(x).ok, doDia = d => LG().filter(x => diaDe(x) === d), cofre = () => M.cf_londres || {}, tem = () => cofre().tem || 0;
-  const noDia = d => PER.flatMap(([k]) => doDia(d).filter(y => (y.h || '') === k)), detDe = x => { const a = { ...(x.det || {}) }, b = ((M.lo_det || {}).l || {})[x.id] || {}; for (const k in b) a[k] = b[k]; return a; };
+  // lo_ord guarda a ordem escolhida para um dia: [[id, período]]. Sem ela, vale manhã, tarde e fim do dia.
+  const kOrd = d => soma(d, -desl()), ordem = d => ((M.lo_ord || {}).f || {})[kOrd(d)], poeOrdem = o => { const f = { ...((M.lo_ord || {}).f || {}) }; for (const d in o) if (o[d]) f[kOrd(d)] = o[d]; else delete f[kOrd(d)]; salva('lo_ord', { f, at: hj() }); };
+  const noDia = d => { const o = new Map((ordem(d) || []).map(([id, k], i) => [id, { k, i }])), l = doDia(d).map(y => o.has(y.id) ? { ...y, h: o.get(y.id).k } : y), i = y => o.has(y.id) ? o.get(y.id).i : 99; return PER.flatMap(([k]) => l.filter(y => (y.h || '') === k).sort((a, b) => i(a) - i(b))); }, detDe = x => { const a = { ...(x.det || {}) }, b = ((M.lo_det || {}).l || {})[x.id] || {}; for (const k in b) a[k] = b[k]; return a; };
   // Cada gasto vira uma linha com dia e tipo (londres-dinheiro.js). O total é a soma das linhas, e todos os gráficos saem delas.
   const pagos = () => D.pago || LG().filter(x => diaDe(x)).map(x => ({ id: x.id, n: x.n, p: x.p, d: diaDe(x) }));
   function conta(troca) {
@@ -73,19 +75,53 @@
 
   const NV = window.LondresNovidades.cria({ h, bt, fora, br, sem, dif, hj, M: () => M, salva, dias: () => dias(), datas: () => !!D.de, ro: () => !!RO, vai: k => vai(k), redesenha: () => desenha() });
 
+  // ---------- O dia: caminho e chuva (londres-dia.js) ----------
+  const DI = window.LondresDia, PQ = { m: 'de manhã', t: 'à tarde', n: 'no fim do dia' }; let TP = DI.guardada(), pedeT = 0, feito = null;
+  const minutos = (a, b) => { const v = (M.lo_det || {}).via || {}, i = a.id + '>' + b.id, t = window.LondresFicha.trajeto(a, b, v[i] ? v : { [i]: v[b.id + '>' + a.id] }); return t ? (t.fora ? 600 : t.min) : 20; };
+  const tempo = (d, edim) => (TP && TP.l[edim ? 1 : 0] || {})[d], ehEdim = d => { const l = doDia(d); return l.filter(x => x.b === 'edim').length * 2 > l.length; };
+  const chega = () => D.de && dias().some(d => d >= hj() && dif(hj(), d) < DI.DIAS);
+  const leTempo = () => { if (!chega() || navigator.onLine === false || Date.now() - pedeT < 6e5) return; pedeT = Date.now(); DI.previsao().then(x => { const n = !TP || TP.em !== x.em; TP = x; if (n && /^(inicio|roteiro)$/.test(aba)) desenha(); }, () => { /* sem internet: fica a última previsão */ }); };
+  const linhaTempo = d => { const q = d >= hj() && tempo(d, ehEdim(d)); if (!q) return null; const c = ['m', 't', 'n'].filter(k => DI.chove(q[k])); return h('p.tp' + (c.length ? '.ch' : ''), null, h('b', null, c.length ? 'Chuva ' + c.map(k => PQ[k]).join(' e ') + ', ' + Math.max(...c.map(k => q[k].p)) + '% de chance.' : 'Sem chuva forte prevista.'), ' De ' + q.min + ' a ' + q.max + ' °C.'); };
+  function troca({ x, k, y, d2 }, d) {
+    const era = { lug: [x, y].map(z => [z.id, lug(z).d]), ord: { [d]: ordem(d), ...(d2 && { [d2]: ordem(d2) }) } }, par = l => l.map(z => [z.id, z.h || '']), o = { [d]: par(noDia(d)).map(z => z[0] === x.id ? [y.id, k] : z) }; if (d2) o[d2] = par(noDia(d2)).map(z => z[0] === y.id ? [x.id, z[1]] : z);
+    const f = { ...((M.lo_lug || {}).f || {}) }; f[y.id] = { ...f[y.id], d }; f[x.id] = { ...f[x.id], d: d2 || '' }; feito = { d, era, t: y.n + ' entrou no lugar de ' + x.n + (d2 ? ', que foi para ' + br(d2) : ', que ficou sem dia') + '. ' }; salva('lo_lug', { f, at: hj() }); poeOrdem(o);
+  }
+  const desfaz = () => { const { era } = feito, f = { ...((M.lo_lug || {}).f || {}) }; era.lug.forEach(([id, d]) => { f[id] = { ...f[id] }; if (d === undefined) delete f[id].d; else f[id].d = d; }); feito = null; salva('lo_lug', { f, at: hj() }); poeOrdem(era.ord); };
+  function chuva(d, id) {
+    if (RO || d < hj()) return null; const t = DI.trocas(d, { dias: dias(), noDia, semDia: () => LG().filter(x => !diaDe(x)), min: minutos, det: detDe, foi, fechado: FI.fechado, hoje: hj(), tempo: (q, x, k) => (tempo(q, x.b === 'edim') || {})[k] });
+    return [feito && feito.d === d && h('p.aj', { role: 'status' }, feito.t, bt('Desfazer', desfaz, 'lk', { id: 'aD' + id })),
+      t.length > 0 && h('ul.aj', null, t.map(z => h('li', null, h('p', null, h('b', null, z.x.n), ' é ao ar livre e a chuva deve vir ' + PQ[z.k] + '. ', z.y ? 'Dá para trocar por ' + z.y.n + (z.d2 ? ', que está em ' + br(z.d2) + '.' : ', que está sem dia.') : z.reserva ? 'Tem hora certa: leve capa.' : 'Nada coberto da lista encaixa aqui. Leve capa.'), z.y && bt('Trocar', () => troca(z, d), 'p', { id: 'aT' + id + z.x.id, 'aria-label': 'Trocar ' + z.x.n + ' por ' + z.y.n }))))];
+  }
+  function caminho(d, id) {
+    if (RO || d < hj()) return null; const l = noDia(d), tot = DI.total(l, minutos), o = DI.ordena(l, { min: minutos, det: detDe, preso: foi });
+    return [l.length > 1 && tot < 600 && h('p.cm', null, h('span', null, 'Entre os lugares: cerca de ' + tot + ' min.'), o.ganho ? bt('Ordenar pelo caminho, ' + o.ganho + ' min a menos', () => { feito = null; poeOrdem({ [d]: o.l.map(z => [z.id, z.h || '']) }); }, 'q', { id: 'aO' + id }) : l.length > 2 && !ordem(d) && h('span.g', null, 'Já está na ordem que anda menos.'), ordem(d) && !(feito && feito.d === d) && bt('Voltar à ordem de antes', () => poeOrdem({ [d]: null }), 'lk', { id: 'aV' + id }))];
+  }
+
+  // ---------- Voto de cada um (londres-voto.js) ----------
+  // O dono vota em lo_vot. Os votos de fora chegam pelos links e ganham uma cópia em lo_vtl, para abrir sem internet.
+  let VT = {}, faltaV = {}, relogio = 0; const chV = 'londres_votos_' + (CV || '').slice(0, 8);
+  async function mandaVotos() { for (const [id, v] of Object.entries(faltaV)) { try { const { data, error } = await sb.rpc('votar_link', { p_chave: CV, p_lugar: id, p_voto: v }); if (error) throw error; if (!data) { st('Este link não aceita mais votos. Peça outro a quem mandou.'); return; } if (faltaV[id] === v) delete faltaV[id]; } catch (e) { st('Sem conexão. O voto está guardado e vai depois.'); break; } } try { localStorage.setItem(chV, JSON.stringify(faltaV)); } catch (e) { /* sem espaço */ } if (!Object.keys(faltaV).length) st('Voto guardado.'); }
+  function vota(id, v) {
+    if (RO) { VT = { ...VT }; if (v) VT[id] = v; else delete VT[id]; faltaV[id] = v; try { localStorage.setItem(chV, JSON.stringify(faltaV)); } catch (e) { /* sem espaço */ } desenha(); clearTimeout(relogio); relogio = setTimeout(mandaVotos, 400); return; }
+    const f = { ...((M.lo_vot || {}).f || {}) }; if (v) f[id] = v; else delete f[id]; salva('lo_vot', { f, at: hj() }); clearTimeout(relogio); relogio = setTimeout(() => DL.atualiza(), 5000);
+  }
+  function chegouVoto() { const v = !RO && DL.votos(); if (!v) return; const l = {}; [...v].sort((a, b) => a.id < b.id ? -1 : 1).forEach(x => { l[x.id] = { f: x.f, nome: x.nome }; }); if (JSON.stringify(l) !== JSON.stringify((M.lo_vtl || {}).l || {})) salva('lo_vtl', { l, at: hj() }); }
+  const VO = window.LondresVoto.cria({ h, bt, foto, br, todos: () => LG(), eu: () => RO ? VT : (M.lo_vot || {}).f || {}, outros: () => RO ? [{ nome: 'Quem mandou o link', f: (M.lo_vot || {}).f || {} }] : Object.values((M.lo_vtl || {}).l || {}), vota, preco: x => preco(x), regiao: x => (D.bairros.find(b => b[0] === x.b) || ['', ''])[1], diaDe: x => diaDe(x), foi: x => foi(x), abre: (id, o) => FI.abre(id, o), ro: () => !!RO, muda: () => desenha(), links: () => vai('links'), tem: () => RO ? RO.includes('roteiro') : true, tira: x => poeLug(x, { d: '' }) });
+  const votar = () => [topo('Votar', 'O que cada um quer ver', 'Um lugar por vez. O voto do outro só aparece depois do seu.'), VO.tela(), !RO && h('p', null, bt('Voltar para Lugares', () => vai('lugares'), 'lk', { id: 'vtV' }))];
+
   // ---------- Início ----------
-  const TX = { roteiro: 'O que fazer em cada dia', lugares: 'Mapa e fotos', dicas: 'O que quem já foi ensina', eventos: 'O que só acontece nesses dias', planejar: 'Tarefas, dinheiro, mala e sonhos' };
+  const TX = { votar: 'Marque o que você quer ver', roteiro: 'O que fazer em cada dia', lugares: 'Mapa e fotos', dicas: 'O que quem já foi ensina', eventos: 'O que só acontece nesses dias', planejar: 'Tarefas, dinheiro, mala e sonhos' };
   const evDe = d => [...(D.ev || []), ...((M.lo_ev || {}).l || [])].filter(e => e[0] === d).concat(NV.noDia(d));
   const PER = [['m', 'Manhã'], ['t', 'Tarde'], ['n', 'Fim do dia'], ['', 'Quando der']];
   const cartaoDia = (d, cheio) => { const x = (D.dias || {})[soma(d, -desl())] || ['', ''], ev = ve('eventos') ? evDe(d) : [], fixo = ev.filter(e => !(D.ev || []).includes(e) || !D.evop), op = ev.filter(e => !fixo.includes(e)), l = noDia(d);
     const um = y => h('li' + (foi(y) ? '.fez' : ''), null, botaoFoto(y, (cheio ? 'h' : 'r')), h('div', null, RO ? h('b', null, y.n) : h('label', null, h('input', { type: 'checkbox', id: 'fo' + (cheio ? 'h' : '') + y.id, checked: foi(y), change: () => poeLug(y, { ok: !foi(y) }) }), h('b', null, y.n)), h('p', null, y.x), FI.fechado(y, d) && h('small.fecha', null, 'Fecha neste dia da semana. '), (y.r > 0 || y.p > 0) && h('small', null, [y.r > 0 && 'Precisa reservar', y.p > 0 && lib(y.p)].filter(Boolean).join('. ')), (t => t && h('small.tj', null, t[0].toUpperCase() + t.slice(1)))(FI.linha(y))));
-    return h('article.dia' + (d === hj() ? '.hoje' : ''), { id: 'd' + d }, h('div.dd', null, h('b', null, d.slice(8)), h('span', null, sem(d))), h('div', null, h('h3', null, x[0] || 'Dia livre'), x[1] && h('p', null, x[1]),
+    return h('article.dia' + (d === hj() ? '.hoje' : ''), { id: 'd' + d }, h('div.dd', null, h('b', null, d.slice(8)), h('span', null, sem(d))), h('div', null, h('h3', null, x[0] || 'Dia livre'), x[1] && h('p', null, x[1]), linhaTempo(d), chuva(d, (cheio ? 'h' : '') + d),
       fixo.map(e => h('p.ev', null, h('b', null, (e[1] ? e[1] + ', ' : '') + e[2]), ' ' + e[3] + ' ', e[4] && fora(e[4], 'Ver evento'))),
-      PER.map(([k, nome]) => { const q = l.filter(y => (y.h || '') === k); return q.length > 0 && h('section.per', null, h('h4', null, nome), h('ul.pd', null, q.map(um))); }),
+      PER.map(([k, nome]) => { const q = l.filter(y => (y.h || '') === k); return q.length > 0 && h('section.per', null, h('h4', null, nome), h('ul.pd', null, q.map(um))); }), caminho(d, (cheio ? 'h' : '') + d),
       l.length > 1 && l.every(y => y.lat) && h('p', null, fora('https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + l[l.length - 1].lat + ',' + l[l.length - 1].lon + '&origin=' + l[0].lat + ',' + l[0].lon + (l.length > 2 ? '&waypoints=' + l.slice(1, -1).map(y => y.lat + ',' + y.lon).join('%7C') : ''), 'Abrir a rota deste dia no Google Maps')),
       op.length > 0 && h('p.g', null, 'Se sobrar tempo: ', op.map((e, i) => [i > 0 && ', ', e[4] ? fora(e[4], e[2]) : e[2]]), '.'))); };
   const capa = (t1, t2, t3, ex) => h('header.capa', null, foto('tow', '', 'cf'), h('div.ct', null, t1 && h('p', null, t1), h('h1', { id: 'tit', tabindex: '-1' }, t2), t3 && h('p', null, t3), ex));
-  const portas = () => h('section', null, h('h2', null, 'Para onde ir'), h('div.portas', null, AB().slice(1).map(([k, nome]) => h('button.porta.l-' + k, { type: 'button', id: 'ir' + k, click: () => vai(k) }, foto({ roteiro: 'eye', lugares: 'ben', dicas: 'bor', eventos: 'hor', planejar: 'buc' }[k], ''), h('span', null, h('b', null, nome), h('small', null, TX[k]))))));
+  const portas = () => h('section', null, h('h2', null, 'Para onde ir'), h('div.portas', null, AB().slice(1).map(([k, nome]) => h('button.porta.l-' + k, { type: 'button', id: 'ir' + k, click: () => vai(k) }, foto({ votar: 'spa', roteiro: 'eye', lugares: 'ben', dicas: 'bor', eventos: 'hor', planejar: 'buc' }[k], ''), h('span', null, h('b', null, nome), h('small', null, TX[k]))))));
   function inicio() {
     if (RO && !D.de) return [capa('', 'Londres', 'Lugares, mapa e dicas para a viagem.'), portas()];
     const f = dif(hj(), de()), la = f <= 0 && hj() <= ate(), tit = f > 0 ? 'Faltam ' + f + (f === 1 ? ' dia' : ' dias') + ' para Londres' : la ? 'Dia ' + (1 - f) + ' em viagem' : 'Que viagem', quando = br(de()) + ' a ' + br(ate()) + ', ' + nDias() + ' dias';
@@ -102,7 +138,7 @@
   }
   function roteiro() {
     const l = dias(), semDia = LG().filter(x => !diaDe(x)).length;
-    return [topo('Roteiro', 'Um dia de cada vez', nDias() + ' dias, de ' + br(de()) + ' a ' + br(ate()) + '. Toque na foto para ver mapa, preço e como chegar.'), h('div.dias', null, l.map(d => cartaoDia(d))), !RO && semDia > 0 && h('p', null, semDia + ' lugares ainda sem dia. ', bt('Escolher na lista', () => { filtro = ''; leg = 'sem'; soLeg = true; vai('lugares'); }, 'lk', { id: 'mS' }))];
+    return [topo('Roteiro', 'Um dia de cada vez', nDias() + ' dias, de ' + br(de()) + ' a ' + br(ate()) + '. Toque na foto para ver mapa, preço e como chegar.'), h('p.g', null, TP && chega() ? ['Previsão de ' + br(iso(new Date(TP.em))) + ': ', fora('https://open-meteo.com/', 'Open-Meteo'), '.'] : hj() <= ate() ? 'A previsão do tempo aparece aqui 7 dias antes, com troca pronta para dia de chuva.' : ''), h('div.dias', null, l.map(d => cartaoDia(d))), !RO && semDia > 0 && h('p', null, semDia + ' lugares ainda sem dia. ', bt('Escolher na lista', () => { filtro = ''; leg = 'sem'; soLeg = true; vai('lugares'); }, 'lk', { id: 'mS' }))];
   }
 
   // ---------- Sonhos ----------
@@ -150,6 +186,7 @@
     const L = LG().filter(passa), novos = RO ? [] : chegaram(), saiu = novos.filter(x => lug(x).fora), op = (v, t2) => h('option', { value: v, selected: filtro === v }, t2), comDia = RO ? !!D.de : true, tem = {}; L.forEach(x => { tem[grupo(x)] = (tem[grupo(x)] || 0) + 1; }); if (!comDia) leg = ''; const fora2 = x => !!leg && grupo(x) !== leg, V = leg && soLeg ? L.filter(x => !fora2(x)) : L; pintaMapa(); sombreia();
     const um = x => { const d = diaDe(x), ab = e => FI.abre(x.id, $('fl' + x.id) || e.currentTarget); return h('article.lu' + (foi(x) ? '.fez' : '') + (fora2(x) ? '.apaga' : ''), { id: 'l' + x.id }, h('div.lf', null, botaoFoto(x, 'l')), h('div.lt', null, h('h3', null, h('button.ln2', { type: 'button', click: ab }, x.n)), h('p', null, x.x), h('p.pc', null, h('b', null, preco(x)), d ? '. Dia ' + br(d) + ', ' + sem(d) : RO ? '' : '. Ainda sem dia'), FI.fechado(x, d) && h('p.fecha', null, 'Fecha neste dia da semana.'), x.novo && h('p.g', null, 'Chegou dos seus salvos em ' + br(x.novo) + '.'))); };
     return [topo('Lugares', 'Onde ir', LG().length + ' lugares. Toque em um para ver mapa, preço, transporte e dicas.'),
+      !RO && h('p', null, bt('Votar no que queremos ver', () => vai('votar'), 'p', { id: 'irV' })),
       h('p.sel', null, h('label', { for: 'fil' }, 'Mostrar'), h('select', { id: 'fil', change: e => { filtro = e.target.value; desenha(); } }, op('', 'Londres inteira'), h('optgroup', { label: 'Por região' }, D.bairros.map(([k, n]) => op('b' + k, n))), novos.length > saiu.length && op('novo', 'Chegaram dos salvos'), comDia && h('optgroup', { label: 'Por dia' }, dias().filter(d => doDia(d).length).map(d => op('d' + d, br(d) + ', ' + sem(d)))))),
       mapaEl, h('p.semr.g', null, 'O mapa precisa de internet. A lista abaixo funciona sem.'), comDia && h('div.leg', { role: 'group', 'aria-label': 'Filtrar por situação' }, GRU.map(([k, n]) => h('button', { type: 'button', id: 'lg' + k, 'aria-pressed': String(leg === k), disabled: !tem[k] && leg !== k, click: () => { leg = leg === k ? '' : k; if (!leg) soLeg = false; desenha(); } }, h('i.' + k), n + ' ', h('b', null, tem[k] || 0)))),
       comDia && h('p.legm', { role: 'status' }, leg ? [(tem[leg] || 0) + ' de ' + L.length + ' lugares em destaque. ', bt(soLeg ? 'Mostrar os outros sombreados' : 'Esconder os outros', () => { soLeg = !soLeg; desenha(); }, 'lk', { id: 'lgS' }), ' ', bt('Limpar filtro', () => { leg = ''; soLeg = false; desenha(); $('lgtem').focus({ preventScroll: true }); }, 'lk', { id: 'lgX' })] : 'Toque em um grupo para destacar no mapa e na lista.'),
@@ -196,7 +233,7 @@
 
   // ---------- Links de acesso ----------
   // Só entra no link o que foi escolhido, sem nome de pessoa, sem empresa e sem o cofre.
-  const PARTES = [['roteiro', 'Roteiro', 'Mostra as datas da viagem'], ['lugares', 'Lugares e mapa'], ['dicas', 'Dicas'], ['eventos', 'Eventos'], ['preparar', 'Tarefas', 'Mostra as datas da viagem'], ['dinheiro', 'Dinheiro', 'Mostra quanto custa, não quanto você guardou'], ['sonhos', 'Sonhos', 'Com as fotos que você pôs'], ['seguranca', 'Segurança e mala', 'Sem o endereço do hotel']];
+  const PARTES = [['votar', 'Votar no que quer ver', 'A pessoa marca o que quer. É a única coisa que ela muda'], ['roteiro', 'Roteiro', 'Mostra as datas da viagem'], ['lugares', 'Lugares e mapa'], ['dicas', 'Dicas'], ['eventos', 'Eventos'], ['preparar', 'Tarefas', 'Mostra as datas da viagem'], ['dinheiro', 'Dinheiro', 'Mostra quanto custa, não quanto você guardou'], ['sonhos', 'Sonhos', 'Com as fotos que você pôs'], ['seguranca', 'Segurança e mala', 'Sem o endereço do hotel']];
   // As palavras que não podem sair ficam no banco (londres.link), porque este arquivo é público. Sem a lista, nada é compartilhado.
   const barra = () => { if (!D.link || !D.link.fora) throw new Error('sem a lista do que não pode sair'); return new RegExp(D.link.fora, 'i'); };
   let PROIB = null; const limpa = v => typeof v === 'string' ? (PROIB.test(v) ? '' : (D.link.troca || []).reduce((s, [a, b]) => s.replace(new RegExp(a, 'g'), b), v)) : Array.isArray(v) ? v.map(limpa) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpa(x)])) : v;
@@ -204,8 +241,9 @@
     PROIB = barra();
     const tem2 = k => P.includes(k), datas = tem2('roteiro') || tem2('preparar') || tem2('dinheiro'), d = { cambio: D.cambio, bairros: D.bairros, fon: D.fon, lug: [] }, m = {};
     if (datas) { d.de = de(); d.ate = ate(); }
-    if (tem2('lugares') || tem2('roteiro')) d.lug = LG().map(({ novo, ...x }) => ({ ...x, ft: FT[x.id] && FT[x.id][3] ? FT[x.id] : undefined, d: tem2('roteiro') ? diaDe(x) : '' }));
-    if (tem2('roteiro')) { d.dias = Object.fromEntries(Object.entries(D.dias || {}).map(([k, v]) => [move(k), v])); const f = {}; LG().forEach(x => { if (foi(x)) f[x.id] = { ok: true }; }); m.lo_lug = { f }; }
+    if (tem2('lugares') || tem2('roteiro') || tem2('votar')) d.lug = LG().map(({ novo, ...x }) => ({ ...x, ft: FT[x.id] && FT[x.id][3] ? FT[x.id] : undefined, d: tem2('roteiro') ? diaDe(x) : '' }));
+    if (tem2('roteiro')) { d.dias = Object.fromEntries(Object.entries(D.dias || {}).map(([k, v]) => [move(k), v])); const f = {}; LG().forEach(x => { if (foi(x)) f[x.id] = { ok: true }; }); m.lo_lug = { f }; if (M.lo_ord) m.lo_ord = { f: Object.fromEntries(Object.entries(M.lo_ord.f || {}).map(([k, v]) => [move(k), v])) }; }
+    if (tem2('votar')) m.lo_vot = { f: (M.lo_vot || {}).f || {} };
     if (d.lug.length && M.lo_det) { const l = {}; d.lug.forEach(x => { const y = detDe(x); if (Object.keys(y).length) l[x.id] = y; delete x.det; }); m.lo_det = { at: M.lo_det.at, l, via: tem2('roteiro') ? M.lo_det.via : {} }; }
     if (tem2('dicas')) d.dicas = D.dicas; if (tem2('eventos')) { ['ev', 'evop', 'perto', 'onl', 'plat', 'quando'].forEach(k => { d[k] = D[k]; }); m.lo_ev = M.lo_ev; Object.assign(m, NV.paraLink(tem2('roteiro'))); }
     if (tem2('preparar')) { const v = x => !PROIB.test(x[1] + ' ' + x[2]); d.prep = D.prep.map(([k, n, q, l]) => [k, n, k === 'agora' ? q : move(q), l.filter(v)]); const o = ok(), ids = d.prep.flatMap(x => x[3].map(y => y[0])); m.lo_ok = { f: Object.fromEntries(ids.filter(k => o[k]).map(k => [k, 1])) }; }
@@ -214,7 +252,7 @@
     if (tem2('seguranca')) ['tel', 'sau', 'gol', 'fra', 'mala', 'clima'].forEach(k => { d[k] = D[k]; });
     return JSON.parse(JSON.stringify({ D: limpa(d), M: limpa(m) }));
   }
-  const DL = LK && LK.dono({ sb, tipo: 'londres', partes: PARTES, padrao: ['lugares', 'dicas', 'eventos'], monta, h, bt, muda: () => { if (aba === 'links') desenha(); } });
+  const DL = LK && LK.dono({ sb, tipo: 'londres', partes: PARTES, padrao: ['lugares', 'dicas', 'eventos'], monta, h, bt, muda: () => { chegouVoto(); if (aba === 'links') desenha(); } });
   const links = () => [topo('Compartilhar', 'Mostre só o que quiser', 'Esta página não aparece em busca nem no seu site. Só abre com a sua senha ou com um link que você mandar.'), DL.painel()];
 
   // ---------- Dinheiro ----------
@@ -249,14 +287,14 @@
   // ---------- Montagem ----------
   const subs = () => mae(aba) === 'planejar' && SUB().length > 1 && h('div.fil.rol', { role: 'group', 'aria-label': 'Partes do planejamento' }, SUB().map(([k, n]) => bt(n, () => vai(k), 'q', { id: 'sb' + k, 'aria-pressed': String(aba === k) })));
   const topo = (n, t, x) => [h('header.topo', null, h('p', null, n), h('h1', { id: 'tit', tabindex: '-1' }, t), h('p', null, x)), subs()];
-  const TELA = { inicio, roteiro, lugares, dicas, eventos, sonhos: telaSonhos, preparar, dinheiro, seguranca, melhorias, links };
+  const TELA = { votar, inicio, roteiro, lugares, dicas, eventos, sonhos: telaSonhos, preparar, dinheiro, seguranca, melhorias, links };
   function festa() { if (calmo()) return; const f = h('div.festa', { 'aria-hidden': 'true' }, Array.from({ length: 28 }, (_, i) => h('i', { style: '--x:' + (i * 37 % 100) + 'vw;--t:' + (i % 7) * .08 + 's;--r:' + i * 47 + 'deg;background:' + ['#f28c28', '#c22f35', '#2458b8', '#ffd08a'][i % 4] }))); document.body.append(f); setTimeout(() => f.remove(), 2600); }
   function desenha() {
     if (!D) return; const f = document.activeElement, id = f && f.id, y = scrollY, val = {}; document.querySelectorAll('#app input[type=text],#app textarea').forEach(e => { if (e.id && e.value !== e.defaultValue) val[e.id] = e.value; }); const ab = [...document.querySelectorAll('#app details[open]')].map(e => e.id);
     $('app').className = 't-' + mae(aba) + (RO ? ' ro' : ''); $('app').replaceChildren(...TELA[aba]().flat(9).filter(x => x != null && x !== false));
     for (const k in val) if ($(k)) $(k).value = val[k]; ab.forEach(k => { if ($(k)) $(k).open = true; });
     if (RO) { document.querySelectorAll('#app form').forEach(e => e.remove()); document.querySelectorAll('#app input').forEach(e => { e.disabled = true; }); }
-    if (aba === 'lugares') pintaMapa();
+    if (aba === 'lugares') pintaMapa(); if (aba === 'inicio' || aba === 'roteiro') leTempo();
     $('nav').replaceChildren(...AB().map(([k, n]) => h('button.l-' + k, { type: 'button', id: 'n' + k, 'aria-current': mae(aba) === k ? 'page' : null, click: () => vai(k) }, icone(k), h('span', null, n))));
     FI.refaz(); if (id && $(id)) $(id).focus({ preventScroll: true }); scrollTo(0, y);
   }
@@ -301,7 +339,7 @@
   let ult = Date.now(); document.addEventListener('visibilitychange', () => { if (RO || document.visibilityState !== 'visible' || !D || Date.now() - ult < 15000) return; ult = Date.now(); RV.tenta(); });
   SR.liga('/londres/sw.js', '/londres/');
   // Aberta por um link de acesso: não olha login nem cópia do aparelho, só o que o link traz
-  if (CV) LK.abre(sb, CV).then(r => { if (!r || r.tipo !== 'londres') { tela('boot'); $('boot').textContent = 'Este link não está mais ativo. Peça outro a quem mandou.'; $('boot').classList.add('fim'); return; } RO = r.partes; D = r.dados.D; M = r.dados.M || {}; (D.lug || []).forEach(x => { if (x.ft && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(x.ft[3] || '')) FT[x.id] = x.ft; }); aba = 'inicio'; tela('app'); desenha(); }, () => { tela('boot'); $('boot').textContent = 'Não consegui abrir. Confira a internet e tente de novo.'; });
+  if (CV) LK.abre(sb, CV).then(r => { if (!r || r.tipo !== 'londres') { tela('boot'); $('boot').textContent = 'Este link não está mais ativo. Peça outro a quem mandou.'; $('boot').classList.add('fim'); return; } RO = r.partes; D = r.dados.D; M = r.dados.M || {}; VT = r.votos || {}; if (RO.includes('votar')) { try { faltaV = JSON.parse(localStorage.getItem(chV) || '{}') || {}; } catch (e) { faltaV = {}; } for (const k in faltaV) if (faltaV[k]) VT[k] = faltaV[k]; else delete VT[k]; if (Object.keys(faltaV).length) mandaVotos(); addEventListener('online', mandaVotos); } (D.lug || []).forEach(x => { if (x.ft && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(x.ft[3] || '')) FT[x.id] = x.ft; }); aba = 'inicio'; tela('app'); desenha(); }, () => { tela('boot'); $('boot').textContent = 'Não consegui abrir. Confira a internet e tente de novo.'; });
   else {
     // Abre na hora com a última cópia e atualiza por trás. Sem internet, fica na cópia.
     const eu = SR.dono(), c = eu && copia(); if (c && c.uid === eu && c.D) { usa(c); st('Atualizando...'); } if (eu && navigator.onLine === false) semConexao();

@@ -37,6 +37,7 @@ Atualizado em 27/12/2026.
 | Sites privados novos | Desde 26/12/2026: `/dados/` (treino de dados, do dado à decisão) e `/londres/` (viagem), com o login e o banco da Central (documentos `dados_trilha` e `londres`). A Central ganhou filtro por assunto no calendário, Fila e pedidos por site. Falta testar em iPhone e TV de verdade |
 | Central sem depender de uma IA | Desde 27/12/2026. Caminho por objetivo, ciclo semanal de melhoria feito por regras (`central-ciclo.js`), resumo do dia em áudio (`central-ouvir.js`), tela Atualizações (`central-novo.js`) e agenda lida direto do endereço secreto que o dono cola na própria tela. Cada mudança em `central_docs` e `central_apps` guarda a versão anterior em `central_versoes` (`docs/SUPABASE.md`) |
 | Links de acesso | Feito em 27/12/2026. A Central, `/londres/` e `/treinos/` têm a aba Compartilhar: o dono escolhe as partes, cria um link com prazo e desliga quando quiser. Quem abre só lê uma cópia, sem login, em `/ver/`, `/londres/` ou `/treinos/`. A chave vai depois do `#` e não chega ao servidor de páginas. O filtro do que nunca sai fica no banco (campo `link` dos documentos), não no código. Tabela `central_links` e função `abrir_link` (`docs/SUPABASE.md`) |
+| Votar e ajustar o dia em Londres | Feito em 28/12/2026. Um link com a parte "Votar" deixa a outra pessoa marcar o que quer ver, e só isso. O roteiro ordena cada dia pelo caminho mais curto e, na semana da viagem, sugere trocar lugar aberto por coberto quando vai chover. Contas em `assets/js/londres-dia.js` e `assets/js/londres-voto.js`, testes em `tests/londres.mjs`. |
 | Londres e Treinos com mapa | Feito em 27/12/2026. Fotos de licença livre com crédito (`assets/js/londres-fotos.js`) e Leaflet 1.9.4 hospedado aqui, com `innerHTML` trocado por texto. Só essas duas páginas podem carregar imagem de `tile.openstreetmap.org`, por CSP própria. Londres também pode carregar imagem do Wikimedia (só imagem, OK do dono em 27/12/2026). `/treinos/` é privada, com o conteúdo no documento `treinos` |
 | Sem internet | Feito em 27/12/2026. Central, TV, Dados, Inglês, Londres e Treinos abrem com a última cópia do aparelho, guardam o que for mudado e enviam na volta. Tudo passa por `assets/js/semrede.js` (fila, junção de dois aparelhos, faixa de aviso) e `assets/js/sw-base.js` (telas guardadas). Arquivo novo numa dessas páginas entra na lista do `sw.js` da pasta; `node tests/semrede.mjs` confere. Links de acesso continuam pedindo internet, para poderem ser desligados. |
 | Lugares novos em Londres | Feito em 28/12/2026. Outra IA grava uma lista num repositório privado, o GitHub Actions envia a `londres_receber` e o lugar aparece na página, sem publicar o site. O roteiro ganhou foto por lugar e períodos do dia. Se a foto não puder carregar, aparece a letra do lugar |
@@ -142,6 +143,7 @@ Vercel ──── vercel.json: cabeçalhos de segurança, cache, redirecioname
    │
    ├── api/visita.js  ── grava visita e eventos (sem IP), dispara "aviso na hora", detecta cópia
    ├── api/ping.js    ── cron diário para o Supabase gratuito não pausar
+   ├── api/tempo.js   ── previsão de chuva para a página da viagem
    │
    ▼
 Supabase (Postgres + RLS)
@@ -202,6 +204,7 @@ Toda página tem versão em português (`nome.html`) e em inglês (`nome-en.html
 | `api/visita.js` | Função da Vercel que grava visitas, avisos e detecção de cópia |
 | `api/agenda.js` | Função da Vercel que lê o Google Agenda para a Minha Central. Só responde à sessão do admin; o endereço secreto da agenda fica em `central_docs`, nunca no código. Teste: `node tests/agenda.mjs` |
 | `api/ping.js` | Cron diário que mantém o Supabase ativo |
+| `api/tempo.js` | Previsão por período do dia, da Open-Meteo, sem chave e sem receber nada de quem chama |
 | `supabase/migrations/` | SQL do banco, fonte da verdade. Nunca edite uma migração antiga; crie outra. O projeto Supabase `antgravity` também guarda tabelas de outro projeto (PadariaTech: `produtos`, `vendas`, `itens_venda`, `registrar_venda`), que não pertencem a este site |
 | `vercel.json` | CSP e cabeçalhos, cache, redirecionamento por país, cron |
 | `sitemap.xml`, `robots.txt`, `.well-known/security.txt` | Busca, regras para robôs (inclusive de IA) e contato de segurança |
