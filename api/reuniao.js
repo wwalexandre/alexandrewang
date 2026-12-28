@@ -333,8 +333,12 @@ async function ajudar(b) {
 }
 // Pesquisa na internet: só a pergunta sai, sem nada dela junto. Traz de que sites veio
 // A IA cola "em 2024" no fim de conselho. O ano só fica se a linha tem outro número, ou fala de lei ou de data
-const DATADO = /\b(lei|leis|ley|law|act|norma|resolu\S*|rdc|decreto|vig\S*|entr\S+ em|lan[çc]\S*|launch\S*|fund\S*|cri(?:ad|ou)\S*|cread\S*|created|public\S*|aprov\S*|aprob\S*|approv\S*)(?=[\s,.;:]|$)/i, EPOCA = /(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|enero|febrero|marzo|mayo|junio|julio|septiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|semestre|trimestre|quarter|início|inicio|fim|final|meados|ano|año|year)$/i;
-const semAno = l => { const m = /^(.*\S)\s+(?:em|en|in|de|of)\s+(?:19|20)\d\d\.?$/i.exec(l); return m && !/\d/.test(m[1]) && !DATADO.test(m[1]) && !EPOCA.test(m[1]) ? m[1].replace(/[,;:]$/, '') + '.' : l; };
+const DATADO = /\b(lei|leis|ley|law|act|norma|resolu\S*|rdc|decreto|vig\S*|entr\S+ em|lan[çc]\S*|launch\S*|fund\S*|cri(?:ad|ou)\S*|cread\S*|created|public\S*|aprov\S*|aprob\S*|approv\S*)(?=[\s,.;:]|$)/i, EPOCA = /(?:^|\s)(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|enero|febrero|marzo|mayo|junio|julio|septiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|semestre|trimestre|quarter|início|inicio|fim|final|meados|ano|año|year)$/i;
+const semAno = l => {
+  const m = /^(.*?\S)(\s+(?:em|en|in|de|of|durante|during))?\s+(?:19|20)\d\d\.?$/i.exec(l); if (!m || EPOCA.test(m[1])) return l;
+  // Sem preposição ("expiry date 2024") o ano só pode estar colado: sai mesmo com outro número na linha
+  const colado = !m[2] && /(?:^|\s)\p{Ll}+$/u.test(m[1]); return colado || (m[2] && !/\d/.test(m[1]) && !DATADO.test(m[1])) ? m[1].replace(/[,;:]$/, '') + '.' : l;
+};
 const PESQUISA = en => 'Responda em ' + LINGUA[en][0] + ' simples' + '. Primeira linha: a resposta direta, até 28 palavras. Depois, 3 ou 4 linhas com dado concreto, cada uma com até 26 palavras e com o ano do dado. Uma informação por linha, sem marcador, sem título, sem link e sem travessão.';
 // Quem lê o texto achado também reveza: Google, Groq e os gratuitos do OpenRouter
 const leitor = (sis, msg, le) => { const c = [[() => lite(sis, msg, 700, 8000, 0, LEVE2).then(le), 2500]]; if (process.env.GROQ_API_KEY) c.push([() => groq(sis, msg, 1500, 9000).then(le), 2500]); c.push([() => lite(sis, msg, 700, 8000, 0.2, TEXTO[0]).then(le), 2500]); if (chaveLivre()) c.push([() => roteia(sis, msg, 1500, 10000).then(le), 1000]); return corrida(c); };
