@@ -499,3 +499,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - **Mandar para a IA:** botão que leva a conversa até ali, responde em partes e pesquisa na internet em seguida.
 - **Dicas mais fundas:** a dica rápida só recebia a última pergunta. Agora recebe também o que foi dito antes e as notas de estudo.
 - **Ordem das IAs no "Mandar para a IA":** a segunda IA do Google responde antes da reserva, e a tela avisa quando foi a reserva. A pesquisa procura a decisão de trabalho, não a fórmula do produto.
+- **Rodízio da pesquisa na internet:** Google, dois modelos do Groq, Tavily (quando houver chave) e Wikipédia revezam, para a cota de um só não parar tudo.
