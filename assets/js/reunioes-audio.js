@@ -169,6 +169,34 @@
     };
   }
 
+  // ---------- Intérprete: ouve e traduz enquanto a pessoa fala ----------
+  // Segunda conexão, só com Traduzir ligado. Se ela cair, a gravação e o texto principal seguem, e a tradução por texto assume até ela voltar
+  function interprete({ token, ouviu, traduziu, estado }) {
+    let ws = null, pronto = false, fim = false, tenta = null, ligando = false, fila = [], falhas = 0, espera = 0, desde = 0; const ja = () => performance.now();
+    const b64 = p => { const u = new Uint8Array(p.buffer); let s = ''; for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(s); };
+    const manda = (w, p) => w.send(JSON.stringify({ realtimeInput: { audio: { data: b64(p), mimeType: 'audio/pcm;rate=16000' } } }));
+    function caiu() { if (fim) return; if (desde && ja() - desde > 30000) falhas = 0; falhas++; espera = ja() + Math.min(60000, 1500 * 2 ** (falhas - 1)); if (!pronto) estado(false); }
+    async function liga() {
+      ligando = true; let c; try { c = await token(); } catch (e) { ligando = false; return caiu(); } if (fim) return;
+      const w = tenta = new WebSocket(WS + encodeURIComponent(c.token)), demora = setTimeout(() => w.close(), 9000); w.binaryType = 'arraybuffer';
+      w.onopen = () => w.send(JSON.stringify({ setup: c.setup }));
+      w.onmessage = e => {
+        let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : new TextDecoder().decode(e.data)); } catch (x) { return; }
+        if (m.setupComplete) { clearTimeout(demora); ligando = false; if (fim) return w.close(); const velho = ws, novo = !pronto; ws = w; pronto = true; desde = ja(); if (velho && velho.readyState === 1) { velho.send('{"realtimeInput":{"audioStreamEnd":true}}'); setTimeout(() => velho.close(), 5000); } if (novo) estado(true); fila.splice(0).forEach(p => manda(w, p)); return; }
+        const s = m.serverContent || {}, o = s.inputTranscription, t = s.outputTranscription; if (fim) return; if (o && o.text) ouviu(o.text, o.languageCode, ja()); if (t && t.text) traduziu(t.text, ja());
+      };
+      w.onclose = () => { clearTimeout(demora); if (w === ws) { ws = null; pronto = false; caiu(); } else if (ligando && w === tenta) { ligando = false; caiu(); } };
+    }
+    return {
+      som(p) {
+        if (fim) return; if (!pronto) { fila.push(p); if (fila.length > 50) fila.shift(); if (!ligando && ja() >= espera) liga(); return; }
+        if (ws.readyState !== 1 || ws.bufferedAmount > 130000) { fila.push(p); return ws.close(); } manda(ws, p);
+        if (!ligando && ja() - desde > VIVO_MAX && ja() >= espera) liga(); // troca antes de o serviço encerrar a sessão
+      },
+      para() { fim = true; fila = []; if (ws) ws.close(); if (tenta && tenta !== ws) tenta.close(); }
+    };
+  }
+
   // Só ouve e escreve, para o treino: nada é guardado
   async function escuta({ token, texto, aviso, nivel, reserva }) {
     let mic, ctx; const solta = () => { if (mic) mic.getTracks().forEach(t => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
@@ -227,5 +255,5 @@
     }
     throw erro || new Error('desligado');
   }
-  window.ReunioesAudio = { IDIOMAS, guarda, copia, grava, escuta, legenda, importa, transcreve, podeSistema };
+  window.ReunioesAudio = { IDIOMAS, guarda, copia, grava, escuta, legenda, interprete, importa, transcreve, podeSistema };
 })();

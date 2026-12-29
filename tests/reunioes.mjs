@@ -413,6 +413,28 @@ await t('agenda: tipo, repetidos e o que preparar sozinho', () => {
   assert.equal(l.length, 6); assert.deepEqual(T.aPreparar(l, '2027-01-04', () => false).map(e => e.t + e.d), ['Reunião A2027-01-05', 'Entrevista B2027-01-20']); assert.equal(T.aPreparar(l, '2027-01-04', k => k.includes('entrevista b')).length, 1);
   assert.equal(T.proximos([E('2027-01-04', 'x')], '2027-01-04', '09:30').length, 1); assert.equal(T.proximos([E('2027-01-04', 'x')], '2027-01-04', '10:00').length, 0);
 });
+await t('intérprete: original e tradução caem no mesmo par, frase a frase', () => {
+  const P = T.pares(); P.ouviu('We need the', 'en', 0); P.traduziu('Precisamos do', 400); P.ouviu(' forecast today. And', 'en', 1000); P.traduziu(' forecast hoje.', 1400); P.ouviu(' who owns the final number?', 'en', 2000); P.traduziu(' E quem é dono do número final?', 2600);
+  assert.deepEqual(P.l.map(u => [u.o, u.p]), [['We need the forecast today.', 'Precisamos do forecast hoje.'], ['And who owns the final number?', 'E quem é dono do número final?']]);
+  P.ouviu(' Pode deixar comigo.', 'pt-BR', 3000); P.ouviu(' Perfecto, lo vemos el viernes.', 'es', 4000); P.traduziu(' Perfeito, vemos na sexta-feira.', 4600); assert.equal(P.l[2].id, 'pt'); assert.equal(P.l[2].p, '', 'fala em português não recebe tradução'); assert.match(P.l[3].p, /sexta/);
+  // Uma frase que ficou sem tradução não empurra as seguintes para o par errado
+  P.ouviu(' This one gets no translation at all.', 'en', 9000); P.ouviu(' The next one does get it here.', 'en', 14500); P.traduziu(' A próxima recebe aqui.', 15000); assert.equal(P.l.at(-2).p, ''); assert.equal(P.l.at(-1).p.trim(), 'A próxima recebe aqui.');
+});
+await t('intérprete: guarda o som até ligar, avisa a queda, espera e volta', async () => {
+  const { readFileSync } = await import('node:fs'), vm = await import('node:vm'), S = []; let agora = 0, pediu = 0, falha = false;
+  class WS { constructor() { this.readyState = 0; this.m = []; this.bufferedAmount = 0; S.push(this); } send(x) { this.m.push(x); } close() { if (this.readyState !== 3) { this.readyState = 3; this.onclose({}); } } diz(o) { this.onmessage({ data: JSON.stringify(o) }); } abre() { this.readyState = 1; this.onopen(); this.diz({ setupComplete: {} }); } sons() { return this.m.filter(x => x.includes('audio/pcm')).length; } }
+  const w = { indexedDB: {}, ReunioesTexto: T }; vm.runInContext(readFileSync(new URL('../assets/js/reunioes-audio.js', import.meta.url), 'utf8'), vm.createContext({ window: w, navigator: { userAgent: '' }, IDBKeyRange: {}, WebSocket: WS, btoa: x => x.slice(0, 4), TextDecoder, setTimeout: () => 0, clearTimeout() {}, performance: { now: () => agora }, console }));
+  const E = [], O = [], X = [], l = w.ReunioesAudio.interprete({ token: async () => { pediu++; if (falha) throw new Error('rede'); return { token: 'x', setup: {} }; }, ouviu: (x, id) => O.push([x, id]), traduziu: x => X.push(x), estado: k => E.push(k) }), som = async n => { for (let i = 0; i < n; i++) { l.som(new Int16Array(1600)); agora += 100; await new Promise(r => setImmediate(r)); } };
+  await som(20); assert.equal(pediu, 1); S[0].abre(); assert.equal(S[0].sons(), 20, 'o que foi dito antes de ligar'); assert.deepEqual(E, [true]);
+  S[0].diz({ serverContent: { inputTranscription: { text: 'Hi', languageCode: 'en' } } }); S[0].diz({ serverContent: { outputTranscription: { text: 'Oi' }, modelTurn: { parts: [] } } }); assert.deepEqual([O[0][0], X[0]], ['Hi', 'Oi']);
+  falha = true; S[0].close(); assert.deepEqual(E, [true, false], 'avisa para a reserva assumir'); await som(10); assert.equal(pediu, 1, 'espera antes de tentar'); await som(10); assert.equal(pediu, 2); await som(20); assert.equal(pediu, 2, 'espera cada vez mais'); falha = false; await som(20); assert.equal(pediu, 3); S[1].abre(); assert.ok(S[1].sons() <= 50); assert.equal(E.at(-1), true);
+  // Troca antes de a sessão vencer: a nova entra sem buraco e a velha não avisa queda
+  await som(5405); assert.equal(S.length, 3); const n = E.length; S[2].abre(); S[1].close(); assert.equal(E.length, n); l.para(); assert.equal(S[2].readyState, 3); await som(3); assert.equal(pediu, 4);
+});
+await t('api: o token do intérprete traduz para o português e não aceita outro modelo', async () => {
+  saiu.length = 0; const r = await P({ acao: 'vivo', traduz: true, model: 'outro', vocab: ['Kinaxis'], idiomas: ['en-US'] }); assert.match(r.j.setup.systemInstruction.parts[0].text, /MAPE.*Kinaxis.*prazos e números nunca mudam/); assert.equal(r.s, 200); assert.equal(r.j.setup.model, 'models/gemini-4-live-translate'); assert.equal(r.j.setup.generationConfig.translationConfig.targetLanguageCode, 'pt-BR'); assert.equal(r.j.setup.generationConfig.translationConfig.echoTargetLanguage, false);
+  assert.equal((await P({ acao: 'vivo', traduz: true }, {})).s, 401); assert.match((await P({ acao: 'vivo', idiomas: ['en-US'] })).j.setup.model, /transcribe-live/);
+});
 await t('api: traduzir devolve uma frase para cada, na ordem, ou recusa', async () => {
   const W = f => P({ acao: 'traduzir', id: ID, frases: f }); texto = JSON.stringify({ r: ['1. Qual é o prazo?', 'Eu concordo \u2014 sim.'] }); saiu.length = 0; const r = await W(['What is the deadline?', 'I agree.']); assert.equal(r.s, 200); assert.deepEqual(r.j.r, ['Qual é o prazo?', 'Eu concordo, sim.']); assert.ok(!saiu.some(x => /3\.5-flash-lite/.test(x.u)));
   assert.notEqual((await W(['Só uma'])).s, 200); assert.equal((await W([])).s, 400); assert.equal((await P({ acao: 'traduzir', frases: ['x'] })).s, 400); assert.equal((await P({ acao: 'traduzir', id: ID, frases: ['x'] }, {})).s, 401);

@@ -150,3 +150,14 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Transcrição:** `emenda` junta a frase cortada entre dois pedaços e tira só a palavra repetida na emenda.
 - **Telas:** lista por dia, sem as gravações sem fala; Preparar e Treinar em abas; Ajustes em seções que abrem.
 - **Trava do prazo:** a IA já trocou "viernes" por "fim de semana". `mesmoPrazo` confere dia, mês e número. Se não bater, tenta outra IA, e no fim a frase fica no original.
+
+## Intérprete ao vivo (29/12/2026)
+
+- **Por que demorava:** numa fala corrida, o transcritor só fecha a frase depois de 10 a 25 s, e a tradução esperava a frase fechar.
+- **Agora:** com Traduzir ligado, abre uma segunda conexão, com `gemini-4-live-translate` (grátis, sem limite diário publicado, 20.000 tokens por minuto; uma sessão gasta cerca de 3.000). Ele traduz enquanto a pessoa fala. `A.interprete` cuida da conexão e `T.pares` casa original e tradução.
+- **Medido no PC** com 1 min de palestra em inglês acelerada 1,4x com música: 3% de erro no original e cerca de 1 a 1,5 s até a tradução. O transcritor principal ficou igual: as regulagens testadas (volume, frase curta) perderam palavras.
+- **Vocabulário:** vai na `systemInstruction`. Sem ela, "MAPE" virava "mapeamento".
+- **Reserva:** se cair, a rota `traduzir` assume e já traduz a frase aberta a cada 6 palavras, até o intérprete voltar. Com economia de dados ligada no aparelho, só a reserva é usada.
+- **Resgate:** o que só o intérprete ouviu entra no texto guardado, 15 s depois, se o principal já seguiu adiante. Isso também mostra à versão final onde escutar de novo.
+- **Dados:** o serviço só trabalha com voz na volta, que é descartada: cerca de 4 MB por minuto de fala estrangeira.
+- **Limite:** a trava `mesmoPrazo` vale só na reserva. No intérprete, a proteção é a instrução e o original ao lado.

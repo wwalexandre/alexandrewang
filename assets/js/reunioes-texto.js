@@ -154,5 +154,26 @@
     for (let i = 0; i < am.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, am[i])) * 32767, true);
     return b.buffer;
   }
-  return { trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, emenda, frases, chaveAg, tituloAg, proximos, tipoAg, aPreparar, desfaz, markdown, agenda, agora, wav, dataBR };
+  // Tradução simultânea: junta os pedaços do original e os da tradução em pares, para ficarem lado a lado.
+  // A tradução chega um ou dois segundos depois, então cada pedaço vai para o par mais antigo que ainda não terminou
+  function pares() {
+    const l = [], FIM = /[.!?…]["”']?$/, junto = (a, b) => (a && !/\s$/.test(a) && !/^[\s,.;:!?…]/.test(b) ? a + ' ' : a) + b.replace(/^\s+/, a ? ' ' : '').replace(/\s+/g, ' ');
+    const cada = (x, f) => String(x || '').split(/(?<=[.!?…]"?)\s+/).filter(y => y.trim()).forEach((y, i) => f(i ? ' ' + y : y));
+    return {
+      l,
+      ouviu(t, idi, em) { cada(t, x => {
+        let id = idi; id = /^pt/i.test(id || '') ? 'pt' : String(id || 'en').slice(0, 2).toLowerCase(); let u = l[l.length - 1];
+        if (!u || u.fo || u.id !== id || em - u.em > 5000) { if (u) u.fo = true; u = { id, o: '', p: '', fo: false, fp: false, ini: em, em }; l.push(u); if (l.length > 80) l.shift(); }
+        u.o = junto(u.o, x); u.em = em; const t = u.o.trim(); if ((FIM.test(t) && t.length > 24) || t.length > 280) u.fo = true;
+      }); },
+      traduziu(t, em) { cada(t, x => {
+        const f = l.filter(u => u.id !== 'pt' && !u.fp); let u = f[0];
+        // Ficou para trás: a tradução dele acabou sem ponto, ou não veio
+        while (f.length > 1 && u.fo && (em - (u.tp || u.em) > 3500 || u.p.length > u.o.length * 1.5 + 20)) { u.fp = true; f.shift(); u = f[0]; }
+        if (!u) { u = l.filter(z => z.id !== 'pt').pop(); if (!u) return; }
+        u.p = junto(u.p, x); u.tp = em; if (u.fo && FIM.test(u.p.trim()) && u.p.length > u.o.length * 0.45) u.fp = true;
+      }); }
+    };
+  }
+  return { pares, trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, emenda, frases, chaveAg, tituloAg, proximos, tipoAg, aPreparar, desfaz, markdown, agenda, agora, wav, dataBR };
 });
