@@ -548,3 +548,4 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 ## 28/12/2026: Londres com a favor, contra e foto em todos os cards
 
 Cada card de lugar e de evento mostra vantagem, desvantagem e imagem; a ficha mostra por que ir, com quem combina, o que fica perto e o link da nota no Google Maps. O texto vem do banco (lo_bal), nunca do arquivo público. 18 fotos novas do Wikimedia, com crédito.
+- 28/12/2026 (Londres): cada evento com foto própria e crédito dos autores, balanço dos eventos no link compartilhado, filtros por nota do Google e por lugar pouco badalado. Ainda sem publicar.

@@ -320,11 +320,6 @@ window.LondresFotos = {
   "CC BY-SA 4.0",
   "https://commons.wikimedia.org/wiki/File:Hampton_Court_Palace,_West_Front_Richmond_upon_Thames_1193127_20230823_0045.jpg"
  ],
- "e-hyde": [
-  "Ermell",
-  "CC BY-SA 4.0",
-  "https://commons.wikimedia.org/wiki/File:London_Hyde_Park_riders-20130715-RM-130028.jpg"
- ],
  "e-lyric": [
   "Alan Hughes",
   "CC BY-SA 2.0",
@@ -339,6 +334,66 @@ window.LondresFotos = {
   "GATORFAN2525",
   "CC BY-SA 4.0",
   "https://commons.wikimedia.org/wiki/File:Wimbledon_Centre_Court_(May_15,_2019).jpg"
+ ],
+ "e-bayeux": [
+  "Myrabella",
+  "Public domain",
+  "https://commons.wikimedia.org/wiki/File:Bayeux_Tapestry_scene57_Harold_death.jpg"
+ ],
+ "e-monet": [
+  "Claude Monet",
+  "Public domain",
+  "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Seerosen.jpg"
+ ],
+ "e-bonjovi": [
+  "Neil Rickards",
+  "CC BY 2.0",
+  "https://commons.wikimedia.org/wiki/File:Bon_Jovi_Hyde_Park_2003.jpg"
+ ],
+ "e-muse": [
+  "Dave Catchpole",
+  "CC BY 2.0",
+  "https://commons.wikimedia.org/wiki/File:Musetheresistancetourwembleystadium.jpg"
+ ],
+ "e-globe": [
+  "Richard Law",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Stage_of_The_Globe_theatre,_Southwark_-_geograph.org.uk_-_2257724.jpg"
+ ],
+ "e-expr": [
+  "Franz Marc",
+  "Public domain",
+  "https://commons.wikimedia.org/wiki/File:Franz_Marc_-_Il_cavallino_blu_(1912).jpg"
+ ],
+ "e-arq": [
+  "Pierre Blaché from Paris, France",
+  "CC0",
+  "https://commons.wikimedia.org/wiki/File:London_-_Flickr_-_Pierre_Blach%C3%A9_(1).jpg"
+ ],
+ "e-seren": [
+  "Jim Barton",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Exhibition_Road,_South_Kensington_-_geograph.org.uk_-_3778879.jpg"
+ ],
+ "e-punk": [
+  "photo self-taken by Rainer Theuer (de:Benutzer:Calzinide)",
+  "Public domain",
+  "https://commons.wikimedia.org/wiki/File:Punk_Red_Mohawk_Morecambe_2003.jpeg"
+ ],
+ "e-mary": [
+  "Unidentified painter",
+  "Public domain",
+  "https://commons.wikimedia.org/wiki/File:Mary_Queen_of_Scots_Blairs_Museum.jpg"
+ ],
+ "e-tdf": [
+  "Hugo LUC",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:Peloton_of_Tour_de_France_2023_in_Tourmalet.jpg"
+ ],
+ "avo": [
+  "Robert Lamb",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:View_of_the_London_Overground_bridge_over_Shoreditch_High_Street_from_Kingsland_Road_-_geograph.org.uk_-_4338708.jpg"
  ]
 };
-window.LondresFotosRua = ["lan", "n-black-medicine-coffee-edimburgo", "n-department-of-magic-edimburgo", "n-goodwins-court-knockturn-alley", "n-leicester-square-harry-potter-statue", "n-museum-context-edimburgo"];
+window.LondresFotosRua = ["avo", "lan", "n-black-medicine-coffee-edimburgo", "n-department-of-magic-edimburgo", "n-goodwins-court-knockturn-alley", "n-leicester-square-harry-potter-statue", "n-museum-context-edimburgo"];

@@ -3,6 +3,11 @@
 window.LondresNovidades = { cria(A) {
   'use strict';
   const { h, bt, fora, br, sem, dif, hj } = A, TP = { arte: 'Arte', musica: 'Música', teatro: 'Teatro', esporte: 'Esporte', mercado: 'Mercado', festa: 'Festa', cidade: 'Cidade', tecnologia: 'Dados e IA' };
+  // Evento novo, ainda sem foto própria: a do lugar onde acontece. Sem lugar conhecido fica sem foto, nunca uma que não tem a ver
+  const LUGAR = [[/British Museum/i, 'bri'], [/Tate/i, 'tat'], [/Globe/i, 'glo'], [/National Gallery/i, 'nat'], [/National Museum of Scotland/i, 'sco'], [/V&A/i, 'vam'], [/Royal Mile|Holyrood/i, 'roy']];
+  const chave = e => A.bal(e.id).ft || (LUGAR.find(x => x[0].test(e.onde || '')) || [])[1];
+  // Autor e licença das fotos que aparecem nos eventos (as licenças pedem o crédito junto)
+  const creditos = l => h('details.cred', { id: 'dtCe' }, h('summary', null, 'De quem são as fotos'), h('ul', null, l.filter(e => A.cred(chave(e))).map(e => { const [autor, lic, pag] = A.cred(chave(e)); return h('li', null, e.nome + ': ' + autor + ', ', fora(pag, lic + ', Wikimedia Commons')); })));
   const TI = { recurso: 'Recurso novo', layout: 'Visual', conteudo: 'Conteúdo', processo: 'Jeito de trabalhar' }, VELHA = 14;
   let tipo = '';
   const M = () => A.M(), F = k => (M()[k] || {}).f || {}, poe = (k, id, v) => A.salva(k, { f: { ...F(k), [id]: v }, at: hj() });
@@ -24,8 +29,8 @@ window.LondresNovidades = { cria(A) {
 
   function cartao(e) {
     const D = diasDe(e), v = dec(e), id = e.id, ro = A.ro();
-    // Foto do lugar do evento (lo_bal.ft). Evento novo, ainda sem balanço, usa uma vista da cidade
-    const b = A.bal(id), img = A.foto(b.ft || 'sky', 'Foto: ' + e.onde);
+    // Foto do evento (lo_bal.ft)
+    const b = A.bal(id), k = chave(e), img = k && A.foto(k, 'Foto: ' + e.nome);
     return h('li.nv' + (v.v ? '.' + v.v : ''), { id: 'ev-' + id }, h('div.nv-q', null, h('b', null, quando(e)), h('span', null, TP[e.tipo] || '')), h('div', null, img && h('div.nv-f', null, img), h('h3', null, e.nome), h('p.g', null, e.onde + (e.hora ? ', ' + e.hora : '')), h('p', null, e.texto), h('p', null, h('b', null, e.preco)), e.aviso && h('p.nv-a', null, e.aviso),
       (b.v || b.c) && h('ul.bal', null, b.v && h('li.pro', null, h('span.so', null, 'A favor: '), b.v), b.c && h('li.con', null, h('span.so', null, 'Contra: '), b.c)),
       !ro && (v.v === 'quero' ? h('p.nv-d', null, h('label', { for: 'dd' + id }, 'No roteiro em '), h('select', { id: 'dd' + id, change: x => poe('lo_evd', id, { ...v, d: x.target.value }) }, D.map(d => h('option', { value: d, selected: d === diaDe(e) }, br(d) + ', ' + sem(d)))), bt('Tirar do roteiro', () => poe('lo_evd', id, {}), 'lk', { id: 'ex' + id }))
@@ -43,10 +48,10 @@ window.LondresNovidades = { cria(A) {
   function eventos() {
     const cult = todos().filter(e => e.tipo !== 'tecnologia').sort(ordem), tec = todos().filter(e => e.tipo === 'tecnologia').sort(ordem), tem = {}; cult.forEach(e => { tem[e.tipo] = (tem[e.tipo] || 0) + 1; }); if (tipo && !tem[tipo]) tipo = '';
     const ve = l => l.filter(e => !tipo || e.tipo === tipo), n = ve(cult.filter(e => !dec(e).v)), q = ve(cult.filter(e => dec(e).v === 'quero')), x = cult.filter(e => dec(e).v === 'nao');
-    if (A.ro()) return [h('section', null, lista(cult)), tec];
+    if (A.ro()) return [h('section', null, lista(cult)), creditos(todos()), tec];
     return [estado(), Object.keys(tem).length > 1 && h('div.fil', { role: 'group', 'aria-label': 'Filtrar eventos' }, [['', 'Tudo', cult.length], ...Object.entries(tem).map(([k, v]) => [k, TP[k], v])].map(([k, t, v]) => bt(t + ' ' + v, () => { tipo = tipo === k ? '' : k; A.redesenha(); }, 'q', { id: 'et' + k, 'aria-pressed': String(tipo === k) }))),
       n.length > 0 && h('section', null, h('h2', null, n.length === 1 ? 'Falta decidir 1' : 'Falta decidir ' + n.length), lista(n)), q.length > 0 && h('section', null, h('h2', null, 'Vocês querem ir'), lista(q)),
-      !n.length && !q.length && h('p', null, 'Nada para decidir agora.'), x.length > 0 && h('details', { id: 'dtX' }, h('summary', null, 'Os que você não quis, ' + x.length), lista(x)), tec];
+      !n.length && !q.length && h('p', null, 'Nada para decidir agora.'), x.length > 0 && h('details', { id: 'dtX' }, h('summary', null, 'Os que você não quis, ' + x.length), lista(x)), creditos(todos()), tec];
   }
   const tec = l => l.length > 0 && lista(l);
 
