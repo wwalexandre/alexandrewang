@@ -149,3 +149,4 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Resposta completa:** recebe até 3 conversas passadas do mesmo assunto e só diz que usou quando a resposta bate com ela. Espera menos antes de trocar de IA (2,8 e 3,2 s).
 - **Transcrição:** `emenda` junta a frase cortada entre dois pedaços e tira só a palavra repetida na emenda.
 - **Telas:** lista por dia, sem as gravações sem fala; Preparar e Treinar em abas; Ajustes em seções que abrem.
+- **Trava do prazo:** a IA já trocou "viernes" por "fim de semana". `mesmoPrazo` confere dia, mês e número. Se não bater, tenta outra IA, e no fim a frase fica no original.
