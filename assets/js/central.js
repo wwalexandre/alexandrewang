@@ -617,6 +617,7 @@
       px.length > 0 && [h('h2', null, 'Próximos dias'), px.slice(0, 3).map(li), px.length > 3 && det('plano', 'Ver o plano inteiro', px.slice(3).map(li))],
       tir.length > 0 && det('tirei', 'Tiradas do plano (' + tir.length + ')', tir.map(x => h('div.par', null, h('b', null, semTempo(x.t)), h('p.g', null, 'Era para ' + quandoE(x.de)), bt('Trazer de volta', () => { const k = x.nova ? 'tn_' + x.id.slice(2) : 'ed_' + x.id; salva(k, { ...M[k], del: false, at: d }); }, 'q', { 'aria-label': 'Trazer de volta: ' + semTempo(x.t) })))),
       ajustes(),
+      window.CentralConexao.tela({ h, bt, sb, st, desenha }),
       h('h2', null, 'Pausado de propósito'), D.parado.map(a => h('div.par', null, h('b', null, a[0]), h('p.g', null, a[1]))),
       h('h2', null, 'Trocar o Reels por esta página'), h('p', null, 'No iPhone ou iPad: app Atalhos, Automação, nova automação, App. Escolha Instagram e TikTok, "É aberto" e "Executar imediatamente". Na ação, use Abrir URLs com o endereço desta página terminando em #treinar.'), h('p', null, 'No Android: Bem-estar digital, limite de tempo para esses apps, e deixe esta página na tela inicial no lugar deles.'),
       h('h2', null, 'Este aparelho'), h('p', null, 'No celular ou tablet, abra o menu do navegador e escolha "Adicionar à tela inicial" para usar como aplicativo.'),

@@ -76,3 +76,5 @@ label.t.vez{background:var(--s);box-shadow:inset 5px 0 var(--r);padding-left:16p
 
 /* Se um arquivo não carregar, a página avisa em vez de ficar parada em "Abrindo..." */
 #boot:after{content:"Está demorando. Recarregue a página.";display:block;margin-top:10px;visibility:hidden;animation:demora 0s 9s forwards}@keyframes demora{to{visibility:visible}}
+
+#cxK,#cxU{overflow-wrap:anywhere}#cxK{user-select:all;font-weight:700}#conexao li{margin:6px 0}

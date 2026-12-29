@@ -553,3 +553,4 @@ Cada card de lugar e de evento mostra vantagem, desvantagem e imagem; a ficha mo
 ## 29/12/2026: Reuniões com o menu aberto na gravação
 
 - Menu e outras transcrições durante a gravação, texto ao vivo em cima, "Mandar para a IA" em destaque, sem Contraponto, notas no fim, preparação com pauta e arquivos primeiro. Conserto da pesquisa na internet, que falhava em gravação sem preparo. Publicado na `main` com o OK do Alexandre.
+- 29/12/2026 (Central): "Ligar outra IA" em Progresso, Mais: conexão MCP só de leitura com as tarefas do dia e chave que dá para desligar. Ainda sem publicar.
