@@ -557,3 +557,5 @@ Cada card de lugar e de evento mostra vantagem, desvantagem e imagem; a ficha mo
 ## 29/12/2026: Reuniões com tradução e agenda
 
 - Tradução ao vivo opcional, próximos eventos da agenda da Central com preparo, conversas passadas na resposta da IA, frases emendadas e telas mais curtas.
+
+- 29/12/2026 (Central): "Ligar outra IA" em Progresso, Mais: conexão MCP só de leitura com as tarefas do dia e chave que dá para desligar. Ainda sem publicar.
