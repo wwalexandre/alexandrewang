@@ -399,4 +399,28 @@ await t('api: a pesquisa tira o ano colado em conselho e guarda o que é dado', 
 await t('método não vira experiência', () => { assert.equal(R.metodo('Eu meço o FVA. Se subiu, eu comparo de novo.'), 'Dá para medir o FVA. Se subiu, dá para comparar de novo.'); assert.equal(R.metodo('Fine. I use this setup.'), 'Fine. You can use this setup.'); assert.equal(R.metodo('Eu reduziria o pedido.'), 'Eu reduziria o pedido.'); });
 await t('api: a dica rápida recebe o que foi dito antes', async () => { texto = JSON.stringify({ tipo: 'conceito', k: [], serve: 'nao', abre: 'É o erro médio da previsão.', l: ['Quanto menor, melhor.'] }); saiu.length = 0; assert.equal((await P({ acao: 'ajudar', id: ID, trecho: 'E isso serve para quê?', antes: 'Falamos do ZEBRA.', idioma: 'pt', cartas: [] })).s, 200); assert.ok(saiu.find(x => x.u.includes(':generateContent')).b.includes('ZEBRA')); });
 
+await t('emenda junta a frase cortada e tira só a repetição da emenda', () => {
+  const F = (...l) => T.emenda(l.map(([t, d, x, p]) => ({ n: 1, p: p || '0', t, d, x }))).map(f => f.x);
+  assert.deepEqual(F([0, 2, 'Preciso diminuir'], [2, 2, 'diminuir estoque agora.']), ['Preciso diminuir estoque agora.']); assert.deepEqual(F([0, 2, 'O carro E o'], [2.5, 2, 'e o mandar para IA']), ['O carro e o mandar para IA']);
+  assert.deepEqual(F([0, 2, 'Eu não'], [2, 1, 'não sei.']), ['Eu não não sei.']); assert.deepEqual(F([0, 2, 'Acabou.'], [2, 1, 'Acabou mesmo.']), ['Acabou.', 'Acabou mesmo.']); assert.deepEqual(F([0, 2, 'Eu acho'], [2, 1, 'acho que sim', '1']), ['Eu acho', 'acho que sim']); assert.deepEqual(F([0, 2, 'Então'], [9, 1, 'então vamos']), ['Então', 'então vamos']);
+  const o = T.emenda([{ n: 1, p: '0', t: 1, d: 2, x: 'a gente' }, { n: 1, p: '0', t: 3, d: 2, x: 'gente vai' }]); assert.equal(o[0].t, 1); assert.equal(o[0].d, 4);
+});
+await t('troca da segunda escuta não deixa ponto dobrado', () => { const l = T.troca([{ n: 1, x: 'Suas nota.' }], 1, [{ i: 0, de: 'nota', para: 'notas.' }]); assert.equal(l[0].x, 'Suas notas.'); assert.equal(T.desfaz(l, 0, 0)[0].x, 'Suas nota.'); });
+await t('frase curta segue o idioma da conversa', () => { const E = req('../assets/js/reunioes-entrevista.js'); assert.equal(E.falaEm('Exactly.', 'en'), 'en'); assert.equal(E.falaEm('What do you think?', 'pt'), 'en'); assert.equal(E.falaEm('Eu acho que sim.', 'en'), 'pt'); assert.equal(E.falaEm('Lead time.', 'pt'), 'pt'); assert.deepEqual(T.frases('A 3.5 ok. B? c'), ['A 3.5 ok.', 'B?', 'c']); });
+await t('agenda: tipo, repetidos e o que preparar sozinho', () => {
+  assert.deepEqual(['X: entrevista técnica (Teams)', 'Prova Y: exercícios e entrevista com IA', 'Reunião de S&OP', 'Exame de sangue', 'Show no parque', 'Prazo de inscrição', 'Talk de supply'].map(T.tipoAg), ['entrevista', 'estudo', 'reuniao', '', '', '', 'estudo']);
+  const E = (d, t, x) => ({ d, f: d, h: '09:00', a: '10:00', t, ...x }), ev = [E('2027-01-05', 'Reunião A'), E('2027-01-05', 'Reunião A'), E('2027-01-01', 'Reunião velha'), E('2027-01-06', 'Reunião A'), E('2027-01-20', 'Entrevista B'), E('2027-01-20', 'Reunião longe'), E('2027-01-05', 'Reunião reserva', { livre: 1 }), E('2027-01-05', 'Dentista')], l = T.proximos(ev, '2027-01-04', '12:00');
+  assert.equal(l.length, 6); assert.deepEqual(T.aPreparar(l, '2027-01-04', () => false).map(e => e.t + e.d), ['Reunião A2027-01-05', 'Entrevista B2027-01-20']); assert.equal(T.aPreparar(l, '2027-01-04', k => k.includes('entrevista b')).length, 1);
+  assert.equal(T.proximos([E('2027-01-04', 'x')], '2027-01-04', '09:30').length, 1); assert.equal(T.proximos([E('2027-01-04', 'x')], '2027-01-04', '10:00').length, 0);
+});
+await t('api: traduzir devolve uma frase para cada, na ordem, ou recusa', async () => {
+  const W = f => P({ acao: 'traduzir', id: ID, frases: f }); texto = JSON.stringify({ r: ['1. Qual é o prazo?', 'Eu concordo \u2014 sim.'] }); saiu.length = 0; const r = await W(['What is the deadline?', 'I agree.']); assert.equal(r.s, 200); assert.deepEqual(r.j.r, ['Qual é o prazo?', 'Eu concordo, sim.']); assert.ok(!saiu.some(x => /3\.5-flash-lite/.test(x.u)));
+  assert.notEqual((await W(['Só uma'])).s, 200); assert.equal((await W([])).s, 400); assert.equal((await P({ acao: 'traduzir', frases: ['x'] })).s, 400); assert.equal((await P({ acao: 'traduzir', id: ID, frases: ['x'] }, {})).s, 401);
+});
+await t('api: a resposta completa usa a conversa passada só quando é do mesmo assunto', async () => {
+  const J = antes => JSON.stringify({ q: 'Como baixar a cobertura?', diga: 'O caminho é separar a cobertura por item e escoar o excesso primeiro.', l: [{ t: 'Já combinado', x: 'Em 20/12 ficou combinado revisar a cobertura do canal com vendas.' }, { t: 'Como fazer', x: 'Comece pelos itens com cobertura acima da política e reduza a compra.' }], antes });
+  const W = () => P({ acao: 'ajudar', id: ID, pedido: 'fundo', idioma: 'pt', conversa: 'Precisamos baixar a cobertura do canal, está alta demais.', antigas: [{ t: 'Cobertura do canal, 20/12', x: 'Combinado: revisar a cobertura do canal ZEBRA.' }, { t: 'Jantar, 21/12', x: 'Pizza e sushi.' }] });
+  texto = J('1'); saiu.length = 0; let r = await W(); assert.equal(r.s, 200); assert.equal(r.j.antes, 'Cobertura do canal, 20/12'); assert.ok(saiu.find(x => x.u.includes(':generateContent')).b.includes('ZEBRA')); texto = J('2'); r = await W(); assert.equal(r.j.antes, undefined); texto = J(''); r = await W(); assert.equal(r.j.antes, undefined);
+});
+
 console.log(n + ' verificações certas em Reuniões.');

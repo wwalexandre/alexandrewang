@@ -35,6 +35,8 @@
   // Palavras que marcam cada idioma. As que o português e o espanhol dividem contam para os dois, e o empate fica com o português
   const MARCA = { en: /\b(the|you|your|what|how|and|is|are|with|for|about|do|did|have|would|could)\b/g, pt: /\b(que|voce|voces|como|uma|um|para|com|nao|qual|quais|seu|sua|de|do|da|dos|das|em|por|esta|foi|o|os|ao|se|no|na|e|ou|isso|eu|quando)\b/g, es: /\b(que|usted|ustedes|como|una|un|para|con|cual|cuales|su|sus|de|del|el|los|las|la|en|por|esta|fue|es|son|al|se|no|y|lo|eso|yo|cuando|hay|muy|tu|le|cuenteme|cuentame|hableme|hablame|digame|ha|si|harias?|puede|podria|hacer|hace)\b/g };
   const conta = t => { const s = simples(t), n = {}; for (const k in MARCA) n[k] = (s.match(MARCA[k]) || []).length; const r = String(t).normalize('NFC'); if (/[ñ¿¡]|(?<![a-zà-ú])(qué|cómo|cuál|cuáles|cuándo|dónde|más|harías?|está usted)(?![a-zà-ú])/i.test(r)) n.es += 2; if (/[ãõçêô]/i.test(r)) n.pt += 2; return n; };
+  // Frase curta sem marca clara ("Exactly.", "Lead time.") segue o idioma do que veio antes
+  const falaEm = (t, antes) => { const n = conta(t), m = Math.max(n.en, n.es, n.pt); return n[antes] === m ? antes : idioma(t); };
   const idioma = t => { const n = conta(t); return n.en > n.pt && n.en >= n.es ? 'en' : n.es > n.pt ? 'es' : 'pt'; };
   // A mesma pergunta chega várias vezes, porque o texto ao vivo se corrige. Só vale de novo se cresceu bastante
   function mesma(a, b) { const x = new Set(raizes(a)), y = new Set(raizes(b)); if (!x.size || !y.size) return simples(a) === simples(b); let q = 0; y.forEach(w => { if (x.has(w)) q++; }); return q / Math.min(x.size, y.size) >= 0.6 && y.size - q < 6; }
@@ -75,5 +77,5 @@
   const nomeNovo = (t, fonte) => { const f = simples(fonte); return [...String(t).matchAll(/(?<=[^.!?:"\s]\s+)[A-ZÀ-Ú][a-zà-ú]{2,}/g)].map(x => simples(x[0])).some(x => !f.includes(x) && !/^(january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|excel|natal|carnaval)$/.test(x)); };
   // Dado de um produto que ninguém citou não entra no contraponto
   const doAssunto = (fatos, nomes, conversa) => { const t = simples(conversa), l = nomes.map(simples).filter(n => n.length > 2); return fatos.filter(x => { const s = simples(x), n = l.filter(y => s.includes(y)); return !n.length || n.some(y => t.includes(y)); }); };
-  return { proprias, repete, soDoArquivo, fatosDe, nomeNovo, doAssunto, junta, pergunta, indice, acha, idioma, pedeCaso, trocouIdioma, simples, mesma, mede, candidato };
+  return { falaEm, proprias, repete, soDoArquivo, fatosDe, nomeNovo, doAssunto, junta, pergunta, indice, acha, idioma, pedeCaso, trocouIdioma, simples, mesma, mede, candidato };
 });

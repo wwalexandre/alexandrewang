@@ -140,3 +140,12 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Ordem da tela:** texto ao vivo, resposta, "Mandar para a IA" em destaque, botões menores e, no fim, as notas. "Me ajuda" e "Contraponto" saíram: o cartão ou conceito que já está no aparelho aparece na hora, enquanto a IA pensa. Sem internet, o mesmo botão usa os cartões.
 - **Pesquisar:** gravação sem preparo quebrava antes de sair do aparelho (`p.empresa` com `p` vazio), desde 27/12. Agora a página manda o fim da conversa, e `oQueBuscar` descobre a dúvida e escreve a busca, sem nome de pessoa nem de cliente. Se falhar, há "Pesquisar de novo".
 - **Preparar:** assunto, pauta e arquivos primeiro, com reunião e a data de hoje já marcadas. O treino vem depois.
+
+## Tradução, agenda e telas mais curtas (29/12/2026)
+
+- **Traduzir:** chave discreta ao lado de "Ao vivo", desligada por padrão. O que foi dito em inglês ou espanhol aparece em português, com o original menor embaixo. Rota `traduzir`: até 12 frases, uma resposta para cada, senão recusa. Ordem: Groq, Gemini leve, OpenRouter.
+- **Agenda:** a página lê `/api/agenda` ao abrir e ao voltar depois de 30 min, até 200 dias à frente. Sem a leitura ao vivo, usa `agenda_copia`. Mostra 5 e "Ver todos".
+- **Preparo da agenda:** ao abrir, prepara até 2 conversas: entrevista em até 21 dias, reunião ou aula em até 7. Passeio, prazo e consulta só com um toque. Usa a ficha da entrevista em `central_docs.en_base`, as gravações e as notas do mesmo assunto. O número do preparo sai do título e do dia, para dois aparelhos não criarem dois. Apagado não volta. Se o compromisso muda de dia, o preparo vai junto.
+- **Resposta completa:** recebe até 3 conversas passadas do mesmo assunto e só diz que usou quando a resposta bate com ela. Espera menos antes de trocar de IA (2,8 e 3,2 s).
+- **Transcrição:** `emenda` junta a frase cortada entre dois pedaços e tira só a palavra repetida na emenda.
+- **Telas:** lista por dia, sem as gravações sem fala; Preparar e Treinar em abas; Ajustes em seções que abrem.

@@ -67,9 +67,37 @@
     const p = String(Math.max(-1, ...falas.map(f => +f.p || 0)) + 1); return falas.concat(outras.filter(f => vz.some(([a, b]) => f.t >= a - 1 && f.t < b - 1)).map(f => ({ ...f, p }))).sort((a, b) => a.t - b.t);
   }
   // Correções da segunda escuta. i: posição da fala dentro da parte. r guarda [antes, depois] para poder desfazer
+  // O serviço às vezes corta a frase no meio e repete a palavra na emenda ("diminuir" e "diminuir estoque"). Junta de novo.
+  // "Não, não" e "muito, muito" ficam: ali a repetição é da pessoa
+  const DOBRA = /^(nao|no|sim|si|yes|muito|muy|very|tchau|bye|ok|la|ha|ja|calma|isso)$/, limpaP = w => simples(w).replace(/[^a-z0-9&%]/g, '');
+  function emenda(falas) {
+    const o = [];
+    for (const f of falas || []) {
+      const u = o[o.length - 1], a = u && String(u.x).trim().split(/\s+/), b = String(f.x || '').trim().split(/\s+/);
+      if (!u || u.p !== f.p || u.n !== f.n || f.t - (u.t + (u.d || 0)) > 2 || /[.!?…:;]["”)]?$/.test(u.x.trim()) || u.x.length + String(f.x).length > 320) { o.push({ ...f }); continue; }
+      let q = 0; for (let k = Math.min(3, a.length, b.length); k > 0 && !q; k--) if (a.slice(-k).every((w, i) => limpaP(w) && limpaP(w) === limpaP(b[i])) && !(k === 1 && DOBRA.test(limpaP(b[0])))) q = k;
+      if (q && b.length > q) a.length -= q; else if (q) b.length = 0;
+      const x = a.concat(b).join(' '); o[o.length - 1] = { ...u, x, d: Math.round((f.t + (f.d || 0) - u.t) * 10) / 10 };
+    }
+    return o;
+  }
+  // ---------- Agenda ----------
+  const chaveAg = e => [e.d, e.h || '', simples(e.t).replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 70)].join('|'), tituloAg = k => String(k).split('|')[2] || '';
+  // O que ainda não terminou, sem repetir o convite que chegou em dois e-mails
+  function proximos(ev, hj, hr) { const v = new Set(); return (ev || []).filter(e => e && e.t && (e.f || e.d) >= hj && !(e.f === hj && !e.dia && e.a <= hr)).filter(e => { const k = chaveAg(e); return !v.has(k) && v.add(k); }).sort((a, b) => (a.d + (a.h || '') < b.d + (b.h || '') ? -1 : 1)); }
+  const ENT = /\b(entrevista|interview|bate-papo com (o |a )?(gestor|rh|recrut)\w*)/i, AULA = /\b(prova|aula|curso|academia|talk|webinar|summit|workshop|treinamento|training|palestra|hackathon|hack)\b/i, REUNIAO = /\b(reuni[aã]o|alinhamento|meeting|call|1:1|one on one|kick ?-?off|daily|review|primeiro dia|segundo dia|boas-vindas|onboarding|apresenta[cç][aã]o|mentoria|s&op|ibp)(?![a-zà-ú])/i;
+  // Que tipo de conversa é. Vazio: passeio, prazo ou show, que não pede preparo sozinho
+  const tipoAg = t => (AULA.test(t) && (!ENT.test(t) || /^\s*(prova|aula|curso)/i.test(t)) ? 'estudo' : ENT.test(t) ? 'entrevista' : REUNIAO.test(t) ? 'reuniao' : '');
+  // O que preparar sozinho: entrevista com até 21 dias, o resto com até 7. Reunião que se repete só conta uma vez
+  function aPreparar(ev, hj, tem) {
+    const ate = n => { const d = new Date(hj + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }, v = new Set();
+    return ev.filter(e => { const k = chaveAg(e), tp = tipoAg(e.t); if (!tp || e.dia || e.livre || e.d < hj || e.d > ate(tp === 'entrevista' ? 21 : 7) || v.has(tituloAg(k))) return false; v.add(tituloAg(k)); return !tem(k); });
+  }
+  // Frases para traduzir ao vivo. A última fica aberta enquanto não chega a pontuação
+  const frases = t => String(t || '').trim().split(/(?<=[.!?…])\s+/).filter(Boolean);
   function troca(falas, n, trocas) {
     const pos = []; falas.forEach((f, i) => { if (f.n === n && !f.v) pos.push(i); }); const l = falas.slice();
-    for (const { i, de, para } of trocas) { const f = l[pos[i]]; if (f && f.x.includes(de)) l[pos[i]] = { ...f, x: f.x.replace(de, () => para), r: (f.r || []).concat([[de, para]]) }; }
+    for (const { i, de, para: p0 } of trocas) { const f = l[pos[i]], dep = f ? f.x[f.x.indexOf(de) + de.length] : '', para = /[.,!?]$/.test(p0) && /[.,!?]/.test(dep || '') ? p0.slice(0, -1) : p0; if (f && f.x.includes(de)) l[pos[i]] = { ...f, x: f.x.replace(de, () => para), r: (f.r || []).concat([[de, para]]) }; }
     return l;
   }
   const desfaz = (falas, i, k) => falas.map((f, j) => { if (j !== i) return f; const [de, para] = f.r[k], r = f.r.filter((_, q) => q !== k), o = { ...f, x: f.x.replace(para, () => de), r }; if (!r.length) delete o.r; return o; });
@@ -126,5 +154,5 @@
     for (let i = 0; i < am.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, am[i])) * 32767, true);
     return b.buffer;
   }
-  return { trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, desfaz, markdown, agenda, agora, wav, dataBR };
+  return { trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, emenda, frases, chaveAg, tituloAg, proximos, tipoAg, aPreparar, desfaz, markdown, agenda, agora, wav, dataBR };
 });

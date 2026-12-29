@@ -553,3 +553,7 @@ Cada card de lugar e de evento mostra vantagem, desvantagem e imagem; a ficha mo
 ## 29/12/2026: Reuniões com o menu aberto na gravação
 
 - Menu e outras transcrições durante a gravação, texto ao vivo em cima, "Mandar para a IA" em destaque, sem Contraponto, notas no fim, preparação com pauta e arquivos primeiro. Conserto da pesquisa na internet, que falhava em gravação sem preparo. Publicado na `main` com o OK do Alexandre.
+
+## 29/12/2026: Reuniões com tradução e agenda
+
+- Tradução ao vivo opcional, próximos eventos da agenda da Central com preparo, conversas passadas na resposta da IA, frases emendadas e telas mais curtas.
