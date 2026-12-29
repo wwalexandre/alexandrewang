@@ -562,4 +562,4 @@ Cada card de lugar e de evento mostra vantagem, desvantagem e imagem; a ficha mo
 
 ## 29/12/2026: arquivos pesados fora da Vercel
 
-- Cada deploy guardava cerca de 100 MB e a conta chegou a 75% dos 10 GB. Vídeos e motor de transcrição passam a sair do repositório `site-arquivos` (GitHub Pages), nos mesmos endereços do site. Cada deploy cai para cerca de 30 MB. Ainda sem publicar.
+- Cada deploy guardava cerca de 100 MB e a conta chegou a 75% dos 10 GB. Vídeos e motor de transcrição passam a sair do repositório `site-arquivos` (GitHub Pages), nos mesmos endereços do site. Cada deploy cai para cerca de 30 MB. Publicado na `main` com o OK do Alexandre.
