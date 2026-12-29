@@ -2,3 +2,7 @@
 powerbi/
 tests/
 .github/
+# Pesados: saem do repositorio site-arquivos (GitHub Pages), pelos rewrites do vercel.json
+assets/video/*.mp4
+reunioes/motor/*.bin
+reunioes/motor/*.wasm
