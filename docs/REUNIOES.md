@@ -133,3 +133,10 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 ## Testes
 
 `node tests/reunioes.mjs`, que também roda dentro do `checar_codigo.mjs`.
+
+## Gravação com o menu aberto (29/12/2026)
+
+- **Menu:** gravando, dá para abrir Reuniões, Preparar e Ajustes. A tela da gravação (`G.no`) sai da página e volta igual. Fora dela, uma faixa mostra o tempo e leva de volta. O botão Voltar só é segurado na tela da gravação. Treino e áudio antigo esperam a gravação terminar, por causa do microfone.
+- **Ordem da tela:** texto ao vivo, resposta, "Mandar para a IA" em destaque, botões menores e, no fim, as notas. "Me ajuda" e "Contraponto" saíram: o cartão ou conceito que já está no aparelho aparece na hora, enquanto a IA pensa. Sem internet, o mesmo botão usa os cartões.
+- **Pesquisar:** gravação sem preparo quebrava antes de sair do aparelho (`p.empresa` com `p` vazio), desde 27/12. Agora a página manda o fim da conversa, e `oQueBuscar` descobre a dúvida e escreve a busca, sem nome de pessoa nem de cliente. Se falhar, há "Pesquisar de novo".
+- **Preparar:** assunto, pauta e arquivos primeiro, com reunião e a data de hoje já marcadas. O treino vem depois.

@@ -371,6 +371,18 @@ await t('api: a pesquisa reveza os serviços e segue com o Google fora', async (
     fora = new Set(['google', '-20b', '120b']); let r = await W(); assert.deepEqual(r.j.fontes, ['exemplo.com']); fora.add('tavily'); r = await W(); assert.deepEqual(r.j.fontes, ['Wikipédia, Estoque']); fora.add('wiki'); assert.notEqual((await W()).s, 200);
   } finally { globalThis.fetch = antes; ks.forEach((k, i) => { if (v[i] === undefined) delete process.env[k]; else process.env[k] = v[i]; }); }
 });
+await t('api: pergunta que depende da conversa vira uma busca que se entende sozinha', async () => {
+  const antes = globalThis.fetch, v = [process.env.GROQ_API_KEY, process.env.TAVILY_API_KEY]; delete process.env.GROQ_API_KEY; delete process.env.TAVILY_API_KEY; let buscou = '', falha = false, leu = 0;
+  globalThis.fetch = (u, o) => { if (!String(u).includes(':generateContent')) return antes(u, o); const b = String(o.body), web = b.includes('google_search'); if (!web) { leu++; assert.ok(b.includes('ZEBRA')); if (falha) return Promise.resolve(new Response('{}', { status: 500 })); } else buscou = b;
+    return Promise.resolve(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: web ? 'Faça combo. (texto)\nLinha dois.' : JSON.stringify({ q: 'O que fazer com estoque perto do vencimento?', busca: 'ações para escoar estoque perto do vencimento' }) }] }, groundingMetadata: { groundingChunks: [{ web: { title: 'g.com' } }] } }] }))); };
+  const W = x => P({ acao: 'ajudar', id: ID, pedido: 'web', idioma: 'pt', trecho: 'E aí, o que você faria nesse caso?', conversa: 'O estoque do produto ZEBRA vence em dois meses e o canal está cheio.', ...x });
+  try {
+    let r = await W(); assert.equal(r.s, 200); assert.equal(r.j.q, 'O que fazer com estoque perto do vencimento?'); assert.equal(r.j.abre, 'Faça combo.'); assert.ok(buscou.includes('escoar estoque') && !buscou.includes('nesse caso') && !buscou.includes('ZEBRA'));
+    assert.equal((await W({ trecho: '' })).s, 200); assert.equal((await W({ trecho: '', conversa: '' })).s, 400);
+    falha = true; r = await W(); assert.equal(r.s, 200); assert.ok(buscou.includes('nesse caso')); assert.notEqual((await W({ trecho: '' })).s, 200);
+    leu = 0; assert.equal((await W({ para: 'Como?' })).s, 200); assert.equal(leu, 0);
+  } finally { globalThis.fetch = antes; ['GROQ_API_KEY', 'TAVILY_API_KEY'].forEach((k, i) => { if (v[i] !== undefined) process.env[k] = v[i]; }); }
+});
 await t('api: a pesquisa tira o ano colado em conselho e guarda o que é dado', async () => {
   const antes = globalThis.fetch, v = [process.env.GROQ_API_KEY, process.env.TAVILY_API_KEY]; delete process.env.GROQ_API_KEY; delete process.env.TAVILY_API_KEY; let linhas = [];
   globalThis.fetch = (u, o) => String(u).includes(':generateContent') ? Promise.resolve(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: ['Direto.', ...linhas].join('\n') }] }, groundingMetadata: { groundingChunks: [{ web: { title: 'g.com' } }] } }] }))) : antes(u, o);

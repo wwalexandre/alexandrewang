@@ -549,3 +549,7 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 
 Cada card de lugar e de evento mostra vantagem, desvantagem e imagem; a ficha mostra por que ir, com quem combina, o que fica perto e o link da nota no Google Maps. O texto vem do banco (lo_bal), nunca do arquivo público. 18 fotos novas do Wikimedia, com crédito.
 - 28/12/2026 (Londres): cada evento com foto própria e crédito dos autores, balanço dos eventos no link compartilhado, filtros por nota do Google e por lugar pouco badalado. Ainda sem publicar.
+
+## 29/12/2026: Reuniões com o menu aberto na gravação
+
+- Menu e outras transcrições durante a gravação, texto ao vivo em cima, "Mandar para a IA" em destaque, sem Contraponto, notas no fim, preparação com pauta e arquivos primeiro. Conserto da pesquisa na internet, que falhava em gravação sem preparo. Ainda sem publicar.
