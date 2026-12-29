@@ -202,8 +202,8 @@
     function ajuda() { if (!S) return; const t = (G.texto + ' ' + G.parcial).trim().slice(-900); if (t.length < 6) { S.atual = { aviso: semNet() ? 'Sem internet eu não consigo ouvir. Escreva a pergunta embaixo: os seus cartões respondem na hora.' : 'Ainda não ouvi nada. Fale ou espere a pergunta.' }; pinta(); if (semNet() && $('eP')) $('eP').focus(); return; } clearTimeout(rel); S.muda = null; responde(E.pergunta(t) || t.slice(-300), t, true); }
     // Pergunta escrita: vale mesmo quando o texto ao vivo não pegou
     function escrita(e) { e.preventDefault(); const c = $('eP'), t = c.value.trim(); if (!S || t.length < 6) return; c.value = ''; clearTimeout(rel); S.muda = null; if (semNet()) return responde(t, t, true, true); c.value = t; fundo(); }
-    // O serviço grátis recusa de vez em quando: tenta mais uma vez antes de avisar
-    async function socorro(id, v) { try { return await api('ajudar', id, v); } catch (e) { if (!/^(servico|tempo|cota)$/.test(e.message)) throw e; await new Promise(ok => setTimeout(ok, 1500)); return api('ajudar', id, v); } }
+    // O serviço grátis recusa de vez em quando: tenta mais uma vez antes de avisar. "dono" é a gravação que acabou de começar e ainda não chegou ao banco
+    async function socorro(id, v) { try { return await api('ajudar', id, v); } catch (e) { if (!/^(servico|tempo|cota|dono)$/.test(e.message)) throw e; await new Promise(ok => setTimeout(ok, 1500)); return api('ajudar', id, v); } }
     // As perguntas olham os últimos minutos da conversa, não só a última frase
     async function conselho() {
       if (!S) return; const s = S, t = (G.texto + ' ' + G.parcial).trim().slice(-3000), en = LG(E.idioma(t.slice(-600))), q = 'O que perguntar agora'; clearTimeout(rel); s.muda = null; const vez = ++s.vez;
