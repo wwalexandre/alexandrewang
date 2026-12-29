@@ -206,18 +206,19 @@
     LC.para(); form.erro = ''; form.abrindo = true; desenha(); const ja = segue ? await leVivo(id) : [];
     const vivo = { liga: null }; G = { id, titulo: m.titulo, segue: !!segue, notas: segue ? (solto.le(id) || muda_depois.l()[id] || {}).notas || '' : '', linhas: ja, comeco: null, texto: ja.map(x => x.x).join(' ').slice(-6000), parcial: '', aviso: '', av: '', onda: [], ent: ent || null, dica }; if (dica) EN.nova(G, ent ? ent.prep : null, !ent);
     try {
-      vivo.som = p => { if (vivo.liga) vivo.liga.som(p); }; vivo.para = () => vivo.liga && vivo.liga.para(); vivo.pausa = () => vivo.liga && vivo.liga.pausa();
+      vivo.som = p => { if (vivo.liga) vivo.liga.som(p); if (TV.it) TV.it.som(p); }; vivo.para = () => { calaInt(); return vivo.liga && vivo.liga.para(); }; vivo.pausa = () => vivo.liga && vivo.liga.pausa();
       g = await A.grava({ r: id, de: segue ? { n: segue.n, t: segue.s } : null, sistema: form.sistema, vivo, nivel: v => { G && G.onda.push(v); }, aviso: q => { if (!G) return; if (q === 'falando') { G.ouvi = true; if (navigator.vibrate) navigator.vibrate([300, 150, 300]); return pinta(); } G.aviso = { microfone: 'O microfone foi desligado. Encerre e grave de novo; o que já foi gravado está salvo.', mudo: 'O aparelho cortou o microfone, talvez por uma ligação.', sistema: 'O som do computador parou de ser compartilhado. O microfone continua gravando.', disco: 'Pouco espaço no aparelho. Encerre a gravação para não perder o que já foi dito.' }[q] || ''; pinta(); }, parte: () => { if (G && G.id === id && !G.fim) processa(id); } });
     } catch (e) { G = null; form.abrindo = false; form.erro = GERRO[e.message] || 'Não consegui começar a gravar. Tente de novo.'; return desenha(); }
     form.abrindo = false; G.g = g; const anota = () => aberta.poe({ id, titulo: m.titulo, inicio: m.inicio, dica: G.dica, sistema: form.sistema, ent: !!ent, prep: (ent && ent.prep && ent.prep.id) || '' }); anota(); parou = null; tranca(); desenha(); document.documentElement.classList.add('grav'); window.addEventListener('beforeunload', segura);
+    TV.s = []; ligaInt();
     // O texto ao vivo começa já. Não espera o banco, que numa rede ruim demora
-    vivo.liga = A.legenda({ token: () => api('vivo', null, { vocab: palavras(id), idiomas: A.IDIOMAS }), reserva: async x => (await A.transcreve({ curto: true, audio: new Blob([T.wav(x)], { type: 'audio/wav' }), mime: 'audio/wav', dur: x.length / 16000, vocab: palavras(id), liga: ligado, api: (a, y) => api(a, id, y), manda: y => manda(id, y) })).falas.map(f => f.x).join(' '), texto: (t, fim) => { if (!G || G.id !== id) return; if (!t && !fim) { G.parcial = ''; G.comeco = null; return pinta(); } t = T.trocaTexto(T.grafia(t), pares); const s = G.g.tempo(); if (G.comeco === null) G.comeco = Math.max(0, s - 1); if (fim) { G.linhas.push({ t: Math.round(G.comeco * 10) / 10, d: Math.round((s - G.comeco) * 10) / 10, x: t.trim() }); G.comeco = null; G.texto = (G.texto + ' ' + t.trim()).slice(-6000); G.parcial = ''; if (!G.fim) C.poe('vivo:' + id, G.linhas.slice()); } else G.parcial = t; guardaVivo(fim); pinta(); if (G.dica) EN.ouve(); }, aviso: t => { if (G) { G.av = t; pinta(); } } });
+    vivo.liga = A.legenda({ token: () => api('vivo', null, { vocab: palavras(id), idiomas: A.IDIOMAS }), reserva: async x => (await A.transcreve({ curto: true, audio: new Blob([T.wav(x)], { type: 'audio/wav' }), mime: 'audio/wav', dur: x.length / 16000, vocab: palavras(id), liga: ligado, api: (a, y) => api(a, id, y), manda: y => manda(id, y) })).falas.map(f => f.x).join(' '), texto: (t, fim) => { if (!G || G.id !== id) return; if (t) TV.mexeu = TV.mexeu.slice(-400).concat(performance.now()); if (!t && !fim) { G.parcial = ''; G.comeco = null; return pinta(); } t = T.trocaTexto(T.grafia(t), pares); const s = G.g.tempo(); if (G.comeco === null) G.comeco = Math.max(0, s - 1); if (fim) { G.linhas.push({ t: Math.round(G.comeco * 10) / 10, d: Math.round((s - G.comeco) * 10) / 10, x: t.trim() }); G.comeco = null; G.texto = (G.texto + ' ' + t.trim()).slice(-6000); G.parcial = ''; if (!G.fim) C.poe('vivo:' + id, G.linhas.slice()); } else G.parcial = t; guardaVivo(fim); pinta(); if (G.dica) EN.ouve(); }, aviso: t => { if (G) { G.av = t; pinta(); } } });
     if (ent) EN.marca(id, m.titulo.replace(/^Entrevista: /, ''), ent.prep).catch(() => {});
     if (segue) { processa(id); return; } try { espera.g(espera.l().filter(x => x.id !== m.id).concat(m)); if (L) L.unshift({ ...m, estado: 'gravando', duracao_s: 0, resumo: null }); await sobe(); } catch (e) { /* fica na lista de espera e sobe quando der */ }
   }
   const segura = e => { e.preventDefault(); e.returnValue = ''; };
   async function encerra() {
-    if (!G || G.fim) return; G.fim = true; tiraAviso(); const { id, notas, titulo, linhas, segue } = G; guardaVivo(true); if ($('gFim')) { $('gFim').disabled = true; $('gFim').textContent = 'Salvando'; }
+    if (!G || G.fim) return; resgata(true); G.fim = true; tiraAviso(); const { id, notas, titulo, linhas, segue } = G; guardaVivo(true); if ($('gFim')) { $('gFim').disabled = true; $('gFim').textContent = 'Salvando'; }
     const s = await G.g.para(), ult = G.parcial.trim(); if (ult) linhas.push({ t: Math.round((G.comeco || 0) * 10) / 10, d: 2, x: ult }); window.removeEventListener('beforeunload', segura); muda_depois.g(id, { duracao_s: Math.round(s), notas, ...(segue ? {} : { titulo }) }); await C.poe('vivo:' + id, linhas); solto.tira(); aberta.tira(); document.documentElement.classList.remove('grav');
     try { await Promise.race([sobe(), new Promise((ok, ruim) => setTimeout(() => ruim(new Error('tempo')), 8000))]); await rascunho(id, linhas); await C.tira('vivo:' + id); } catch (e) { st('Sem conexão. O áudio e as notas estão guardados neste aparelho.', true); }
     G = null; form = { titulo: '', sistema: form.sistema, dica: form.dica === 'nao' ? 'nao' : 'cartoes' };
@@ -277,30 +278,60 @@
     const pausa = bt('Pausar', () => (G.g.pausado() ? seguir() : pausar()), 'q', { id: 'gP' });
     return h('section.aovivo.comdica', null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando')), h('div.row.ctl', null, pausa, bt('Encerrar', encerrar, 'q', { id: 'gFim' }))), h('div.pausada', { id: 'gZ', role: 'alert', hidden: true }),
       h('canvas', { id: 'gO', 'aria-hidden': 'true' }), h('p.erro', { id: 'gA', role: 'alert' }),
-      h('div.cena' + (G.dica ? '' : '.so'), null, h('section.dito-v' + (TV.on ? '.comtra' : ''), null, h('div.cabv', null, h('h2', null, 'Ao vivo'), botaoTraduz()), h('p.leg', { id: 'gL' }, 'Fale, e o texto aparece aqui.'), h('p.g', { id: 'gV' })),
+      h('div.cena' + (G.dica ? '' : '.so'), null, h('section.dito-v' + (TV.on ? '.comtra' : ''), null, h('div.cabv', null, h('h2', null, 'Ao vivo'), botaoTraduz()), h('p.cabt', { 'aria-hidden': 'true' }, h('span', null, 'Original'), h('span', null, 'Português')), h('p.leg', { id: 'gL' }, 'Fale, e o texto aparece aqui.'), h('p.g', { id: 'gV' })),
         G.dica && h('section.dicas', { 'aria-label': 'Dicas para responder' }, EN.aoVivo(), !G.ent && h('p', null, bt('Desligar dicas', e => { G.dica = ''; EN.desliga(); const c = e.target.closest('.cena'); e.target.closest('section').remove(); c.classList.add('so'); $('tit').focus({ preventScroll: true }); }, 'lk')))),
       h('section.nts', null, h('h2', null, 'Suas notas'), h('textarea', { id: 'gN', maxlength: 20000, 'aria-label': 'Suas notas', placeholder: 'Anote só o que não pode esquecer. O resumo dá prioridade a isso.', input: e => { G.notas = e.target.value; muda_depois.g(G.id, { notas: G.notas }); guardaVivo(true); } }, G.notas)),
       h('p.g', null, window.AppReunioes ? 'O app segue gravando com a tela apagada enquanto o aviso estiver no topo. Faça um teste curto antes da primeira reunião importante.' : /iPhone|iPad|Android/.test(navigator.userAgent) ? 'Deixe o app aberto: se o celular bloquear ou você trocar de app, a gravação pode parar. Dentro dele, pode usar o menu à vontade.' : 'Pode trocar de aba ou usar o menu. Só não feche esta página.'));
   }
   // ---------- Traduzir ao vivo ----------
   // Uma opção só, desligada de início. Muda o que aparece aqui, nunca o texto guardado
-  const TV = { on: false, m: new Map(), indo: false, livre: 0, av: '' }; try { TV.on = localStorage.getItem('reunioes_traduz') === '1'; } catch (e) { /* começa desligada */ }
-  function falado() {
-    let id = 'pt'; const o = [], poe = (x, aberta) => { id = window.ReunioesEntrevista.falaEm(x, id); o.push({ x, id, aberta }); };
-    for (const l of G.linhas.slice(-40)) T.frases(l.x).forEach(x => poe(x, false)); const p = T.frases(G.parcial); p.forEach((x, i) => poe(x, i === p.length - 1 && !/[.!?…]$/.test(x))); return o;
+  // O intérprete traduz enquanto a pessoa fala. s: trechos da tela, em ordem, do intérprete (P) ou da tradução por texto (de, ate), que é a reserva
+  const TV = { on: false, m: new Map(), indo: false, livre: 0, av: '', it: null, s: [], ab: { n: 0 }, mexeu: [] }; try { TV.on = localStorage.getItem('reunioes_traduz') === '1'; } catch (e) { /* começa desligada */ }
+  const comInt = () => { const u = TV.s[TV.s.length - 1]; return u && u.P; };
+  function calaInt() { if (TV.it) TV.it.para(); TV.it = null; }
+  function ligaInt() {
+    if (!TV.on || !G || !G.g || TV.it) return; const g = G, vale = () => G === g && TV.it; if (!TV.s.length) TV.s = [{ de: Math.max(0, G.linhas.length - 40) }];
+    const c = navigator.connection; if (c && c.saveData) return; // economia de dados ligada no aparelho: fica a tradução por texto, que gasta quase nada
+    TV.it = A.interprete({
+      token: () => { if (semNet()) throw new Error('rede'); return api('vivo', null, { traduz: true, vocab: palavras(g.id) }); },
+      ouviu: (x, id, em) => { const P = vale() && comInt(); if (P) { P.ouviu(x, id, em); pinta(); } },
+      traduziu: (x, em) => { const P = vale() && comInt(); if (P) { P.traduziu(x, em); pinta(); } },
+      estado: ok => { if (!vale()) return; const u = TV.s[TV.s.length - 1]; if (ok && !(u && u.P)) { if (u) { u.ate = G.linhas.length; u.resto = G.parcial; } TV.s.push({ P: T.pares() }); TV.av = ''; } else if (!ok && u && u.P) TV.s.push({ de: G.linhas.length, pula: G.parcial }); if (TV.s.length > 12) TV.s.shift(); pinta(); }
+    });
   }
+  // O que só o intérprete ouviu entra no texto guardado, e mostra à versão final onde escutar de novo
+  // Espera o transcritor principal seguir adiante: numa queda ele ouve de novo, e a frase não pode entrar duas vezes
+  function resgata(tudo) {
+    const P = G && G.g && TV.it && comInt(); if (!P) return; const ja = performance.now();
+    for (const u of P.l) {
+      if (u.visto || (tudo !== true && (ja - u.em < 15000 || !(TV.mexeu[TV.mexeu.length - 1] > u.em + 3000)))) continue; u.visto = true; const x = T.trocaTexto(T.grafia(u.o), pares).trim(); if ((x.match(/\S+/g) || []).length < 4 || TV.mexeu.some(m => m > u.ini - 1500 && m < u.em + 1500) || T.lembra(x, G.linhas.slice(-6).map(l => l.x).join(' ') + ' ' + G.parcial) > 0.4) continue;
+      const s = G.g.tempo(), t = Math.max(0, s - (ja - u.ini) / 1000 - 1), n = { t: Math.round(t * 10) / 10, d: Math.round((u.em - u.ini) / 100) / 10 + 1, x }; let i = G.linhas.length; while (i && G.linhas[i - 1].t > n.t) i--; G.linhas.splice(i, 0, n); G.texto = (G.texto + ' ' + x).slice(-6000); if (!G.fim) C.poe('vivo:' + G.id, G.linhas.slice()); if (G.dica) EN.ouve();
+    }
+  }
+  setInterval(resgata, 1000);
+  function falado(s = { de: G.linhas.length - 40 }) {
+    let id = 'pt', p = s.ate === undefined ? G.parcial : s.resto || ''; const o = [], poe = (x, aberta) => { id = window.ReunioesEntrevista.falaEm(x, id); o.push({ x, id, aberta }); }, l = G.linhas.slice(Math.max(0, s.de), s.ate).slice(-40).map(x => x.x);
+    // O começo desta frase já apareceu pelo intérprete
+    if (s.pula) { const n = s.pula.trim().split(/\s+/).length, corta = x => (T.lembra(s.pula, x) > 0.6 ? x.trim().split(/\s+/).slice(n).join(' ') : x); if (l.length) l[0] = corta(l[0]); else p = corta(p); }
+    l.forEach(x => T.frases(x).forEach(y => poe(y, false))); p = T.frases(p); p.forEach((x, i) => poe(x, i === p.length - 1 && !/[.!?…]$/.test(x))); return o;
+  }
+  const daAberta = u => !!TV.ab.x && T.simples(u.x).split(/\s+/).slice(0, 3).join(' ') === T.simples(TV.ab.x).split(/\s+/).slice(0, 3).join(' '); // a tradução guardada é desta frase, e não da anterior
   async function traduz() {
-    if (!TV.on || !G || !G.g || TV.indo || semNet() || Date.now() < TV.livre) return; const g = G, l = falado(), falta = l.filter(u => u.id !== 'pt' && !u.aberta && !TV.m.has(u.x)).slice(-10); if (!falta.length) return;
-    TV.indo = true; TV.livre = Date.now() + 3000;
-    try { const fr = [...new Set(falta.map(u => u.x))], { r } = await api('traduzir', g.id, { frases: fr, antes: l.slice(0, l.indexOf(falta[0])).slice(-3).map(u => u.x).join(' ').slice(-400), vocab: palavras(g.id) }); fr.forEach((x, i) => TV.m.set(x, r[i])); TV.av = ''; }
+    if (!TV.on || !G || !G.g || TV.indo || comInt() || semNet() || Date.now() < TV.livre) return; const n = u => (u.x.match(/\S+/g) || []).length, g = G, l = falado(TV.s[TV.s.length - 1]), falta = l.filter(u => u.id !== 'pt' && !u.aberta && !TV.m.has(u.x)).slice(-10), ab = l[l.length - 1];
+    // Fala corrida: não espera a frase fechar, traduz o que já deu a cada 6 palavras novas
+    if (ab && ab.aberta && ab.id !== 'pt' && n(ab) >= 6 && (!daAberta(ab) || n(ab) >= TV.ab.n + 6)) falta.push(ab); if (!falta.length) return;
+    TV.indo = true; TV.livre = Date.now() + 2000;
+    try { const fr = [...new Set(falta.map(u => u.x))], { r } = await api('traduzir', g.id, { frases: fr, antes: l.slice(0, l.indexOf(falta[0])).slice(-3).map(u => u.x).join(' ').slice(-400), vocab: palavras(g.id) }); fr.forEach((x, i) => TV.m.set(x, r[i])); if (falta.includes(ab) && ab.aberta) TV.ab = { n: n(ab), x: ab.x, r: r[fr.indexOf(ab.x)] }; else if (!ab || !ab.aberta) TV.ab = { n: 0 }; TV.av = ''; }
     catch (e) { TV.livre = Date.now() + (e.message === 'dono' ? 1500 : 9000); if (e.message !== 'dono') TV.av = 'A tradução parou. Tento de novo sozinho.'; }
     TV.indo = false; if (G === g) pinta();
   }
   setInterval(traduz, 800);
-  const traduzido = () => falado().flatMap(u => u.id === 'pt' ? [u.aberta ? h('span', null, u.x) : u.x, ' '] : TV.m.has(u.x) && TV.m.get(u.x) !== u.x ? h('span.tra', null, TV.m.get(u.x), h('small', { lang: u.id }, u.x)) : [h('span', { lang: u.id }, u.x), ' ']);
-  const botaoTraduz = () => bt('Traduzir', e => { TV.on = !TV.on; TV.av = ''; TV.livre = 0; try { localStorage.setItem('reunioes_traduz', TV.on ? '1' : ''); } catch (x) { /* vale só agora */ } e.target.setAttribute('aria-pressed', String(TV.on)); e.target.closest('.dito-v').classList.toggle('comtra', TV.on); pinta(); traduz(); }, 'trd', { id: 'gT', 'aria-pressed': String(TV.on), title: 'Mostra em português o que for dito em inglês ou espanhol' });
+  // Original à esquerda e português à direita. O que já foi dito em português ocupa a linha inteira
+  const lado = (o, id, p) => h('span.tra', null, h('span', { lang: id }, o), h('b', null, p || '…'));
+  const traduzido = () => (TV.s.length ? TV.s : [undefined]).slice(-6).flatMap(s => s && s.P ? s.P.l.slice(-40).map(u => u.id === 'pt' ? h('span.dpt', null, T.trocaTexto(T.grafia(u.o), pares)) : lado(T.trocaTexto(T.grafia(u.o), pares), u.id, u.p)) : falado(s).map(u => u.id === 'pt' ? h('span.dpt', null, u.x) : lado(u.x, u.id, TV.m.get(u.x) || (u.aberta && daAberta(u) && TV.ab.r) || '')));
+  const botaoTraduz = () => bt('Traduzir', e => { TV.on = !TV.on; TV.av = ''; TV.livre = 0; try { localStorage.setItem('reunioes_traduz', TV.on ? '1' : ''); } catch (x) { /* vale só agora */ } e.target.setAttribute('aria-pressed', String(TV.on)); e.target.closest('.dito-v').classList.toggle('comtra', TV.on); if (TV.on) ligaInt(); else { calaInt(); TV.s = []; } pinta(); traduz(); }, 'trd', { id: 'gT', 'aria-pressed': String(TV.on), title: 'Mostra em português o que for dito em inglês ou espanhol' });
   function pinta() {
-    if (!G || !$('gL')) return; const z = $('gZ'), em = !!G.pausou; if (!em) G.ouvi = false; if (z && (z.hidden === em || (G.ouvi && !z.dataset.o))) { z.hidden = !em; z.dataset.o = G.ouvi ? '1' : ''; $('gP').textContent = em ? 'Continuar' : 'Pausar'; z.replaceChildren(...(em ? [h('p', null, h('b', null, G.ouvi ? 'Tem gente falando e a gravação está em pausa.' : 'Em pausa desde ' + horaSP(G.pausou).replace(':', 'h') + '.'), ' O que for dito agora não é gravado. O texto até aqui está guardado.'), bt('Continuar gravando', seguir, 'rec', { id: 'gSeg' })] : [])); } if (G.texto || G.parcial) { const p = $('gL'); p.replaceChildren(...(TV.on ? traduzido() : [G.texto, ' ', h('span', null, G.parcial)])); p.scrollTop = p.scrollHeight; } $('gV').textContent = [G.av, TV.on && (semNet() ? 'A tradução volta com a internet.' : TV.av)].filter(Boolean).join(' '); $('gA').textContent = G.aviso; if (G.dica && $('eA') && !$('eA').firstChild) EN.pinta();
+    if (!G || !$('gL')) return; const z = $('gZ'), em = !!G.pausou; if (!em) G.ouvi = false; if (z && (z.hidden === em || (G.ouvi && !z.dataset.o))) { z.hidden = !em; z.dataset.o = G.ouvi ? '1' : ''; $('gP').textContent = em ? 'Continuar' : 'Pausar'; z.replaceChildren(...(em ? [h('p', null, h('b', null, G.ouvi ? 'Tem gente falando e a gravação está em pausa.' : 'Em pausa desde ' + horaSP(G.pausou).replace(':', 'h') + '.'), ' O que for dito agora não é gravado. O texto até aqui está guardado.'), bt('Continuar gravando', seguir, 'rec', { id: 'gSeg' })] : [])); } if (G.texto || G.parcial || comInt()) { const p = $('gL'); p.replaceChildren(...(TV.on ? traduzido() : [G.texto, ' ', h('span', null, G.parcial)])); p.scrollTop = p.scrollHeight; } $('gV').textContent = [G.av, TV.on && (semNet() ? 'A tradução volta com a internet.' : TV.av)].filter(Boolean).join(' '); $('gA').textContent = G.aviso; if (G.dica && $('eA') && !$('eA').firstChild) EN.pinta();
   }
   function onda() {
     if (!G || !G.g) return; const fora = $('gH2'); if (fora) { fora.textContent = T.relogio(G.g.tempo()); $('gE2').textContent = G.g.pausado() ? 'Em pausa' : 'Gravando'; }

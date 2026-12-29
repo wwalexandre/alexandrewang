@@ -98,8 +98,10 @@ async function revisar(m, b) {
   return { trocas: a.map(c => ({ i: +(c && c.linha), de: texto(c && c.de, 200), para: limpa(texto(c && c.para, 200)) })).filter(c => l[c.i] && l[c.i].x.includes(c.de) && podeTrocar(l[c.i].x, c.de, c.para, v)).slice(0, 40) };
 }
 
+// O intérprete ouve e traduz sem esperar o fim da frase. Ele só trabalha com som na volta: o app usa o texto e descarta a voz
+const FICAM = ['MAPE', 'S&OP', 'SKU', 'SAP', 'IBP', 'KPI', 'forecast', 'lead time', 'FEFO', 'sell-in', 'sell-out', 'Power BI'], INTERPRETE = v => ({ systemInstruction: { parts: [{ text: 'Reunião de trabalho sobre planejamento, supply chain e dados. Traduza para português do Brasil. Estes termos e nomes podem ser ditos e ficam como estão, sem traduzir: ' + [...new Set(FICAM.concat(v))].slice(0, 70).join(', ') + '. Dias, prazos e números nunca mudam.' }] }, model: 'models/gemini-4-live-translate', inputAudioTranscription: {}, outputAudioTranscription: {}, generationConfig: { responseModalities: ['AUDIO'], translationConfig: { targetLanguageCode: 'pt-BR', echoTargetLanguage: false } } });
 async function vivo(b) {
-  const v = vocab(b.vocab), setup = { model: VIVO, generationConfig: { responseModalities: ['TEXT'] }, inputAudioTranscription: { languageCodes: lista(b.idiomas).filter(x => /^[a-z]{2}-[A-Z]{2}$/.test(x)).slice(0, 4), ...(v.length ? { customVocabulary: v } : {}) } };
+  const v = vocab(b.vocab), setup = b.traduz === true ? INTERPRETE(v) : { model: VIVO, generationConfig: { responseModalities: ['TEXT'] }, inputAudioTranscription: { languageCodes: lista(b.idiomas).filter(x => /^[a-z]{2}-[A-Z]{2}$/.test(x)).slice(0, 4), ...(v.length ? { customVocabulary: v } : {}) } };
   const r = await pede(G + 'v1beta/auth_tokens', { method: 'POST', headers: cabG(), body: JSON.stringify({ uses: 1, expireTime: new Date(Date.now() + 12 * 6e4).toISOString(), bidiGenerateContentSetup: setup }) }, 9000);
   const j = await r.json().catch(() => ({})); if (!r.ok || !j.name) throw recusa(r); return { token: j.name, setup };
 }
