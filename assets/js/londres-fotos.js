@@ -249,5 +249,96 @@ window.LondresFotos = {
   "Philafrenzy",
   "CC BY-SA 4.0",
   "https://commons.wikimedia.org/wiki/File:London_Review_Bookshop_14-16_Bury_Place,_London_WC1A_2JL.jpg"
+ ],
+ "lan": [
+  "Richard Webb",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Raeburn_Place_-_geograph.org.uk_-_7436852.jpg"
+ ],
+ "n-alnwick-castle": [
+  "Dr.Haus",
+  "CC BY-SA 3.0",
+  "https://commons.wikimedia.org/wiki/File:Alnwick_Castle_2011.JPG"
+ ],
+ "n-black-medicine-coffee-edimburgo": [
+  "JThomas",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Nicolson_Street,_Edinburgh_EH8_-_geograph.org.uk_-_5475082.jpg"
+ ],
+ "n-clachaig-inn-glen-coe": [
+  "Euan Nelson",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Clachaig_Inn,_Glencoe_-_geograph.org.uk_-_4673870.jpg"
+ ],
+ "n-department-of-magic-edimburgo": [
+  "morebyless",
+  "CC BY 2.0",
+  "https://commons.wikimedia.org/wiki/File:Blair_Street,_Edinburgh_(14243221911).jpg"
+ ],
+ "n-goodwins-court-knockturn-alley": [
+  "DiscoA340",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:St._Martin%27s_Lane,_London_(December_2023)_04.jpg"
+ ],
+ "n-greyfriars-kirkyard": [
+  "Scglossop1",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:Greyfriars_Kirkyard,_Edinburgh_2.jpg"
+ ],
+ "n-leicester-square-harry-potter-statue": [
+  "DiscoA340",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:Leicester_Square_(August_2023)_19.jpg"
+ ],
+ "n-museum-context-edimburgo": [
+  "Ludovic Delot",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:Colourful_shopfronts_on_Victoria_Street,_Edinburgh_(2026-11-08,_LDLT0166).jpg"
+ ],
+ "n-palace-theatre-cursed-child": [
+  "Ricardalovesmonuments",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:Palace_Theatre_Cambridge_Circus_London_(1).jpg"
+ ],
+ "n-steall-falls-glen-nevis": [
+  "Jim Barton",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Upper_part_of_An_Steall,_Glen_Nevis_-_geograph.org.uk_-_3750881.jpg"
+ ],
+ "n-viaduto-de-glenfinnan": [
+  "de:Benutzer:Nicolas17",
+  "CC BY-SA 2.5",
+  "https://commons.wikimedia.org/wiki/File:Glenfinnan_Viaduct.jpg"
+ ],
+ "n-vu-from-the-tower-afternoon-tea": [
+  "Peter Trimming",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:View_Towards_the_City_of_London_-_geograph.org.uk_-_1771231.jpg"
+ ],
+ "e-hampton": [
+  "Tilman2007",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:Hampton_Court_Palace,_West_Front_Richmond_upon_Thames_1193127_20230823_0045.jpg"
+ ],
+ "e-hyde": [
+  "Ermell",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:London_Hyde_Park_riders-20130715-RM-130028.jpg"
+ ],
+ "e-lyric": [
+  "Alan Hughes",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:Lyric_Theatre,_Hammersmith_-_geograph.org.uk_-_7981045.jpg"
+ ],
+ "e-kings": [
+  "Anthony O'Neil",
+  "CC BY-SA 2.0",
+  "https://commons.wikimedia.org/wiki/File:King%27s_Theatre,_Edinburgh_-_geograph.org.uk_-_5081161.jpg"
+ ],
+ "e-wimbledon": [
+  "GATORFAN2525",
+  "CC BY-SA 4.0",
+  "https://commons.wikimedia.org/wiki/File:Wimbledon_Centre_Court_(May_15,_2019).jpg"
  ]
 };
+window.LondresFotosRua = ["lan", "n-black-medicine-coffee-edimburgo", "n-department-of-magic-edimburgo", "n-goodwins-court-knockturn-alley", "n-leicester-square-harry-potter-statue", "n-museum-context-edimburgo"];

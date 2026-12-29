@@ -544,3 +544,7 @@ Ao terminar um trabalho, acrescente as linhas do dia no fim deste arquivo, no me
 - Card do Microsoft AI Foundry (PT e EN): o agente passou a se chamar CaixaCerto no site, e o link do Foundry, que pedia login, virou uma imagem com prints reais do teste (dados fictícios). Publicado na `main` em 28/12/2026 com o OK do Alexandre.
 - 28/12/2026: card do Databricks Fundamentals (Databricks Academy) em PT e EN, com a imagem do certificado; contagem de certificações foi para 11.
 - 28/12/2026: currículos PT e EN do site ganharam o link clicável do site no topo (?ref=curriculo) e a seção de cursos recentes.
+
+## 28/12/2026: Londres com a favor, contra e foto em todos os cards
+
+Cada card de lugar e de evento mostra vantagem, desvantagem e imagem; a ficha mostra por que ir, com quem combina, o que fica perto e o link da nota no Google Maps. O texto vem do banco (lo_bal), nunca do arquivo público. 18 fotos novas do Wikimedia, com crédito.

@@ -24,7 +24,10 @@ window.LondresNovidades = { cria(A) {
 
   function cartao(e) {
     const D = diasDe(e), v = dec(e), id = e.id, ro = A.ro();
-    return h('li.nv' + (v.v ? '.' + v.v : ''), { id: 'ev-' + id }, h('div.nv-q', null, h('b', null, quando(e)), h('span', null, TP[e.tipo] || '')), h('div', null, h('h3', null, e.nome), h('p.g', null, e.onde + (e.hora ? ', ' + e.hora : '')), h('p', null, e.texto), h('p', null, h('b', null, e.preco)), e.aviso && h('p.nv-a', null, e.aviso),
+    // Foto do lugar do evento (lo_bal.ft). Evento novo, ainda sem balanço, usa uma vista da cidade
+    const b = A.bal(id), img = A.foto(b.ft || 'sky', 'Foto: ' + e.onde);
+    return h('li.nv' + (v.v ? '.' + v.v : ''), { id: 'ev-' + id }, h('div.nv-q', null, h('b', null, quando(e)), h('span', null, TP[e.tipo] || '')), h('div', null, img && h('div.nv-f', null, img), h('h3', null, e.nome), h('p.g', null, e.onde + (e.hora ? ', ' + e.hora : '')), h('p', null, e.texto), h('p', null, h('b', null, e.preco)), e.aviso && h('p.nv-a', null, e.aviso),
+      (b.v || b.c) && h('ul.bal', null, b.v && h('li.pro', null, h('span.so', null, 'A favor: '), b.v), b.c && h('li.con', null, h('span.so', null, 'Contra: '), b.c)),
       !ro && (v.v === 'quero' ? h('p.nv-d', null, h('label', { for: 'dd' + id }, 'No roteiro em '), h('select', { id: 'dd' + id, change: x => poe('lo_evd', id, { ...v, d: x.target.value }) }, D.map(d => h('option', { value: d, selected: d === diaDe(e) }, br(d) + ', ' + sem(d)))), bt('Tirar do roteiro', () => poe('lo_evd', id, {}), 'lk', { id: 'ex' + id }))
         : v.v === 'nao' ? h('p', null, bt('Voltar para a lista', () => poe('lo_evd', id, {}), 'lk', { id: 'ex' + id }))
         : h('div.row', null, bt('Queremos ir', () => poe('lo_evd', id, { v: 'quero', d: diaDe(e), at: hj() }), 'p', { id: 'eq' + id, 'aria-label': 'Queremos ir: ' + e.nome }), bt('Não', () => poe('lo_evd', id, { v: 'nao', at: hj() }), 'q', { id: 'en' + id, 'aria-label': 'Não quero: ' + e.nome }))),

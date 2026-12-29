@@ -186,3 +186,14 @@ button:active,.b:active,.leg button:active,.linha:active,.fdia:active{transform:
 .vt-f[data-v=quase-quero] .sim,.vt-f[data-v=quase-nao] .nao{opacity:.55}.vt-f[data-v=quero] .sim{opacity:1;transform:rotate(-8deg) scale(1.08)}.vt-f[data-v=nao] .nao{opacity:1;transform:rotate(8deg) scale(1.08)}
 .vt.vem .vt-f{animation:vtVem .3s cubic-bezier(.2,.8,.2,1) both}.vt.vem .vt-c{animation:fotoEntra .3s ease both}@keyframes vtVem{from{opacity:0;transform:translateY(26px) scale(.94)}}
 @media(prefers-reduced-motion:reduce){.pano{display:none}.bus svg{transition:none!important}.porta:hover img,.porta:hover b,.porta:hover small,.capa .cf,.lu:is(:hover,.aceso) .lf img,.lu:is(:hover,.aceso) .lt h3,.pino.sobe .pin{transform:none}}
+
+/* A favor e contra: no card em duas linhas, na ficha em duas colunas. O sinal diz qual é, não só a cor */
+.bal{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;font-size:.9rem;line-height:1.4}
+.bal li{position:relative;padding-left:18px}.bal .so{font-weight:700}
+.bal li::before{font-weight:700;position:absolute;left:0}
+.bal .pro::before{content:'+';color:#1f7a45}.bal .con::before{content:'\2212';color:#c22f35}
+.fi-pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:10px 0}
+.fi-pc>div{border-left:4px solid #1f7a45;padding:2px 0 2px 12px}.fi-pc>.con{border-color:#c22f35}
+.fi-pc h4{margin:0 0 4px;font-size:.95rem}.fi-pc p{margin:0 0 4px}
+.lf{position:relative}.lr{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font-size:.75rem;pointer-events:none}
+.nv-f{aspect-ratio:3/2;max-width:360px;margin-bottom:10px;overflow:hidden;border-radius:10px}.nv-f img{width:100%;height:100%;object-fit:cover;display:block}

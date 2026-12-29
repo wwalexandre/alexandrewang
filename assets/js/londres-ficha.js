@@ -45,7 +45,15 @@
       const linhaD = (k, ...c) => c.some(Boolean) && h('div', null, h('dt', null, k), h('dd', null, c));
       const perto = !v.d && x.lat ? A.todos().filter(y => y.id !== x.id && y.lat && diaDe(y) && !fechado(x, diaDe(y))).map(y => ({ y, k: km(x, y) })).sort((a, b) => a.k - b.k)[0] : null;
       const grana = d.q && (/^Grátis/.test(d.q) && pr === 'Grátis' || pr === 'Preço a confirmar') ? d.q : [h('b', null, pr), d.q ? '. ' + d.q : ''];
+      const b = A.bal(x), fc = b.f || d.s || x.u;
+      const junto = x.lat ? A.todos().filter(y => y.id !== x.id && y.lat && km(x, y) < 1.6).sort((a, c) => km(x, a) - km(x, c)).slice(0, 3) : [];
       return h('div.fi-c', null, h('p.fi-r', null, A.regiao(x)), h('h2', { id: 'fiT', tabindex: '-1' }, x.n), h('p.fi-x', null, x.x),
+        h('section.fi-b', null, h('h3', null, 'Vale a pena?'),
+          b.w && h('p', null, h('b', null, 'Por que ir. '), b.w),
+          b.v || b.c ? h('div.fi-pc', null, b.v && h('div.pro', null, h('h4', null, 'A favor'), h('p', null, b.v)), b.c && h('div.con', null, h('h4', null, 'Contra'), h('p', null, b.c), fc && h('p', null, fora(fc, 'De onde veio')))) : h('p.g', null, 'Ainda sem vantagem e desvantagem pesquisadas.'),
+          b.p && h('p', null, h('b', null, 'Combina com: '), b.p),
+          junto.length > 0 && h('p', null, h('b', null, 'Fica perto de: '), junto.map((y, i) => [i ? ', ' : '', bt(y.n, () => troca(y.id), 'lk', { id: 'fj' + i }), ' (' + pe(km(x, y)) + ' min a pé)'])),
+          mapaM && h('p', null, fora(mapaM, 'Ver nota e avaliações no Google Maps'))),
         f && h('p.aviso', null, 'Fecha ' + DIAS[semana(v.d)] + ', e está marcado para ' + br(v.d) + '. Escolha outro dia.'),
         h('dl.fi-d', null,
           v.d && linhaD('Seu dia', br(v.d) + ', ' + sem(v.d) + (v.n > 1 ? '. É o ' + (v.i + 1) + 'º de ' + v.n + ' lugares' : '')),
