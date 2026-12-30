@@ -138,3 +138,4 @@ body:has(#volta) #st{top:calc(16px + env(safe-area-inset-top));bottom:auto!impor
 main footer .mais{flex:1 1 100%}.pan .faixa{margin-top:4px}.cor0{margin:0 0 8px}.duo2{margin-bottom:26px}.duo2 button{min-width:120px}
 @media(max-width:820px){.cena .comtra .leg{height:min(40vh,330px);font-size:17px}.comtra .cabt,.leg .tra{gap:0 10px}.dia a{padding:8px 0}.duo2 button{flex:1}.ajudas .q,.ajudas .arq.q{font-size:15px;padding:4px 6px}}
 @media(prefers-reduced-motion:reduce){.ajudas #eIA{animation:none!important;box-shadow:0 0 0 4px rgba(255,201,143,.55)}}
+.onda{display:flex;align-items:center;justify-content:space-between;gap:16px}.trd{white-space:nowrap}.trd:before{flex:none}.filma{grid-column:1/-1}.op.filma{border-top:1px solid var(--l);margin-top:6px;padding-top:14px}p.filma .q{display:block;margin-top:10px}.filme{margin:24px 0}.filme b,.filme small{display:block;overflow-wrap:anywhere}.filme video{width:100%;margin-top:12px;border-radius:8px;background:#000}

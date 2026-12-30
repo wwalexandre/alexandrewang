@@ -483,4 +483,22 @@ await t('api: a resposta completa usa a conversa passada só quando é do mesmo 
   texto = J('1'); saiu.length = 0; let r = await W(); assert.equal(r.s, 200); assert.equal(r.j.antes, 'Cobertura do canal, 20/12'); assert.ok(saiu.find(x => x.u.includes(':generateContent')).b.includes('ZEBRA')); texto = J('2'); r = await W(); assert.equal(r.j.antes, undefined); texto = J(''); r = await W(); assert.equal(r.j.antes, undefined);
 });
 
+await t('vídeo da tela: nome padronizado, tamanho par e janela que muda de tamanho', () => {
+  const V = req('../assets/js/reunioes-video.js'), d = { dia: '2026-12-30', hora: '14:05', titulo: 'S&OP: "janeiro" 1/2.', v: 1, fim: '.mp4' };
+  assert.equal(V.nome(d), '2026-12-30 14h05 S&OP janeiro 1 2.mp4'); assert.equal(V.nome({ ...d, v: 2 }, true), 'Gravação de reunião 2026-12-30 14h05 S&OP janeiro 1 2 parte 2.mp4'); assert.equal(V.nome({ ...d, titulo: '' }), '2026-12-30 14h05.mp4'); assert.equal(V.nome({ ...d, titulo: 'Reunião de 30/12, 14h05' }), '2026-12-30 14h05 Reunião.mp4');
+  assert.deepEqual(V.medida(1921, 1081), { w: 1920, h: 1080 }); assert.deepEqual(V.medida(2560, 1600), { w: 1920, h: 1200 }); assert.deepEqual(V.medida(901, 701), { w: 902, h: 702 });
+  assert.deepEqual(V.encaixa(900, 1200, 1920, 1080), { x: 555, y: 0, w: 810, h: 1080 }); assert.deepEqual(V.encaixa(800, 600, 1920, 1080), { x: 560, y: 240, w: 800, h: 600 });
+  assert.deepEqual(V.quadroDe({ displaySurface: 'window', width: 800, height: 600 }, { w: 1920, h: 1080 }), { w: 1920, h: 1080 }); assert.deepEqual(V.quadroDe({ displaySurface: 'monitor', width: 1366, height: 768 }, { w: 1, h: 1 }), { w: 1366, h: 768 });
+});
+
+await t('vídeo da tela: o índice refeito aponta para os mesmos bytes e traz a duração', async () => {
+  const V = req('../assets/js/reunioes-video.js'), n4 = (...l) => { const b = Buffer.alloc(l.length * 4); l.forEach((x, i) => b.writeUInt32BE(x, i * 4)); return b; }, cx = (k, ...p) => { const b = Buffer.concat(p); return Buffer.concat([n4(b.length + 8), Buffer.from(k), b]); };
+  const vazias = ['stts', 'stsc', 'stco'].map(k => cx(k, n4(0, 0))), moov = cx('moov', cx('mvhd', n4(0, 0, 0, 1000, 0)), cx('trak', cx('tkhd', n4(3, 0, 0, 1, 0, 0, 0)), cx('mdia', cx('mdhd', n4(0, 0, 0, 30000, 0, 0)), cx('minf', cx('stbl', cx('stsd', n4(0, 0)), cx('stsz', n4(0, 0, 0)), ...vazias)))), cx('mvex', cx('trex', n4(0, 1, 1, 0, 0, 0))));
+  const fatia = (base, l) => { const f = d => cx('moof', cx('mfhd', n4(0, 1)), cx('traf', cx('tfhd', n4(0x20020, 1, 0x1010000)), cx('tfdt', n4(0, base)), cx('trun', n4(0x305, l.length, d, 0x2000000), ...l.map(x => n4(6000, x.length))))), z = f(0).length; return Buffer.concat([f(z + 8), cx('mdat', Buffer.from(l.join('')))]); };
+  const cru = Buffer.concat([cx('ftyp', Buffer.from('isom')), moov, fatia(0, ['AAA', 'bb']), fatia(15000, ['CCCC', 'd'])]), le = async x => { const b = await V.arruma(new Blob([x])); return b && Buffer.from(await b.arrayBuffer()); }, acha = (b, k) => b.indexOf(k) + 4, b = await le(cru);
+  assert.ok(!b.includes('moof') && !b.includes('mvex')); const o = acha(b, 'co64') + 8; assert.equal(b.readUInt32BE(o - 4), 2); const [x, y] = [0, 8].map(i => Number(b.readBigUInt64BE(o + i))); assert.equal(b.toString('latin1', x, x + 5), 'AAAbb'); assert.equal(b.toString('latin1', y, y + 5), 'CCCCd');
+  assert.equal(b.readUInt32BE(acha(b, 'mvhd') + 16), 900); assert.equal(b.readUInt32BE(acha(b, 'mdhd') + 16), 27000); assert.deepEqual([4, 8, 12].map(i => b.readUInt32BE(acha(b, 'stss') + i)), [2, 1, 3]); // o salto entre as fatias entra na duração
+  assert.ok((await le(cru.subarray(0, cru.length - 2))).includes('AAAbb')); assert.equal(await le(Buffer.from('isto não é um vídeo, é só texto')), null);
+});
+
 console.log(n + ' verificações certas em Reuniões.');

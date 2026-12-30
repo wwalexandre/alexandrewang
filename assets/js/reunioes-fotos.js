@@ -63,13 +63,17 @@
     let minha = null, janela = null;
     async function quadro(t) {
       if (window.ImageCapture) try { return await Promise.race([new window.ImageCapture(t).grabFrame(), sono(900).then(() => { throw new Error('tempo'); })]); } catch (e) { /* tela parada não manda quadro novo: usa o último, pelo vídeo */ }
-      const v = document.createElement('video'); v.muted = true; v.srcObject = new MediaStream([t]); await v.play(); for (let i = 0; i < 40 && !(v.videoWidth && v.readyState > 1); i++) await sono(50); const b = await createImageBitmap(v); v.srcObject = null; return b;
+      const v = document.createElement('video'); v.muted = true; v.srcObject = new MediaStream([t]); await Promise.race([v.play(), sono(1500)]); for (let i = 0; i < 40 && !(v.videoWidth && v.readyState > 1); i++) await sono(50); const b = await createImageBitmap(v); v.srcObject = null; return b;
+    }
+    // A tela já compartilhada serve. Sem ela, pede uma vez e guarda até encerrar
+    async function pega(id) {
+      const t = tela(id) || minha; if (t && t.readyState === 'live') return t;
+      const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 2, width: { max: 2560 }, height: { max: 1600 } }, audio: false }).catch(() => null); if (!s) return null; minha = s.getVideoTracks()[0]; await sono(500); return minha;
     }
     async function print(id) {
       const e = areas.get(id); if (!e || e.tirando) return; e.tirando = true;
       try {
-        let t = tela(id) || (minha && minha.readyState === 'live' ? minha : null);
-        if (!t) { const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 2, width: { max: 2560 }, height: { max: 1600 } }, audio: false }).catch(() => null); if (!s) { st('Print cancelado: nenhuma tela foi escolhida.'); return; } t = minha = s.getVideoTracks()[0]; await sono(500); }
+        const t = await pega(id); if (!t) { st('Print cancelado: nenhuma tela foi escolhida.'); return; }
         const q = await quadro(t), c = document.createElement('canvas'); c.width = q.width || q.videoWidth; c.height = q.height || q.videoHeight; c.getContext('2d').drawImage(q, 0, 0); if (q.close) q.close(); if (segundo(id) == null) solta();
         await poe(e, [await new Promise(ok => c.toBlob(ok, 'image/png'))]);
       } catch (x) { st('O print não saiu. Tente de novo.', true); } finally { e.tirando = false; }
@@ -121,7 +125,7 @@
     // O print colado vai para a nota em qualquer lugar da tela da gravação
     document.addEventListener('paste', ev => { const l = [...((ev.clipboardData || {}).files || [])].filter(f => /^image\//.test(f.type)), e = l.length && [...areas.values()].find(x => x.no.isConnected); if (e) { ev.preventDefault(); poe(e, l); } });
     const podeFlutuar = () => podeTela() && !!window.documentPictureInPicture;
-    return { area, apaga, sobe, leitura, espera, vista, print, flutua, podeFlutuar, fecha };
+    return { area, apaga, sobe, leitura, espera, vista, print, pega, aberta: () => !!(minha && minha.readyState === 'live'), quadro, flutua, podeFlutuar, fecha };
   }
   const tudo = { monta, nome, leNome, medida }; if (typeof module === 'object' && module.exports) module.exports = tudo; else window.ReunioesFotos = tudo;
 })();

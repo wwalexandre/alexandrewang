@@ -161,8 +161,8 @@
     tiq = setInterval(() => { if (!pausado && tempo() - rec.t0 >= PARTE) vira(); }, 1000);
     return {
       tempo, pausado: () => pausado,
-      // A imagem da tela compartilhada só é usada se a pessoa pede um print. Nunca é gravada
-      tela: () => (tela && !acabou ? tela.getVideoTracks()[0] : null),
+      // A imagem da tela compartilhada só é usada se a pessoa pede um print ou liga o vídeo da tela
+      tela: () => (tela && !acabou ? tela.getVideoTracks()[0] : null), som: () => som,
       // Só dá para saber no computador, onde o som da chamada chega separado do microfone. Enquanto a chamada não fez som nenhum, vale o microfone
       outroCalado: () => !!olho && ouviu > 0 && performance.now() - ouviu > 4000,
       pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; falou = 0; rec.pause(); try { rec.requestData(); } catch (e) { /* já guardou */ } nivel(0); if (vivo && vivo.pausa) vivo.pausa(); },

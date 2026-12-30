@@ -183,6 +183,18 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Rodízio:** Gemini Flash-Lite 3.5, Flash-Lite 3.1, Groq (`qwen/qwen3.8-27b`) e três modelos `:free` do OpenRouter que leem imagem.
 - **Medido no Google, resolução média:** 671 tokens de entrada e de 64 a 484 de saída por print comum. Planilha de 44 linhas em Full HD: 2.896 de saída e 175 de 176 números certos. Um minuto de áudio são 1.920 tokens. Leitura de 1,5 a 32 s, conforme a fila do Google.
 - **Mais chaves:** no Gemini o limite é por projeto, e não por chave. Capacidade a mais vem de outro serviço. O OpenRouter dá 50 pedidos grátis por dia, divididos com o texto.
-- **Print:** com som do computador, usa a tela já compartilhada (`g.tela()`). Só com microfone, pede a tela uma vez e guarda até encerrar. A tela não é gravada. **Janelinha de print** abre uma janelinha por cima dos programas (Document Picture-in-Picture, Chrome e Edge no computador).
+- **Print:** com som do computador, usa a tela já compartilhada (`g.tela()`). Só com microfone, pede a tela uma vez e guarda até encerrar. **Janelinha de print** abre uma janelinha por cima dos programas (Document Picture-in-Picture, Chrome e Edge no computador).
 - **Desligar a leitura:** Ajustes, "A IA lê os prints", por aparelho.
-- **Gravar a tela (ainda não existe):** medido em Full HD, 5 quadros por segundo: de 43 a 93 MB por hora. Não cabe na nuvem grátis de 1 GB; o caminho é salvar no computador.
+- **Gravar a tela:** seção abaixo. A tela só é gravada com essa opção ligada.
+
+## Vídeo da tela, salvo no computador (30/12/2026)
+
+- **Onde fica:** `assets/js/reunioes-video.js`. Só no computador, em Chrome e Edge. O vídeo não sobe para a nuvem nem vai para a IA. Apagar a reunião no app não apaga o arquivo.
+- **Ligar:** "Gravar a tela também" antes de gravar (o aparelho lembra), ou a chave "Gravar tela" durante a gravação. Desligar e ligar de novo cria "parte 2".
+- **Pasta:** o Chrome não deixa site nenhum usar a pasta Downloads em si, mas aceita uma subpasta (`kDontBlockChildren` em `chrome_file_system_access_permission_context.cc`). Por isso a pessoa mostra `Downloads/Gravações de reunião` uma vez em cada computador. Se escolher outra pasta, o app cria `Gravações de reunião` dentro dela. Sem pasta, desce como download comum, com "Gravação de reunião" no começo do nome, e a cópia do navegador fica por um dia.
+- **Nome:** `2026-12-30 14h05 Assunto.mp4`.
+- **Formato:** MP4 (H.264 e AAC), até 1920x1200, 5 quadros por segundo. Medido: 77 MB por hora com slides; o som responde por 43 MB, porque o navegador grava AAC a 96 kbps.
+- **Janela que muda de tamanho:** o MP4 do navegador corrompe. A imagem passa antes por um quadro de tamanho fixo (`MediaStreamTrackProcessor` e `MediaStreamTrackGenerator`).
+- **Queda:** os pedaços ficam em IndexedDB (`reunioes-video`), a cada 10 s. Na volta, o vídeo vai sozinho para a pasta. Perde até uns 10 s do fim.
+- **Duração no Windows:** `arruma()` refaz o índice ao salvar, sem recomprimir. Sem isso o Windows mostra duração zero.
+- **Teste:** `timeout` que mata o navegador de teste aparece como "Target crashed". Uma página vazia faz igual: não é defeito da página.
