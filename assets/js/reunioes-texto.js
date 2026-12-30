@@ -177,5 +177,17 @@
       }); }
     };
   }
-  return { pares, trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, emenda, frases, chaveAg, tituloAg, proximos, tipoAg, aPreparar, desfaz, markdown, agenda, agora, wav, dataBR };
+  // Conversa gravada em trechos de uma ou duas frases, para a tradução ficar ao lado do que foi dito. Juntos, dão o texto exato
+  function pedacos(x) {
+    const o = []; for (const f of String(x || '').match(/[^.!?…]*(?:[.!?…]+["”']?(?:\s+|$)|[.!?…]+|$)/g) || []) {
+      if (!f) continue; const u = o.length - 1; if (u >= 0 && (o[u].trim().length < 90 || !/[.!?…]["”']?\s+$/.test(o[u])) && o[u].length + f.length <= 300) o[u] += f; else o.push(f);
+    }
+    // Frase sem ponto que não acaba nunca: corta na vírgula ou no espaço, porque o serviço aceita até 600 letras por trecho
+    return o.flatMap(p => { const r = []; while (p.length > 560) { const a = p.slice(0, 500), i = Math.max(a.lastIndexOf(', ') + 2, 0) > 200 ? a.lastIndexOf(', ') + 2 : a.lastIndexOf(' ') > 0 ? a.lastIndexOf(' ') + 1 : 500; r.push(p.slice(0, i)); p = p.slice(i); } return r.concat(p); });
+  }
+  // Código do trecho: se o texto for corrigido, o código muda e a tradução velha deixa de valer sozinha
+  function codTrecho(x) { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of String(x).trim().replace(/\s+/g, ' ')) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
+  // Cada fala com os trechos e o idioma de cada um. Trecho curto sem marca clara segue o idioma do anterior
+  function emTrechos(falas, falaEm, comeca) { let id = comeca || 'pt'; return (falas || []).map(f => pedacos(f.x).map(x => { id = falaEm(x, id); return { x, id, k: codTrecho(x) }; })); }
+  return { pedacos, codTrecho, emTrechos, pares, trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, emenda, frases, chaveAg, tituloAg, proximos, tipoAg, aPreparar, desfaz, markdown, agenda, agora, wav, dataBR };
 });

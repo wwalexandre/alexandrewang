@@ -139,6 +139,11 @@ if (SB_URL && SB_KEY) {
   const pst = await sb('/rest/v1/rpc/reuniao_pasta', { method: 'POST', body: JSON.stringify({ p_dono: '11111111-1111-4111-8111-111111111111', p_id: 'outros' }) }); conferir('banco: ninguém de fora chama a função das pastas', pst.status >= 400, 'status ' + pst.status);
   const lp = await sb('/storage/v1/object/public/reunioes-audio/x.webm'); conferir('banco: áudio das reuniões não é público', lp.status >= 400, 'status ' + lp.status);
   const lu = await sb('/storage/v1/object/reunioes-audio/teste.webm', { method: 'POST', body: 'x', headers: { 'Content-Type': 'audio/webm' } }); conferir('banco: ninguém sem login grava áudio', lu.status >= 400, 'status ' + lu.status);
+  // As imagens das notas também
+  const fa = await sb('/storage/v1/object/list/reunioes-fotos', { method: 'POST', body: JSON.stringify({ prefix: '', limit: 5 }) }), fj = await fa.json().catch(() => null);
+  conferir('banco: imagens das notas não listam sem login', fa.status >= 400 || (Array.isArray(fj) && fj.length === 0), 'status ' + fa.status);
+  const fp = await sb('/storage/v1/object/public/reunioes-fotos/x.jpg'); conferir('banco: imagens das notas não são públicas', fp.status >= 400, 'status ' + fp.status);
+  const fu = await sb('/storage/v1/object/reunioes-fotos/teste.jpg', { method: 'POST', body: 'x', headers: { 'Content-Type': 'image/jpeg' } }); conferir('banco: ninguém sem login grava imagem', fu.status >= 400, 'status ' + fu.status);
   for (const c of ['A'.repeat(43), '', "' or 1=1 --"]) {
     const r = await sb('/rest/v1/rpc/mcp_reunioes', { method: 'POST', body: JSON.stringify({ p_chave: c, p_acao: 'listar', p_args: {} }) });
     const j = await r.json().catch(() => null);

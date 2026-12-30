@@ -444,6 +444,21 @@ await t('api: traduzir devolve uma frase para cada, na ordem, ou recusa', async 
   const W = f => P({ acao: 'traduzir', id: ID, frases: f }); texto = JSON.stringify({ r: ['1. Qual é o prazo?', 'Eu concordo \u2014 sim.'] }); saiu.length = 0; const r = await W(['What is the deadline?', 'I agree.']); assert.equal(r.s, 200); assert.deepEqual(r.j.r, ['Qual é o prazo?', 'Eu concordo, sim.']); assert.ok(!saiu.some(x => /3\.5-flash-lite/.test(x.u)));
   assert.notEqual((await W(['Só uma'])).s, 200); assert.equal((await W([])).s, 400); assert.equal((await P({ acao: 'traduzir', frases: ['x'] })).s, 400); assert.equal((await P({ acao: 'traduzir', id: ID, frases: ['x'] }, {})).s, 401);
 });
+await t('conversa gravada: os trechos dão o texto exato, e a correção muda só o código do trecho', () => {
+  const x = 'Every one of those things is like personal achievements. So it\'s like I have the right body. "Really?" Yes!  And it takes 2.5 days... ' + 'word '.repeat(260) + 'fim', p = T.pedacos(x); assert.equal(p.join(''), x); assert.ok(p.every(y => y.length <= 560 && y.trim())); assert.ok(p.length >= 4);
+  assert.deepEqual(T.pedacos('What do you mean?'), ['What do you mean?']); assert.deepEqual(T.pedacos(''), []); assert.equal(T.codTrecho(' a  b '), T.codTrecho('a b')); assert.notEqual(T.codTrecho('MEI'), T.codTrecho('MAPE'));
+  const l = T.emTrechos([{ x: 'What do you think about the plan?' }, { x: 'Exactly.' }, { x: 'Pode deixar que eu faço isso.' }], req('../assets/js/reunioes-entrevista.js').falaEm, 'en'); assert.deepEqual(l.map(z => z[0].id), ['en', 'en', 'pt']);
+});
+await t('imagens das notas: nome, tamanho e caminho não se confundem com o áudio', () => {
+  const F = req('../assets/js/reunioes-fotos.js'), n = F.nome(ID, 192.4, 1767052800000); assert.deepEqual(F.leNome(n), { r: ID, s: 192, em: 1767052800000 }); assert.equal(F.leNome(F.nome(ID, null, 1767052800000)).s, null); assert.equal(F.leNome('../' + n), null); assert.equal(req('../assets/js/reunioes-som.js').leNome(n), null);
+  assert.deepEqual(F.medida(1920, 1080), [1920, 1080]); const [w, a] = F.medida(1080, 9000); assert.ok(w * a <= 6.01e6 && a <= 8000 && w > 800, w + 'x' + a);
+});
+await t('api: traduzir depois devolve tudo, tenta de novo o prazo trocado e avisa se não acertar', async () => {
+  const W = (f, r) => { texto = JSON.stringify({ r }); return P({ acao: 'traduzir', depois: true, id: ID, frases: f }); };
+  let r = await W(['What do you mean?', 'We need it by Friday.'], ['O que você quer dizer?', 'Precisamos disso até sexta-feira.']); assert.equal(r.s, 200); assert.deepEqual(r.j, { r: ['O que você quer dizer?', 'Precisamos disso até sexta-feira.'], v: [] });
+  r = await W(['We need it by Friday.'], ['Precisamos disso até quinta-feira.']); assert.deepEqual(r.j, { r: ['Precisamos disso até quinta-feira.'], v: [0] }, 'sem acerto, vai com aviso');
+  assert.notEqual((await W(['a b', 'c d'], ['só uma'])).s, 200); assert.equal((await W([], [])).s, 400); assert.equal((await P({ acao: 'traduzir', depois: true, id: ID, frases: ['x'] }, {})).s, 401);
+});
 await t('api: tradução com dia, mês ou número trocado não passa, e a frase fica no original', async () => {
   const W = async (f, r) => { texto = JSON.stringify({ r: [].concat(r) }); const x = await P({ acao: 'traduzir', id: ID, frases: [].concat(f) }); assert.equal(x.s, 200); return x.j.r; }, es = 'Necesito que me lo mandes antes del viernes.';
   assert.deepEqual(await W(es, 'Preciso que me envie antes do fim de semana.'), [es]); assert.deepEqual(await W(es, 'Preciso disso antes de sexta-feira.'), ['Preciso disso antes de sexta-feira.']);

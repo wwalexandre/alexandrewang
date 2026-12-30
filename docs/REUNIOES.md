@@ -167,3 +167,12 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 
 - "Desligar dicas" tirava a área e não havia volta. Virou a chave **Dicas**, ao lado de Traduzir, sempre no mesmo lugar. Desligar só esconde: as respostas voltam ao ligar. Também liga as dicas numa gravação que começou só para transcrever.
 - Na gravação de entrevista com preparo a chave não aparece: ali as dicas ficam sempre ligadas.
+
+## Tradução depois da gravação, só o texto e imagens nas notas (30/12/2026)
+
+- **Traduzir**, na aba Conversa: aparece quando há inglês ou espanhol. `T.pedacos` corta a fala em trechos de uma ou duas frases, e cada um fica ao lado do português. Rota `traduzir` com `depois: true`, até 24 trechos por pedido. Fila: Gemini, Gemini leve, Groq, OpenRouter.
+- **Guardada em `reunioes.traducao`**, por código do trecho (`T.codTrecho`). Texto corrigido muda o código, e só aquele trecho é traduzido de novo.
+- **Prazo e número trocado:** o trecho volta para outras IAs. Se nenhuma acertar, aparece "Confira datas e números no original".
+- **Só o texto:** esconde pessoas, horas e a faixa de quem falou. Vale para todas as gravações naquele aparelho.
+- **Imagens nas notas** (`reunioes-fotos.js`): Ctrl+V ou Pôr imagem, também durante a gravação e sem internet. Reduzidas no aparelho e sem os dados escondidos da foto. Balde fechado `reunioes-fotos`, até 100 MB. Ficam até a imagem ou a gravação ser apagada. A IA ainda não lê a imagem no resumo.
+- **Publicar:** a migração `20261230120000_reunioes_traducao_fotos.sql` entra antes do código.
