@@ -122,7 +122,7 @@
     const solta = () => { abertos.forEach(s => s.getTracks().forEach(t => t.stop())); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
     try {
       // A tela vem primeiro: o navegador só deixa escolher logo depois do toque
-      if (sistema) { tela = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1, width: 320 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', windowAudio: 'system' }).catch(() => { throw new Error('tela'); }); abertos.push(tela); if (!tela.getAudioTracks().length) throw new Error('sem-som'); }
+      if (sistema) { tela = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 2, width: { max: 2560 }, height: { max: 1600 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', windowAudio: 'system' }).catch(() => { throw new Error('tela'); }); abertos.push(tela); if (!tela.getAudioTracks().length) throw new Error('sem-som'); }
       mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !!sistema, noiseSuppression: false, autoGainControl: true, channelCount: 1 } }).catch(e => { throw new Error(e.name === 'NotFoundError' ? 'sem-microfone' : 'microfone'); }); abertos.push(mic);
       ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.audioWorklet.addModule('/assets/js/reunioes-pcm.js');
     } catch (e) { solta(); throw e; }
@@ -161,6 +161,8 @@
     tiq = setInterval(() => { if (!pausado && tempo() - rec.t0 >= PARTE) vira(); }, 1000);
     return {
       tempo, pausado: () => pausado,
+      // A imagem da tela compartilhada só é usada se a pessoa pede um print. Nunca é gravada
+      tela: () => (tela && !acabou ? tela.getVideoTracks()[0] : null),
       // Só dá para saber no computador, onde o som da chamada chega separado do microfone. Enquanto a chamada não fez som nenhum, vale o microfone
       outroCalado: () => !!olho && ouviu > 0 && performance.now() - ouviu > 4000,
       pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; falou = 0; rec.pause(); try { rec.requestData(); } catch (e) { /* já guardou */ } nivel(0); if (vivo && vivo.pausa) vivo.pausa(); },

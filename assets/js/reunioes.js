@@ -32,6 +32,10 @@
     const tk = await token(); let r; try { r = await fetch('/api/reuniao?' + new URLSearchParams({ acao: 'reserva', id, mime: p.mime, dur: Math.round(p.d) }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + tk }, body: p.b }); } catch (e) { throw new Error('rede'); }
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'servico'); return j;
   }
+  async function leImagem(id, b) {
+    const tk = await token(); let r; try { r = await fetch('/api/reuniao?' + new URLSearchParams({ acao: 'imagem', id }), { method: 'POST', signal: AbortSignal.timeout(62000), headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + tk }, body: b }); } catch (e) { throw new Error(e.name === 'TimeoutError' ? 'tempo' : 'rede'); }
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'servico'); return j;
+  }
   // Texto pela fila grátis do Google e, se ela falhar, pela reserva do OpenRouter
   // Fila: o serviço principal, a reserva e, se o limite por minuto acabou nos dois, mais uma vez depois de 15 segundos
   async function pensa(acao, id, mais) {
@@ -89,11 +93,15 @@
     return h('section.ag', null, h('h2', null, 'Próximos na agenda'), l.length ? h('ul', null, (todosAg ? l : perto).map(li)) : h('p.g', null, 'Nada marcado nos próximos meses.'), (resto > 0 || todosAg) && h('p', null, bt(todosAg ? 'Ver menos' : 'Ver todos os ' + l.length, () => { todosAg = !todosAg; desenha(); $('agV').focus({ preventScroll: true }); }, 'lk', { id: 'agV', 'aria-expanded': String(todosAg) })));
   }
 
-  const EN = window.EntrevistaTela({ h, bt, st, sb, api, pensa, copia: C, semNet, dono: () => uid, desenha: () => desenha(), antigas: async () => { if (!L) await lista().catch(() => {}); return (L || []).filter(m => m.resumo && !(G && m.id === G.id) && !/^(vida|outros|sem-fala)$/.test(m.assunto || '')); }, grava: p => { form.titulo = EN.titulo(p); comeca({ prep: p }); }, som: () => [somOps(), form.erro && h('p.erro', { role: 'alert' }, form.erro)], erro: e => dizErro(e).replace(/ ?O áudio está guardado[^.]*\./, '').replace(/^Não ouvi nenhuma fala\.$/, 'A conversa é curta demais para avaliar.'), data: d => fSP({ day: '2-digit', month: '2-digit' }).format(d), hoje: () => diaSP(new Date()) });
+  const EN = window.EntrevistaTela({ h, bt, st, sb, api: async (a, i, v) => { if (a === 'ajudar' && v.pedido === 'fundo') { await FOTOS.espera(5000); const tela = await FOTOS.vista(i); if (tela) v = { ...v, tela }; } return api(a, i, v); }, pensa, copia: C, semNet, dono: () => uid, desenha: () => desenha(), antigas: async () => { if (!L) await lista().catch(() => {}); return (L || []).filter(m => m.resumo && !(G && m.id === G.id) && !/^(vida|outros|sem-fala)$/.test(m.assunto || '')); }, grava: p => { form.titulo = EN.titulo(p); comeca({ prep: p }); }, som: () => [somOps(), form.erro && h('p.erro', { role: 'alert' }, form.erro)], erro: e => dizErro(e).replace(/ ?O áudio está guardado[^.]*\./, '').replace(/^Não ouvi nenhuma fala\.$/, 'A conversa é curta demais para avaliar.'), data: d => fSP({ day: '2-digit', month: '2-digit' }).format(d), hoje: () => diaSP(new Date()) });
   const palavras = r => [...new Set(vocab.concat(EN.nomes(r)))].slice(0, 300); // nomes dos arquivos preparados ajudam a transcrição
 
   // ---------- Do áudio ao texto ----------
-  const FOTOS = window.ReunioesFotos.monta({ h, bt, sb, dono: () => uid, copia: C, st, semNet, relogio: T.relogio, segundo: id => (G && G.id === id && G.g ? G.g.tempo() : null) });
+  const FOTOS = window.ReunioesFotos.monta({ h, bt, sb, dono: () => uid, copia: C, st, semNet, relogio: T.relogio, segundo: id => (G && G.id === id && G.g ? G.g.tempo() : null),
+    ler: leImagem, podeLer: () => localStorage.getItem('reunioes_leimg') !== 'nao', tela: id => (G && G.id === id && G.g ? G.g.tela() : null), podeTela: () => A.podeSistema(),
+    textos: async r => { const x = certo(await sb.from('reunioes').select('imagens').eq('id', r).maybeSingle()); return x && (x.imagens || {}); },
+    grava: async (r, n, v) => { const x = certo(await sb.from('reunioes').select('imagens').eq('id', r).maybeSingle()); if (!x) return; const o = { ...x.imagens }; if (v) o[n] = v; else delete o[n]; await muda(r, { imagens: o }); },
+    refaz: r => (M && M.id === r && M.resumo && !(proc[r] && proc[r].fase) ? () => resume(M.id, M.titulo, M.nomes).catch(e => fase(r, '', dizErro(e))) : null) });
   const SOM = window.ReunioesSom.monta({ h, bt, sb, dono: () => uid, guarda: A.guarda, relogio: T.relogio, st, semNet, gravando: r => gravandoAgora(r) });
   let vez = Promise.resolve();
   // Muda as falas de uma vez por vez, para uma parte não apagar a outra
@@ -151,13 +159,13 @@
     return navigator.locks ? navigator.locks.request('reuniao-' + r, { ifAvailable: true }, k => (k ? roda() : null)) : roda();
   }
   async function resume(r, titulo, nomes) {
-    fase(r, 'Resumindo'); let j; try { j = await pensa('resumir', r); } catch (e) { if (e.message !== 'vazia') throw e; await muda(r, { estado: 'pronta' }); return fase(r); } const v = { resumo: j.resumo, nomes: { ...j.nomes, ...nomes }, estado: 'pronta' };
+    await FOTOS.espera(25000); fase(r, 'Resumindo'); let j; try { j = await pensa('resumir', r); } catch (e) { if (e.message !== 'vazia') throw e; await muda(r, { estado: 'pronta' }); return fase(r); } const v = { resumo: j.resumo, nomes: { ...j.nomes, ...nomes }, estado: 'pronta' };
     if (/^Reunião de \d/.test(titulo) && j.resumo.titulo) v.titulo = j.resumo.titulo; const an = (L || []).find(x => x.id === r); if (an && an.assunto === PA.MUDA.id) v.assunto = null; await muda(r, v); fase(r); lista().catch(() => {}).then(() => separa());
     // Com o resumo pronto, a conversa vira melhoria. Se falhar, o botão da aba continua lá
     setTimeout(async () => { try { EN.sozinha(certo(await sb.from('reunioes').select('*').eq('id', r).single())).catch(() => {}); } catch (e) { /* fica para o botão */ } }, 3000);
   }
   // Áudio que ficou para trás (página fechada, sem internet): retoma sozinho
-  async function retoma() { try { await sobe(); } catch (e) { /* tenta de novo na próxima */ } const ids = [...new Set((await A.guarda.partes()).filter(p => p.estado !== 'ok' && !(G && G.id === p.r)).map(p => p.r).concat(devo.l()))].filter(r => !(parou && parou.id === r)); FOTOS.sobe(); for (const r of ids) await processa(r); SOM.sobe(); }
+  async function retoma() { try { await sobe(); } catch (e) { /* tenta de novo na próxima */ } const ids = [...new Set((await A.guarda.partes()).filter(p => p.estado !== 'ok' && !(G && G.id === p.r)).map(p => p.r).concat(devo.l()))].filter(r => !(parou && parou.id === r)); FOTOS.sobe().then(FOTOS.leitura); for (const r of ids) await processa(r); SOM.sobe(); }
 
   // ---------- Gravar ----------
   const GERRO = { 'sem-gravador': 'Este navegador não grava áudio. Use o Chrome, o Edge ou o Safari atualizado.', microfone: 'O navegador não liberou o microfone. Toque no cadeado ao lado do endereço, permita o microfone e tente de novo.', 'sem-microfone': 'Não achei microfone neste aparelho. Ligue um fone ou microfone e tente de novo.', tela: 'Você fechou a janela de compartilhar. Para gravar o som do computador, escolha a aba ou a tela da reunião.', 'sem-som': 'A tela foi escolhida sem o som. Tente de novo e ligue a opção de compartilhar o áudio, no rodapé da janela.' };
@@ -222,7 +230,7 @@
     if (!G || G.fim) return; resgata(true); G.fim = true; tiraAviso(); const { id, notas, titulo, linhas, segue } = G; guardaVivo(true); if ($('gFim')) { $('gFim').disabled = true; $('gFim').textContent = 'Salvando'; }
     const s = await G.g.para(), ult = G.parcial.trim(); if (ult) linhas.push({ t: Math.round((G.comeco || 0) * 10) / 10, d: 2, x: ult }); window.removeEventListener('beforeunload', segura); muda_depois.g(id, { duracao_s: Math.round(s), notas, ...(segue ? {} : { titulo }) }); await C.poe('vivo:' + id, linhas); solto.tira(); aberta.tira(); document.documentElement.classList.remove('grav');
     try { await Promise.race([sobe(), new Promise((ok, ruim) => setTimeout(() => ruim(new Error('tempo')), 8000))]); await rascunho(id, linhas); await C.tira('vivo:' + id); } catch (e) { st('Sem conexão. O áudio e as notas estão guardados neste aparelho.', true); }
-    G = null; form = { titulo: '', sistema: form.sistema, dica: form.dica === 'nao' ? 'nao' : 'cartoes' };
+    G = null; FOTOS.fecha(); form = { titulo: '', sistema: form.sistema, dica: form.dica === 'nao' ? 'nao' : 'cartoes' };
     location.hash = '#/r/' + id; processa(id); setTimeout(talvezBaixe, 15000);
   }
   async function traz(arq) {
@@ -251,7 +259,7 @@
       somOps(),
       h('details.mais', { open: form.mais, toggle: e => { form.mais = e.target.open; } }, h('summary', null, 'Assunto e dicas'), h('label', { for: 'gT' }, 'Assunto'), h('input', { id: 'gT', type: 'text', maxlength: 200, autocomplete: 'off', value: form.titulo, placeholder: 'Pode deixar em branco', input: e => { form.titulo = e.target.value; } }),
         h('label', { for: 'gD' }, 'Dicas para responder'), h('select', { id: 'gD', change: e => { form.dica = e.target.value; localStorage.setItem('reunioes_dica', form.dica === 'nao' ? 'nao' : 'sim'); } }, EN.fontes().map(([v, t]) => h('option', { value: v, selected: v === form.dica }, t))), h('p.g.dic', null, 'Quando alguém faz uma pergunta, a resposta aparece na tela enquanto grava.')),
-      h('p.g', null, 'Avise quem está na conversa. O áudio vai para serviços gratuitos, que podem usá-lo para melhorar os produtos deles.'));
+      h('p.g', null, 'Avise quem está na conversa. O áudio e os prints vão para serviços gratuitos, que podem usá-los para melhorar os produtos deles.'));
   }
   function inicio() {
     return [h('div.duas', null, painel(), proximos()),
@@ -277,7 +285,7 @@
   // Gravando: a tela é montada uma vez e só o que muda é pintado, para não atrapalhar quem está anotando
   function gravando() {
     const pausa = bt('Pausar', () => (G.g.pausado() ? seguir() : pausar()), 'q', { id: 'gP' });
-    return h('section.aovivo.comdica', null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando')), h('div.row.ctl', null, pausa, bt('Encerrar', encerrar, 'q', { id: 'gFim' }))), h('div.pausada', { id: 'gZ', role: 'alert', hidden: true }),
+    return h('section.aovivo.comdica', null, h('div.topo', null, h('h1', { id: 'tit', tabindex: '-1' }, G.titulo), h('p', null, h('time', { id: 'gH' }, '0:00'), ' ', h('span', { id: 'gE' }, 'gravando')), h('div.row.ctl', null, A.podeSistema() && bt('Print', () => FOTOS.print(G.id), 'q', { id: 'gPr', title: 'Tira uma foto da tela compartilhada e põe nas notas' }), FOTOS.podeFlutuar() && bt('Print na outra tela', () => FOTOS.flutua(G.id), 'q', { id: 'gFl', title: 'Abre uma janelinha com o botão de print. Ela fica por cima dos outros programas' }), pausa, bt('Encerrar', encerrar, 'q', { id: 'gFim' }))), h('div.pausada', { id: 'gZ', role: 'alert', hidden: true }),
       h('canvas', { id: 'gO', 'aria-hidden': 'true' }), h('p.erro', { id: 'gA', role: 'alert' }),
       h('div.cena' + (G.dica ? '' : '.so'), null, h('section.dito-v' + (TV.on ? '.comtra' : ''), null, h('div.cabv', null, h('h2', null, 'Ao vivo'), h('div.chaves', null, !G.ent && botaoDica(), botaoTraduz())), h('p.cabt', { 'aria-hidden': 'true' }, h('span', null, 'Original'), h('span', null, 'Português')), h('p.leg', { id: 'gL' }, 'Fale, e o texto aparece aqui.'), h('p.g', { id: 'gV' })),
         G.dica && dicasV()),
@@ -511,7 +519,7 @@
   function conectar() {
     const url = location.origin + '/api/mcp', campo = (t, v) => h('div.copia', null, h('span', null, t), h('code', null, v), bt('Copiar', () => copia(v, 'Copiado.'), 'q'));
     const gera = async e => { e.preventDefault(); const b = crypto.getRandomValues(new Uint8Array(32)), k = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), hs = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].map(x => x.toString(16).padStart(2, '0')).join(''); const { error } = await sb.from('reuniao_chaves').insert({ nome: $('chN').value.trim().slice(0, 60) || 'Claude', hash: hs }); if (error) return st('Não criou a chave. Tente de novo.'); nova = k; await leChaves(); desenha(); };
-    const naMao = /Android/.test(navigator.userAgent); return [h('h1', { id: 'tit', tabindex: '-1' }, 'Ajustes'), naMao && secaoApp(), nomes(), trocas(), suasPastas(), secaoLC(), !naMao && secaoApp(), cx('ia', 'Ligar às suas IAs', (chaves || []).length ? chaves.length + (chaves.length === 1 ? ' chave' : ' chaves') : 'Nenhuma chave', h('p.g', null, 'Com a chave, o Claude lê e busca nas suas reuniões de qualquer aparelho. Ele não apaga nem muda nada.'),
+    const naMao = /Android/.test(navigator.userAgent); return [h('h1', { id: 'tit', tabindex: '-1' }, 'Ajustes'), naMao && secaoApp(), nomes(), trocas(), suasPastas(), secaoImg(), secaoLC(), !naMao && secaoApp(), cx('ia', 'Ligar às suas IAs', (chaves || []).length ? chaves.length + (chaves.length === 1 ? ' chave' : ' chaves') : 'Nenhuma chave', h('p.g', null, 'Com a chave, o Claude lê e busca nas suas reuniões de qualquer aparelho. Ele não apaga nem muda nada.'),
       nova ? h('section.nova', null, h('h2', null, 'Copie agora: a chave não aparece de novo'), campo('Endereço', url), campo('Chave', nova), h('h3', null, 'No Claude'), h('ol', null, ['Abra Configurações, Conectores, e toque em adicionar conector personalizado.', 'Cole o endereço.', 'Em Sign-in method, escolha API key, com Authorization: Bearer, e cole a chave.', 'Pergunte: o que ficou combinado na minha última reunião?'].map(x => h('li', null, x))), bt('Já copiei', () => { nova = null; desenha(); }, 'q')) :
         h('form.fch', { submit: gera }, h('label', { for: 'chN' }, 'Para qual IA'), h('input', { id: 'chN', type: 'text', maxlength: 60, value: 'Claude' }), h('p.g', null, 'O texto das reuniões vai para essa IA quando ela consultar.'), h('button', null, 'Criar chave')),
       h('h3', null, 'Chaves ativas'), !(chaves || []).length ? h('p.g', null, 'Nenhuma ainda.') : h('ul.chs', null, chaves.map(c => h('li', null, h('span', null, h('b', null, c.nome), h('small', null, (c.usada_em ? 'Usada em ' + fSP({ day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(c.usada_em)) : 'Nunca usada'))), bt('Cortar acesso', async () => { await sb.from('reuniao_chaves').delete().eq('id', c.id); await leChaves(); desenha(); st('Acesso cortado.'); }, 'q'))))),
@@ -527,6 +535,7 @@
     dizLC(); if (LC.tem() && !G && !M && !digitando() && /^(#\/?)?$/.test(location.hash)) desenha();
   }
   const talvezBaixe = async () => { if (await LC.ve() || G || semNet() || LC.redePaga()) return; baixaLC(); };
+  const secaoImg = () => { const on = localStorage.getItem('reunioes_leimg') !== 'nao'; return cx('img', 'A IA lê os prints', on ? 'Ligado' : 'Desligado', h('p.g', null, 'Com isto ligado, o que está no print entra no resumo e nas respostas. A imagem vai para serviços gratuitos, que podem usá-la para melhorar os produtos deles. Desligue antes de pôr print com dado sigiloso.'), h('p', null, bt(on ? 'Desligar neste aparelho' : 'Ligar', () => { localStorage.setItem('reunioes_leimg', on ? 'nao' : 'sim'); abertos.add('img'); desenha(); if (!on) FOTOS.leitura(); }, 'q'))); };
   const secaoLC = () => { setTimeout(dizLC); return cx('lc', 'Transcrição sem internet', LC.tem() ? 'Pronta' : '', h('p.g', { id: 'lc', role: 'status' }), h('p', null, bt('Baixar agora', baixaLC, 'q', { id: 'lcB', hidden: true })), h('p.g', null, 'Português, inglês e espanhol, inclusive misturados. Erra mais do que a versão com internet, que refaz o texto depois.')); };
   // O app Android é este mesmo site dentro de um app. Dentro dele aparece a versão instalada
   const APP = '1.2.1';

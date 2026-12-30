@@ -137,6 +137,7 @@
     sec('Resumo', s.resumo && [s.resumo]); sec('O que foi falado', (s.pontos || []).map(x => '- **' + x.t + ':** ' + x.x)); sec('Decisões', (s.decisoes || []).map(x => '- ' + x));
     sec('Próximos passos (com data)', (s.acoes || []).map(a => '- [' + (a.feito ? 'x' : ' ') + '] ' + a.o + (a.quem ? ' (' + a.quem + ')' : '') + (a.ate ? ', até ' + dataBR(a.ate) : a.dito ? ', ' + a.dito : '')));
     sec('Ficou em aberto', (s.abertas || []).map(x => '- ' + x)); sec('Termos técnicos explicados', (s.termos || []).map(x => '- **' + x.t + ':** ' + x.x)); sec('Minhas notas', m.notas && [m.notas]);
+    sec('Imagens das notas, lidas pela IA', Object.keys(m.imagens || {}).sort((a, b) => a.split('_')[2].localeCompare(b.split('_')[2])).map(k => { const s = k.split('_')[1], v = m.imagens[k]; return (s ? '**' + relogio(+s) + '** ' : '') + [v.n, v.x].filter(Boolean).join('\n') + '\n'; }));
     sec('Conversa', paragrafos(m).map(p => '**' + p.quem + '** (' + relogio(p.t) + '): ' + p.l.map(x => x.f.x).join(' ') + '\n'));
     return o.join('\n') + '\n';
   }

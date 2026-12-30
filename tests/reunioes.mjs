@@ -453,6 +453,18 @@ await t('imagens das notas: nome, tamanho e caminho não se confundem com o áud
   const F = req('../assets/js/reunioes-fotos.js'), n = F.nome(ID, 192.4, 1767052800000); assert.deepEqual(F.leNome(n), { r: ID, s: 192, em: 1767052800000 }); assert.equal(F.leNome(F.nome(ID, null, 1767052800000)).s, null); assert.equal(F.leNome('../' + n), null); assert.equal(req('../assets/js/reunioes-som.js').leNome(n), null);
   assert.deepEqual(F.medida(1920, 1080), [1920, 1080]); const [w, a] = F.medida(1080, 9000); assert.ok(w * a <= 6.01e6 && a <= 8000 && w > 800, w + 'x' + a);
 });
+await t('api: a imagem é lida pela IA, só com login, só JPEG, e a reserva entra se o Google falhar', async () => {
+  const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(900, 1)]), I = (c, h) => CRUA(c, h, { acao: 'imagem' });
+  texto = JSON.stringify({ tipo: 'tabela', titulo: 'Demanda', texto: 'AX-100: Forecast 12,500, Vendas 11,800' }); saiu.length = 0; let r = await I(jpg); assert.equal(r.s, 200); assert.deepEqual(r.j, { t: 'tabela', n: 'Demanda', x: 'AX-100: Forecast 12,500, Vendas 11,800' });
+  const c = JSON.parse(saiu.find(x => x.u.includes(':generateContent')).b); assert.equal(c.generationConfig.mediaResolution, 'MEDIA_RESOLUTION_MEDIUM'); assert.equal(c.contents[0].parts[0].inlineData.data, jpg.toString('base64'));
+  assert.equal((await I(Buffer.alloc(900))).s, 400); assert.equal((await I(jpg.subarray(0, 50))).s, 400); assert.equal((await I(Buffer.concat([jpg, Buffer.alloc(3.3e6)]))).s, 400); assert.equal((await I(jpg, { authorization: '' })).s, 401);
+  const antes = globalThis.fetch; saiu.length = 0; globalThis.fetch = async (u, o) => (String(u).includes('googleapis') ? new Response('{}', { status: 429 }) : antes(u, o));
+  try { r = await I(jpg); assert.equal(r.s, 200); assert.equal(r.j.n, 'Demanda'); const o = JSON.parse(saiu.find(x => x.u.includes('openrouter')).b); assert.match(o.models[0], /:free$/); assert.deepEqual(o.provider.max_price, { prompt: 0, completion: 0 }); assert.match(o.messages[1].content[1].image_url.url, /^data:image\/jpeg;base64,/); } finally { globalThis.fetch = antes; }
+});
+await t('imagens lidas: resposta cortada ainda serve, e o resumo recebe na ordem com o minuto', () => {
+  assert.deepEqual(R.leituraDe('{"tipo":"tabela","titulo":"T","texto":"a: 1\\nb: 2\\nc: '), { t: 'tabela', n: 'T', x: 'a: 1\nb: 2\nc:' }); assert.equal(R.leituraDe('{"tipo":"xx","texto":["um",{"SKU":"A","Erro":"4%"}]}').x, 'um\nSKU: A, Erro: 4%'); assert.throws(() => R.leituraDe('nada'));
+  const n = (s, e) => ID + '_' + s + '_' + e + '.jpg', x = R.telas({ imagens: { [n('', 1767052900000)]: { x: 'depois' }, [n(65, 1767052800000)]: { n: 'Slide', x: 'antes' } } }); assert.equal(x, '[00:01:05] Slide\nantes\n\n[sem hora] depois'); assert.equal(R.telas({}), ''); assert.equal(R.telas({ imagens: null }), '');
+});
 await t('api: traduzir depois devolve tudo, tenta de novo o prazo trocado e avisa se não acertar', async () => {
   const W = (f, r) => { texto = JSON.stringify({ r }); return P({ acao: 'traduzir', depois: true, id: ID, frases: f }); };
   let r = await W(['What do you mean?', 'We need it by Friday.'], ['O que você quer dizer?', 'Precisamos disso até sexta-feira.']); assert.equal(r.s, 200); assert.deepEqual(r.j, { r: ['O que você quer dizer?', 'Precisamos disso até sexta-feira.'], v: [] });

@@ -174,5 +174,15 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Guardada em `reunioes.traducao`**, por código do trecho (`T.codTrecho`). Texto corrigido muda o código, e só aquele trecho é traduzido de novo.
 - **Prazo e número trocado:** o trecho volta para outras IAs. Se nenhuma acertar, aparece "Confira datas e números no original".
 - **Só o texto:** esconde pessoas, horas e a faixa de quem falou. Vale para todas as gravações naquele aparelho.
-- **Imagens nas notas** (`reunioes-fotos.js`): Ctrl+V ou Pôr imagem, também durante a gravação e sem internet. Reduzidas no aparelho e sem os dados escondidos da foto. Balde fechado `reunioes-fotos`, até 100 MB. Ficam até a imagem ou a gravação ser apagada. A IA ainda não lê a imagem no resumo.
-- **Publicar:** a migração `20261230120000_reunioes_traducao_fotos.sql` entra antes do código.
+- **Imagens nas notas** (`reunioes-fotos.js`): Ctrl+V ou Pôr imagem, também durante a gravação e sem internet. Reduzidas no aparelho e sem os dados escondidos da foto. Balde fechado `reunioes-fotos`, até 100 MB. Ficam até a imagem ou a gravação ser apagada. A IA lê cada uma (seção abaixo).
+- **Publicar:** as migrações `20261230120000_reunioes_traducao_fotos.sql` e `20261230130000_reunioes_imagens_lidas.sql` entram antes do código, nesta ordem.
+
+## A IA lê os prints, e o botão de print (30/12/2026)
+
+- **Leitura:** rota `POST /api/reuniao?acao=imagem&id=`, JPEG de até 3,2 MB. Cada imagem é lida uma vez. O texto fica em `reunioes.imagens` e entra no resumo, em Perguntar, em Mandar para a IA (as duas últimas dos últimos 10 minutos), em Copiar tudo e no MCP.
+- **Rodízio:** Gemini Flash-Lite 3.5, Flash-Lite 3.1, Groq (`qwen/qwen3.8-27b`) e três modelos `:free` do OpenRouter que leem imagem.
+- **Medido no Google, resolução média:** 671 tokens de entrada e de 64 a 484 de saída por print comum. Planilha de 44 linhas em Full HD: 2.896 de saída e 175 de 176 números certos. Um minuto de áudio são 1.920 tokens. Leitura de 1,5 a 32 s, conforme a fila do Google.
+- **Mais chaves:** no Gemini o limite é por projeto, e não por chave. Capacidade a mais vem de outro serviço. O OpenRouter dá 50 pedidos grátis por dia, divididos com o texto.
+- **Print:** com som do computador, usa a tela já compartilhada (`g.tela()`). Só com microfone, pede a tela uma vez e guarda até encerrar. A tela não é gravada. **Print na outra tela** abre uma janelinha por cima dos programas (Document Picture-in-Picture, Chrome e Edge no computador).
+- **Desligar a leitura:** Ajustes, "A IA lê os prints", por aparelho.
+- **Gravar a tela (ainda não existe):** medido em Full HD, 5 quadros por segundo: de 43 a 93 MB por hora. Não cabe na nuvem grátis de 1 GB; o caminho é salvar no computador.
