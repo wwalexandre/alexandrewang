@@ -162,3 +162,8 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Dados:** o serviço só trabalha com voz na volta, que é descartada: cerca de 4 MB por minuto de fala estrangeira.
 - **Limite:** a trava `mesmoPrazo` vale só na reserva. No intérprete, a proteção é a instrução e o original ao lado.
 - **Palavra não entendida:** com barulho, o serviço às vezes escreve em outro alfabeto. Na tela e no texto guardado vira (?). Letra grega fica, por causa das fórmulas.
+
+## Chave Dicas (30/12/2026)
+
+- "Desligar dicas" tirava a área e não havia volta. Virou a chave **Dicas**, ao lado de Traduzir, sempre no mesmo lugar. Desligar só esconde: as respostas voltam ao ligar. Também liga as dicas numa gravação que começou só para transcrever.
+- Na gravação de entrevista com preparo a chave não aparece: ali as dicas ficam sempre ligadas.

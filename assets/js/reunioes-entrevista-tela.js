@@ -225,11 +225,12 @@
     let G = null, S = null, rel;
     // leve: gravação comum. Mostra dica só quando os cartões ajudam, e não chama a IA a toda hora
     function nova(g, prep, leve) { G = g; const l = conj(prep), f = (prep && prep.fatos) || []; S = { prep, l, ix: E.indice(l), fx: E.indice(f.map((x, i) => ({ k: i, p: x.x }))), ultima: '', vez: 0, em: 0, atual: null, antes: [], muda: null, leve: !!leve }; clearTimeout(rel); saber(); if (!base) carrega().then(() => { if (base && G === g && !g.fim) { nova(g, prep, leve); pinta(); } }).catch(() => {}); }
-    const desliga = () => { S = null; clearTimeout(rel); };
+    // Desligar só esconde: o que já foi respondido volta quando ele liga de novo
+    const descansa = () => { clearTimeout(rel); if (S) S.muda = null; }, volta = g => { if (G !== g || !S) nova(g, null, true); };
     const resumoPrep = p => (p ? [(ehEnt(p) ? 'Empresa: ' : 'Assunto: ') + p.empresa, (ehEnt(p) ? 'Cargo: ' : 'Objetivo: ') + p.cargo, 'Com quem: ' + p.pessoa, 'O que quer ouvir: ' + ((p.r && p.r.foco) || []).join(' ')].join('\n').slice(0, 1500) : '');
     // O texto ao vivo chama isto a cada mudança. Espera a frase parar de crescer e só então responde
     function ouve() {
-      if (!S || !G || !G.g || G.g.outroCalado()) return; const q = E.pergunta((G.texto + ' ' + G.parcial).slice(-900)); if (!q || E.mesma(S.ultima, q)) return;
+      if (!S || !G || !G.dica || !G.g || G.g.outroCalado()) return; const q = E.pergunta((G.texto + ' ' + G.parcial).slice(-900)); if (!q || E.mesma(S.ultima, q)) return;
       if (S.muda === q) return; S.muda = q; clearTimeout(rel); rel = setTimeout(() => { S.muda = null; responde(q); }, Math.max(/\?\s*$/.test(q) ? 600 : 1500, (S.leve ? 8000 : 2500) - (Date.now() - S.em)));
     }
     function ajuda() { if (!S) return; const t = (G.texto + ' ' + G.parcial).trim().slice(-900); if (t.length < 6) { S.atual = { aviso: semNet() ? 'Sem internet eu não consigo ouvir. Escreva a pergunta embaixo: os seus cartões respondem na hora.' : 'Ainda não ouvi nada. Fale ou espere a pergunta.' }; pinta(); if (semNet() && $('eP')) $('eP').focus(); return; } clearTimeout(rel); S.muda = null; responde(E.pergunta(t) || t.slice(-300), t, true); }
@@ -377,6 +378,6 @@
         r.perguntas.length > 0 && h('section', null, h('h2', null, 'Pergunta por pergunta'), r.perguntas.map(x => h('details.carta', null, h('summary', null, h('span', null, x.p, h('small.n_' + x.nota, null, NOTA[x.nota]))), h('div', null, h('p', null, x.porque), x.abre && [h('p.g', null, 'Uma resposta melhor'), resposta(x.abre, x.l)], x.t && bt('Ver na conversa, ' + x.t, () => vai(x.t.split(':').reduce((s, y) => s * 60 + +y, 0)), 'lk'))))),
         r.cartas.some(c => !c.fim) && h('section', null, h('h2', null, 'Cartões novos para você aprovar'), h('p.g', null, 'Só entram na sua memória se você guardar.'), r.cartas.map((c, i) => !c.fim && h('article.prop', null, h('h3', null, c.p), carta(c.k) && h('p.g', null, 'Hoje: ' + carta(c.k).ap), resposta(c.ap, c.pt), h('details', null, h('summary', null, 'Em inglês'), h('div', { lang: 'en' }, resposta(c.ae, c.en))), h('div.row', null, bt(carta(c.k) ? 'Trocar o cartão' : 'Guardar cartão', () => decide(i, true)), bt('Descartar', () => decide(i, false), 'q'))))), pede];
     }
-    return { acaoAg, daSemana, abaPreparar: () => { parte = ''; }, carrega, tela, nova, sozinha, refaz, desliga, fontes, prep: id => preps.find(p => p.id === id) || null, ouve, pinta, aoVivo, marca, depois, naCentral, eh: id => !!avs[id] && (avs[id].tipo || 'entrevista') === 'entrevista', nomes: id => { const p = avs[id] && preps.find(x => x.id === avs[id].prep); return (p && p.nomes) || []; }, limpa(k) { apagando = ''; quem = ''; if (!fazendo) falhou = ''; if (R && R.chave !== k) { paraTreino(); R = null; } }, titulo: p => (ehEnt(p) ? 'Entrevista: ' : '') + (p ? nomeVaga(p) : data(new Date())) };
+    return { acaoAg, daSemana, abaPreparar: () => { parte = ''; }, carrega, tela, nova, sozinha, refaz, descansa, volta, fontes, prep: id => preps.find(p => p.id === id) || null, ouve, pinta, aoVivo, marca, depois, naCentral, eh: id => !!avs[id] && (avs[id].tipo || 'entrevista') === 'entrevista', nomes: id => { const p = avs[id] && preps.find(x => x.id === avs[id].prep); return (p && p.nomes) || []; }, limpa(k) { apagando = ''; quem = ''; if (!fazendo) falhou = ''; if (R && R.chave !== k) { paraTreino(); R = null; } }, titulo: p => (ehEnt(p) ? 'Entrevista: ' : '') + (p ? nomeVaga(p) : data(new Date())) };
   };
 })();
