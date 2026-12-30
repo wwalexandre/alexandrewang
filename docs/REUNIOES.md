@@ -198,3 +198,11 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Queda:** os pedaços ficam em IndexedDB (`reunioes-video`), a cada 10 s. Na volta, o vídeo vai sozinho para a pasta. Perde até uns 10 s do fim.
 - **Duração no Windows:** `arruma()` refaz o índice ao salvar, sem recomprimir. Sem isso o Windows mostra duração zero.
 - **Teste:** `timeout` que mata o navegador de teste aparece como "Target crashed". Uma página vazia faz igual: não é defeito da página.
+
+## Botões no aviso do Android (1.3.0, 30/12/2026)
+
+- O aviso "Gravando a reunião" tem Pausar e Encerrar. Em pausa, mostra Continuar e o minuto em que parou. Encerrar pede um segundo toque no próprio aviso e desiste sozinho em 8 segundos.
+- `Botao` (não exportado) recebe o toque, `Tela.controla` chama `window.reunioesControla('pausar' | 'continuar' | 'encerrar')` e a página faz tudo. A página devolve a situação por `AppReunioes.estado(emPausa, segundos)`, também quando a pausa é feita por ela.
+- O aviso é redesenhado com `notify`, nunca com outro `startForeground`: com o app fechado, o Android 14 recusa.
+- Encerrar com o app fechado deixa o aviso "Gravação salva neste aparelho". O texto e o resumo terminam quando o app é aberto.
+- Não usa sessão de mídia de propósito: um toque no fone de ouvido pausaria a gravação sem querer.

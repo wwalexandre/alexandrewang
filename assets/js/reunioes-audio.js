@@ -156,17 +156,18 @@
     if (tela) tela.getAudioTracks()[0].onended = caiu('sistema');
     document.addEventListener('visibilitychange', volta); window.addEventListener('pagehide', descarrega);
     const app = window.AppReunioes; if (app) app.gravando(true); // no Android, mantém o microfone ligado com a tela apagada
+    const conta = () => { if (app && app.estado) app.estado(pausado, Math.round(tempo())); }; // o aviso do app mostra o mesmo tempo e a mesma pausa
     let destrava = () => {}; if (navigator.locks) navigator.locks.request('gravando-' + r, () => new Promise(ok => { destrava = ok; })).catch(() => {});
     desde = performance.now(); rec = nova(); acorda();
-    tiq = setInterval(() => { if (!pausado && tempo() - rec.t0 >= PARTE) vira(); }, 1000);
+    conta(); tiq = setInterval(() => { if (!pausado && tempo() - rec.t0 >= PARTE) vira(); }, 1000);
     return {
       tempo, pausado: () => pausado,
       // A imagem da tela compartilhada só é usada se a pessoa pede um print ou liga o vídeo da tela
       tela: () => (tela && !acabou ? tela.getVideoTracks()[0] : null), som: () => som,
       // Só dá para saber no computador, onde o som da chamada chega separado do microfone. Enquanto a chamada não fez som nenhum, vale o microfone
       outroCalado: () => !!olho && ouviu > 0 && performance.now() - ouviu > 4000,
-      pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; falou = 0; rec.pause(); try { rec.requestData(); } catch (e) { /* já guardou */ } nivel(0); if (vivo && vivo.pausa) vivo.pausa(); },
-      continua() { if (!pausado || acabou) return; pausado = false; desde = performance.now(); rec.resume(); },
+      pausa() { if (pausado || acabou) return; gravado = tempo(); desde = 0; pausado = true; falou = 0; rec.pause(); try { rec.requestData(); } catch (e) { /* já guardou */ } nivel(0); if (vivo && vivo.pausa) vivo.pausa(); conta(); },
+      continua() { if (!pausado || acabou) return; pausado = false; desde = performance.now(); rec.resume(); conta(); },
       async para() { if (acabou) return tempo(); gravado = tempo(); desde = 0; acabou = true; clearInterval(tiq); const dito = vivo ? Promise.resolve(vivo.para()).catch(() => {}) : null; document.removeEventListener('visibilitychange', volta); window.removeEventListener('pagehide', descarrega); if (trava) trava.release().catch(() => {}); if (rec.state !== 'inactive') rec.stop(); await Promise.all(espera); solta(); await Promise.race([dito, new Promise(ok => setTimeout(ok, 6000))]); destrava(); if (app) app.gravando(false); return gravado; }
     };
   }
