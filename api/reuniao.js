@@ -205,10 +205,14 @@ async function groq(sis, msg, max, ms, modelo) {
   if (!r.ok) throw recusa(r); const j = await r.json(), t = ((((j.choices || [])[0]) || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou(modelo || 'gpt-oss-120b', j.usage); return t;
 }
 // Cloudflare: 10 mil unidades grátis por dia, conversa longa cabe inteira e o contrato diz que não treina com o conteúdo. Só liga com as duas variáveis
-const temNuvem = () => /^[0-9a-f]{32}$/.test(process.env.CLOUDFLARE_ACCOUNT_ID || '') && !!process.env.CLOUDFLARE_AI_TOKEN, MNUVEM = '@cf/google/gemma-4-26b-a4b-it';
+// A Cloudflare mostra o token também dentro de um comando de teste (curl ... "Bearer xxx"): se colarem o comando inteiro, vale só o token
+const limpaToken = v => { const t = String(v || '').trim(), b = t.match(/Bearer\s+([\w-]{20,})/i); return (b ? b[1] : t).replace(/^["'\s]+|["'\s]+$/g, ''); };
+// Só o formato, para achar erro de colagem no registro. Nunca o valor
+const formaToken = t => (/^[0-9a-f]{32}$/.test(t) ? 'parece id, não token' : /[^\w-]/.test(t) ? 'tem caractere estranho' : t.length < 35 ? 'curto' : 'formato certo');
+const temNuvem = () => /^[0-9a-f]{32}$/.test(process.env.CLOUDFLARE_ACCOUNT_ID || '') && /^[\w-]+$/.test(limpaToken(process.env.CLOUDFLARE_AI_TOKEN)), MNUVEM = '@cf/google/gemma-4-26b-a4b-it';
 async function nuvem(sis, msg, max, ms) {
-  const r = await pede('https://api.cloudflare.com/client/v4/accounts/' + process.env.CLOUDFLARE_ACCOUNT_ID + '/ai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.CLOUDFLARE_AI_TOKEN }, body: JSON.stringify({ model: MNUVEM, temperature: 0.2, max_tokens: max, messages: [{ role: 'system', content: sis }, { role: 'user', content: msg }] }) }, ms);
-  if (!r.ok) { console.error('reuniao cloudflare', r.status); throw recusa(r); } const j = await r.json(), t = ((((j.choices || [])[0]) || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou('gemma-4-26b (Cloudflare)', j.usage); return t.replace(/<think>[\s\S]*?<\/think>/g, '');
+  const r = await pede('https://api.cloudflare.com/client/v4/accounts/' + process.env.CLOUDFLARE_ACCOUNT_ID + '/ai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + limpaToken(process.env.CLOUDFLARE_AI_TOKEN) }, body: JSON.stringify({ model: MNUVEM, temperature: 0.2, max_tokens: max, messages: [{ role: 'system', content: sis }, { role: 'user', content: msg }] }) }, ms);
+  if (!r.ok) { const e = await r.clone().json().catch(() => ({})); console.error('reuniao cloudflare', r.status, lista(e.errors).map(x => +x.code || 0).join(','), formaToken(limpaToken(process.env.CLOUDFLARE_AI_TOKEN))); throw recusa(r); } const j = await r.json(), t = ((((j.choices || [])[0]) || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou('gemma-4-26b (Cloudflare)', j.usage); return t.replace(/<think>[\s\S]*?<\/think>/g, '');
 }
 async function livre(sis, msg, ms) {
   if (process.env.GROQ_API_KEY && sis.length + msg.length < 16000) try { return await groq(sis, msg, 3000, 15000); } catch (e) { /* segue para a próxima */ }
@@ -664,4 +668,4 @@ module.exports = async (req, res) => {
   } catch (e) { if (!(e instanceof Erro)) console.error('reuniao', b.acao, e && e.name); return e instanceof Erro ? fora(e.n, e.message) : fora(500, 'erro'); }
 };
 module.exports.config = { maxDuration: 60 };
-Object.assign(module.exports, { notas, semCod, itensDe, limpaItens, porExtenso, metodo, confere, falasG, falasTexto, falasS, podeTrocar, conversa, acentuado, semInventar, leituraDe, telas });
+Object.assign(module.exports, { limpaToken, formaToken, notas, semCod, itensDe, limpaItens, porExtenso, metodo, confere, falasG, falasTexto, falasS, podeTrocar, conversa, acentuado, semInventar, leituraDe, telas });

@@ -29,4 +29,8 @@ await t('avaliação que veio sem notas pede as notas uma vez', async () => {
   globalThis.fetch = async (u, o) => { if (String(u).includes('.supabase.co')) return new Response(JSON.stringify([m1])); if (!String(u).includes('googleapis.com')) return new Response('{}', { status: 500 }); pedidos++; return /\\"perguntas\\"|treinar:/.test(String(o.body)) ? diz({ bom: ['Foi direto.'], treinar: [{ x: 'Diga o número.', tema: 'numero' }], perguntas: [], estudar: [], cartas: [], proximas: [], plano: [] }) : diz({ criterios: { Clareza: { n: 7 }, 'Resultado com número': { n: 4 }, 'Segurança na fala': { n: 7 } } }); };
   try { const r = { setHeader() {}, status(s) { this.s = s; return this; }, json(j) { this.j = j; return this; } }; await A({ method: 'POST', headers: { authorization: 'Bearer a.b.c' }, body: { acao: 'avaliar', id, eu: 'Eu', codigos: ['1-1'], tipo: 'entrevista', memoria: [], antes: [], cartas: [] } }, r); assert.equal(r.s, 200, JSON.stringify(r.j)); assert.equal(r.j.criterios.length, 3); assert.equal(r.j.nota, 6); assert.ok(pedidos >= 2); } finally { globalThis.fetch = real; if (ch === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = ch; }
 });
+await t('token da Cloudflare colado com o comando inteiro ou espaço', () => {
+  const k = 'aB3_'.repeat(10), c = 'curl "https://api.cloudflare.com/client/v4/user/tokens/verify" \\\n -H "Authorization: Bearer ' + k + '"'; for (const v of [k, ' ' + k + '\n', '"' + k + '"', 'Bearer ' + k, c]) assert.equal(A.limpaToken(v), k);
+  assert.equal(A.formaToken(k), 'formato certo'); assert.match(A.formaToken('a'.repeat(32)), /id/); assert.equal(A.limpaToken(undefined), '');
+});
 console.log(n + ' verificações certas em Documentos.');

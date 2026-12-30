@@ -7,7 +7,7 @@
   const TIPOS = [['ata', 'Ata', 'Decisões, tarefas, datas e o que foi falado'], ['procedimento', 'Procedimento', 'Passo a passo para repetir sozinho'], ['avaliacao', 'Avaliação', 'Notas, pontos fortes e o que treinar']];
   const FONTES = { n: 'barlow-400', b: 'barlow-600', t: 'barlow-condensed-600' };
 
-  window.DocumentoTela = function ({ h, bt, st, api, pensa, copia, semNet, salva, desenha, fotos, av, avaliar, ouvir, dizErro, vocab, usou }) {
+  window.DocumentoTela = function ({ h, bt, st, api, pensa, copia, semNet, salva, desenha, fotos, av, avaliar, ouvir, dizErro, vocab, usou, versao }) {
     const F = new Map(); let escolha = new Map(), fontes = null, urls = new Map(); // F: o que está sendo feito em cada gravação
     // Muda quando a conversa, a nota ou o nome de alguém muda: aí o documento guardado ficou velho
     const codigo = m => T.codTrecho(m.falas.map(f => f.x).join('\n') + '|' + (m.notas || '') + '|' + Object.keys(m.imagens || {}).length);
@@ -58,13 +58,19 @@
     function desce(b, n) { const a = h('a', { href: URL.createObjectURL(b), download: n }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
     let ocupado = false;
     async function comPdf(m, t, f) { if (ocupado) return; ocupado = true; st('Montando o PDF', true); try { const b = await pdf(m, t); st(''); return await f(b, nomeArq(m, t)); } catch (e) { st('O PDF não saiu. ' + (e.message === 'rede' ? 'Abra uma vez com internet.' : 'Tente de novo.'), true); } finally { ocupado = false; } }
-    const app = () => window.AppReunioes, baixa = (m, t) => comPdf(m, t, async (b, n) => { if (!app()) { desce(b, n); st('PDF na pasta Downloads.'); return; } if (!app().salvarArquivo) return st('Atualize o app em Ajustes para baixar o PDF.', true); st(app().salvarArquivo(n, 'application/pdf', await em64(b)) ? 'PDF na pasta Downloads.' : 'Não consegui salvar.'); });
+    // App antigo no celular não sabe guardar arquivo: diz o que falta e dá o botão ali mesmo, sem mandar procurar em Ajustes
+    function faltaApp() {
+      const d = h('dialog.envio', { 'aria-labelledby': 'fT', close: () => d.remove(), click: e => { if (e.target === d) d.close(); } }, h('h2', { id: 'fT' }, 'Falta atualizar o app'), h('p', null, 'Seu documento está pronto e guardado. O app deste celular é antigo e ainda não sabe salvar nem enviar PDF.'), h('p', null, 'Baixe a versão ' + versao() + ', instale por cima e volte aqui. Nada se perde, e não precisa ligar nada em Ajustes.'),
+        h('div.row', null, h('a.baixa', { href: 'https://alexandrewang.vercel.app/reunioes/Reunioes.apk' }, 'Baixar a versão ' + versao()), bt('Agora não', () => d.close(), 'q')));
+      document.body.append(d); d.showModal();
+    }
+    const app = () => window.AppReunioes, baixa = (m, t) => app() && !app().salvarArquivo ? faltaApp() : comPdf(m, t, async (b, n) => { if (!app()) { desce(b, n); st('PDF na pasta Downloads.'); return; } st(app().salvarArquivo(n, 'application/pdf', await em64(b)) ? 'PDF na pasta Downloads.' : 'Não consegui salvar.'); });
     // Assunto e texto sem nome de pessoa nem de projeto: eles passam pelo endereço da página do e-mail
     const carta = (m, t) => { const s = nomeT(t) + ' de ' + dia(m).split('-').reverse().join('/'); return { s, c: 'Olá,\n\nSegue em anexo ' + (t === 'procedimento' ? 'o procedimento' : t === 'ata' ? 'a ata' : 'a avaliação') + ' em PDF. Se algo ficou diferente do combinado, me avise.\n' }; };
     const CORREIO = [['outlook', 'Outlook', c => 'https://outlook.office.com/mail/deeplink/compose?' + new URLSearchParams({ subject: c.s, body: c.c }).toString().replace(/\+/g, '%20')], ['gmail', 'Gmail', c => 'https://mail.google.com/mail/?' + new URLSearchParams({ view: 'cm', fs: '1', su: c.s, body: c.c }).toString().replace(/\+/g, '%20')], ['outro', 'Outro programa', c => 'mailto:?subject=' + encodeURIComponent(c.s) + '&body=' + encodeURIComponent(c.c)]];
-    const envia = (m, t) => comPdf(m, t, async (b, n) => {
+    const envia = (m, t) => app() && !app().enviarArquivo ? faltaApp() : comPdf(m, t, async (b, n) => {
       usou('email'); const c = carta(m, t), a = new File([b], n, { type: 'application/pdf' }), junto = !!(navigator.canShare && navigator.canShare({ files: [a] })), dedo = matchMedia('(pointer:coarse)').matches;
-      if (app()) { if (!app().enviarArquivo) return st('Atualize o app em Ajustes para enviar por e-mail.', true); if (!app().enviarArquivo(n, 'application/pdf', await em64(b), c.s, c.c)) st('Não consegui abrir o e-mail.', true); return; }
+      if (app()) { if (!app().enviarArquivo(n, 'application/pdf', await em64(b), c.s, c.c)) st('Não consegui abrir o e-mail.', true); return; }
       const parte = () => navigator.share({ files: [a], title: c.s, text: c.c }).then(() => d && d.close(), e => { if (e.name !== 'AbortError') st('O aparelho não abriu o envio. Baixe o PDF e anexe.', true); }); let d = null;
       if (dedo && junto) { try { await navigator.share({ files: [a], title: c.s, text: c.c }); return; } catch (e) { if (e.name === 'AbortError') return; } }
       const ult = localStorage.getItem('reunioes_correio'), l = CORREIO.slice().sort((x, y) => (y[0] === ult) - (x[0] === ult));

@@ -214,7 +214,7 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Gráfico:** só com número escrito no item citado. Cascata precisa fechar a soma. Sem número, vira esquema.
 - **Banco:** coluna `documentos` em `reunioes`, até 1,5 MB. As outras IAs leem pelo MCP em `documento`.
 - **E-mail:** quem envia é sempre a pessoa. No computador, o PDF desce e o Outlook ou o Gmail abre com assunto e texto genéricos, sem nome nem título no endereço. No celular e no app 1.4.0, o PDF já vai anexado.
-- **Automático:** Ajustes, Ata e procedimento sozinhos. Desligado de fábrica, para não gastar a cota do dia.
+- **Automático:** Ajustes, Documento automático (opcional). Não é preciso para baixar o PDF. Desligado de fábrica, para não gastar a cota do dia.
 - **Avaliação:** seis critérios, nota calculada no código pela média. Avaliações antigas, sem critério, continuam abrindo.
 
 ## Dicas em cards (30/12/2026)
