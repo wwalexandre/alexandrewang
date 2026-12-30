@@ -214,6 +214,7 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Gráfico:** só com número escrito no item citado. Cascata precisa fechar a soma. Sem número, vira esquema.
 - **Banco:** coluna `documentos` em `reunioes`, até 1,5 MB. As outras IAs leem pelo MCP em `documento`.
 - **E-mail:** quem envia é sempre a pessoa. No computador, o PDF desce e o Outlook ou o Gmail abre com assunto e texto genéricos, sem nome nem título no endereço. No celular e no app 1.4.0, o PDF já vai anexado.
+- **PDF em qualquer versão do app:** se o app instalado não sabe salvar, ou falha, o PDF sobe para o balde fechado `reunioes-pdf` e desce pelo navegador do celular, com link de 10 minutos e nome sem o assunto. A página apaga o arquivo depois. Nunca pedir para atualizar o app antes de baixar.
 - **Automático:** Ajustes, Documento automático (opcional). Não é preciso para baixar o PDF. Desligado de fábrica, para não gastar a cota do dia.
 - **Avaliação:** seis critérios, nota calculada no código pela média. Avaliações antigas, sem critério, continuam abrindo.
 
