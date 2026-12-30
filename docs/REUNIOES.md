@@ -161,3 +161,4 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Resgate:** o que só o intérprete ouviu entra no texto guardado, 15 s depois, se o principal já seguiu adiante. Isso também mostra à versão final onde escutar de novo.
 - **Dados:** o serviço só trabalha com voz na volta, que é descartada: cerca de 4 MB por minuto de fala estrangeira.
 - **Limite:** a trava `mesmoPrazo` vale só na reserva. No intérprete, a proteção é a instrução e o original ao lado.
+- **Palavra não entendida:** com barulho, o serviço às vezes escreve em outro alfabeto. Na tela e no texto guardado vira (?). Letra grega fica, por causa das fórmulas.
