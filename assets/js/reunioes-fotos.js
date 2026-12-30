@@ -125,7 +125,7 @@
     // O print colado vai para a nota em qualquer lugar da tela da gravação
     document.addEventListener('paste', ev => { const l = [...((ev.clipboardData || {}).files || [])].filter(f => /^image\//.test(f.type)), e = l.length && [...areas.values()].find(x => x.no.isConnected); if (e) { ev.preventDefault(); poe(e, l); } });
     const podeFlutuar = () => podeTela() && !!window.documentPictureInPicture;
-    return { area, apaga, sobe, leitura, espera, vista, print, pega, aberta: () => !!(minha && minha.readyState === 'live'), quadro, flutua, podeFlutuar, fecha };
+    return { le, lista: async r => (await acha(r)).map(n => ({ nome: n, s: leNome(n).s })), area, apaga, sobe, leitura, espera, vista, print, pega, aberta: () => !!(minha && minha.readyState === 'live'), quadro, flutua, podeFlutuar, fecha };
   }
   const tudo = { monta, nome, leNome, medida }; if (typeof module === 'object' && module.exports) module.exports = tudo; else window.ReunioesFotos = tudo;
 })();

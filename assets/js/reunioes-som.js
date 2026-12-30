@@ -1,8 +1,8 @@
-// Áudio das reuniões: guardar uma cópia privada na nuvem por 30 dias e ouvir de qualquer aparelho.
+// Áudio das reuniões: guardar uma cópia privada na nuvem por 25 dias e ouvir de qualquer aparelho.
 // O aparelho que gravou tem a primeira cópia. A da nuvem fica num balde fechado, que só o dono logado abre.
 (function () {
   'use strict';
-  const BALDE = 'reunioes-audio', DIAS = 30, PRAZO = DIAS * 864e5, TETO = 8e8, MAX = 12e6, VEL = [1, 1.25, 1.5, 2];
+  const BALDE = 'reunioes-audio', DIAS = 25, PRAZO = DIAS * 864e5, TETO = 8e8, MAX = 12e6, VEL = [1, 1.25, 1.5, 2];
   const EXT = { 'audio/webm': 'webm', 'audio/m4a': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav' };
   const nome = (uid, p) => uid + '/' + p.r + '_' + p.n + '_' + Math.round(p.t0 * 10) + '.' + (EXT[p.mime] || 'webm');
   // Do nome do arquivo saem a reunião, a parte e o segundo em que ela começa
@@ -37,6 +37,8 @@
         }
       } catch (e) { /* fica para a próxima vez: a cópia do aparelho continua */ } finally { ocupado = false; }
     }
+    // Quanto a nuvem guarda agora, para a conta de Ajustes
+    const tamanho = async () => (await naNuvem()).reduce((s, x) => s + x.tam, 0);
     async function apaga(r) { const l = (await naNuvem()).filter(x => x.r === r); await tira(l); }
 
     async function acha(m) {
@@ -72,7 +74,7 @@
     }
     // A partir de uma fala. Tocar de novo na mesma hora pausa
     function de(m, t) { if (!eu || eu.m.id !== m.id || !eu.ps || !eu.ps.length) return st('O áudio não está mais guardado. Ele fica ' + DIAS + ' dias.'); const p = eu.ps[eu.i], ja = p && !eu.a.paused && Math.abs(p.t0 + eu.a.currentTime - t) < 2; if (ja) eu.a.pause(); else eu.vai(Math.max(0, t - 0.3), true); }
-    return { sobe, apaga, barra, de, fecha, rele: () => eu && eu.le() };
+    return { tamanho, sobe, apaga, barra, de, fecha, rele: () => eu && eu.le() };
   }
   const tudo = { monta, nome, leNome, sobra, ondeEsta, DIAS, TETO }; if (typeof module === 'object' && module.exports) module.exports = tudo; else window.ReunioesSom = tudo;
 })();

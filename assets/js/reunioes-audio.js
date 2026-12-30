@@ -1,9 +1,9 @@
 // Gravador de /reunioes. O áudio é guardado neste aparelho (IndexedDB) em pedaços de 2 segundos: se a página
-// fechar no meio, o que foi gravado continua aqui e dá para seguir na mesma gravação. Some sozinho em 30 dias.
+// fechar no meio, o que foi gravado continua aqui e dá para seguir na mesma gravação. Some sozinho em 25 dias.
 (function () {
   'use strict';
   const IDIOMAS = ['pt-BR', 'en-US', 'es-US'];
-  const PARTE = 13 * 60, TAXA = 2000, GUARDA = 30 * 864e5, VIVO_MAX = 9 * 6e4; // o serviço separa quem fala em até 15 min por parte
+  const PARTE = 13 * 60, TAXA = 2000, GUARDA = 25 * 864e5, VIVO_MAX = 9 * 6e4; // o serviço separa quem fala em até 15 min por parte
   const WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
   const mimeLimpo = m => { const t = String(m || '').split(';')[0]; return t === 'audio/mp4' || t === 'audio/x-m4a' ? 'audio/m4a' : t; };
 
@@ -18,7 +18,7 @@
     pedaco: p => faz('pedacos', 'readwrite', s => s.put(p)),
     async audio(p) { const l = await faz('pedacos', 'readonly', s => s.getAll(daParte(p.r, p.n))); return l.length ? new Blob(l.map(x => x.b), { type: p.mime }) : null; },
     async apaga(r) { for (const p of await guarda.partes(r)) await faz('pedacos', 'readwrite', s => s.delete(daParte(p.r, p.n))); await faz('partes', 'readwrite', s => s.delete(daReuniao(r))); },
-    // Só limpa o que já virou texto há mais de 30 dias. Áudio sem transcrição nunca é apagado sozinho.
+    // Só limpa o que já virou texto há mais de 25 dias. Áudio sem transcrição nunca é apagado sozinho.
     async limpa() {
       const tira = async p => { await faz('pedacos', 'readwrite', s => s.delete(daParte(p.r, p.n))); await faz('partes', 'readwrite', s => s.delete([p.r, p.n])); }, l = (await guarda.partes()).filter(p => p.estado === 'ok').sort((a, b) => a.em - b.em);
       for (const p of l) if (Date.now() - p.em > GUARDA) await tira(p);

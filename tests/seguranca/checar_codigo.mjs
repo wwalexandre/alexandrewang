@@ -151,6 +151,9 @@ for (const t of ['chat_blindagem.js', 'chat_idioma.js']) {
 const reu = spawnSync(process.execPath, [join(RAIZ, 'tests', 'reunioes.mjs')], { encoding: 'utf8', timeout: 60000 });
 if (reu.status !== 0) falha(`Teste de Reuniões não passou: ${((reu.stdout || '') + (reu.stderr || '')).split('\n').filter(l => /FALHA|Error/.test(l)).slice(0, 6).join(' | ')}`);
 
+const docs = spawnSync(process.execPath, [join(RAIZ, 'tests', 'reunioes_documento.mjs')], { encoding: 'utf8', timeout: 60000 });
+if (docs.status !== 0) falha(`Teste de Documentos não passou: ${((docs.stdout || '') + (docs.stderr || '')).split('\n').filter(l => /FALHA|Error/.test(l)).slice(0, 4).join(' | ')}`);
+
 // ---------- Linha de base ----------
 const atual = { contagens: conta, hostsExternos: [...hostsExternos].sort(), hostsConexao, ondeInnerHTML: ondeInner };
 if (gravar) {

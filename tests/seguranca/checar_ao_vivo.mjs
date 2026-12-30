@@ -61,6 +61,8 @@ conferir('robots.txt não entrega os endereços privados', !/londres|treinos|\/v
 conferir('reuniões: CSP própria igual à do vercel.json', reu.headers.get('content-security-policy') === cspReu, 'CSP diferente ou ausente');
 const swReu = await pedir(SITE + '/reunioes/sw.js');
 conferir('reuniões: modo offline publicado', swReu.status === 200 && /javascript/.test(swReu.headers.get('content-type') || ''), 'status ' + swReu.status);
+const letra = await pedir(SITE + '/reunioes/pdf/barlow-400.ttf');
+conferir('reuniões: letra do PDF publicada', letra.status === 200 && Buffer.from(await letra.arrayBuffer()).equals(readFileSync(join(RAIZ, 'reunioes/pdf/barlow-400.ttf'))), 'status ' + letra.status);
 const app = await pedir(SITE + '/reunioes/Reunioes.apk'), somaApp = createHash('sha256').update(Buffer.from(await app.arrayBuffer())).digest('hex');
 conferir('reuniões: o app Android baixado é o mesmo do repositório', app.status === 200 && somaApp === createHash('sha256').update(readFileSync(join(RAIZ, 'reunioes/Reunioes.apk'))).digest('hex') && /android\.package-archive/.test(app.headers.get('content-type') || ''), 'status ' + app.status);
 const motor = await pedir(SITE + '/reunioes/motor/ouvinte.js'), cspMotor = motor.headers.get('content-security-policy') || '';

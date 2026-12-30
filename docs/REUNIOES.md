@@ -8,8 +8,8 @@ Página privada `/reunioes/`, com o login da Central. Feita em 27/12/2026.
 2. A cada 13 minutos começa uma parte nova, transcrita enquanto a reunião segue. O serviço só separa quem fala em até 15 minutos por parte.
 3. O navegador manda o áudio direto ao serviço, com endereço ou token de uso curto dado por `api/reuniao.js`. Só na última reserva (Groq ou OpenRouter) ele passa pela função da Vercel, sem ficar guardado. O Supabase só guarda a cópia para ouvir depois.
 4. Ao encerrar, o texto ao vivo já entra como rascunho. A versão final de cada parte troca o rascunho dela.
-5. Só o texto vai para a tabela `reunioes`. O áudio fica 30 dias no aparelho que gravou; sem transcrição, nunca é apagado sozinho.
-6. Depois de virar texto, uma cópia do áudio sobe para o balde fechado `reunioes-audio` (só o dono administrador lê, grava e apaga), para ouvir em qualquer aparelho. Vence em 30 dias. O teto é 800 MB, porque o plano grátis tem 1 GB para tudo: dá umas 55 horas a 32 kbps, metade disso no iPhone. Quando enche, sai o mais antigo da nuvem e fica a cópia do aparelho. Parte maior que 12 MB (áudio importado) não sobe.
+5. Só o texto vai para a tabela `reunioes`. O áudio fica 25 dias no aparelho que gravou; sem transcrição, nunca é apagado sozinho.
+6. Depois de virar texto, uma cópia do áudio sobe para o balde fechado `reunioes-audio` (só o dono administrador lê, grava e apaga), para ouvir em qualquer aparelho. Vence em 25 dias. O teto é 800 MB, porque o plano grátis tem 1 GB para tudo: dá umas 55 horas a 32 kbps, metade disso no iPhone. Quando enche, sai o mais antigo da nuvem e fica a cópia do aparelho. Parte maior que 12 MB (áudio importado) não sobe.
 
 ## Sem internet
 
@@ -206,3 +206,26 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - O aviso é redesenhado com `notify`, nunca com outro `startForeground`: com o app fechado, o Android 14 recusa.
 - Encerrar com o app fechado deixa o aviso "Gravação salva neste aparelho". O texto e o resumo terminam quando o app é aberto.
 - Não usa sessão de mídia de propósito: um toque no fone de ouvido pausaria a gravação sem querer.
+
+## Ata, procedimento, avaliação e PDF (30/12/2026)
+
+- **Arquivos:** `reunioes-documento.js` (regras, sem rede), `reunioes-grafico.js` (desenhos), `reunioes-pdf.js` (PDF feito no aparelho, sem serviço externo), `reunioes-documento-tela.js` (aba Documento e os dois botões fixos).
+- **Nada some calado:** a conversa vai em partes de 3.200 letras. Cada linha vira item ou é pulada com registro. O código compara números, códigos, siglas, endereços e nomes com o que a IA anotou, pede uma segunda leitura do que faltou e mostra o resto em "Trechos para conferir".
+- **Gráfico:** só com número escrito no item citado. Cascata precisa fechar a soma. Sem número, vira esquema.
+- **Banco:** coluna `documentos` em `reunioes`, até 1,5 MB. As outras IAs leem pelo MCP em `documento`.
+- **E-mail:** quem envia é sempre a pessoa. No computador, o PDF desce e o Outlook ou o Gmail abre com assunto e texto genéricos, sem nome nem título no endereço. No celular e no app 1.4.0, o PDF já vai anexado.
+- **Automático:** Ajustes, Ata e procedimento sozinhos. Desligado de fábrica, para não gastar a cota do dia.
+- **Avaliação:** seis critérios, nota calculada no código pela média. Avaliações antigas, sem critério, continuam abrindo.
+
+## Dicas em cards (30/12/2026)
+
+- Um card por vez, altura fixa, Voltar e Avançar no mesmo lugar. Também com o dedo e com as setas do teclado. O texto encolhe para caber.
+
+## Recomendação da semana e espaço (30/12/2026)
+
+- `reunioes-melhoria.js`: regras sobre o uso deste aparelho, sem IA. Uma por semana; a recusada descansa 4 semanas.
+- Áudio na nuvem por 25 dias, com teto de 800 MB. Quando enche, sai o mais antigo. O texto fica.
+
+## Mais uma IA grátis: Cloudflare (opcional)
+
+- Variáveis na Vercel, em Production: `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_AI_TOKEN` (token só com Workers AI, leitura). Sem elas, nada muda. Entra depois do Groq e antes do OpenRouter.
