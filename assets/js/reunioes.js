@@ -106,7 +106,7 @@
     textos: async r => { const x = certo(await sb.from('reunioes').select('imagens').eq('id', r).maybeSingle()); return x && (x.imagens || {}); },
     grava: async (r, n, v) => { const x = certo(await sb.from('reunioes').select('imagens').eq('id', r).maybeSingle()); if (!x) return; const o = { ...x.imagens }; if (v) o[n] = v; else delete o[n]; await muda(r, { imagens: o }); },
     refaz: r => (M && M.id === r && M.resumo && !(proc[r] && proc[r].fase) ? () => resume(M.id, M.titulo, M.nomes).catch(e => fase(r, '', dizErro(e))) : null) });
-  const DOC = window.DocumentoTela({ h, bt, st, api, pensa, copia: C, semNet, salva: (id, v, ok) => salva(id, v, ok), desenha: () => { if (!G) desenha(); }, fotos: FOTOS, av: id => EN.av(id), avaliar: () => { aba = 'entrevista'; desenha(); }, ouvir: (m, t) => SOM.de(m, t), dizErro: e => dizErro(e).replace(/ ?O áudio está guardado[^.]*\./, ''), vocab: () => vocab, usou, versao: () => APP });
+  const DOC = window.DocumentoTela({ h, bt, st, api, pensa, copia: C, semNet, salva: (id, v, ok) => salva(id, v, ok), desenha: () => { if (!G) desenha(); }, fotos: FOTOS, av: id => EN.av(id), avaliar: () => { aba = 'entrevista'; desenha(); }, ouvir: (m, t) => SOM.de(m, t), dizErro: e => dizErro(e).replace(/ ?O áudio está guardado[^.]*\./, ''), vocab: () => vocab, usou, balde: () => sb.storage.from('reunioes-pdf'), dono: () => uid });
   const SOM = window.ReunioesSom.monta({ h, bt, sb, dono: () => uid, guarda: A.guarda, relogio: T.relogio, st, semNet, gravando: r => gravandoAgora(r) });
   let vez = Promise.resolve();
   // Muda as falas de uma vez por vez, para uma parte não apagar a outra
@@ -572,11 +572,11 @@
   const secaoLC = () => { setTimeout(dizLC); return cx('lc', 'Transcrição sem internet', LC.tem() ? 'Pronta' : '', h('p.g', { id: 'lc', role: 'status' }), h('p', null, bt('Baixar agora', baixaLC, 'q', { id: 'lcB', hidden: true })), h('p.g', null, 'Português, inglês e espanhol, inclusive misturados. Erra mais do que a versão com internet, que refaz o texto depois.')); };
   // O app Android é este mesmo site dentro de um app. Dentro dele aparece a versão instalada
   const APP = '1.4.0';
-  const versaoApp = () => { const a = window.AppReunioes, [v, p] = (a.versao ? a.versao() : '').split('|'); if (v !== APP) abertos.add('app'); return cx('app', 'App neste celular', v ? 'Versão ' + v : 'Versão antiga', h('p.g', null, v ? 'Versão ' + v + ' instalada.' + (p ? ' Aberto por: ' + p + '.' : '') : 'Versão antiga instalada. Para o botão Power gravar direto, abra esta mesma página no Chrome, em Ajustes, e baixe a versão ' + APP + '.'), v && v !== APP && h('p', null, h('a.baixa', { href: 'https://alexandrewang.vercel.app/reunioes/Reunioes.apk' }, 'Baixar a versão ' + APP))); };
-  const secaoApp = () => window.AppReunioes ? versaoApp() : cx('app', 'App para Android', 'Versão ' + APP,
+  const versaoApp = () => { const a = window.AppReunioes, [v, p] = (a.versao ? a.versao() : '').split('|'); if (v !== APP) abertos.add('app'); return cx('app', 'App neste celular', v ? 'Instalada: ' + v : 'Versão antiga', h('p.g', null, v ? (v === APP ? 'Você já tem a versão mais nova, a ' + v + '.' : 'Este celular ainda está com a versão ' + v + '. A nova é a ' + APP + '. Se você já baixou, abra em Downloads o arquivo Reunioes-' + APP + '.apk.') + (p ? ' Aberto por: ' + p + '.' : '') : 'Versão antiga instalada. Para o botão Power gravar direto, abra esta mesma página no Chrome, em Ajustes, e baixe a versão ' + APP + '.'), v && v !== APP && h('p', null, h('a.baixa', { href: 'https://alexandrewang.vercel.app/reunioes/Reunioes.apk' }, 'Baixar a versão ' + APP))); };
+  const secaoApp = () => window.AppReunioes ? versaoApp() : cx('app', 'App para Android', 'Para baixar: ' + APP,
     h('p.g', null, /Android/.test(navigator.userAgent) ? 'Grava com a tela apagada, tem widget, botão no painel de cima e o ícone "Gravar reunião", que já abre gravando e serve para o botão Power.' : 'Abra esta tela no celular Android para baixar e instalar.'),
-    h('p', null, h('a.baixa', { href: '/reunioes/Reunioes.apk', download: 'Reunioes.apk' }, 'Baixar o app')),
-    h('p.g', null, 'Versão ' + APP + ', menos de 1 MB. Instala por cima da anterior, sem perder nada. Depois de baixar, abra o arquivo e autorize a instalação. As novidades do site chegam sozinhas.'));
+    h('p', null, h('a.baixa', { href: '/reunioes/Reunioes.apk', download: 'Reunioes-' + APP + '.apk' }, 'Baixar o app')),
+    h('p.g', null, 'O arquivo é o Reunioes-' + APP + '.apk, com menos de 1 MB. Instala por cima da anterior, sem perder nada. Depois de baixar, abra o arquivo e autorize a instalação. As novidades do site chegam sozinhas.'));
   const leChaves = async () => { const { data } = await sb.from('reuniao_chaves').select('id,nome,criada_em,usada_em').order('criada_em'); chaves = data || []; };
 
   // ---------- Navegação ----------
@@ -621,7 +621,7 @@
     try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; } } catch (e) { /* sem internet: segue */ }
     if (!semNet()) { const { data: d } = await Promise.race([sb.rpc('is_admin'), sono(6000).then(() => ({}))]); if (d === false) { C.limpa(); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } }
     const du = await C.le('uid'); if (du && du !== uid) await C.limpa(); C.poe('uid', uid); await achaParada().catch(() => {});
-    tela('app'); rota(); pede(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    tela('app'); rota(); pede(); DOC.limpaPdf(false).catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     await Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), assuntos(), (semNet() ? Promise.all([C.le('vocab'), C.le('pares'), C.le('pastas')]).then(([v, q, k]) => { if (v) vocab = v; if (q) pares = q; if (k) minhas = k; }) : sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && data.dados) poeCfg(data.dados); }))]);
     prontas = true; if (!G && !form.abrindo) desenha(); retoma().catch(() => {}); VIDEO.retoma().catch(() => {}); separa(); recebe(); setTimeout(talvezBaixe, 4000); setTimeout(preparaAg, 6000);
   }

@@ -260,7 +260,7 @@ await t('app Android: o arquivo do site é o app assinado, e a página oferece o
   const { readFileSync } = await import('node:fs'), { createHash } = await import('node:crypto'), b = readFileSync(new URL('../reunioes/Reunioes.apk', import.meta.url)), js = readFileSync(new URL('../assets/js/reunioes.js', import.meta.url), 'utf8');
   // Trocar o app exige trocar esta soma de propósito: ninguém põe outro arquivo no lugar sem o teste avisar
   assert.equal(createHash('sha256').update(b).digest('hex'), '1dee26d84bad5b51b6b88c5614b642806e71b5c14f347f66298d8abab292adf2'); assert.match(js, /href: '\/reunioes\/Reunioes\.apk'/);
-  const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers.find(x => x.source === '/reunioes/Reunioes.apk').headers; assert.ok(v.some(x => x.value === 'application/vnd.android.package-archive')); assert.ok(v.some(x => /^attachment/.test(x.value)));
+  const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers.find(x => x.source === '/reunioes/Reunioes.apk').headers; assert.ok(v.some(x => x.value === 'application/vnd.android.package-archive')); assert.ok(v.some(x => x.value === 'attachment; filename="Reunioes-' + js.match(/const APP = '([\d.]+)'/)[1] + '.apk"'), 'o nome do arquivo baixado precisa ter a versão nova');
 });
 await t('motor local: arquivos conferem, têm licença e não alcançam a rede', async () => {
   const { readFileSync, readdirSync } = await import('node:fs'), { createHash } = await import('node:crypto'), R0 = new URL('../reunioes/motor/', import.meta.url), js = readFileSync(new URL('../assets/js/reunioes-local.js', import.meta.url), 'utf8');
