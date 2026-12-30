@@ -420,6 +420,11 @@ await t('intérprete: original e tradução caem no mesmo par, frase a frase', (
   // Uma frase que ficou sem tradução não empurra as seguintes para o par errado
   P.ouviu(' This one gets no translation at all.', 'en', 9000); P.ouviu(' The next one does get it here.', 'en', 14500); P.traduziu(' A próxima recebe aqui.', 15000); assert.equal(P.l.at(-2).p, ''); assert.equal(P.l.at(-1).p.trim(), 'A próxima recebe aqui.');
 });
+await t('intérprete: palavra que ele não entendeu vira (?), e não outro alfabeto', () => {
+  const P = T.pares(); P.ouviu(' Also something you may be', 'en', 0); P.ouviu(' 关键词', 'zh', 500); P.ouviu(' слово, which is the fix.', 'en', 900); P.traduziu(' Além disso, 关键词 é a correção.', 1300);
+  assert.equal(P.l.length, 1, 'não abre outro par'); assert.equal(P.l[0].o.trim(), 'Also something you may be (?), which is the fix.'); assert.equal(P.l[0].p.trim(), 'Além disso, (?) é a correção.');
+  const Q = T.pares(); Q.ouviu('关键词', 'zh', 0); assert.equal(Q.l.length, 0, 'sozinha não vira fala'); const N = T.pares(); N.ouviu('120', 'en', 0); N.ouviu(' days', 'en', 300); assert.equal(N.l[0].o, '120 days', 'número no começo fica'); Q.ouviu('El σ del café, ¿cuál es? 95%, S&OP ñ ç ã', 'es', 100); assert.equal(Q.l.map(u => u.o).join(''), 'El σ del café, ¿cuál es? 95%, S&OP ñ ç ã');
+});
 await t('intérprete: guarda o som até ligar, avisa a queda, espera e volta', async () => {
   const { readFileSync } = await import('node:fs'), vm = await import('node:vm'), S = []; let agora = 0, pediu = 0, falha = false;
   class WS { constructor() { this.readyState = 0; this.m = []; this.bufferedAmount = 0; S.push(this); } send(x) { this.m.push(x); } close() { if (this.readyState !== 3) { this.readyState = 3; this.onclose({}); } } diz(o) { this.onmessage({ data: JSON.stringify(o) }); } abre() { this.readyState = 1; this.onopen(); this.diz({ setupComplete: {} }); } sons() { return this.m.filter(x => x.includes('audio/pcm')).length; } }

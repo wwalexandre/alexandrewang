@@ -158,13 +158,15 @@
   // A tradução chega um ou dois segundos depois, então cada pedaço vai para o par mais antigo que ainda não terminou
   function pares() {
     const l = [], FIM = /[.!?…]["”']?$/, junto = (a, b) => (a && !/\s$/.test(a) && !/^[\s,.;:!?…]/.test(b) ? a + ' ' : a) + b.replace(/^\s+/, a ? ' ' : '').replace(/\s+/g, ' ');
-    const cada = (x, f) => String(x || '').split(/(?<=[.!?…]"?)\s+/).filter(y => y.trim()).forEach((y, i) => f(i ? ' ' + y : y));
+    // Com barulho, o serviço às vezes põe uma palavra em outro alfabeto no lugar da que não entendeu. Letra grega fica, por causa das fórmulas
+    const latim = x => String(x || '').replace(/(?:(?![\p{Script=Latin}\p{Script=Greek}])\p{L}\p{M}*)+/gu, '(?)').replace(/\(\?\)(?:\s*\(\?\))+/g, '(?)');
+    const cada = (x, f) => latim(x).split(/(?<=[.!?…]"?)\s+/).filter(y => y.trim()).forEach((y, i) => f(i ? ' ' + y : y));
     return {
       l,
       ouviu(t, idi, em) { cada(t, x => {
-        let id = idi; id = /^pt/i.test(id || '') ? 'pt' : String(id || 'en').slice(0, 2).toLowerCase(); let u = l[l.length - 1];
+        const so = !/[\p{L}\d]/u.test(x), ant = l[l.length - 1]; if (so && !ant) return; let id = so ? ant.id : idi; id = /^pt/i.test(id || '') ? 'pt' : String(id || 'en').slice(0, 2).toLowerCase(); let u = l[l.length - 1];
         if (!u || u.fo || u.id !== id || em - u.em > 5000) { if (u) u.fo = true; u = { id, o: '', p: '', fo: false, fp: false, ini: em, em }; l.push(u); if (l.length > 80) l.shift(); }
-        u.o = junto(u.o, x); u.em = em; const t = u.o.trim(); if ((FIM.test(t) && t.length > 24) || t.length > 280) u.fo = true;
+        u.o = junto(u.o, x).replace(/\(\?\)\s+\(\?\)/g, '(?)'); u.em = em; const t = u.o.trim(); if ((FIM.test(t) && t.length > 24) || t.length > 280) u.fo = true;
       }); },
       traduziu(t, em) { cada(t, x => {
         const f = l.filter(u => u.id !== 'pt' && !u.fp); let u = f[0];
