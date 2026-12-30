@@ -559,3 +559,7 @@ Cada card de lugar e de evento mostra vantagem, desvantagem e imagem; a ficha mo
 - Tradução ao vivo opcional, próximos eventos da agenda da Central com preparo, conversas passadas na resposta da IA, frases emendadas e telas mais curtas.
 
 - 29/12/2026 (Central): "Ligar outra IA" em Progresso, Mais: conexão MCP só de leitura com as tarefas do dia e chave que dá para desligar. Ainda sem publicar.
+
+## 29/12/2026: arquivos pesados fora da Vercel
+
+- Cada deploy guardava cerca de 100 MB e a conta chegou a 75% dos 10 GB. Vídeos e motor de transcrição passam a sair do repositório `site-arquivos` (GitHub Pages), nos mesmos endereços do site. Cada deploy cai para cerca de 30 MB. Publicado na `main` com o OK do Alexandre.

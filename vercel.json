@@ -334,6 +334,16 @@
       "permanent": false
     }
   ],
+  "rewrites": [
+    {
+      "source": "/assets/video/:arquivo([a-z0-9-]+\\.mp4)",
+      "destination": "https://wwalexandre.github.io/site-arquivos/video/:arquivo"
+    },
+    {
+      "source": "/reunioes/motor/:arquivo([a-z0-9-]+\\.(?:bin|wasm))",
+      "destination": "https://wwalexandre.github.io/site-arquivos/motor/:arquivo"
+    }
+  ],
   "crons": [
     {
       "path": "/api/ping",

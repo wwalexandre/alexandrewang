@@ -208,6 +208,7 @@ Toda página tem versão em português (`nome.html`) e em inglês (`nome-en.html
 | `api/tempo.js` | Previsão por período do dia, da Open-Meteo, sem chave e sem receber nada de quem chama |
 | `supabase/migrations/` | SQL do banco, fonte da verdade. Nunca edite uma migração antiga; crie outra. O projeto Supabase `antgravity` também guarda tabelas de outro projeto (PadariaTech: `produtos`, `vendas`, `itens_venda`, `registrar_venda`), que não pertencem a este site |
 | `vercel.json` | CSP e cabeçalhos, cache, redirecionamento por país, cron |
+| `.vercelignore` | O que fica fora da Vercel. Os `.mp4` de `assets/video/` e os `.bin` e `.wasm` de `reunioes/motor/` são servidos pelo repositório `site-arquivos` (GitHub Pages), pelos `rewrites` do `vercel.json`, para não gastar os 10 GB de armazenamento da Vercel. **Vídeo ou arquivo de motor novo ou trocado: suba primeiro no `site-arquivos` (`video/` ou `motor/`), com nome em minúsculas, números e hífen, e só depois aqui** |
 | `sitemap.xml`, `robots.txt`, `.well-known/security.txt` | Busca, regras para robôs (inclusive de IA) e contato de segurança |
 | `LICENSE` | Todos os direitos reservados (o código é público para leitura, não para cópia) |
 | `docs/SUPABASE.md` | Banco, segurança, painel de visitantes, decisões |
