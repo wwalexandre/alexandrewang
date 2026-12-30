@@ -183,6 +183,6 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - **Rodízio:** Gemini Flash-Lite 3.5, Flash-Lite 3.1, Groq (`qwen/qwen3.8-27b`) e três modelos `:free` do OpenRouter que leem imagem.
 - **Medido no Google, resolução média:** 671 tokens de entrada e de 64 a 484 de saída por print comum. Planilha de 44 linhas em Full HD: 2.896 de saída e 175 de 176 números certos. Um minuto de áudio são 1.920 tokens. Leitura de 1,5 a 32 s, conforme a fila do Google.
 - **Mais chaves:** no Gemini o limite é por projeto, e não por chave. Capacidade a mais vem de outro serviço. O OpenRouter dá 50 pedidos grátis por dia, divididos com o texto.
-- **Print:** com som do computador, usa a tela já compartilhada (`g.tela()`). Só com microfone, pede a tela uma vez e guarda até encerrar. A tela não é gravada. **Print na outra tela** abre uma janelinha por cima dos programas (Document Picture-in-Picture, Chrome e Edge no computador).
+- **Print:** com som do computador, usa a tela já compartilhada (`g.tela()`). Só com microfone, pede a tela uma vez e guarda até encerrar. A tela não é gravada. **Janelinha de print** abre uma janelinha por cima dos programas (Document Picture-in-Picture, Chrome e Edge no computador).
 - **Desligar a leitura:** Ajustes, "A IA lê os prints", por aparelho.
 - **Gravar a tela (ainda não existe):** medido em Full HD, 5 quadros por segundo: de 43 a 93 MB por hora. Não cabe na nuvem grátis de 1 GB; o caminho é salvar no computador.
