@@ -236,7 +236,7 @@
       return (await api('transcrever', { uri, mime, vocab, via, idiomas: IDIOMAS })).falas;
     };
     const deepgram = async () => {
-      const { token } = await api('deepgram'), q = new URLSearchParams({ model: 'nova-3', language: 'multi', smart_format: 'true', diarize_model: 'latest', utterances: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
+      const { token } = await api('deepgram'), q = new URLSearchParams({ model: 'nova-3', language: 'multi', smart_format: 'true', diarize_model: 'latest', utterances: 'true', mip_opt_out: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
       const x = await fetch('https://api.deepgram.com/v1/listen?' + q, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': mime === 'audio/m4a' ? 'audio/mp4' : mime }, body: audio }); if (!x.ok) throw new Error(x.status === 402 || x.status === 429 ? 'cota' : 'servico');
       return (((await x.json()).results || {}).utterances || []).map(u => ({ p: String(u.speaker || 0), t: Math.round(u.start * 10) / 10, d: Math.round((u.end - u.start) * 10) / 10, x: u.transcript })).filter(f => f.x);
     };

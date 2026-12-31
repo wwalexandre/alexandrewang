@@ -112,7 +112,7 @@ for (const c of ['reuniao', 'mcp']) {
 // 4. Banco com a chave pública
 if (SB_URL && SB_KEY) {
   const sb = (caminho, op = {}) => pedir(SB_URL + caminho, { ...op, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json', ...(op.headers || {}) } });
-  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'central_versoes', 'central_uso', 'central_links', 'reunioes', 'reuniao_chaves', 'entrevista']) {
+  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'central_versoes', 'central_uso', 'central_links', 'reunioes', 'reunioes_uso', 'reuniao_chaves', 'entrevista']) {
     const r = await sb(`/rest/v1/${t}?select=*&limit=1`);
     const j = await r.json().catch(() => null);
     const fechado = r.status === 401 || r.status === 403 || r.status === 404 || (Array.isArray(j) && j.length === 0);
@@ -145,6 +145,7 @@ if (SB_URL && SB_KEY) {
   const fa = await sb('/storage/v1/object/list/reunioes-fotos', { method: 'POST', body: JSON.stringify({ prefix: '', limit: 5 }) }), fj = await fa.json().catch(() => null);
   conferir('banco: imagens das notas não listam sem login', fa.status >= 400 || (Array.isArray(fj) && fj.length === 0), 'status ' + fa.status);
   const pa = await sb('/storage/v1/object/list/reunioes-pdf', { method: 'POST', body: JSON.stringify({ prefix: '', limit: 5 }) }), pj = await pa.json().catch(() => null); conferir('banco: ninguém sem login lista os PDFs', pa.status >= 400 || (Array.isArray(pj) && pj.length === 0), 'status ' + pa.status);
+  const pc = await sb('/rest/v1/rpc/reunioes_conta', { method: 'POST', body: '{"p":[]}' }); conferir('banco: ninguém sem login mexe no medidor de uso', pc.status >= 400, 'status ' + pc.status);
   const pp = await sb('/storage/v1/object/public/reunioes-pdf/x.pdf'), pu = await sb('/storage/v1/object/reunioes-pdf/teste.pdf', { method: 'POST', body: 'x', headers: { 'Content-Type': 'application/pdf' } }); conferir('banco: PDF não é público e ninguém sem login grava', pp.status >= 400 && pu.status >= 400, pp.status + ' ' + pu.status);
   const fp = await sb('/storage/v1/object/public/reunioes-fotos/x.jpg'); conferir('banco: imagens das notas não são públicas', fp.status >= 400, 'status ' + fp.status);
   const fu = await sb('/storage/v1/object/reunioes-fotos/teste.jpg', { method: 'POST', body: 'x', headers: { 'Content-Type': 'image/jpeg' } }); conferir('banco: ninguém sem login grava imagem', fu.status >= 400, 'status ' + fu.status);

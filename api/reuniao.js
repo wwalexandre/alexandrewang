@@ -18,7 +18,8 @@ const { trocouIdioma, nomeNovo } = require('../assets/js/reunioes-entrevista.js'
 const D = require('../assets/js/reunioes-documento.js'), { AsyncLocalStorage } = require('node:async_hooks'), USO = new AsyncLocalStorage();
 const DOCS = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 // LEVE2 tem limite próprio no plano grátis: é a primeira reserva da ajuda na hora. WEB é o que pesquisa de graça, e às vezes responde sem buscar: aí tenta de novo
-const LEVE2 = 'gemini-3.1-flash-lite', WEB = 'gemini-2.5-flash-lite';
+// GEMMA usa a mesma chave do Google e tem 14.400 pedidos por dia, mas só 16 mil tokens por minuto: serve para pedido curto (visto no AI Studio em 30/12/2026)
+const LEVE2 = 'gemini-3.1-flash-lite', GEMMA = 'gemma-4-31b-it', WEB = 'gemini-2.5-flash-lite';
 const VIVO = 'models/gemini-transcribe-live-1', TEXTO = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'], LIVRE = ['z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free', 'recursive/flint-v1.1:free', 'prime-intellect/intellect-4:free', 'nvidia/nemotron-3.5-lightning:free'];
 const OUVE = ['gemini-transcribe-1', 'gemini-3.5-transcribe', 'gemini-3.5-flash-lite'], REVISA = 'gemini-3.6-flash';
 const MAX_AUDIO = 60e6, MAX_CORPO = 160 * 1024, MAX_RESERVA = 4.4e6, MAX_CONVERSA = 400000;
@@ -30,7 +31,37 @@ const vocab = v => [...new Set(lista(v).map(x => texto(x, 60)).filter(Boolean))]
 const limpa = t => t.replace(/\s+[\u2013\u2014]\s+/g, ', ').replace(/[\u2013\u2014]/g, '-');
 const seg = o => Math.round((parseFloat(o) || 0) * 10) / 10;
 const cabG = () => { const k = process.env.GEMINI_API_KEY; if (!k) throw new Erro(503, 'desligado'); return { 'x-goog-api-key': k, 'Content-Type': 'application/json' }; };
-const pede = async (url, op, ms) => { try { return await fetch(url, { ...op, signal: AbortSignal.timeout(ms) }); } catch (e) { throw new Erro(504, 'tempo'); } };
+// ---------- Quanto cada serviço grátis já foi usado ----------
+// Conta num ponto só, pelo endereço chamado. Guarda número, nunca texto. A soma vai para o banco depois da resposta, sem atrasar ninguém
+const CONTA = new AsyncLocalStorage(), diaEm = fuso => new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(new Date());
+const duracao = t => { let s = 0, m; const re = /([\d.]+)(ms|h|m|s)/g; while ((m = re.exec(String(t || '')))) s += +m[1] * { ms: 0.001, s: 1, m: 60, h: 3600 }[m[2]]; return s; };
+const qualServico = (url, op) => {
+  let m = /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/([a-z0-9.-]+):generateContent/.exec(url); if (m) return 'g:' + m[1]; if (/googleapis\.com\/v1beta\/auth_tokens/.test(url)) return 'g:vivo';
+  if (/^https:\/\/api\.groq\.com\//.test(url)) { const b = op.body; m = typeof b === 'string' ? (/"model":"([\w@/.:-]+)"/.exec(b) || [])[1] : b && b.get && b.get('model'); return m ? 'q:' + String(m).toLowerCase() : ''; }
+  return /^https:\/\/api\.cloudflare\.com\/.*\/ai\//.test(url) ? 'c:cloudflare' : /^https:\/\/openrouter\.ai\/api\/v1\/(chat|audio)\//.test(url) ? 'o:openrouter' : /^https:\/\/api\.tavily\.com\/search/.test(url) ? 't:tavily' : '';
+};
+async function anota(c, chave, r) {
+  const x = c.l[chave] = c.l[chave] || { c: chave, d: diaEm(chave[0] === 'g' ? 'America/Los_Angeles' : 'UTC'), n: 0 }; if (r.ok) x.n++;
+  if (chave[0] === 'q') { const n = k => { const v = parseInt(r.headers.get('x-ratelimit-' + k), 10); return v >= 0 ? v : undefined; }, l = n('limit-requests'), s = n('remaining-requests'), v = duracao(r.headers.get('x-ratelimit-reset-requests')); if (l !== undefined && s !== undefined) Object.assign(x, { l, r: s }, v ? { v: new Date(Date.now() + v * 1000).toISOString() } : {}); }
+  // O Google diz no erro se o que acabou foi o limite do dia ou só o do minuto
+  if (chave[0] === 'g' && r.status === 429) { const j = await r.clone().json().catch(() => ({})), v = lista((j.error || {}).details).flatMap(d => lista(d && d.violations)).find(v => /PerDay/.test(v && v.quotaId)); if (v) { x.f = true; if (+v.quotaValue > 0) x.l = Math.round(+v.quotaValue); } }
+}
+async function guardaConta(tk, c) {
+  await Promise.race([Promise.allSettled(c.p), new Promise(ok => setTimeout(ok, 20000).unref())]); const p = Object.values(c.l).filter(x => x.n || x.f || x.l); if (!p.length) return;
+  const r = await fetch(SB_URL + '/rest/v1/rpc/reunioes_conta', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ p }), signal: AbortSignal.timeout(6000) }).catch(() => null); if (!r || !r.ok) console.error('reuniao conta', r ? r.status : 'rede');
+}
+const pede = async (url, op, ms) => {
+  const f = fetch(url, { ...op, signal: AbortSignal.timeout(ms) }), c = CONTA.getStore(), k = c && qualServico(String(url), op); if (k) c.p.push(f.then(r => anota(c, k, r)).catch(() => {}));
+  try { return await f; } catch (e) { throw new Erro(504, 'tempo'); }
+};
+// OpenRouter e Tavily informam o saldo exato. Google e Cloudflare não: vale a contagem deste app
+async function uso(tk) {
+  const ler = async (url, H) => { const r = await pede(url, { headers: H }, 7000); if (!r.ok) throw recusa(r); return r.json(); }, ou = p => p.catch(() => null), or = chaveLivre(), tv = process.env.TAVILY_API_KEY, num = v => (typeof v === 'number' && v >= 0 ? v : null);
+  const [l, o, t] = await Promise.all([ler(SB_URL + '/rest/v1/reunioes_uso?select=dia,chave,n,limite,resta,renova,acabou_em&dia=gte.' + new Date(Date.now() - 1728e5).toISOString().slice(0, 10), { apikey: SB_KEY, Authorization: 'Bearer ' + tk }), or ? ou(ler('https://openrouter.ai/api/v1/key', { Authorization: 'Bearer ' + or })) : null, tv ? ou(ler('https://api.tavily.com/usage', { Authorization: 'Bearer ' + tv })) : null]);
+  const g = diaEm('America/Los_Angeles'), u = diaEm('UTC'), od = o && o.data && o.data.free_model_daily_requests, ta = t && t.account, tk2 = t && t.key;
+  return { linhas: lista(l).filter(x => (x.chave[0] === 'q' ? x.dia === u || Date.parse(x.renova) > Date.now() : x.dia === (x.chave[0] === 'g' ? g : u))), openrouter: od ? { usado: num(od.used), limite: num(od.limit) } : null, tavily: ta || tk2 ? { usado: num((ta || {}).plan_usage) ?? num((tk2 || {}).usage), limite: num((ta || {}).plan_limit) ?? num((tk2 || {}).limit) } : null,
+    tem: { google: !!process.env.GEMINI_API_KEY, groq: !!process.env.GROQ_API_KEY, cloudflare: temNuvem(), openrouter: !!or, tavily: !!tv, deepgram: !!process.env.DEEPGRAM_API_KEY } };
+}
 const recusa = r => new Erro(r.status === 429 ? 429 : 502, r.status === 429 ? 'cota' : 'servico');
 
 async function reuniao(tk, id, campos) {
@@ -196,7 +227,7 @@ async function gemini(sis, msg, json, le) {
     const v = le ? le(t) : t; if (acentuado(t)) return v; fraco = fraco || { v }; throw new Erro(502, 'servico');
   };
   // Cada modelo tem a sua cota: se um está cheio, o seguinte costuma responder. O TEXTO[1] só tem 20 pedidos por dia, por isso fica no fim
-  const l = [[um(TEXTO[0], 0.2), 12000], [um(LEVE2, 0.2), 9000], [um(TEXTO[0], 0.6), 9000], [um(TEXTO[1], 0.2), 9000]]; if (process.env.GROQ_API_KEY || temNuvem() || chaveLivre()) l.push([() => livre(sis, msg, 24000).then(t => (le ? le(t) : t)), 1000]);
+  const l = [[um(TEXTO[0], 0.2), 12000], [um(LEVE2, 0.2), 9000], ...(sis.length + msg.length < 40000 ? [[um(GEMMA, 0.2), 9000]] : []), [um(TEXTO[0], 0.6), 9000], [um(TEXTO[1], 0.2), 9000]]; if (process.env.GROQ_API_KEY || temNuvem() || chaveLivre()) l.push([() => livre(sis, msg, 24000).then(t => (le ? le(t) : t)), 1000]);
   try { return await corrida(l); } catch (e) { if (fraco) return fraco.v; throw e; } // sem acento ainda é melhor que nada
 }
 async function groq(sis, msg, max, ms, modelo) {
@@ -634,7 +665,7 @@ async function dono(tk) {
   if (r.status === 401 || r.status === 403) throw new Erro(401, 'sessao'); if (!r.ok) throw new Erro(502, 'banco'); if ((await r.json()) !== true) throw new Erro(403, 'dono');
 }
 
-module.exports = async (req, res) => {
+async function atende(req, res) {
   res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
   const fora = (n, erro) => res.status(n).json({ erro });
   if (req.method !== 'POST') return fora(405, 'metodo');
@@ -648,6 +679,7 @@ module.exports = async (req, res) => {
   try {
     // Só diz quais serviços estão ligados, nunca o valor de uma chave
     if (b.acao === 'estado') return res.status(200).json({ google: !!process.env.GEMINI_API_KEY, deepgram: !!process.env.DEEPGRAM_API_KEY, reserva: !!(process.env.GROQ_API_KEY || temNuvem() || chaveLivre()) });
+    if (b.acao === 'uso') { await dono(tk[1]); return res.status(200).json(await uso(tk[1])); }
     b.origem = /^https?:\/\/[a-z0-9.:-]+$/i.test(req.headers.origin || '') ? req.headers.origin : 'https://alexandrewang.vercel.app';
     // Preparo e treino ainda não têm reunião: a prova é a função is_admin() do banco
     const semReuniao = { separar, preparar, estudar, treinar, subir, vivo }; if (!b.id && Object.hasOwn(semReuniao, b.acao)) { await dono(tk[1]); return res.status(200).json(await semReuniao[b.acao](b)); }
@@ -666,6 +698,10 @@ module.exports = async (req, res) => {
     if (b.acao === 'vivo') return res.status(200).json(await vivo(b));
     return fora(400, 'acao');
   } catch (e) { if (!(e instanceof Erro)) console.error('reuniao', b.acao, e && e.name); return e instanceof Erro ? fora(e.n, e.message) : fora(500, 'erro'); }
+}
+module.exports = async (req, res) => {
+  const c = { l: {}, p: [] }; await CONTA.run(c, () => atende(req, res)); const tk = /^Bearer (.+)$/.exec((req.headers || {}).authorization || ''); if (!tk || !c.p.length) return;
+  const v = globalThis[Symbol.for('@vercel/request-context')], x = v && v.get && v.get(), f = guardaConta(tk[1], c).catch(() => {}); if (x && x.waitUntil) x.waitUntil(f); else await Promise.race([f, new Promise(ok => setTimeout(ok, 1500).unref())]);
 };
 module.exports.config = { maxDuration: 60 };
-Object.assign(module.exports, { limpaToken, formaToken, notas, semCod, itensDe, limpaItens, porExtenso, metodo, confere, falasG, falasTexto, falasS, podeTrocar, conversa, acentuado, semInventar, leituraDe, telas });
+Object.assign(module.exports, { limpaToken, formaToken, duracao, qualServico, notas, semCod, itensDe, limpaItens, porExtenso, metodo, confere, falasG, falasTexto, falasS, podeTrocar, conversa, acentuado, semInventar, leituraDe, telas });

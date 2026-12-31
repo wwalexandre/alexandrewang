@@ -35,7 +35,7 @@ await t('api: estado não mostra chave', async () => assert.deepEqual((await P({
 await t('api: Google fora do ar, o preparo sai pela reserva', async () => {
   const antes = globalThis.fetch, por = []; texto = JSON.stringify({ foco: 'Clareza sobre estoque.', perguntas: [{ p: 'Como você reduz o estoque?', k: 1, dica: 'Diga o número.' }], historias: [], perguntar: ['Qual é a prioridade?'], ideias: [], faltam: [] });
   globalThis.fetch = (u, o) => { por.push(String(u)); return String(u).includes(':generateContent') ? Promise.resolve(new Response('{}', { status: 503 })) : antes(u, o); };
-  try { const r = await P({ acao: 'preparar', vaga: { empresa: 'X', cargo: 'Y', idioma: 'pt', texto: '' }, cartas: [{ k: 1, p: 'Como você reduz o estoque?', x: 'Resposta.' }] }); assert.equal(r.s, 200); assert.equal(r.j.perguntas[0].k, 1); assert.equal(por.filter(u => u.includes(':generateContent')).length, 4); assert.equal(por.filter(u => u.includes('openrouter')).length, 1); } finally { globalThis.fetch = antes; }
+  try { const r = await P({ acao: 'preparar', vaga: { empresa: 'X', cargo: 'Y', idioma: 'pt', texto: '' }, cartas: [{ k: 1, p: 'Como você reduz o estoque?', x: 'Resposta.' }] }); assert.equal(r.s, 200); assert.equal(r.j.perguntas[0].k, 1); assert.equal(por.filter(u => u.includes(':generateContent')).length, 5); assert.ok(por.some(u => u.includes('gemma-4-31b-it'))); assert.equal(por.filter(u => u.includes('openrouter')).length, 1); } finally { globalThis.fetch = antes; }
 });
 await t('api: modelo da reserva fora do ar, vai para o próximo', async () => {
   const antes = globalThis.fetch, foi = []; texto = JSON.stringify({ foco: 'Clareza.', perguntas: [{ p: 'Como você reduz o estoque?', k: 1, dica: 'Diga o número.' }], historias: [], perguntar: ['Qual é a prioridade?'], ideias: [], faltam: [] });
@@ -499,6 +499,25 @@ await t('vídeo da tela: o índice refeito aponta para os mesmos bytes e traz a 
   assert.ok(!b.includes('moof') && !b.includes('mvex')); const o = acha(b, 'co64') + 8; assert.equal(b.readUInt32BE(o - 4), 2); const [x, y] = [0, 8].map(i => Number(b.readBigUInt64BE(o + i))); assert.equal(b.toString('latin1', x, x + 5), 'AAAbb'); assert.equal(b.toString('latin1', y, y + 5), 'CCCCd');
   assert.equal(b.readUInt32BE(acha(b, 'mvhd') + 16), 900); assert.equal(b.readUInt32BE(acha(b, 'mdhd') + 16), 27000); assert.deepEqual([4, 8, 12].map(i => b.readUInt32BE(acha(b, 'stss') + i)), [2, 1, 3]); // o salto entre as fatias entra na duração
   assert.ok((await le(cru.subarray(0, cru.length - 2))).includes('AAAbb')); assert.equal(await le(Buffer.from('isto não é um vídeo, é só texto')), null);
+});
+
+await t('uso: conta por serviço, com o que ele informa, e nunca leva texto', async () => {
+  const antes = globalThis.fetch, foi = []; process.env.GROQ_API_KEY = 'q'; const J = (b, s = 200, h = {}) => new Response(JSON.stringify(b), { status: s, headers: h }), corpo = JSON.stringify({ foco: 'Clareza.', perguntas: [{ p: 'Como você reduz o estoque?', k: 1, dica: 'Número.' }], historias: [], perguntar: ['Qual?'], ideias: [], faltam: [] });
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u); if (u.includes('/rpc/reunioes_conta')) { foi.push({ b: o.body, h: o.headers.Authorization }); return J(null, 200); } if (u.includes('/rpc/is_admin')) return J(true);
+    if (u.includes(':generateContent')) return J({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaValue: '500' }] }] } }, 429);
+    if (u.includes('groq.com')) return J({ choices: [{ message: { content: corpo } }] }, 200, { 'x-ratelimit-limit-requests': '1000', 'x-ratelimit-remaining-requests': '990', 'x-ratelimit-reset-requests': '14m24s' }); return J({}, 500);
+  };
+  try {
+    const r = await P({ acao: 'preparar', vaga: { empresa: 'Segredo SA', cargo: 'Y', idioma: 'pt', texto: '' }, cartas: [{ k: 1, p: 'Como você reduz o estoque?', x: 'Resposta.' }] }); assert.equal(r.s, 200); assert.equal(foi.length, 1); assert.equal(foi[0].h, JWT); assert.ok(!/Segredo|estoque/.test(foi[0].b));
+    const l = Object.fromEntries(JSON.parse(foi[0].b).p.map(x => [x.c, x])); assert.equal(l['g:gemini-3.5-flash-lite'].f, true); assert.equal(l['g:gemini-3.5-flash-lite'].l, 500); assert.equal(l['g:gemini-3.5-flash-lite'].n, 0); const q = l['q:openai/gpt-oss-120b']; assert.deepEqual([q.n, q.l, q.r], [1, 1000, 990]); assert.ok(Math.abs(Date.parse(q.v) - Date.now() - 864000) < 5000);
+  } finally { globalThis.fetch = antes; delete process.env.GROQ_API_KEY; }
+});
+await t('uso: banco fora do ar não derruba a resposta', async () => { const antes = globalThis.fetch; texto = 'x'; globalThis.fetch = (u, o) => (String(u).includes('reunioes_conta') ? Promise.reject(new Error('caiu')) : antes(u, o)); try { assert.equal((await P({ acao: 'vivo', id: ID, idiomas: ['pt-BR'] })).s, 200); } finally { globalThis.fetch = antes; } });
+await t('uso: só o dono lê, e nenhuma chave aparece', async () => {
+  assert.equal((await P({ acao: 'uso' }, {})).s, 401); assert.equal((await P({ acao: 'uso' }, { authorization: 'Bearer x.y.z' })).s, 401); const antes = globalThis.fetch, hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+  globalThis.fetch = (u, o) => { u = String(u); const J = b => Promise.resolve(new Response(JSON.stringify(b))); if (u.includes('/rest/v1/reunioes_uso')) return J([{ dia: hoje, chave: 'g:gemini-transcribe-1', n: 7 }, { dia: '2026-01-01', chave: 'g:gemini-3.6-flash', n: 9 }]); if (u.endsWith('/api/v1/key')) return J({ data: { label: 'segredo', free_model_daily_requests: { used: 12, limit: 50, remaining: 38 } } }); return antes(u, o); };
+  try { const r = await P({ acao: 'uso' }); assert.equal(r.s, 200); assert.deepEqual(r.j.openrouter, { usado: 12, limite: 50 }); assert.deepEqual(r.j.linhas.map(x => x.n), [7]); assert.ok(!JSON.stringify(r.j).includes('segredo')); } finally { globalThis.fetch = antes; }
 });
 
 console.log(n + ' verificações certas em Reuniões.');
