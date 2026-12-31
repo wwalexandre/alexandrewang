@@ -40,7 +40,7 @@ const duracao = t => { let s = 0, m; const re = /([\d.]+)(ms|h|m|s)/g; while ((m
 const qualServico = (url, op) => {
   let m = /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/([a-z0-9.-]+):generateContent/.exec(url); if (m) return 'g:' + m[1]; if (/googleapis\.com\/v1beta\/auth_tokens/.test(url)) return 'g:vivo';
   if (/^https:\/\/api\.groq\.com\//.test(url)) { const b = op.body; m = typeof b === 'string' ? (/"model":"([\w@/.:-]+)"/.exec(b) || [])[1] : b && b.get && b.get('model'); return m ? 'q:' + String(m).toLowerCase() : ''; }
-  return /^https:\/\/api\.cloudflare\.com\/.*\/ai\//.test(url) ? 'c:cloudflare' : /^https:\/\/openrouter\.ai\/api\/v1\/(chat|audio)\//.test(url) ? 'o:openrouter' : /^https:\/\/api\.tavily\.com\/search/.test(url) ? 't:tavily' : /^https:\/\/api\.deepgram\.com\/v1\/auth/.test(url) ? 'd:deepgram' : /^https:\/\/api\.assemblyai\.com\/v2\/transcript$/.test(url) ? 'a:assemblyai' : '';
+  return /^https:\/\/api\.cloudflare\.com\/.*\/ai\//.test(url) ? 'c:cloudflare' : /^https:\/\/openrouter\.ai\/api\/v1\/(chat|audio)\//.test(url) ? 'o:openrouter' : /^https:\/\/api\.tavily\.com\/search/.test(url) ? 't:tavily' : /^https:\/\/api\.deepgram\.com\/v1\/(auth|listen)/.test(url) ? 'd:deepgram' : /^https:\/\/api\.assemblyai\.com\/v2\/transcript$/.test(url) ? 'a:assemblyai' : '';
 };
 async function anota(c, chave, r) {
   const x = c.l[chave] = c.l[chave] || { c: chave, d: diaEm(chave[0] === 'g' ? 'America/Los_Angeles' : 'UTC'), n: 0 }; if (r.ok) x.n++;
@@ -142,12 +142,20 @@ async function vivo(b) {
 async function tokenDeepgram() {
   const k = chaveDe.deepgram(); if (!k) throw new Erro(503, 'desligado');
   const r = await pede('https://api.deepgram.com/v1/auth/grant', { method: 'POST', headers: { Authorization: 'Token ' + k, 'Content-Type': 'application/json' }, body: '{"ttl_seconds":120}' }, 9000);
-  const j = await r.json().catch(() => ({})); if (!r.ok || !j.access_token) throw recusa(r); return { token: j.access_token };
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.access_token) { console.error('reuniao deepgram passe', r.status); throw recusa(r); } return { token: j.access_token };
+}
+// Chave do Deepgram no papel comum não emite passe temporário: aí o áudio passa por aqui, em pedaço de até 4,4 MB
+async function ouveDeepgram(q, corpo, vocab) {
+  const k = chaveDe.deepgram(), mime = MIMES.includes(q.mime) ? q.mime : null; if (!k) throw new Erro(503, 'desligado'); if (!mime || !Buffer.isBuffer(corpo) || corpo.length < 200) throw new Erro(400, 'audio');
+  const u = new URLSearchParams({ model: 'nova-3', language: 'multi', smart_format: 'true', diarize_model: 'latest', utterances: 'true', mip_opt_out: 'true' }); vocab.forEach(v => u.append('keyterm', v));
+  const r = await pede('https://api.deepgram.com/v1/listen?' + u, { method: 'POST', headers: { Authorization: 'Token ' + k, 'Content-Type': mime === 'audio/m4a' ? 'audio/mp4' : mime }, body: corpo }, 50000), j = await r.json().catch(() => ({}));
+  if (!r.ok) { console.error('reuniao deepgram', r.status); throw r.status === 402 ? new Erro(429, 'cota') : recusa(r); }
+  return { falas: lista((j.results || {}).utterances).map(x => ({ p: String(Math.min(99, x.speaker || 0)), t: seg(x.start), d: Math.max(0, seg(x.end - x.start)), x: limpa(texto(x.transcript, 8000)) })).filter(f => f.x) };
 }
 
 // Última reserva: a AssemblyAI trabalha em fila. Um pedido manda o áudio, outro abre a tarefa, e os seguintes perguntam se ficou pronta.
 // Pronta ou com erro, o áudio e o texto são apagados de lá
-const DAAA = /^https:\/\/cdn\.assemblyai\.com\/upload\/[\w-]{8,200}$/;
+const DAAA = /^https:\/\/cdn\.assemblyai\.com\/(?!.*\.\.)[\w\-./?=&%+~]{8,900}$/;
 async function assembly(caminho, op, ms) {
   const k = chaveDe.assembly(); if (!k) throw new Erro(503, 'desligado');
   const r = await pede('https://api.assemblyai.com/v2/' + caminho, { ...op, headers: { Authorization: k, ...(op.headers || {}) } }, ms), j = await r.json().catch(() => ({}));
@@ -155,10 +163,11 @@ async function assembly(caminho, op, ms) {
 }
 async function assemblySobe(corpo) {
   if (!Buffer.isBuffer(corpo) || corpo.length < 200) throw new Erro(400, 'audio');
-  const { upload_url } = await assembly('upload', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: corpo }, 40000); if (!DAAA.test(upload_url || '')) throw new Erro(502, 'servico'); return { audio: upload_url };
+  const { upload_url } = await assembly('upload', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: corpo }, 40000); if (!DAAA.test(upload_url || '')) { console.error('reuniao assembly endereco', typeof upload_url, String(upload_url || '').replace(/[a-z0-9]{6,}/gi, 'x').slice(0, 120)); throw new Erro(502, 'servico'); } return { audio: upload_url };
 }
+const termos = l => lista(l).map(v => texto(v, 40).trim()).filter(Boolean).slice(0, 60);
 async function assemblyAbre(audio, vocab) {
-  if (typeof audio !== 'string' || !DAAA.test(audio)) throw new Erro(400, 'audio'); vocab = lista(vocab).map(v => texto(v, 40).trim()).filter(Boolean).slice(0, 60);
+  if (typeof audio !== 'string' || !DAAA.test(audio)) throw new Erro(400, 'audio'); vocab = termos(vocab);
   const j = await assembly('transcript', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio_url: audio, speech_models: ['assemblyai-stt-3-7'], language_detection: true, speaker_labels: true, ...(vocab.length ? { keyterms_prompt: vocab } : {}) }) }, 15000);
   if (!UUID.test(j.id || '')) throw new Erro(502, 'servico'); return { tarefa: j.id };
 }
@@ -702,9 +711,9 @@ async function atende(req, res) {
   if (req.method !== 'POST') return fora(405, 'metodo');
   const tk = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec((req.headers || {}).authorization || '');
   if (!tk) return fora(401, 'sessao');
-  const q = req.query || Object.fromEntries(new URL(req.url || '/', 'http://x').searchParams), crua = ['reserva', 'imagem', 'assembly'].includes(q.acao) && /^application\/octet-stream/.test(req.headers['content-type'] || '');
+  const q = req.query || Object.fromEntries(new URL(req.url || '/', 'http://x').searchParams), crua = ['reserva', 'imagem', 'assembly', 'deepgram'].includes(q.acao) && /^application\/octet-stream/.test(req.headers['content-type'] || '');
   if (Number(req.headers['content-length'] || 0) > (crua ? MAX_RESERVA : MAX_CORPO)) return fora(413, 'corpo');
-  if (crua) { try { if (!UUID.test(q.id || '')) return fora(400, 'id'); await reuniao(tk[1], q.id, 'id'); return res.status(200).json(await (q.acao === 'imagem' ? lerImagem(req.body) : q.acao === 'assembly' ? assemblySobe(req.body) : reserva(q, req.body))); } catch (e) { if (!(e instanceof Erro)) console.error('reuniao reserva', e && e.name); return e instanceof Erro ? fora(e.n, e.message) : fora(500, 'erro'); } }
+  if (crua) { try { if (!UUID.test(q.id || '')) return fora(400, 'id'); await reuniao(tk[1], q.id, 'id'); return res.status(200).json(await (q.acao === 'imagem' ? lerImagem(req.body) : q.acao === 'assembly' ? assemblySobe(req.body) : q.acao === 'deepgram' ? ouveDeepgram(q, req.body, vocabDe(req)) : reserva(q, req.body))); } catch (e) { if (!(e instanceof Erro)) console.error('reuniao reserva', e && e.name); return e instanceof Erro ? fora(e.n, e.message) : fora(500, 'erro'); } }
   let b = req.body; if (typeof b === 'string') { if (b.length > MAX_CORPO) return fora(413, 'corpo'); try { b = JSON.parse(b); } catch (e) { b = null; } }
   if (!b || typeof b !== 'object') return fora(400, 'corpo');
   try {
@@ -735,5 +744,7 @@ module.exports = async (req, res) => {
   const c = { l: {}, p: [] }; await CONTA.run(c, () => atende(req, res)); const tk = /^Bearer (.+)$/.exec((req.headers || {}).authorization || ''); if (!tk || !c.p.length) return;
   const v = globalThis[Symbol.for('@vercel/request-context')], x = v && v.get && v.get(), f = guardaConta(tk[1], c).catch(() => {}); if (x && x.waitUntil) x.waitUntil(f); else await Promise.race([f, new Promise(ok => setTimeout(ok, 1500).unref())]);
 };
+// O vocabulário vem num cabeçalho, e não no endereço, que fica em registros
+function vocabDe(req) { try { return termos(JSON.parse(decodeURIComponent(String((req.headers || {})['x-vocab'] || '')).slice(0, 6000))); } catch (e) { return []; } }
 module.exports.config = { maxDuration: 60 };
 Object.assign(module.exports, { limpaToken, formaToken, duracao, qualServico, notas, semCod, itensDe, limpaItens, porExtenso, metodo, confere, falasG, falasTexto, falasS, podeTrocar, conversa, acentuado, semInventar, leituraDe, telas });

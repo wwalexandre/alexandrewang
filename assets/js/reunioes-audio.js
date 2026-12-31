@@ -17,6 +17,8 @@
     parte: p => faz('partes', 'readwrite', s => s.put(p)), partes: r => faz('partes', 'readonly', s => (r ? s.getAll(daReuniao(r)) : s.getAll())),
     pedaco: p => faz('pedacos', 'readwrite', s => s.put(p)),
     async audio(p) { const l = await faz('pedacos', 'readonly', s => s.getAll(daParte(p.r, p.n))); return l.length ? new Blob(l.map(x => x.b), { type: p.mime }) : null; },
+    // O áudio inteiro numa parte só, no lugar das partes que já viraram texto
+    async troca(r, b, mime) { const em = Math.min(...(await guarda.partes(r)).map(p => p.em)); await guarda.apaga(r); await guarda.pedaco({ r, n: 1, i: 0, b }); await guarda.parte({ r, n: 1, t0: 0, mime, estado: 'ok', em, nuvem: 'aparelho', tudo: 1 }); },
     async apaga(r) { for (const p of await guarda.partes(r)) await faz('pedacos', 'readwrite', s => s.delete(daParte(p.r, p.n))); await faz('partes', 'readwrite', s => s.delete(daReuniao(r))); },
     // Só limpa o que já virou texto há mais de 25 dias. Áudio sem transcrição nunca é apagado sozinho.
     async limpa() {
@@ -210,19 +212,19 @@
   }
 
   // ---------- Importar um arquivo ----------
-  async function importa(r, arq) {
+  async function importa(r, arq, extra) {
     let b; try { b = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await arq.arrayBuffer()); } catch (e) { throw new Error('arquivo'); }
     const c = Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i)), tam = PARTE * 16000; let n = 0;
     for (let i = 0; i < b.length; i += tam) {
       const am = c[0].slice(i, i + tam); if (c[1]) { const d = c[1].subarray(i, i + tam); for (let k = 0; k < am.length; k++) am[k] = (am[k] + d[k]) / 2; }
-      n++; await guarda.pedaco({ r, n, i: 0, b: new Blob([window.ReunioesTexto.wav(am)], { type: 'audio/wav' }) }); await guarda.parte({ r, n, t0: i / 16000, mime: 'audio/wav', estado: 'fila', em: Date.now() });
+      n++; await guarda.pedaco({ r, n, i: 0, b: new Blob([window.ReunioesTexto.wav(am)], { type: 'audio/wav' }) }); await guarda.parte({ r, n, t0: i / 16000, mime: 'audio/wav', estado: 'fila', em: Date.now(), ...extra });
     }
     return b.duration;
   }
 
   // ---------- Transcrever uma parte ----------
   // Fila de serviços: o primeiro que responder vale. Quem falha descansa 10 minutos, para a próxima parte não esperar de novo.
-  const descansa = {}, PASSA = 4.2e6, CORTE = 120;
+  let semPasse = false; const descansa = {}, PASSA = 4.2e6, CORTE = 120;
   // A função da Vercel aceita até 4,4 MB. Áudio maior vira WAV de 2 em 2 minutos
   async function pedacos(audio, mime, dur) {
     if (audio.size <= PASSA) return [{ b: audio, mime, t: 0, d: dur }];
@@ -235,20 +237,23 @@
       if (!uri) { const { url } = await api('subir', { mime, tamanho: audio.size }), e = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: audio }); if (!e.ok) throw new Error('servico'); uri = (await e.json()).file.uri; }
       return (await api('transcrever', { uri, mime, vocab, via, idiomas: IDIOMAS })).falas;
     };
+    // Em pedaços, a contagem de pessoas recomeça a cada um
+    const porPedaco = async f => { const o = []; let c = 0; for (const p of await pedacos(audio, mime, dur)) { o.push(...(await f(p)).map(x => ({ ...x, p: String(+x.p + c * 20), t: Math.round((x.t + p.t) * 10) / 10 }))); c++; } return o; };
     const deepgram = async () => {
-      const { token } = await api('deepgram'), q = new URLSearchParams({ model: 'nova-3', language: 'multi', smart_format: 'true', diarize_model: 'latest', utterances: 'true', mip_opt_out: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
+      let token = ''; if (!semPasse) try { token = (await api('deepgram')).token; } catch (e) { if (e.message !== 'servico') throw e; semPasse = true; }
+      if (!token) return porPedaco(async p => (await manda(p, { acao: 'deepgram' }, vocab.slice(0, 60))).falas);
+      const q = new URLSearchParams({ model: 'nova-3', language: 'multi', smart_format: 'true', diarize_model: 'latest', utterances: 'true', mip_opt_out: 'true' }); vocab.slice(0, 60).forEach(v => q.append('keyterm', v));
       const x = await fetch('https://api.deepgram.com/v1/listen?' + q, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': mime === 'audio/m4a' ? 'audio/mp4' : mime }, body: audio }); if (!x.ok) throw new Error(x.status === 402 || x.status === 429 ? 'cota' : 'servico');
       return (((await x.json()).results || {}).utterances || []).map(u => ({ p: String(u.speaker || 0), t: Math.round(u.start * 10) / 10, d: Math.round((u.end - u.start) * 10) / 10, x: u.transcript })).filter(f => f.x);
     };
     const reserva = async () => { const o = []; for (const p of await pedacos(audio, mime, dur)) o.push(...(await manda(p)).falas.map(f => ({ ...f, t: Math.round((f.t + p.t) * 10) / 10 }))); return o; };
     // A AssemblyAI responde em minutos: manda, espera e pergunta. Até 4 minutos por pedaço
     const assembly = async () => {
-      const o = []; let c = 0;
-      for (const p of await pedacos(audio, mime, dur)) {
+      return porPedaco(async p => {
         const { audio: onde } = await manda(p, { acao: 'assembly' }), { tarefa } = await api('assembly', { audio: onde, vocab }), ate = Date.now() + 24e4; let j = {};
         while (!j.pronta) { if (Date.now() > ate) throw new Error('tempo'); await new Promise(r => setTimeout(r, espera)); j = await api('assembly', { tarefa }); }
-        o.push(...j.falas.map(f => ({ ...f, p: String(+f.p + c * 20), t: Math.round((f.t + p.t) * 10) / 10 }))); c++; // em outro pedaço a contagem de pessoas recomeça
-      } return o;
+        return j.falas;
+      });
     };
     if (liga.google) fila.push(['g0', google(0)], ['g2', google(2)], ['g1', google(1)]); if (liga.deepgram) fila.push(['dg', deepgram]); if (liga.reserva) fila.push(['rs', reserva]); if (liga.assembly) fila.push(['aa', assembly]);
     if (curto) fila.splice(0, 9, ...(liga.google ? [['c2', google(2)]] : []), ...(liga.reserva ? [['cr', reserva]] : [])); // reserva do texto ao vivo: não gasta a cota da versão final

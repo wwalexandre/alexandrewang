@@ -56,7 +56,7 @@ Todas as gravações seguem a mesma fila, sem divisão por tipo. No plano gráti
 
 Quem falha descansa 10 minutos. Resumo e perguntas: `gemini-3.5-flash-lite`, `gemini-3.6-flash` e, se os dois caírem, modelos `:free` do OpenRouter com preço máximo zero.
 
-**Sem teste com serviço real:** Deepgram, Groq e OpenRouter. Só foram testados com respostas simuladas.
+**Teste com serviço real:** veja as seções de 31/12/2026, no fim.
 
 ## Corrigir uma palavra
 
@@ -255,3 +255,15 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - Trabalha em fila: um pedido manda o áudio, outro abre a tarefa e os seguintes perguntam se ficou pronta. O áudio e o texto são apagados de lá no fim.
 - **Fica por último de propósito:** no plano grátis não dá para recusar o uso do áudio na melhoria do modelo deles. O Deepgram aceita a recusa (`mip_opt_out`).
 - Azure Speech ficou de fora: 5 horas por mês e pede cartão.
+
+## Deepgram pelo servidor (31/12/2026)
+
+- A chave criada no papel "Default" não emite passe temporário (precisa de "Member"). Nesse caso o áudio passa pela função do site, em pedaços de até 4,4 MB. O vocabulário vai no cabeçalho `X-Vocab`, porque o endereço fica em registros.
+
+## Várias gravações de outro aplicativo (app 1.5.0, 31/12/2026)
+
+- `reunioes-fila.js`. "Importar gravações" aceita vários arquivos, e o app Android aceita vários pelo Compartilhar (`SEND_MULTIPLE`, até 200). `AppReunioes.recebidos()` entrega nome, data e número; a página lê cada um em `/reunioes/_recebido?i=N`. O app antigo segue entregando um.
+- Primeiro todos são copiados para o aparelho (IndexedDB `reunioes-fila`); depois viram texto, um por um. Fechar no meio não perde nada. Gravar tem prioridade: a fila espera.
+- **Data da gravação:** a do nome, se tiver hora; senão a de dentro do m4a; senão a do arquivo. Mesma data e duração de outra reunião: não entra de novo.
+- O áudio importado fica só no aparelho por 25 dias, no arquivo original (o aberto ocupa muito mais). Não sobe para a nuvem, para não tirar de lá as gravações novas.
+- Limites: 400 MB por arquivo, 2 horas no celular e 5 horas no computador, por causa da memória. Se um arquivo fechar o app duas vezes, sai da fila com aviso.

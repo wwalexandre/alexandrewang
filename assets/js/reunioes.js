@@ -28,8 +28,8 @@
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'servico'); return j;
   }
   // Só a reserva manda áudio pelo servidor do site
-  async function manda(id, p, mais) {
-    const tk = await token(); let r; try { r = await fetch('/api/reuniao?' + new URLSearchParams({ acao: 'reserva', id, mime: p.mime, dur: Math.round(p.d), ...mais }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + tk }, body: p.b }); } catch (e) { throw new Error('rede'); }
+  async function manda(id, p, mais, vocab) {
+    const tk = await token(); let r; try { r = await fetch('/api/reuniao?' + new URLSearchParams({ acao: 'reserva', id, mime: p.mime, dur: Math.round(p.d), ...mais }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + tk, ...(vocab ? { 'X-Vocab': encodeURIComponent(JSON.stringify(vocab)) } : {}) }, body: p.b }); } catch (e) { throw new Error('rede'); }
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'servico'); return j;
   }
   async function leImagem(id, b) {
@@ -134,7 +134,7 @@
   async function umaParte(r, p, dur) {
     const audio = await A.guarda.audio(p); if (!audio) return A.guarda.parte({ ...p, estado: 'ok', em: Date.now() });
     const viu = (G && G.id === r ? G.linhas.filter(f => f.t >= p.t0 && f.t < p.t0 + dur) : certo(await sb.from('reunioes').select('falas').eq('id', r).single()).falas.filter(f => f.n === p.n && f.v)).map(f => ({ ...f, t: f.t - p.t0 }));
-    const { falas, uri } = await A.transcreve({ pista: viu, audio, mime: p.mime, dur, vocab: palavras(r), liga: ligado, api: (a, x) => api(a, r, x), manda: (x, y) => manda(r, x, y) });
+    const { falas, uri } = await A.transcreve({ pista: viu, audio, mime: p.mime, dur, vocab: palavras(r), liga: ligado, api: (a, x) => api(a, r, x), manda: (x, y, z) => manda(r, x, y, z) });
     await mudaFalas(r, l => T.encaixa(l, p.n, p.t0, T.corrige(T.emenda(falas).map(f => ({ ...f, x: T.grafia(f.x) })), pares).falas)); await A.guarda.parte({ ...p, estado: 'ok', em: Date.now() }); if (uri && falas.length) revisa(r, p, uri);
   }
   const fase = (r, f, erro) => { proc[r] = f || erro ? { fase: f, erro } : null; if (M && M.id === r) desenha(); else if (!M && !naTela() && !/^#\/(preparo|treino)/.test(location.hash)) desenha(); };
@@ -248,9 +248,11 @@
     G = null; FOTOS.fecha(); form = { titulo: '', sistema: form.sistema, video: form.video, dica: form.dica === 'nao' ? 'nao' : 'cartoes' };
     location.hash = '#/r/' + id; processa(id); setTimeout(talvezBaixe, 15000);
   }
-  async function traz(arq) {
+  const FI = window.ReunioesFila, FILA = FI.monta({ h, bt, st, A, dono: () => uid, semNet, gravando: () => !!G, desenha: () => { if (!G && !digitando() && /^(#\/?(reunioes)?)?$/.test(location.hash)) desenha(); }, lista: () => lista(), atual: () => L, cria, processa, deve: async r => devo.l().includes(r) || (await A.guarda.partes(r)).some(p => p.estado !== 'ok'), ativa: r => !!(proc[r] && proc[r].fase), celular: () => !!window.AppReunioes || matchMedia('(pointer:coarse) and (max-width:900px)').matches });
+  async function traz(arqs) {
+    arqs = [...(arqs || [])]; if (arqs.length > 1 || (arqs.length && FILA.tem())) return FILA.poe(arqs); let arq = arqs[0]; if (arq && arq.le) { const nome = arq.name, mod = arq.lastModified; try { arq = new File([await arq.le()], nome, { lastModified: mod || Date.now() }); } catch (e) { return st('Não consegui abrir o áudio compartilhado.', true); } }
     if (!arq) return; if (arq.size > 400e6) { form.erro = 'Arquivo maior que 400 MB. Corte em partes menores.'; return desenha(); }
-    const id = crypto.randomUUID(), q = new Date(Math.min(arq.lastModified || Date.now(), Date.now())); form.erro = ''; form.lendo = true; desenha();
+    const id = crypto.randomUUID(), q = new Date(await FI.quando(arq, arq.name, arq.lastModified, Date.now())); form.erro = ''; form.lendo = true; desenha();
     try { const s = await A.importa(id, arq); await cria({ id, titulo: form.titulo.trim().slice(0, 200) || arq.name.replace(/\.[^.]+$/, '').slice(0, 200) || 'Áudio importado', inicio: q.toISOString(), duracao_s: Math.round(s) }).catch(e => { if (e.message !== 'rede') throw e; }); await lista().catch(() => {}); form.titulo = ''; form.lendo = false; location.hash = '#/r/' + id; processa(id); }
     catch (e) { form.lendo = false; form.erro = e.message === 'arquivo' ? 'Não consegui abrir este arquivo. Use mp3, m4a, wav ou webm.' : dizErro(e); desenha(); }
   }
@@ -271,9 +273,9 @@
       ja && ja.t !== form.titulo && h('p.ja', null, 'Na agenda agora: ' + ja.t + ' ', bt('Usar este nome', () => { form.titulo = ja.t; desenha(); }, 'lk')),
       form.erro && h('p.erro', { role: 'alert' }, form.erro),
       bt([h('span.bola', { 'aria-hidden': 'true' }), form.abrindo ? 'Abrindo o microfone' : 'Gravar agora'], () => comeca(), 'rec ja1', { id: 'gVai', disabled: vai }),
-      h('div.duo', null, h('a.q', { href: '#/preparo', click: () => EN.abaPreparar() }, 'Preparar conversa'), h('label.arq.q' + (pode && !form.lendo ? '' : '.off'), null, form.lendo ? 'Lendo o arquivo' : 'Importar um áudio', h('input', { type: 'file', accept: 'audio/*,video/mp4,video/webm,.m4a', disabled: !pode || form.lendo, change: e => traz(e.target.files[0]) }))),
+      h('div.duo', null, h('a.q', { href: '#/preparo', click: () => EN.abaPreparar() }, 'Preparar conversa'), h('label.arq.q' + (pode && !form.lendo ? '' : '.off'), null, form.lendo ? 'Lendo o arquivo' : 'Importar gravações', h('input', { type: 'file', multiple: true, accept: 'audio/*,video/mp4,video/webm,.m4a', disabled: !pode || form.lendo, change: e => traz(e.target.files) }))),
       !LC.tem() && LC.cabe() && !semNet() && LC.redePaga() && LC.baixando() === null && h('p.semnet', null, 'Para ter texto ao vivo sem internet, baixe ' + LC.MB + ' MB uma vez. ', bt('Baixar', e => { e.target.disabled = true; baixaLC(); }, 'lk')),
-      somOps(), VIDEO.aviso(),
+      FILA.tela(), somOps(), VIDEO.aviso(),
       h('details.mais', { open: form.mais, toggle: e => { form.mais = e.target.open; } }, h('summary', null, 'Assunto e dicas'), h('label', { for: 'gT' }, 'Assunto'), h('input', { id: 'gT', type: 'text', maxlength: 200, autocomplete: 'off', value: form.titulo, placeholder: 'Pode deixar em branco', input: e => { form.titulo = e.target.value; } }),
         h('label', { for: 'gD' }, 'Dicas para responder'), h('select', { id: 'gD', change: e => { form.dica = e.target.value; localStorage.setItem('reunioes_dica', form.dica === 'nao' ? 'nao' : 'sim'); } }, EN.fontes().map(([v, t]) => h('option', { value: v, selected: v === form.dica }, t))), h('p.g.dic', null, 'Quando alguém faz uma pergunta, a resposta aparece na tela enquanto grava.')),
       h('p.g', null, 'Avise quem está na conversa. O áudio e os prints vão para serviços gratuitos, que podem usá-los para melhorar os produtos deles.'));
@@ -301,7 +303,7 @@
   function todas() {
     const l = achados || L || [], v = naPasta(l), pn = VAR.painel(); if (pn) return h('section.arquivo', null, h('h1', { id: 'tit', tabindex: '-1' }, 'Suas reuniões'), pn);
     return h('section.arquivo', null, h('div.cab', null, h('h1', { id: 'tit', tabindex: '-1' }, 'Suas reuniões'), l.length > 0 && VAR.liga(), h('input', { id: 'bus', type: 'search', 'aria-label': 'Buscar nas reuniões', placeholder: 'Buscar uma palavra dita', value: busca, input: e => { busca = e.target.value; clearTimeout(procura.t); procura.t = setTimeout(procura, 350); } })),
-      !VAR.ligado() && daSemana(), !l.length && h('p.vazio', null, achados ? 'Nenhuma reunião tem essas palavras.' : L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), l.length > 0 && filtros(l), l.length > 0 && !v.length && h('p.vazio', null, 'Nada nesta pasta.', ' ', bt('Ver todas', () => { pasta = ''; desenha(); }, 'lk')), porDia(v, VAR.ligado()), VAR.barra(l, v));
+      FILA.tela(), !VAR.ligado() && daSemana(), !l.length && h('p.vazio', null, achados ? 'Nenhuma reunião tem essas palavras.' : L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), l.length > 0 && filtros(l), l.length > 0 && !v.length && h('p.vazio', null, 'Nada nesta pasta.', ' ', bt('Ver todas', () => { pasta = ''; desenha(); }, 'lk')), porDia(v, VAR.ligado()), VAR.barra(l, v));
   }
   async function procura() {
     const w = T.simples(busca).split(/\s+/).filter(x => x.length > 1); if (!w.length) achados = null;
@@ -596,7 +598,7 @@
   const secaoVideo = () => cx('vd', 'Vídeo da tela', VIDEO.tem() ? 'Pasta ' + VIDEO.PASTA : 'Vai para Downloads', h('p.g', null, VIDEO.tem() ? 'Cada vídeo é salvo com o dia, a hora e o assunto no nome.' : 'Escolha uma vez em cada computador: em Downloads, crie a pasta ' + VIDEO.PASTA + ' e selecione.'), h('p', null, VIDEO.botaoPasta()), h('p.g', null, 'O vídeo não vai para a nuvem nem para a IA. Apagar a reunião aqui não apaga o arquivo da pasta.'));
   const secaoLC = () => { setTimeout(dizLC); return cx('lc', 'Transcrição sem internet', LC.tem() ? 'Pronta' : '', h('p.g', { id: 'lc', role: 'status' }), h('p', null, bt('Baixar agora', baixaLC, 'q', { id: 'lcB', hidden: true })), h('p.g', null, 'Português, inglês e espanhol, inclusive misturados. Erra mais do que a versão com internet, que refaz o texto depois.')); };
   // O app Android é este mesmo site dentro de um app. Dentro dele aparece a versão instalada
-  const APP = '1.4.0';
+  const APP = '1.5.0';
   const versaoApp = () => { const a = window.AppReunioes, [v, p] = (a.versao ? a.versao() : '').split('|'); if (v !== APP) abertos.add('app'); return cx('app', 'App neste celular', v ? 'Instalada: ' + v : 'Versão antiga', h('p.g', null, v ? (v === APP ? 'Você já tem a versão mais nova, a ' + v + '.' : 'Este celular ainda está com a versão ' + v + '. A nova é a ' + APP + '. Se você já baixou, abra em Downloads o arquivo Reunioes-' + APP + '.apk.') + (p ? ' Aberto por: ' + p + '.' : '') : 'Versão antiga instalada. Para o botão Power gravar direto, abra esta mesma página no Chrome, em Ajustes, e baixe a versão ' + APP + '.'), v && v !== APP && h('p', null, h('a.baixa', { href: 'https://alexandrewang.vercel.app/reunioes/Reunioes.apk' }, 'Baixar a versão ' + APP))); };
   const secaoApp = () => window.AppReunioes ? versaoApp() : cx('app', 'App para Android', 'Para baixar: ' + APP,
     h('p.g', null, /Android/.test(navigator.userAgent) ? 'Grava com a tela apagada, tem widget, botão no painel de cima e o ícone "Gravar reunião", que já abre gravando e serve para o botão Power.' : 'Abra esta tela no celular Android para baixar e instalar.'),
@@ -628,8 +630,11 @@
 
   // Áudio mandado para o app pelo botão Compartilhar do Android
   async function recebe() {
-    const n = window.AppReunioes && window.AppReunioes.recebido(); if (!n || G || form.lendo) return;
-    try { const r = await fetch('/reunioes/_recebido'); if (r.ok) await traz(new File([await r.blob()], n, { lastModified: Date.now() })); } catch (e) { st('Não consegui abrir o áudio compartilhado.', true); }
+    const ap = window.AppReunioes; if (!ap || G || form.lendo) return;
+    // Desde a 1.5.0 o app entrega a lista inteira, com nome e data de cada arquivo
+    if (ap.recebidos) { let l = []; try { l = JSON.parse(ap.recebidos()); } catch (e) { /* nada chegou */ } if (l.length) await traz(l.map(x => ({ name: x.nome, lastModified: x.mod, le: async () => { const r = await fetch('/reunioes/_recebido?i=' + x.i); if (!r.ok) throw new Error('arquivo'); return r.blob(); } }))); return; }
+    const n = ap.recebido(); if (!n) return;
+    try { const r = await fetch('/reunioes/_recebido'); if (r.ok) await traz([new File([await r.blob()], n, { lastModified: Date.now() })]); } catch (e) { st('Não consegui abrir o áudio compartilhado.', true); }
   }
   window.reunioesRecebe = () => { if (uid) recebe(); };
   // Atalho, widget ou botão rápido do app Android. O pedido vem do próprio app, nunca de um endereço, e gravando nada muda
@@ -648,7 +653,7 @@
     const du = await C.le('uid'); if (du && du !== uid) await C.limpa(); C.poe('uid', uid); await achaParada().catch(() => {});
     tela('app'); rota(); pede(); DOC.limpaPdf(false).catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     await Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), assuntos(), (semNet() ? Promise.all([C.le('vocab'), C.le('pares'), C.le('pastas')]).then(([v, q, k]) => { if (v) vocab = v; if (q) pares = q; if (k) minhas = k; }) : sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && data.dados) poeCfg(data.dados); }))]);
-    prontas = true; if (!G && !form.abrindo) desenha(); retoma().catch(() => {}); VIDEO.retoma().catch(() => {}); separa(); recebe(); setTimeout(talvezBaixe, 4000); setTimeout(preparaAg, 6000);
+    prontas = true; if (!G && !form.abrindo) desenha(); retoma().catch(() => {}); VIDEO.retoma().catch(() => {}); separa(); recebe().then(() => FILA.roda()); setTimeout(talvezBaixe, 4000); setTimeout(preparaAg, 6000);
   }
   $('login').addEventListener('submit', async e => { e.preventDefault(); const b = e.target.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); });
   $('mfa').addEventListener('submit', async e => { e.preventDefault(); const b = e.target.querySelector('button'), er = $('mfaErr'), code = $('cod').value.replace(/\D/g, ''); er.textContent = ''; if (code.length !== 6) { er.textContent = 'Digite os 6 números do app.'; return; } b.disabled = true; const { data } = await sb.auth.mfa.listFactors(), fa = data && data.totp && data.totp[0], { error } = fa ? await sb.auth.mfa.challengeAndVerify({ factorId: fa.id, code }) : { error: true }; b.disabled = false; if (error) { er.textContent = 'Código inválido ou vencido. Tente o próximo.'; return; } $('cod').value = ''; const { data: q } = await sb.auth.getSession(); if (q.session) abre(q.session); });

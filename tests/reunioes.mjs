@@ -259,7 +259,7 @@ await t('ao vivo: o fim da frase em um idioma não some quando a fala troca para
 await t('app Android: o arquivo do site é o app assinado, e a página oferece o download', async () => {
   const { readFileSync } = await import('node:fs'), { createHash } = await import('node:crypto'), b = readFileSync(new URL('../reunioes/Reunioes.apk', import.meta.url)), js = readFileSync(new URL('../assets/js/reunioes.js', import.meta.url), 'utf8');
   // Trocar o app exige trocar esta soma de propósito: ninguém põe outro arquivo no lugar sem o teste avisar
-  assert.equal(createHash('sha256').update(b).digest('hex'), '1dee26d84bad5b51b6b88c5614b642806e71b5c14f347f66298d8abab292adf2'); assert.match(js, /href: '\/reunioes\/Reunioes\.apk'/);
+  assert.equal(createHash('sha256').update(b).digest('hex'), 'f580ed64fef069a6c2e8f594e421625b677bf965986253a823887217cb00cf18'); assert.match(js, /href: '\/reunioes\/Reunioes\.apk'/);
   const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers.find(x => x.source === '/reunioes/Reunioes.apk').headers; assert.ok(v.some(x => x.value === 'application/vnd.android.package-archive')); assert.ok(v.some(x => x.value === 'attachment; filename="Reunioes-' + js.match(/const APP = '([\d.]+)'/)[1] + '.apk"'), 'o nome do arquivo baixado precisa ter a versão nova');
 });
 await t('motor local: arquivos conferem, têm licença e não alcançam a rede', async () => {
@@ -554,6 +554,28 @@ await t('assembly: manda, espera, traduz a resposta e apaga de lá', async () =>
     for (const ruim of [{ audio: 'https://exemplo.com/upload/abcdefgh' }, { audio: 'https://cdn.assemblyai.com/upload/../x' }, { tarefa: '../../account' }, {}]) assert.equal((await P({ acao: 'assembly', id: R1, ...ruim })).s, 400); assert.equal(foi.length, q); assert.equal((await P({ acao: 'assembly', id: R1, tarefa: id }, {})).s, 401);
   } finally { globalThis.fetch = antes; delete process.env.ASSEMBLYAI_API_KEY; }
   assert.equal((await P({ acao: 'assembly', id: '11111111-1111-4111-8111-111111111111', tarefa: id })).s, 503);
+});
+
+// ---------- Várias gravações de outro aplicativo ----------
+const FL = req('../assets/js/reunioes-fila.js'), AG = Date.parse('2026-12-31T12:00:00Z'), iso = d => (d ? new Date(d).toISOString().slice(0, 16) : null);
+await t('fila: a data sai do nome do arquivo, na hora de São Paulo', () => {
+  const v = x => { const r = FL.dataNome(x, AG); return r && iso(r.d) + (r.hora ? '' : ' dia'); };
+  assert.equal(v('Voz 251230_140533.m4a'), '2025-12-30T17:05'); assert.equal(v('Recording_20251230_1405.m4a'), '2025-12-30T17:05'); assert.equal(v('2025-12-30 14.05.10.mp3'), '2025-12-30T17:05'); assert.equal(v('AUD-20251230-WA0003.opus'), '2025-12-30T15:00 dia'); assert.equal(v('Gravação 20260102.m4a'), '2026-01-02T15:00 dia');
+  for (const x of ['Voz 001.m4a', 'Entrevista BD.m4a', 'Reunião 20271230.m4a', '20250231_101010.m4a', '11987654321.m4a', '', null]) assert.equal(v(x), null, String(x));
+});
+const caixa4 = (t, ...b) => { const c = Buffer.concat(b), k = Buffer.alloc(8); k.writeUInt32BE(c.length + 8); k.write(t, 4, 'latin1'); return Buffer.concat([k, c]); }, m4 = d => { const v = Buffer.alloc(100); v.writeUInt32BE(Math.round(d / 1000) + 2082844800, 4); return new Blob([caixa4('ftyp', Buffer.from('M4A isom')), caixa4('mdat', Buffer.alloc(5000)), caixa4('moov', caixa4('mvhd', v))]); };
+await t('fila: a data de dentro do m4a vale mais que a do arquivo copiado', async () => {
+  const d = Date.parse('2025-06-10T15:20:00Z'); assert.equal(await FL.dataMp4(m4(d), AG), d); assert.equal(await FL.dataMp4(m4(AG + 9e9), AG), null); assert.equal(await FL.dataMp4(new Blob(['texto qualquer que não é áudio nenhum']), AG), null); assert.equal(await FL.dataMp4(new Blob([]), AG), null);
+  assert.equal(await FL.quando(m4(d), 'Entrevista.m4a', AG - 5000, AG), d); assert.equal(await FL.quando(m4(d), 'AUD-20250610-WA1.m4a', AG, AG), d); assert.equal(iso(await FL.quando(m4(d), 'AUD-20240101-WA1.m4a', AG, AG)), '2024-01-01T15:00'); assert.equal(await FL.quando(new Blob(['x']), 'a.mp3', AG - 7, AG), AG - 7); assert.equal(await FL.quando(new Blob(['x']), 'a.mp3', 0, AG), AG);
+});
+await t('fila: a mesma gravação não entra duas vezes', () => { const l = [{ inicio: '2025-06-10T15:20:00Z', duracao_s: 60 }], d = Date.parse(l[0].inicio); assert.ok(FL.jaTem(l, d + 900, 61)); assert.ok(!FL.jaTem(l, d, 90)); assert.ok(!FL.jaTem(l, d + 6e4, 60)); assert.ok(!FL.jaTem([{ ...l[0], juntou: [] }], d, 60)); });
+await t('deepgram: chave comum passa pelo servidor, com o vocabulário fora do endereço', async () => {
+  const antes = globalThis.fetch, foi = []; let st = 200; globalThis.fetch = (u, o) => { u = String(u); if (!u.includes('api.deepgram.com/v1/listen')) return antes(u, o); foi.push([u, o]); return Promise.resolve(new Response(JSON.stringify({ results: { utterances: [{ speaker: 1, start: 1, end: 2.5, transcript: 'Hola, tudo bem?' }] } }), { status: st })); };
+  const manda = (h, c = Buffer.alloc(900)) => chama(R, { headers: { ...{ authorization: JWT }, 'content-type': 'application/octet-stream', ...h }, query: { acao: 'deepgram', id: '11111111-1111-4111-8111-111111111111', mime: 'audio/wav' }, body: c });
+  try {
+    let r = await manda({ 'x-vocab': encodeURIComponent(JSON.stringify(['previsão', 'Kinaxis'])) }); assert.equal(r.s, 200, JSON.stringify(r.j)); assert.deepEqual(r.j.falas, [{ p: '1', t: 1, d: 1.5, x: 'Hola, tudo bem?' }]); const q = new URL(foi[0][0]).searchParams; assert.deepEqual(q.getAll('keyterm'), ['previsão', 'Kinaxis']); assert.equal(q.get('mip_opt_out'), 'true');
+    assert.equal((await manda({ 'x-vocab': '%%%' })).s, 200); st = 402; assert.deepEqual([(r = await manda({})).s, r.j.erro], [429, 'cota']); const k = foi.length; assert.equal((await manda({}, Buffer.alloc(10))).s, 400); assert.equal((await manda({ authorization: '' })).s, 401); assert.equal(foi.length, k);
+  } finally { globalThis.fetch = antes; }
 });
 
 console.log(n + ' verificações certas em Reuniões.');
