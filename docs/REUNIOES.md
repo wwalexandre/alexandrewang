@@ -230,6 +230,8 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 ## Mais uma IA grátis: Cloudflare (opcional)
 
 - Variáveis na Vercel, em Production: `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_AI_TOKEN` (token só com Workers AI, leitura). Sem elas, nada muda. Entra depois do Groq e antes do OpenRouter.
+- Modelo `gemma-4-26b-a4b-it` com o raciocínio desligado. Medido em 31/12/2026 com 33 mil letras: 14 e 16 s. Com raciocínio passava de 24 s. O `glm-4.7-flash` levou 43 s e o `qwen3-30b-a3b-fp8` responde 410.
+- Grátis: 10 mil unidades por dia, que viram às 21h. Um pedido longo desses gasta perto de 120, então cabem perto de 80 por dia.
 
 ## Medidor de uso das IAs grátis (30/12/2026)
 
