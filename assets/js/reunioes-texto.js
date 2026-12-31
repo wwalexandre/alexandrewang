@@ -200,5 +200,16 @@
   function codTrecho(x) { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of String(x).trim().replace(/\s+/g, ' ')) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
   // Cada fala com os trechos e o idioma de cada um. Trecho curto sem marca clara segue o idioma do anterior
   function emTrechos(falas, falaEm, comeca) { let id = comeca || 'pt'; return (falas || []).map(f => pedacos(f.x).map(x => { id = falaEm(x, id); return { x, id, k: codTrecho(x) }; })); }
-  return { pedacos, codTrecho, emTrechos, pares, trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, aprende, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, emenda, frases, chaveAg, tituloAg, proximos, tipoAg, aPreparar, desfaz, markdown, agenda, agora, wav, dataBR };
+  // Som ruim durante a gravação. Compara a voz (parte alta dos últimos 20 s) com o fundo (parte baixa).
+  // Medido em 31/12/2026 pelo próprio gravador, com o volume automático ligado: voz perto fica acima de -20 dB e voz longe, com eco e
+  // ruído, entre -33 e -40. Sala vazia quase não varia (menos de 1 dB). Só avisa depois de uns 30 s seguidos
+  function medidor() {
+    const l = []; let i = 0, visto = '', vezes = 0, agora = '';
+    return pcm => {
+      let s = 0; for (const v of pcm) s += v * v; l.push(10 * Math.log10(s / pcm.length / 1073741824 + 1e-12)); if (l.length > 200) l.shift(); if (++i % 50 || l.length < 200) return agora;
+      const o = [...l].sort((a, b) => a - b), voz = o[180], dif = voz - o[20], q = voz < -85 ? 'morto' : voz > -55 && voz < -30 && dif >= 2.5 ? 'longe' : voz >= -30 && voz < -18 && dif < 6 ? 'ruido' : '';
+      vezes = q === visto ? vezes + 1 : 1; visto = q; if (vezes >= (q ? 3 : 2)) agora = q; return agora;
+    };
+  }
+  return { medidor, pedacos, codTrecho, emTrechos, pares, trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, aprende, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, emenda, frases, chaveAg, tituloAg, proximos, tipoAg, aPreparar, desfaz, markdown, agenda, agora, wav, dataBR };
 });

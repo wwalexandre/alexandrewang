@@ -152,7 +152,7 @@
     const volta = () => { if (document.visibilityState !== 'visible') return descarrega(); if (acabou) return; acorda(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); };
     // Em pausa nada é guardado nem enviado. Só conta se tem fala, para avisar quem pausou sem querer
     let falou = 0; const naPausa = p => { let a = 0; for (let i = 0; i < p.length; i += 8) a = Math.max(a, Math.abs(p[i])); falou = Math.max(0, falou + (a > VOZ * 2 ? 1 : -0.5)); if (falou > 30) { falou = -600; aviso('falando'); } };
-    no.port.onmessage = e => { if (acabou) return; if (pausado) return naPausa(e.data.pcm); if (olho) { olho.getFloatTimeDomainData(am); let q = 0; for (const v of am) q += v * v; if (Math.sqrt(q / am.length) > 0.006) ouviu = performance.now(); } nivel(e.data.nivel); if (vivo) vivo.som(e.data.pcm); };
+    no.port.onmessage = e => { if (acabou) return; if (pausado) return naPausa(e.data.pcm); if (olho) { olho.getFloatTimeDomainData(am); let q = 0; for (const v of am) q += v * v; if (Math.sqrt(q / am.length) > 0.006) ouviu = performance.now(); } nivel(e.data.nivel, e.data.pcm); if (vivo) vivo.som(e.data.pcm); };
     const caiu = q => () => { if (!acabou) aviso(q); };
     mic.getAudioTracks()[0].onended = caiu('microfone'); mic.getAudioTracks()[0].onmute = caiu('mudo'); mic.getAudioTracks()[0].onunmute = caiu('');
     if (tela) tela.getAudioTracks()[0].onended = caiu('sistema');

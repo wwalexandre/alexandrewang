@@ -109,10 +109,14 @@ for (const c of ['reuniao', 'mcp']) {
   conferir(`${c} recusa acesso falso`, r.status === 401, 'status ' + r.status);
 }
 
+// A madrugada só abre com o passe que o banco criou
+{ const u = SITE + '/api/noite', post = b => pedir(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  conferir('noite recusa GET', (await pedir(u)).status === 405); conferir('noite recusa sem passe', (await post({})).status === 401); }
+
 // 4. Banco com a chave pública
 if (SB_URL && SB_KEY) {
   const sb = (caminho, op = {}) => pedir(SB_URL + caminho, { ...op, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json', ...(op.headers || {}) } });
-  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'central_versoes', 'central_uso', 'central_links', 'reunioes', 'reunioes_uso', 'reuniao_chaves', 'entrevista']) {
+  for (const t of ['leads', 'admins', 'mensagens_contato', 'visitas', 'eventos_visita', 'bloqueios', 'clones', 'perguntas_chat', 'avisos', 'ingestao_config', 'produtos', 'vendas', 'central_docs', 'central_apps', 'central_versoes', 'central_uso', 'central_links', 'reunioes', 'reunioes_uso', 'reunioes_noite', 'reunioes_noite_passe', 'reunioes_noite_conta', 'reuniao_chaves', 'entrevista']) {
     const r = await sb(`/rest/v1/${t}?select=*&limit=1`);
     const j = await r.json().catch(() => null);
     const fechado = r.status === 401 || r.status === 403 || r.status === 404 || (Array.isArray(j) && j.length === 0);

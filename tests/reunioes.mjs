@@ -599,4 +599,29 @@ await t('deepgram: chave comum passa pelo servidor, com o vocabulário fora do e
   } finally { globalThis.fetch = antes; }
 });
 
+await t('som ruim: avisa voz longe, barulho e microfone morto, e fica quieto com voz boa ou sala em silêncio', () => {
+  const sala = (voz, fundo, s) => { const m = T.medidor(); let r = ''; const db = d => 10 ** (d / 20) * 32767 * Math.SQRT2; for (let i = 0; i < s * 10; i++) { const a = i % 10 < 6 ? db(voz) : db(fundo), b = new Int16Array(1600); for (let k = 0; k < 1600; k++) b[k] = a * Math.sin(k / 5); r = m(b); } return r; };
+  assert.equal(sala(-20, -55, 60), ''); assert.equal(sala(-28, -45, 60), ''); assert.equal(sala(-12, -17, 60), ''); assert.equal(sala(-62, -63, 60), ''); assert.equal(sala(-43, -44, 60), '');
+  assert.equal(sala(-36, -43, 60), 'longe'); assert.equal(sala(-38, -41, 60), 'longe'); assert.equal(sala(-25, -29, 60), 'ruido'); assert.equal(sala(-200, -200, 60), 'morto'); assert.equal(sala(-36, -43, 24), '');
+});
+const NO = req('../api/noite.js'), OP = req('../assets/js/reunioes-opus.js'), PASSE_T = 'a'.repeat(64), URL_T = 'https://apezjjrpvlglaawvhqoo.supabase.co/storage/v1/object/sign/reunioes-fila/x.ogg?token=t';
+async function noite(tarefa, serve, corpo = { passe: PASSE_T }) {
+  const antes = globalThis.fetch, foi = []; let guardou = null; const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
+  const env = { ...process.env }; Object.assign(process.env, { GEMINI_API_KEY: 'g', GROQ_API_KEY: 'q', OPENROUTER_API_KEY: 'o', DEEPGRAM_API_KEY: 'd', ASSEMBLYAI_API_KEY: 'a', TAVILY_API_KEY: 't', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_AI_TOKEN: 'c'.repeat(40) });
+  globalThis.fetch = async (u, o) => { u = String(u); foi.push(u); if (u.endsWith('reunioes_noite_pega')) return J(tarefa); if (u.endsWith('reunioes_noite_guarda')) { guardou = JSON.parse(o.body).d; return J(true); } if (u === URL_T) return new Response(new Uint8Array(900)); if (u.includes('/upload/v1beta')) return new Response('{}', { headers: { 'x-goog-upload-url': 'https://sobe.google/x' } }); if (u === 'https://sobe.google/x') return J({ file: { uri: 'https://generativelanguage.googleapis.com/v1beta/files/abcd1234' } }); if (u.endsWith('/files/abcd1234')) return J({ state: 'ACTIVE' }); return serve(u, J); };
+  const r = { h: {}, setHeader() {}, status(n) { this.n = n; return this; }, json(b) { this.b = b; } }; try { await NO({ method: 'POST', headers: {}, body: corpo }, r); } finally { globalThis.fetch = antes; for (const k in process.env) if (!(k in env)) delete process.env[k]; Object.assign(process.env, env); } return { r, foi, guardou };
+}
+const fora_ = /deepgram|assemblyai|tavily|openrouter|cloudflare/;
+await t('noite: sem passe válido não chega ao banco nem às IAs', async () => { for (const c of [{}, { passe: 'x' }, { passe: 7 }, null]) { const x = await noite({}, () => { throw new Error('não'); }, c); assert.equal(x.r.n, 401); assert.equal(x.foi.length, 0); } const y = await noite(null, () => { throw new Error('não'); }); assert.equal(y.r.n, 401); });
+await t('noite: uma parte vira texto e a resposta não mostra a conversa', async () => {
+  const x = await noite({ vocab: ['Sanofi'], pares: [], parte: { url: URL_T, dur: 60, vezes: 0, groq: true } }, (u, J) => J({ candidates: [{ content: { parts: [{ text: 'Trabalho na Sanofi.', audioTranscription: { words: [{ startOffset: '1s', endOffset: '3s' }] } }] } }] }));
+  assert.equal(x.guardou.via, 'g0'); assert.equal(x.guardou.falas[0].x, 'Trabalho na Sanofi.'); assert.ok(!JSON.stringify(x.r.b).includes('Sanofi')); assert.ok(x.guardou.uso.some(u => u.c.startsWith('g:')));
+});
+await t('noite: Google sem cota usa o Groq só quando o teto deixa, e nunca o crédito único nem o mensal', async () => {
+  for (const groq of [true, false]) { const x = await noite({ parte: { url: URL_T, dur: 60, vezes: 0, groq } }, (u, J) => (u.includes('groq.com') ? J({ segments: [{ start: 0, end: 2, text: 'Olá, bom dia.' }] }) : J({ error: {} }, 429))); assert.equal(x.foi.some(u => u.includes('groq.com')), groq); assert.ok(!x.foi.some(u => fora_.test(u))); assert.equal(groq ? x.guardou.via : x.guardou.erro, groq ? 'rs' : 'cota'); }
+});
+await t('noite: resumo sem cota espera, sem gastar a reserva do dia', async () => { const x = await noite({ reuniao: { inicio: '2026-01-01T12:00:00Z', notas: '', nomes: {}, imagens: {}, titulo: 'Voz 1', falas: [{ n: 1, p: '1', t: 0, d: 5, x: 'Vamos revisar o forecast do mês e fechar o plano de produção na sexta.' }] } }, (u, J) => J({ error: {} }, 429)); assert.equal(x.guardou.erro, 'cota'); assert.ok(!x.foi.some(u => /groq/.test(u) || fora_.test(u)), x.foi.join(' ')); });
+await t('noite: endereço de áudio de fora é recusado', async () => { const x = await noite({ parte: { url: 'https://mau.exemplo/x.ogg', dur: 60 } }, () => { throw new Error('não'); }); assert.equal(x.guardou.erro, 'audio'); assert.equal(x.foi.length, 2); });
+await t('noite: só o nome inventado pelo gravador é trocado', () => { for (const s of ['Voz 251230_140533', 'AUD-20251230-WA0003', 'Gravação (12)', '2025-12-30 14.05']) assert.ok(NO.generico(s), s); for (const s of ['Entrevista Amgen', 'Voz da Bia', 'Audio aula IBP']) assert.ok(!NO.generico(s), s); });
+await t('ogg: soma de verificação e contagem das páginas', () => { assert.equal(OP.crc(new TextEncoder().encode('123456789')), 0x89a1897f); const l = OP.ogg(Array(120).fill(new Uint8Array(300)), 115200); assert.equal(l.length, 5); assert.equal(l[4][5], 4); assert.equal(Number(new DataView(l[4].buffer).getBigUint64(6, true)), 115200); });
 console.log(n + ' verificações certas em Reuniões.');

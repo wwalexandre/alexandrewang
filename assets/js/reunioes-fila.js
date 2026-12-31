@@ -29,17 +29,20 @@
   let bd; const abre = () => bd || (bd = new Promise((ok, ruim) => { const r = indexedDB.open('reunioes-fila', 1); r.onupgradeneeded = () => r.result.createObjectStore('arq', { keyPath: 'k' }); r.onsuccess = () => ok(r.result); r.onerror = () => { bd = null; ruim(r.error); }; }));
   const faz = async (modo, f) => { const d = await abre(); return new Promise((ok, ruim) => { const t = d.transaction('arq', modo), q = f(t.objectStore('arq')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => ruim(t.error || new Error('cheio')); }); };
 
-  function monta({ h, bt, st, A, dono, semNet, gravando, desenha, lista, atual, cria, processa, deve, ativa, celular }) {
+  function monta({ h, bt, st, A, dono, semNet, gravando, desenha, lista, atual, cria, processa, deve, ativa, celular, sb }) {
+    const NOITE = 4, O = window.ReunioesOpus; let podeN = false, cheia = false, nuvem = [];
+    // Só liga se o navegador compacta o som e se o banco já tem a fila
+    const veNoite = async () => { if (!O || !sb || semNet() || !dono() || !await O.pode()) return false; const { error } = await sb.from('reunioes_noite').select('id').limit(1); return !error; };
     let l = [], rodando = false, feitos = 0, total = 0, copiando = 0, leu = false; const sono = ms => new Promise(ok => setTimeout(ok, ms)), leve = ({ b, ...x }) => x;
     const le = async () => { l = ((await faz('readonly', s => s.getAll())) || []).filter(x => x.u === dono()).sort((a, b) => a.k - b.k).map(leve); leu = true; }, vivos = () => l.filter(x => !x.erro);
     const guarda = async (x, muda) => { const v = await faz('readonly', s => s.get(x.k)); if (!v) return; await faz('readwrite', s => s.put({ ...v, ...muda })); Object.assign(x, muda); }, tira = async x => { await faz('readwrite', s => s.delete(x.k)); l = l.filter(y => y.k !== x.k); };
     // Primeiro copia todos: depois disso o app de origem e a página podem fechar
     async function poe(arqs) {
-      if (!leu) await le(); const base = Date.now() * 1000; let pus = 0, rep = 0, grande = 0, cheio = false; copiando = arqs.length; desenha();
+      podeN = await veNoite().catch(() => false); if (!leu) await le(); const noite = podeN && arqs.length >= NOITE, base = Date.now() * 1000; let pus = 0, rep = 0, grande = 0, cheio = false; copiando = arqs.length; desenha();
       for (const [i, a] of arqs.entries()) {
         let f; try { f = a.le ? await a.le() : a; } catch (e) { continue; } const nome = a.name || (f && f.name) || 'Áudio', mod = a.lastModified || 0; if (!f || !f.size) continue;
         if (f.size > LIM) { grande++; continue; } if (l.some(x => x.nome === nome && x.tam === f.size)) { rep++; continue; }
-        const x = { k: base + i, u: dono(), nome, mod, tam: f.size, b: new Blob([f], { type: f.type }), vezes: 0 }; try { await faz('readwrite', s => s.put(x)); } catch (e) { cheio = true; break; } l.push(leve(x)); pus++; total++; copiando--; desenha();
+        const x = { k: base + i, u: dono(), nome, mod, tam: f.size, b: new Blob([f], { type: f.type }), vezes: 0, noite }; try { await faz('readwrite', s => s.put(x)); } catch (e) { cheio = true; break; } l.push(leve(x)); pus++; total++; copiando--; desenha();
       }
       copiando = 0; desenha(); const s = [pus && (pus === 1 ? '1 gravação entrou na fila.' : pus + ' gravações entraram na fila.'), rep && rep + ' já estavam na fila.', grande && grande + ' passam de 400 MB e ficaram fora.', cheio && 'O espaço do aparelho acabou. Mande o resto depois que estas terminarem.'].filter(Boolean).join(' '); st(s || 'Não consegui abrir os arquivos.', !pus); roda(); return pus;
     }
@@ -58,27 +61,51 @@
       const v = await faz('readonly', s => s.get(x.k)), ps = v && v.b ? await A.guarda.partes(x.id) : []; if (!ps.length || ps.some(p => p.estado !== 'ok')) return; const t = /^audio\//.test(v.b.type) ? v.b.type.replace(/^audio\/(mp4|x-m4a|aac)$/, 'audio/m4a') : '';
       if (!t || v.b.size > 8e7 || !new Audio().canPlayType(v.b.type)) return; await A.guarda.troca(x.id, new Blob([v.b], { type: t }), t);
     }
+    // ---------- Madrugada: o áudio compactado espera na nuvem e o servidor transcreve com a cota que sobrou ----------
+    const balde = () => sb.storage.from('reunioes-fila');
+    async function manda(x) {
+      for (const p of (await A.guarda.partes(x.id)).filter(p => p.estado !== 'ok')) {
+        const b = await A.guarda.audio(p); if (!b) throw new Error('audio'); const dur = Math.max(1, Math.round((b.size - 44) / 3200) / 10), o = await O.compacta(b), arq = dono() + '/' + x.id + '_' + p.n + '.ogg';
+        const { error } = await balde().upload(arq, o, { contentType: 'audio/ogg', upsert: false }); if (error && !/exist|duplicate/i.test(error.message || '')) throw new Error(/row-level|policy|security/i.test(error.message || '') ? 'cheia' : 'nuvem');
+        const { data, error: e2 } = await balde().createSignedUrl(arq, 60 * 86400); if (e2 || !data) throw new Error('nuvem');
+        const { error: e3 } = await sb.from('reunioes_noite').insert({ r: x.id, n: p.n, comeca: p.t0, dur, arq, url: data.signedUrl }); if (e3 && e3.code !== '23505') throw new Error('nuvem'); await A.guarda.parte({ ...p, estado: 'ok', nuvem: 'aparelho' });
+      }
+    }
+    // Some da nuvem o áudio que já virou texto. O que falhou 3 vezes aparece com um botão
+    async function confere() {
+      if (!sb || semNet() || !dono()) return; const { data } = await sb.from('reunioes_noite').select('id,r,arq,estado'); if (!data) return; const abertas = new Set((atual() || []).filter(m => m.estado === 'gravando').map(m => m.id)), sai = data.filter(q => q.estado === 'ok' && !abertas.has(q.r) && !data.some(y => y.r === q.r && y.estado !== 'ok'));
+      if (sai.length) { const { error } = await balde().remove(sai.map(q => q.arq)); if (!error) for (const q of sai) await sb.from('reunioes_noite').delete().eq('id', q.id); cheia = false; } nuvem = data.filter(q => !sai.includes(q)); desenha();
+    }
+    const naNoite = r => nuvem.some(q => q.r === r);
+    async function deNovo() { for (const q of nuvem.filter(q => q.estado === 'erro')) { const { data } = await balde().createSignedUrl(q.arq, 60 * 86400); await sb.from('reunioes_noite').update({ estado: 'fila', vezes: 0, ...(data ? { url: data.signedUrl } : {}) }).eq('id', q.id); } await confere(); st('Tento de novo na próxima madrugada.'); }
+    const escolhe = async v => { for (const y of vivos()) await guarda(y, { noite: v }); cheia = false; desenha(); roda(); };
     async function roda() {
       if (rodando || !dono()) return; rodando = true;
       const vai = async () => {
         if (!leu) await le(); if (!total) total = vivos().length;
         for (;;) {
           const x = vivos()[0]; if (!x) break; if (gravando() || semNet()) { await sono(4000); continue; }
+          if (x.noite && podeN) {
+            try { if (!x.id && !await uma(x)) { desenha(); continue; } await manda(x); await encolhe(x).catch(() => {}); await tira(x); feitos++; await confere(); } catch (e) { if (e.message === 'cheia') { cheia = true; break; } if (e.message === 'compacta' || e.message === 'audio') await guarda(x, { noite: false }); else await sono(15000); } continue;
+          }
           try { if (!x.id && !await uma(x)) { desenha(); continue; } desenha(); processa(x.id); await sono(1500); } catch (e) { await sono(15000); continue; }
           let parado = 0; while (await deve(x.id)) { await sono(2000); if (!ativa(x.id)) { if (++parado > 200) { parado = 0; processa(x.id); } } else parado = 0; }
           await encolhe(x).catch(() => {}); await tira(x); feitos++; desenha();
         }
       };
-      try { await (navigator.locks ? navigator.locks.request('fila-importar', { ifAvailable: true }, k => (k ? vai() : null)) : vai()); } catch (e) { /* continua na próxima abertura */ } finally { rodando = false; if (!vivos().length) { if (feitos > 1) st('Terminei: ' + feitos + ' gravações viraram texto.'); feitos = 0; total = 0; } desenha(); }
+      try { await (navigator.locks ? navigator.locks.request('fila-importar', { ifAvailable: true }, k => (k ? vai() : null)) : vai()); } catch (e) { /* continua na próxima abertura */ } finally { rodando = false; if (!vivos().length) { if (feitos > 1) st(nuvem.length ? 'Tudo na nuvem. Pode fechar o app: o texto chega de madrugada.' : 'Terminei: ' + feitos + ' gravações viraram texto.'); feitos = 0; total = 0; } desenha(); }
     }
     function tela() {
-      const v = vivos(), ruins = l.filter(x => x.erro); if (!v.length && !ruins.length && !copiando) return null; const x = v[0], n = feitos + v.length;
+      const v = vivos(), ruins = l.filter(x => x.erro); const espera = new Set(nuvem.filter(q => q.estado !== 'erro').map(q => q.r)).size, falhou = nuvem.some(q => q.estado === 'erro'); if (!v.length && !ruins.length && !copiando && !nuvem.length) return null; const x = v[0], n = feitos + v.length, no = !!x && x.noite && podeN;
       return h('section.filaim', { 'aria-label': 'Gravações na fila' }, copiando > 0 && h('p', { role: 'status' }, 'Copiando ' + copiando + (copiando === 1 ? ' arquivo' : ' arquivos') + '. Não feche ainda.'),
-        x && h('p', { role: 'status' }, h('b', null, 'Transcrevendo ' + (feitos + 1) + ' de ' + n), h('span', null, titulo(x.nome)), h('small', null, gravando() ? 'Continua quando a gravação de agora terminar.' : semNet() ? 'Continua quando a internet voltar.' : 'Deixe o app aberto. Se fechar, continua quando você abrir de novo.')), x && h('progress', { max: n, value: feitos, 'aria-label': feitos + ' de ' + n + ' prontas' }),
+        x && h('p', { role: 'status' }, h('b', null, (no ? 'Mandando para a nuvem ' : 'Transcrevendo ') + (feitos + 1) + ' de ' + n), h('span', null, titulo(x.nome)), h('small', null, gravando() ? 'Continua quando a gravação de agora terminar.' : semNet() ? 'Continua quando a internet voltar.' : no ? (cheia ? 'A fila da nuvem encheu. O resto sobe quando as primeiras virarem texto: abra o app amanhã.' : 'Deixe o app aberto só até subir. O texto chega de madrugada, sem gastar a cota do seu dia.') : 'Deixe o app aberto. Se fechar, continua quando você abrir de novo.')), x && h('progress', { max: n, value: feitos, 'aria-label': feitos + ' de ' + n + ' prontas' }),
+        x && podeN && (no ? bt('Transcrever agora', () => escolhe(false), 'lk') : bt('Deixar para a madrugada', () => escolhe(true), 'lk')), x && ' ',
+        espera > 0 && h('p.noite', null, h('b', null, espera === 1 ? '1 gravação espera a madrugada' : espera + ' gravações esperam a madrugada'), h('small', null, 'Pode fechar o app. São até 5 horas de áudio por noite, só com a cota que ia vencer. A do seu dia fica guardada.')),
+        falhou && h('p.erro', null, 'Uma parte não virou texto depois de 3 tentativas. ', bt('Tentar de novo', deNovo, 'lk')),
         x && v.length > 1 && bt('Tirar as que faltam', async () => { for (const y of v.slice(1)) await tira(y); st('Tirei as que faltavam. Os arquivos originais continuam no outro aplicativo.'); desenha(); }, 'lk'),
         ruins.map(y => h('p.erro', null, h('b', null, titulo(y.nome) + ': '), y.erro + ' ', bt('Tirar', async () => { await tira(y); desenha(); }, 'lk', { 'aria-label': 'Tirar ' + titulo(y.nome) + ' da fila' }))));
     }
-    return { poe, roda: async () => { await le().catch(() => {}); if (l.length) desenha(); return roda(); }, tela, tem: () => vivos().length > 0 };
+    return { poe, naNoite, roda: async () => { podeN = await veNoite().catch(() => false); if (podeN) confere().catch(() => {}); await le().catch(() => {}); if (l.length) desenha(); return roda(); }, tela, tem: () => vivos().length > 0 };
   }
   const tudo = { dataNome, dataMp4, quando, titulo, jaTem, monta }; if (typeof module === 'object' && module.exports) module.exports = tudo; else window.ReunioesFila = tudo;
 })();

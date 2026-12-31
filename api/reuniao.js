@@ -189,7 +189,7 @@ async function reserva(q, corpo) {
     const f = new FormData(); f.append('model', 'whisper-large-v3-turbo'); f.append('response_format', 'verbose_json'); f.append('file', new Blob([corpo], { type: mime }), 'audio.' + ext);
     const r = await pede('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + gq }, body: f }, 25000); if (!r.ok) throw recusa(r); return { falas: falasS(await r.json(), dur) };
   } catch (e) { ult = e; }
-  if (or) try {
+  if (or && q.so !== 'groq') try {
     const r = await pede('https://openrouter.ai/api/v1/audio/transcriptions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + or, 'X-Title': 'Assistente privado' }, body: JSON.stringify({ model: 'fish-audio/transcribe-2-pro:free', response_format: 'verbose_json', input_audio: { data: corpo.toString('base64'), format: ext } }) }, 32000);
     const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { console.error('reuniao reserva', r.status); throw recusa(r.ok ? { status: +(j.error || {}).code || 502 } : r); } return { falas: falasS(j, dur) };
   } catch (e) { ult = e; }
@@ -263,9 +263,9 @@ async function gemini(sis, msg, json, le, so) {
     const v = le ? le(t) : t; if (acentuado(t)) return v; fraco = fraco || { v }; throw new Erro(502, 'servico');
   };
   // Cada modelo tem a sua cota: se um está cheio, o seguinte costuma responder. O TEXTO[1] só tem 20 pedidos por dia, por isso fica no fim
-  const l = [[um(TEXTO[0], 0.2), 12000], [um(LEVE2, 0.2), 9000], [um(TEXTO[0], 0.6), 9000], [um(TEXTO[1], 0.2), 9000]]; if (process.env.GROQ_API_KEY || temNuvem() || chaveLivre()) l.push([() => livre(sis, msg, 24000).then(t => (le ? le(t) : t)), 1000]);
+  const l = [[um(TEXTO[0], 0.2), 12000], [um(LEVE2, 0.2), 9000], [um(TEXTO[0], 0.6), 9000], [um(TEXTO[1], 0.2), 9000]]; if (so !== 'google' && (process.env.GROQ_API_KEY || temNuvem() || chaveLivre())) l.push([() => livre(sis, msg, 24000).then(t => (le ? le(t) : t)), 1000]);
   if (sis.length + msg.length < 40000) l.push([um(GEMMA, 0.2), 1000]);
-  try { return await corrida(so ? [[um(so, 0.2), 9000]] : l); } catch (e) { if (fraco) return fraco.v; throw e; } // sem acento ainda é melhor que nada
+  try { return await corrida(so && so !== 'google' ? [[um(so, 0.2), 9000]] : l); } catch (e) { if (fraco) return fraco.v; throw e; } // sem acento ainda é melhor que nada
 }
 // Cada modelo do Groq tem cota própria: quando a do primeiro acaba, o Qwen (Alibaba) responde no mesmo pedido
 const QWEN = 'qwen/qwen3.8-27b';
@@ -320,7 +320,7 @@ async function umLivre(modelo, sis, msg, max, ms, esforco) {
   const t = (((j.choices || [])[0] || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou(modelo, j.usage); console.log('reuniao reserva texto', modelo, 'ok', Math.round((Date.now() - t0) / 100) / 10 + ' s'); return t.replace(/<think>[\s\S]*?<\/think>/g, '');
 }
 // via 'gemma' ou 'nuvem' chama só aquele serviço, para conferir se a reserva funciona
-const pensa = async (b, sis, msg, json, le) => { if (b.via === 'nuvem' && temNuvem()) { const t = await nuvem(sis, msg, 8000, 24000); return le ? le(t) : t; } if (b.via !== 'livre') return gemini(sis, msg, json, le, b.via === 'gemma' ? GEMMA : ''); const t = await livre(sis, msg); return le ? le(t) : t; };
+const pensa = async (b, sis, msg, json, le) => { if (b.via === 'nuvem' && temNuvem()) { const t = await nuvem(sis, msg, 8000, 24000); return le ? le(t) : t; } if (b.via !== 'livre') return gemini(sis, msg, json, le, b.via === 'gemma' ? GEMMA : b.via === 'google' ? 'google' : ''); const t = await livre(sis, msg); return le ? le(t) : t; };
 const grafia = b => { const v = vocab(b.vocab); return v.length ? '\nGrafia certa de nomes e siglas que podem aparecer: ' + v.join(', ') + '.' : ''; };
 
 // O que a IA devolve só entra se tiver a forma certa
@@ -766,4 +766,7 @@ module.exports = async (req, res) => {
 function vocabDe(req) { try { return termos(JSON.parse(decodeURIComponent(String((req.headers || {})['x-vocab'] || '')).slice(0, 6000))); } catch (e) { return []; } }
 module.exports.config = { maxDuration: 60 };
 module.exports.escolheLivres = escolheLivres;
+// A madrugada (api/noite.js) usa as mesmas peças e entra na mesma conta de uso
+module.exports.comConta = async f => { const c = { l: {}, p: [] }; await CONTA.run(c, f); await Promise.race([Promise.allSettled(c.p), new Promise(ok => setTimeout(ok, 3000).unref())]); return Object.values(c.l).filter(x => x.n || x.f || x.l); };
+Object.assign(module.exports, { subir, transcrever, reserva, resumir });
 Object.assign(module.exports, { limpaToken, formaToken, duracao, qualServico, notas, semCod, itensDe, limpaItens, porExtenso, metodo, confere, falasG, falasTexto, falasS, podeTrocar, conversa, acentuado, semInventar, leituraDe, telas });
