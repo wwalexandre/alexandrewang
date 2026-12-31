@@ -5,7 +5,7 @@
 // 3. fila de serviços: o navegador tenta um por vez e pula para o próximo se um falhar ou acabar a cota.
 //    Google (três modelos, cada um com a sua cota), Deepgram e Groq se houver chave, OpenRouter gratuito;
 // 4. só modelos gratuitos. Nada é gravado nem escrito em log além do código do erro.
-// Chaves: GEMINI_API_KEY, OPENROUTER_API_KEY(_CENTRAL) e, se quiser mais reserva, GROQ_API_KEY e DEEPGRAM_API_KEY.
+// Chaves: GEMINI_API_KEY, OPENROUTER_API_KEY(_CENTRAL) e, se quiser mais reserva, GROQ_API_KEY, DEEPGRAM_API_KEY e ASSEMBLYAI_API_KEY.
 
 const SB_URL = 'https://apezjjrpvlglaawvhqoo.supabase.co';
 const SB_KEY = 'sb_publishable_eHbHUKdtoOVlIg87zQZAew_DgD-GK6J';
@@ -26,6 +26,8 @@ const MAX_AUDIO = 60e6, MAX_CORPO = 160 * 1024, MAX_RESERVA = 4.4e6, MAX_CONVERS
 
 class Erro extends Error { constructor(n, cod) { super(cod); this.n = n; } }
 const texto = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, n) : '');
+// Na Vercel estas duas foram criadas com o nome curto; o nome por extenso também vale
+const chaveDe = { deepgram: () => process.env.DEEPGRAM_API_KEY || process.env.deepgram, assembly: () => process.env.ASSEMBLYAI_API_KEY || process.env.assemblyai };
 const lista = v => (Array.isArray(v) ? v : []);
 const vocab = v => [...new Set(lista(v).map(x => texto(x, 60)).filter(Boolean))].slice(0, 300);
 const limpa = t => t.replace(/\s+[\u2013\u2014]\s+/g, ', ').replace(/[\u2013\u2014]/g, '-');
@@ -38,7 +40,7 @@ const duracao = t => { let s = 0, m; const re = /([\d.]+)(ms|h|m|s)/g; while ((m
 const qualServico = (url, op) => {
   let m = /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/([a-z0-9.-]+):generateContent/.exec(url); if (m) return 'g:' + m[1]; if (/googleapis\.com\/v1beta\/auth_tokens/.test(url)) return 'g:vivo';
   if (/^https:\/\/api\.groq\.com\//.test(url)) { const b = op.body; m = typeof b === 'string' ? (/"model":"([\w@/.:-]+)"/.exec(b) || [])[1] : b && b.get && b.get('model'); return m ? 'q:' + String(m).toLowerCase() : ''; }
-  return /^https:\/\/api\.cloudflare\.com\/.*\/ai\//.test(url) ? 'c:cloudflare' : /^https:\/\/openrouter\.ai\/api\/v1\/(chat|audio)\//.test(url) ? 'o:openrouter' : /^https:\/\/api\.tavily\.com\/search/.test(url) ? 't:tavily' : '';
+  return /^https:\/\/api\.cloudflare\.com\/.*\/ai\//.test(url) ? 'c:cloudflare' : /^https:\/\/openrouter\.ai\/api\/v1\/(chat|audio)\//.test(url) ? 'o:openrouter' : /^https:\/\/api\.tavily\.com\/search/.test(url) ? 't:tavily' : /^https:\/\/api\.deepgram\.com\/v1\/auth/.test(url) ? 'd:deepgram' : /^https:\/\/api\.assemblyai\.com\/v2\/transcript$/.test(url) ? 'a:assemblyai' : '';
 };
 async function anota(c, chave, r) {
   const x = c.l[chave] = c.l[chave] || { c: chave, d: diaEm(chave[0] === 'g' ? 'America/Los_Angeles' : 'UTC'), n: 0 }; if (r.ok) x.n++;
@@ -60,7 +62,7 @@ async function uso(tk) {
   const [l, o, t] = await Promise.all([ler(SB_URL + '/rest/v1/reunioes_uso?select=dia,chave,n,limite,resta,renova,acabou_em&dia=gte.' + new Date(Date.now() - 1728e5).toISOString().slice(0, 10), { apikey: SB_KEY, Authorization: 'Bearer ' + tk }), or ? ou(ler('https://openrouter.ai/api/v1/key', { Authorization: 'Bearer ' + or })) : null, tv ? ou(ler('https://api.tavily.com/usage', { Authorization: 'Bearer ' + tv })) : null]);
   const g = diaEm('America/Los_Angeles'), u = diaEm('UTC'), od = o && o.data && o.data.free_model_daily_requests, ta = t && t.account, tk2 = t && t.key;
   return { linhas: lista(l).filter(x => (x.chave[0] === 'q' ? x.dia === u || Date.parse(x.renova) > Date.now() : x.dia === (x.chave[0] === 'g' ? g : u))), openrouter: od ? { usado: num(od.used), limite: num(od.limit) } : null, tavily: ta || tk2 ? { usado: num((ta || {}).plan_usage) ?? num((tk2 || {}).usage), limite: num((ta || {}).plan_limit) ?? num((tk2 || {}).limit) } : null,
-    tem: { google: !!process.env.GEMINI_API_KEY, groq: !!process.env.GROQ_API_KEY, cloudflare: temNuvem(), openrouter: !!or, tavily: !!tv, deepgram: !!process.env.DEEPGRAM_API_KEY } };
+    tem: { google: !!process.env.GEMINI_API_KEY, groq: !!process.env.GROQ_API_KEY, cloudflare: temNuvem(), openrouter: !!or, tavily: !!tv, deepgram: !!chaveDe.deepgram(), assembly: !!chaveDe.assembly() } };
 }
 const recusa = r => new Erro(r.status === 429 ? 429 : 502, r.status === 429 ? 'cota' : 'servico');
 
@@ -138,9 +140,34 @@ async function vivo(b) {
   const j = await r.json().catch(() => ({})); if (!r.ok || !j.name) throw recusa(r); return { token: j.name, setup };
 }
 async function tokenDeepgram() {
-  const k = process.env.DEEPGRAM_API_KEY; if (!k) throw new Erro(503, 'desligado');
+  const k = chaveDe.deepgram(); if (!k) throw new Erro(503, 'desligado');
   const r = await pede('https://api.deepgram.com/v1/auth/grant', { method: 'POST', headers: { Authorization: 'Token ' + k, 'Content-Type': 'application/json' }, body: '{"ttl_seconds":120}' }, 9000);
   const j = await r.json().catch(() => ({})); if (!r.ok || !j.access_token) throw recusa(r); return { token: j.access_token };
+}
+
+// Última reserva: a AssemblyAI trabalha em fila. Um pedido manda o áudio, outro abre a tarefa, e os seguintes perguntam se ficou pronta.
+// Pronta ou com erro, o áudio e o texto são apagados de lá
+const DAAA = /^https:\/\/cdn\.assemblyai\.com\/upload\/[\w-]{8,200}$/;
+async function assembly(caminho, op, ms) {
+  const k = chaveDe.assembly(); if (!k) throw new Erro(503, 'desligado');
+  const r = await pede('https://api.assemblyai.com/v2/' + caminho, { ...op, headers: { Authorization: k, ...(op.headers || {}) } }, ms), j = await r.json().catch(() => ({}));
+  if (!r.ok) { console.error('reuniao assembly', caminho.split('/')[0], r.status); throw r.status === 402 ? new Erro(429, 'cota') : recusa(r); } return j;
+}
+async function assemblySobe(corpo) {
+  if (!Buffer.isBuffer(corpo) || corpo.length < 200) throw new Erro(400, 'audio');
+  const { upload_url } = await assembly('upload', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: corpo }, 40000); if (!DAAA.test(upload_url || '')) throw new Erro(502, 'servico'); return { audio: upload_url };
+}
+async function assemblyAbre(audio, vocab) {
+  if (typeof audio !== 'string' || !DAAA.test(audio)) throw new Erro(400, 'audio'); vocab = lista(vocab).map(v => texto(v, 40).trim()).filter(Boolean).slice(0, 60);
+  const j = await assembly('transcript', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio_url: audio, speech_models: ['assemblyai-stt-3-7'], language_detection: true, speaker_labels: true, ...(vocab.length ? { keyterms_prompt: vocab } : {}) }) }, 15000);
+  if (!UUID.test(j.id || '')) throw new Erro(502, 'servico'); return { tarefa: j.id };
+}
+async function assemblyVe(id) {
+  if (!UUID.test(id || '')) throw new Erro(400, 'tarefa');
+  const j = await assembly('transcript/' + id, {}, 15000); if (j.status !== 'completed' && j.status !== 'error') return { pronta: false };
+  await assembly('transcript/' + id, { method: 'DELETE' }, 8000).catch(() => console.error('reuniao assembly', 'nao apagou')); if (j.status === 'error') { if (/no spoken audio|language_detection cannot/i.test(j.error || '')) return { pronta: true, falas: [] }; console.error('reuniao assembly', 'erro'); throw new Erro(502, 'servico'); }
+  const quem = {}; let n = 0;
+  return { pronta: true, falas: lista(j.utterances).map(u => ({ p: quem[u.speaker] = quem[u.speaker] || String(Math.min(99, n++)), t: seg(u.start / 1000), d: Math.max(0, seg((u.end - u.start) / 1000)), x: limpa(texto(u.text, 8000)) })).filter(f => f.x) };
 }
 
 // Reserva fora do Google: aqui o áudio passa pela função, em pedaço de até 4,4 MB (o limite da Vercel)
@@ -675,14 +702,14 @@ async function atende(req, res) {
   if (req.method !== 'POST') return fora(405, 'metodo');
   const tk = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec((req.headers || {}).authorization || '');
   if (!tk) return fora(401, 'sessao');
-  const q = req.query || Object.fromEntries(new URL(req.url || '/', 'http://x').searchParams), crua = (q.acao === 'reserva' || q.acao === 'imagem') && /^application\/octet-stream/.test(req.headers['content-type'] || '');
+  const q = req.query || Object.fromEntries(new URL(req.url || '/', 'http://x').searchParams), crua = ['reserva', 'imagem', 'assembly'].includes(q.acao) && /^application\/octet-stream/.test(req.headers['content-type'] || '');
   if (Number(req.headers['content-length'] || 0) > (crua ? MAX_RESERVA : MAX_CORPO)) return fora(413, 'corpo');
-  if (crua) { try { if (!UUID.test(q.id || '')) return fora(400, 'id'); await reuniao(tk[1], q.id, 'id'); return res.status(200).json(await (q.acao === 'imagem' ? lerImagem(req.body) : reserva(q, req.body))); } catch (e) { if (!(e instanceof Erro)) console.error('reuniao reserva', e && e.name); return e instanceof Erro ? fora(e.n, e.message) : fora(500, 'erro'); } }
+  if (crua) { try { if (!UUID.test(q.id || '')) return fora(400, 'id'); await reuniao(tk[1], q.id, 'id'); return res.status(200).json(await (q.acao === 'imagem' ? lerImagem(req.body) : q.acao === 'assembly' ? assemblySobe(req.body) : reserva(q, req.body))); } catch (e) { if (!(e instanceof Erro)) console.error('reuniao reserva', e && e.name); return e instanceof Erro ? fora(e.n, e.message) : fora(500, 'erro'); } }
   let b = req.body; if (typeof b === 'string') { if (b.length > MAX_CORPO) return fora(413, 'corpo'); try { b = JSON.parse(b); } catch (e) { b = null; } }
   if (!b || typeof b !== 'object') return fora(400, 'corpo');
   try {
     // Só diz quais serviços estão ligados, nunca o valor de uma chave
-    if (b.acao === 'estado') return res.status(200).json({ google: !!process.env.GEMINI_API_KEY, deepgram: !!process.env.DEEPGRAM_API_KEY, reserva: !!(process.env.GROQ_API_KEY || temNuvem() || chaveLivre()) });
+    if (b.acao === 'estado') return res.status(200).json({ google: !!process.env.GEMINI_API_KEY, deepgram: !!chaveDe.deepgram(), assembly: !!chaveDe.assembly(), reserva: !!(process.env.GROQ_API_KEY || temNuvem() || chaveLivre()) });
     if (b.acao === 'uso') { await dono(tk[1]); return res.status(200).json(await uso(tk[1])); }
     b.origem = /^https?:\/\/[a-z0-9.:-]+$/i.test(req.headers.origin || '') ? req.headers.origin : 'https://alexandrewang.vercel.app';
     // Preparo e treino ainda não têm reunião: a prova é a função is_admin() do banco
@@ -696,6 +723,7 @@ async function atende(req, res) {
     if (b.acao === 'documento') return res.status(200).json(await documento(m, b));
     if (b.acao === 'avaliar') return res.status(200).json(await avaliar(m, b));
     if (b.acao === 'deepgram') return res.status(200).json(await tokenDeepgram());
+    if (b.acao === 'assembly') return res.status(200).json(await (b.tarefa ? assemblyVe(b.tarefa) : assemblyAbre(b.audio, b.vocab)));
     if (b.acao === 'revisar') return res.status(200).json(await revisar(m, b));
     if (b.acao === 'subir') return res.status(200).json(await subir(b));
     if (b.acao === 'transcrever') return res.status(200).json(await transcrever(b));

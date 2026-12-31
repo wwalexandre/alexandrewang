@@ -42,6 +42,8 @@
     async function apaga(r) { const l = (await naNuvem()).filter(x => x.r === r); await tira(l); }
 
     async function acha(m) {
+      // Gravação juntada não tem áudio próprio: toca o das originais, cada um no seu lugar
+      if (Array.isArray(m.juntou)) { const l = []; for (const j of m.juntou) l.push(...window.ReunioesVarias.partesDe(j, await acha({ id: j.id, falas: (m.falas || []).filter(f => f.n > j.n && f.n < j.n + 1000).map(f => ({ n: f.n - j.n })) }))); return l.sort((a, b) => a.t0 - b.t0); }
       const l = []; for (const p of await guarda.partes(m.id)) l.push({ n: p.n, t0: p.t0, mime: p.mime, em: p.em, fim: p.fim, nuvem: p.nuvem === 1 ? true : p.nuvem, le: () => guarda.audio(p) });
       const falta = (m.falas || []).some(f => !l.some(p => p.n === f.n)) || !l.length;
       if (falta) try { for (const x of await naNuvem()) if (x.r === m.id && !l.some(p => p.n === x.n)) l.push({ n: x.n, t0: x.t0, mime: x.mime, em: x.em, nuvem: true, longe: true, le: async () => { const { data, error } = await balde().download(x.arq); if (error || !data) throw new Error('nuvem'); return new Blob([data], { type: x.mime }); } }); } catch (e) { /* fica o que há no aparelho */ }
@@ -57,7 +59,7 @@
       const hora = () => { ho.textContent = relogio(+ra.value) + ' de ' + relogio(+ra.max); ra.setAttribute('aria-valuetext', relogio(+ra.value)); };
       s.tam = () => { const u = s.ps && s.ps[s.ps.length - 1]; ra.max = Math.max(1, s.m.duracao_s || 0, u ? u.fim || u.t0 + 1 : 0); hora(); };
       s.diz = () => { const l = s.ps || []; if (!l.length) return; const ate = new Date(Math.min(...l.map(p => p.em)) + PRAZO); nota.replaceChildren('Áudio guardado até ' + new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(ate) + (l.every(p => p.nuvem === true) || s.nuvem ? ', em todos os seus aparelhos. ' : (l.some(p => p.nuvem === 'grande' || p.nuvem === 'saiu') ? ', só neste aparelho. ' : ', só neste aparelho por enquanto. ')), window.AppReunioes ? '' : ba); };
-      const linha = t => { let u = null; document.querySelectorAll('.fala').forEach(x => { x.classList.remove('soa'); if (+x.dataset.t <= t + 0.3) u = x; }); if (u && !a.paused) u.classList.add('soa'); };
+      const linha = t => { let u = null; document.querySelectorAll('.fala').forEach(x => { x.classList.remove('soa'); if (+x.dataset.t <= t + 0.3 && (!u || +x.dataset.t >= +u.dataset.t)) u = x; }); if (u && !a.paused) u.classList.add('soa'); };
       async function vai(t, toca) {
         if (!s.ps || !s.ps.length) return; const k = ondeEsta(s.ps, t), p = s.ps[k], v = ++pedido; ra.value = t; hora();
         try {
@@ -73,7 +75,7 @@
       s.le = () => acha(s.m).then(l => { if (eu !== s) return; const antes = s.ps ? s.ps.length : 0; s.ps = l; s.no.hidden = !l.length; if (l.length !== antes) { s.tam(); s.diz(); } }).catch(() => {}); s.le(); return s.no;
     }
     // A partir de uma fala. Tocar de novo na mesma hora pausa
-    function de(m, t) { if (!eu || eu.m.id !== m.id || !eu.ps || !eu.ps.length) return st('O áudio não está mais guardado. Ele fica ' + DIAS + ' dias.'); const p = eu.ps[eu.i], ja = p && !eu.a.paused && Math.abs(p.t0 + eu.a.currentTime - t) < 2; if (ja) eu.a.pause(); else eu.vai(Math.max(0, t - 0.3), true); }
+    function de(m, t) { if (!eu || eu.m.id !== m.id || !eu.ps || !eu.ps.length) return st('O áudio não está mais guardado. Ele fica ' + DIAS + ' dias.'); const p = eu.ps[eu.i], ja = p && !eu.a.paused && Math.abs(p.t0 + eu.a.currentTime - t) < 2; if (ja) eu.a.pause(); else eu.vai(Math.max(eu.ps[ondeEsta(eu.ps, t)].t0, t - 0.3), true); }
     return { tamanho, sobe, apaga, barra, de, fecha, rele: () => eu && eu.le() };
   }
   const tudo = { monta, nome, leNome, sobra, ondeEsta, DIAS, TETO }; if (typeof module === 'object' && module.exports) module.exports = tudo; else window.ReunioesSom = tudo;

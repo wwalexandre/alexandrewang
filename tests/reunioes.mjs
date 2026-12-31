@@ -31,7 +31,7 @@ await t('texto sem acento é percebido', () => { assert.equal(R.acentuado('A reu
 
 const P = (b, h = { authorization: JWT }) => chama(R, { headers: h, body: b });
 await t('api: GET, sem sessão e sessão falsa', async () => { assert.equal((await chama(R, { method: 'GET' })).s, 405); assert.equal((await P({}, {})).s, 401); assert.equal((await P({ acao: 'resumir', id: ID }, { authorization: 'Bearer x.y.z' })).s, 401); });
-await t('api: estado não mostra chave', async () => assert.deepEqual((await P({ acao: 'estado' })).j, { google: true, deepgram: true, reserva: true }));
+await t('api: estado não mostra chave', async () => assert.deepEqual((await P({ acao: 'estado' })).j, { google: true, deepgram: true, assembly: false, reserva: true }));
 await t('api: Google fora do ar, o preparo sai pela reserva', async () => {
   const antes = globalThis.fetch, por = []; texto = JSON.stringify({ foco: 'Clareza sobre estoque.', perguntas: [{ p: 'Como você reduz o estoque?', k: 1, dica: 'Diga o número.' }], historias: [], perguntar: ['Qual é a prioridade?'], ideias: [], faltam: [] });
   globalThis.fetch = (u, o) => { por.push(String(u)); return String(u).includes(':generateContent') ? Promise.resolve(new Response('{}', { status: 503 })) : antes(u, o); };
@@ -527,6 +527,33 @@ await t('uso: só o dono lê, e nenhuma chave aparece', async () => {
   assert.equal((await P({ acao: 'uso' }, {})).s, 401); assert.equal((await P({ acao: 'uso' }, { authorization: 'Bearer x.y.z' })).s, 401); const antes = globalThis.fetch, hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
   globalThis.fetch = (u, o) => { u = String(u); const J = b => Promise.resolve(new Response(JSON.stringify(b))); if (u.includes('/rest/v1/reunioes_uso')) return J([{ dia: hoje, chave: 'g:gemini-transcribe-1', n: 7 }, { dia: '2026-01-01', chave: 'g:gemini-3.6-flash', n: 9 }]); if (u.endsWith('/api/v1/key')) return J({ data: { label: 'segredo', free_model_daily_requests: { used: 12, limit: 50, remaining: 38 } } }); return antes(u, o); };
   try { const r = await P({ acao: 'uso' }); assert.equal(r.s, 200); assert.deepEqual(r.j.openrouter, { usado: 12, limite: 50 }); assert.deepEqual(r.j.linhas.map(x => x.n), [7]); assert.ok(!JSON.stringify(r.j).includes('segredo')); } finally { globalThis.fetch = antes; }
+});
+
+// ---------- Várias gravações e a última reserva ----------
+const VR = req('../assets/js/reunioes-varias.js'), fala = (n, p, t, x) => ({ n, p, t, d: 4, x }), TT = req('../assets/js/reunioes-texto.js');
+const A1 = { id: 'a', titulo: 'A', duracao_s: 20, notas: 'na', falas: [fala(1, '0', 0, 'um'), fala(1, '1', 5, 'dois')], nomes: { '1-0': 'Fulana' } }, B1 = { id: 'b', titulo: 'B', duracao_s: 30, falas: [fala(1, '0', 2, 'três'), fala(2, '0', 25, 'quatro')], nomes: {} };
+await t('juntar: ordem, tempo e pessoas de cada gravação ficam separados', () => {
+  const j = VR.juntar([B1, A1], TT); assert.deepEqual(j.falas.map(f => [f.n, f.t, f.x]), [[1, 2, 'três'], [2, 25, 'quatro'], [1001, 30, 'um'], [1001, 35, 'dois']]); assert.equal(j.duracao_s, 50); assert.equal(j.notas, 'A\nna');
+  assert.deepEqual(j.nomes, { '1-0': 'Pessoa 1, gravação 1, parte 1', '2-0': 'Pessoa 1, gravação 1, parte 2', '1001-0': 'Fulana', '1001-1': 'Pessoa 2, gravação 2' }); assert.deepEqual(VR.reais(j.nomes), { '1001-0': 'Fulana' });
+  assert.deepEqual(j.juntou.map(x => [x.id, x.t, x.n]), [['b', 0, 0], ['a', 30, 1000]]); assert.deepEqual(A1.falas[0], fala(1, '0', 0, 'um')); // as originais não mudam
+});
+await t('juntar: uma juntada pode entrar em outra sem perder de onde veio o áudio', () => {
+  const j = VR.juntar([B1, A1], TT), k = VR.juntar([A1, { id: 'j', titulo: 'J', ...j }], TT); assert.deepEqual(k.juntou.map(x => [x.id, x.t, x.n]), [['a', 0, 0], ['b', 20, 1000], ['a', 50, 2000]]); assert.deepEqual(k.falas.map(f => f.n), [1, 1, 1001, 1002, 2001, 2001]);
+  assert.deepEqual(VR.partesDe(k.juntou[2], [{ n: 1, t0: 0, fim: 20 }]), [{ n: 2001, t0: 50, fim: 70 }]);
+});
+await t('organizar: subir, descer e apagar trecho sem perder fala', () => { const ps = TT.paragrafos(A1); assert.deepEqual(VR.moveTrecho(ps, 1, -1).map(f => f.x), ['dois', 'um']); assert.deepEqual(VR.moveTrecho(ps, 0, -1).map(f => f.x), ['um', 'dois']); assert.deepEqual(VR.tiraTrecho(ps, 0).map(f => f.x), ['dois']); });
+await t('chaves: o nome curto da Vercel também liga o serviço', async () => { const E = process.env, d = E.DEEPGRAM_API_KEY; delete E.DEEPGRAM_API_KEY; try { let j = (await P({ acao: 'estado' })).j; assert.ok(!j.deepgram && !j.assembly); E.deepgram = 'k'; E.assemblyai = 'k'; j = (await P({ acao: 'estado' })).j; assert.ok(j.deepgram && j.assembly); } finally { delete E.deepgram; delete E.assemblyai; E.DEEPGRAM_API_KEY = d; } });
+await t('assembly: manda, espera, traduz a resposta e apaga de lá', async () => {
+  const antes = globalThis.fetch, foi = [], id = '99999999-9999-4999-8999-999999999999', on = 'https://cdn.assemblyai.com/upload/abcdef-123456'; let st = 'processing', erro; process.env.ASSEMBLYAI_API_KEY = 'segredo-aa'; const J = (b, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
+  globalThis.fetch = (u, o = {}) => { u = String(u); if (!u.includes('assemblyai.com')) return antes(u, o); foi.push([o.method || 'GET', u.split('/v2/')[1], o.headers.Authorization, o.body]); if (u.endsWith('/upload')) return J({ upload_url: on }); if (o.method === 'POST') return J({ id }); return J({ status: st, error: erro, utterances: [{ speaker: 'B', start: 1200, end: 3200, text: 'Hola.' }, { speaker: 'A', start: 4000, end: 5000, text: 'Oi.' }, { speaker: 'B', start: 6000, end: 7000, text: 'Yes.' }] }); };
+  try {
+    const R1 = '11111111-1111-4111-8111-111111111111'; let r = await P({ acao: 'assembly', id: R1, audio: on, vocab: ['Kinaxis', 7, 'x'.repeat(90)] }); assert.deepEqual(r.j, { tarefa: id }); const b = JSON.parse(foi[0][3]); assert.equal(b.audio_url, on); assert.ok(b.speaker_labels && b.language_detection && b.keyterms_prompt.includes('Kinaxis')); assert.equal(foi[0][2], 'segredo-aa');
+    r = await P({ acao: 'assembly', id: R1, tarefa: id }); assert.deepEqual(r.j, { pronta: false }); assert.ok(!foi.some(x => x[0] === 'DELETE')); st = 'completed'; r = await P({ acao: 'assembly', id: R1, tarefa: id });
+    assert.deepEqual(r.j.falas, [{ p: '0', t: 1.2, d: 2, x: 'Hola.' }, { p: '1', t: 4, d: 1, x: 'Oi.' }, { p: '0', t: 6, d: 1, x: 'Yes.' }]); assert.equal(foi.at(-1)[0], 'DELETE'); assert.ok(!JSON.stringify(r.j).includes('segredo'));
+    st = 'error'; erro = 'x'; assert.equal((await P({ acao: 'assembly', id: R1, tarefa: id })).s, 502); assert.equal(foi.at(-1)[0], 'DELETE'); const q = foi.length;
+    for (const ruim of [{ audio: 'https://exemplo.com/upload/abcdefgh' }, { audio: 'https://cdn.assemblyai.com/upload/../x' }, { tarefa: '../../account' }, {}]) assert.equal((await P({ acao: 'assembly', id: R1, ...ruim })).s, 400); assert.equal(foi.length, q); assert.equal((await P({ acao: 'assembly', id: R1, tarefa: id }, {})).s, 401);
+  } finally { globalThis.fetch = antes; delete process.env.ASSEMBLYAI_API_KEY; }
+  assert.equal((await P({ acao: 'assembly', id: '11111111-1111-4111-8111-111111111111', tarefa: id })).s, 503);
 });
 
 console.log(n + ' verificações certas em Reuniões.');

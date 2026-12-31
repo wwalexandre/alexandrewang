@@ -7,7 +7,7 @@
   const T = window.ReunioesTexto, PA = window.ReunioesPastas, A = window.ReunioesAudio, LC = window.ReunioesLocal, $ = i => document.getElementById(i), app = $('app');
   const h = (t, p, ...c) => { const [tag, ...cl] = t.split('.'), n = document.createElement(tag); if (cl.length) n.className = cl.join(' '); for (const [k, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (typeof v === 'function') n.addEventListener(k, v); else if (k === 'value' || k === 'checked' || k === 'disabled') n[k] = v; else n.setAttribute(k, v === true ? '' : v); } n.append(...c.flat(9).filter(x => x != null && x !== false && x !== '')); return n; };
   const bt = (t, f, cl, p) => h('button' + (cl ? '.' + cl : ''), { type: 'button', click: f, ...p }, t);
-  const CAMPOS = 'id,titulo,estado,inicio,duracao_s,resumo,atualizado_em,assunto,assunto_meu,doc:documentos->em', PADRAO = ['S&OP', 'S&OE', 'IBP', 'MRP', 'MAPE', 'Bias', 'FVA', 'Lag 3', 'SKU', 'SAP', 'FEFO', 'SLOB', 'SIT', 'OTIF', 'forecast', 'sell-in', 'sell-out', 'lead time', 'shelf life', 'back order', 'Demand Review', 'Supply Review', 'root cause', 'Kinaxis', 'Power BI', 'Databricks'];
+  const CAMPOS = 'id,titulo,estado,inicio,duracao_s,resumo,atualizado_em,assunto,assunto_meu,juntou,doc:documentos->em', PADRAO = ['S&OP', 'S&OE', 'IBP', 'MRP', 'MAPE', 'Bias', 'FVA', 'Lag 3', 'SKU', 'SAP', 'FEFO', 'SLOB', 'SIT', 'OTIF', 'forecast', 'sell-in', 'sell-out', 'lead time', 'shelf life', 'back order', 'Demand Review', 'Supply Review', 'root cause', 'Kinaxis', 'Power BI', 'Databricks'];
   const fSP = o => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', ...o }), diaSP = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d), horaSP = d => fSP({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
   const minutos = s => (s < 60 ? 'menos de 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + 'h' + String(Math.round(s % 3600 / 60)).padStart(2, '0'));
   const nomeDia = d => { const x = diaSP(d), hj = diaSP(new Date()); return x === hj ? 'Hoje' : x === diaSP(new Date(Date.now() - 864e5)) ? 'Ontem' : fSP({ weekday: 'long', day: 'numeric', month: 'long', ...(x.slice(0, 4) !== hj.slice(0, 4) ? { year: 'numeric' } : {}) }).format(d); };
@@ -28,8 +28,8 @@
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'servico'); return j;
   }
   // Só a reserva manda áudio pelo servidor do site
-  async function manda(id, p) {
-    const tk = await token(); let r; try { r = await fetch('/api/reuniao?' + new URLSearchParams({ acao: 'reserva', id, mime: p.mime, dur: Math.round(p.d) }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + tk }, body: p.b }); } catch (e) { throw new Error('rede'); }
+  async function manda(id, p, mais) {
+    const tk = await token(); let r; try { r = await fetch('/api/reuniao?' + new URLSearchParams({ acao: 'reserva', id, mime: p.mime, dur: Math.round(p.d), ...mais }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + tk }, body: p.b }); } catch (e) { throw new Error('rede'); }
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'servico'); return j;
   }
   async function leImagem(id, b) {
@@ -108,6 +108,12 @@
     refaz: r => (M && M.id === r && M.resumo && !(proc[r] && proc[r].fase) ? () => resume(M.id, M.titulo, M.nomes).catch(e => fase(r, '', dizErro(e))) : null) });
   const DOC = window.DocumentoTela({ h, bt, st, api, pensa, copia: C, semNet, salva: (id, v, ok) => salva(id, v, ok), desenha: () => { if (!G) desenha(); }, fotos: FOTOS, av: id => EN.av(id), avaliar: () => { aba = 'entrevista'; desenha(); }, ouvir: (m, t) => SOM.de(m, t), dizErro: e => dizErro(e).replace(/ ?O áudio está guardado[^.]*\./, ''), vocab: () => vocab, usou, balde: () => sb.storage.from('reunioes-pdf'), dono: () => uid });
   const SOM = window.ReunioesSom.monta({ h, bt, sb, dono: () => uid, guarda: A.guarda, relogio: T.relogio, st, semNet, gravando: r => gravandoAgora(r) });
+  // Some de todo lugar: banco, nuvem e aparelho. A linha do banco sai primeiro; se ela falhar, nada mais é tocado
+  async function apagaUma(m) {
+    certo(await sb.from('reunioes').delete().eq('id', m.id)); SOM.fecha(); await SOM.apaga(m.id).catch(() => st('O texto foi apagado. A cópia do áudio na nuvem some sozinha em até 25 dias.', true)); await FOTOS.apaga(m.id); await VIDEO.apaga(m.id).catch(() => {}); await A.guarda.apaga(m.id);
+    C.tira('r:' + m.id); C.tira('vivo:' + m.id); espera.g(espera.l().filter(x => x.id !== m.id)); sb.from('entrevista').delete().eq('id', 'av_' + m.id).then(() => {}); devo.g(m.id); muda_depois.g(m.id); L = L && L.filter(x => x.id !== m.id); if (achados) achados = achados.filter(x => x.id !== m.id);
+  }
+  const VR = window.ReunioesVarias, VAR = VR.monta({ h, bt, st, sb, T, certo, semNet, desenha: () => desenha(), pastas: () => pastas(), muda, apaga: apagaUma, copia: (t, o) => copia(t, o), md: m => tudoMd(m), id: () => crypto.randomUUID(), dia: m => [T.dataBR(diaSP(new Date(m.inicio))) + ' às ' + horaSP(new Date(m.inicio)), minutos(m.duracao_s)].filter(Boolean).join(', '), resume: (m, n) => resume(m.id, /^\d+ gravações: /.test(m.titulo) ? 'Reunião de 0' : m.titulo, n).catch(e => fase(m.id, '', dizErro(e))) });
   let vez = Promise.resolve();
   // Muda as falas de uma vez por vez, para uma parte não apagar a outra
   const mudaFalas = (r, f) => { const g = vez.catch(() => {}).then(async () => { const m = certo(await sb.from('reunioes').select('falas').eq('id', r).single()), n = f(m.falas); if (n) await muda(r, { falas: n }); }); vez = g; return g; };
@@ -128,7 +134,7 @@
   async function umaParte(r, p, dur) {
     const audio = await A.guarda.audio(p); if (!audio) return A.guarda.parte({ ...p, estado: 'ok', em: Date.now() });
     const viu = (G && G.id === r ? G.linhas.filter(f => f.t >= p.t0 && f.t < p.t0 + dur) : certo(await sb.from('reunioes').select('falas').eq('id', r).single()).falas.filter(f => f.n === p.n && f.v)).map(f => ({ ...f, t: f.t - p.t0 }));
-    const { falas, uri } = await A.transcreve({ pista: viu, audio, mime: p.mime, dur, vocab: palavras(r), liga: ligado, api: (a, x) => api(a, r, x), manda: x => manda(r, x) });
+    const { falas, uri } = await A.transcreve({ pista: viu, audio, mime: p.mime, dur, vocab: palavras(r), liga: ligado, api: (a, x) => api(a, r, x), manda: (x, y) => manda(r, x, y) });
     await mudaFalas(r, l => T.encaixa(l, p.n, p.t0, T.corrige(T.emenda(falas).map(f => ({ ...f, x: T.grafia(f.x) })), pares).falas)); await A.guarda.parte({ ...p, estado: 'ok', em: Date.now() }); if (uri && falas.length) revisa(r, p, uri);
   }
   const fase = (r, f, erro) => { proc[r] = f || erro ? { fase: f, erro } : null; if (M && M.id === r) desenha(); else if (!M && !naTela() && !/^#\/(preparo|treino)/.test(location.hash)) desenha(); };
@@ -164,7 +170,7 @@
     return navigator.locks ? navigator.locks.request('reuniao-' + r, { ifAvailable: true }, k => (k ? roda() : null)) : roda();
   }
   async function resume(r, titulo, nomes) {
-    await FOTOS.espera(25000); fase(r, 'Resumindo'); let j; try { j = await pensa('resumir', r); } catch (e) { if (e.message !== 'vazia') throw e; await muda(r, { estado: 'pronta' }); return fase(r); } const v = { resumo: j.resumo, nomes: { ...j.nomes, ...nomes }, estado: 'pronta' };
+    await FOTOS.espera(25000); fase(r, 'Resumindo'); let j; try { j = await pensa('resumir', r); } catch (e) { if (e.message !== 'vazia') throw e; await muda(r, { estado: 'pronta' }); return fase(r); } const v = { resumo: j.resumo, nomes: { ...nomes, ...j.nomes, ...VR.reais(nomes || {}) }, estado: 'pronta' }; // nome dado por você vence o da IA; "Pessoa 1, gravação 2" não
     if (/^Reunião de \d/.test(titulo) && j.resumo.titulo) v.titulo = j.resumo.titulo; const an = (L || []).find(x => x.id === r); if (an && an.assunto === PA.MUDA.id) v.assunto = null; await muda(r, v); fase(r); lista().catch(() => {}).then(() => separa());
     // Com o resumo pronto, a conversa vira melhoria. Se falhar, o botão da aba continua lá
     setTimeout(async () => { try { const m = certo(await sb.from('reunioes').select('*').eq('id', r).single()); await EN.sozinha(m).catch(() => {}); if (!G) await DOC.sozinho(M && M.id === r ? M : m); } catch (e) { /* fica para o botão */ } }, 3000);
@@ -260,7 +266,7 @@
         form.video && VIDEO.pode() && !VIDEO.tem() && VIDEO.podePasta() && h('p.g.filma', null, 'Primeira vez neste computador: na janela que abrir, entre em Downloads, crie a pasta ' + VIDEO.PASTA + ', se ela não existir, e selecione. Sem isso, o vídeo vai solto em Downloads. ', VIDEO.botaoPasta()));
   }
   function painel() {
-    const ja = T.agora(ev, diaSP(new Date()), horaSP(new Date())), pode = ligado.google || ligado.deepgram || ligado.reserva, vai = !pode || form.abrindo || form.lendo;
+    const ja = T.agora(ev, diaSP(new Date()), horaSP(new Date())), pode = ligado.google || ligado.deepgram || ligado.reserva || ligado.assembly, vai = !pode || form.abrindo || form.lendo;
     return h('section.grava', { 'aria-labelledby': 'tit' }, h('h1', { id: 'tit', tabindex: '-1' }, 'Gravar'), avisoParada(), semNet() && h('p.semnet', { role: 'status' }, LC.tem() ? 'Sem internet. Pode gravar: o texto aparece ao vivo, feito neste aparelho, e melhora quando ela voltar.' : 'Sem internet. Pode gravar: o áudio fica neste aparelho e vira texto quando ela voltar.'),
       ja && ja.t !== form.titulo && h('p.ja', null, 'Na agenda agora: ' + ja.t + ' ', bt('Usar este nome', () => { form.titulo = ja.t; desenha(); }, 'lk')),
       form.erro && h('p.erro', { role: 'alert' }, form.erro),
@@ -278,10 +284,10 @@
   }
   // As reuniões por período, em linhas curtas. Gravação sem fala não ocupa a lista: fica só na pasta dela
   const comFala = m => m.assunto !== PA.MUDA.id;
-  function porDia(l) {
+  function porDia(l, marcar) {
     const hj = diaSP(new Date()), on = diaSP(new Date(Date.now() - 864e5)), sem = diaSP(new Date(Date.now() - 6 * 864e5)), nome = m => { const x = new Date(m.inicio), d = diaSP(x); return d === hj ? 'Hoje' : d === on ? 'Ontem' : d >= sem ? 'Nos últimos 7 dias' : fSP({ month: 'long', year: 'numeric' }).format(x).replace(/^./, z => z.toUpperCase()); };
     const dias = []; for (const m of l) { const d = nome(m); if (!dias.length || dias[dias.length - 1][0] !== d) dias.push([d, []]); dias[dias.length - 1][1].push(m); }
-    return dias.map(([d, x]) => h('div.dia', null, h('h3', null, d), h('ul', null, x.map(m => h('li', null, h('a', { href: '#/r/' + m.id }, h('span.hr', null, /^(Hoje|Ontem)$/.test(d) ? horaSP(new Date(m.inicio)) : fSP({ day: '2-digit', month: '2-digit' }).format(new Date(m.inicio))), h('span.tx', null, h('b', null, m.titulo), h('span', null, (proc[m.id] && (proc[m.id].fase || 'Falta transcrever')) || (m.resumo && m.resumo.resumo) || (m.estado === 'gravando' ? 'Sem transcrição neste aparelho' : 'Sem resumo')), h('small', null, marca(m), minutos(m.duracao_s), m.doc && h('span', null, 'Com documento'))))))))); 
+    return dias.map(([d, x]) => h('div.dia', null, h('h3', null, d), h('ul', null, x.map(m => h('li', null, (marcar ? f => VAR.caixa(m, f) : f => h('a', { href: '#/r/' + m.id }, f))([h('span.hr', null, /^(Hoje|Ontem)$/.test(d) ? horaSP(new Date(m.inicio)) : fSP({ day: '2-digit', month: '2-digit' }).format(new Date(m.inicio))), h('span.tx', null, h('b', null, m.titulo), h('span', null, (proc[m.id] && (proc[m.id].fase || 'Falta transcrever')) || (m.resumo && m.resumo.resumo) || (m.estado === 'gravando' ? 'Sem transcrição neste aparelho' : 'Sem resumo')), h('small', null, marca(m), minutos(m.duracao_s), m.juntou && h('span', null, m.juntou.length + ' juntadas'), m.doc && h('span', null, 'Com documento')))])))))); 
   }
   // Uma recomendação por semana, com o motivo e o botão que resolve
   const MEL = window.ReunioesMelhoria; let bytes = null, medindo = false;
@@ -293,9 +299,9 @@
     return h('section.semana', { 'aria-labelledby': 'smT' }, h('div', null, h('h2', { id: 'smT' }, r.t), h('p', null, r.x)), h('div.row', null, bt(r.b, () => { fim(r.vai ? { ...g, fim: 1 } : MEL.recusa(g, hj)); if (r.vai) location.hash = r.vai; else desenha(); }), bt('Agora não', () => { fim(MEL.recusa(g, hj)); desenha(); st('Certo. Semana que vem tem outra.'); }, 'lk')));
   }
   function todas() {
-    const l = achados || L || [], v = naPasta(l);
-    return h('section.arquivo', null, h('div.cab', null, h('h1', { id: 'tit', tabindex: '-1' }, 'Suas reuniões'), h('input', { id: 'bus', type: 'search', 'aria-label': 'Buscar nas reuniões', placeholder: 'Buscar uma palavra dita', value: busca, input: e => { busca = e.target.value; clearTimeout(procura.t); procura.t = setTimeout(procura, 350); } })),
-      daSemana(), !l.length && h('p.vazio', null, achados ? 'Nenhuma reunião tem essas palavras.' : L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), l.length > 0 && filtros(l), l.length > 0 && !v.length && h('p.vazio', null, 'Nada nesta pasta.', ' ', bt('Ver todas', () => { pasta = ''; desenha(); }, 'lk')), porDia(v));
+    const l = achados || L || [], v = naPasta(l), pn = VAR.painel(); if (pn) return h('section.arquivo', null, h('h1', { id: 'tit', tabindex: '-1' }, 'Suas reuniões'), pn);
+    return h('section.arquivo', null, h('div.cab', null, h('h1', { id: 'tit', tabindex: '-1' }, 'Suas reuniões'), l.length > 0 && VAR.liga(), h('input', { id: 'bus', type: 'search', 'aria-label': 'Buscar nas reuniões', placeholder: 'Buscar uma palavra dita', value: busca, input: e => { busca = e.target.value; clearTimeout(procura.t); procura.t = setTimeout(procura, 350); } })),
+      !VAR.ligado() && daSemana(), !l.length && h('p.vazio', null, achados ? 'Nenhuma reunião tem essas palavras.' : L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), l.length > 0 && filtros(l), l.length > 0 && !v.length && h('p.vazio', null, 'Nada nesta pasta.', ' ', bt('Ver todas', () => { pasta = ''; desenha(); }, 'lk')), porDia(v, VAR.ligado()), VAR.barra(l, v));
   }
   async function procura() {
     const w = T.simples(busca).split(/\s+/).filter(x => x.length > 1); if (!w.length) achados = null;
@@ -395,7 +401,12 @@
   const TP = { on: new Map(), faz: new Set(), av: new Map() }, ligadaT = m => (TP.on.has(m.id) ? TP.on.get(m.id) : Object.keys(m.traducao || {}).length > 0);
   const trechos = m => T.emTrechos(m.falas, window.ReunioesEntrevista.falaEm, window.ReunioesEntrevista.idioma(m.falas.slice(0, 12).map(f => f.x).join(' ').slice(0, 3000)));
   const chaveL = (t, on, f, id, dica) => bt(t, e => { f(!on); desenha(); const n = $(id); if (n) n.focus({ preventScroll: true }); }, 'trd', { id, 'aria-pressed': String(on), title: dica });
-  const modos = (m, tem) => h('div.modos', null, chaveL('Só o texto', limpo(), v => { try { localStorage.setItem('reunioes_limpo', v ? '1' : ''); } catch (e) { /* segue mostrando as pessoas */ } }, 'cL', 'Esconde as pessoas e as horas'), tem && chaveL('Traduzir', ligadaT(m), v => { TP.on.set(m.id, v); if (v) traduzTudo(m); }, 'cT', 'Mostra o português ao lado do que foi dito em inglês ou espanhol'), tem && ligadaT(m) && h('span.g', { id: 'cTs', role: 'status' }, ...avisoT(m)));
+  const modos = (m, tem) => h('div.modos', null, chaveL('Só o texto', limpo(), v => { try { localStorage.setItem('reunioes_limpo', v ? '1' : ''); } catch (e) { /* segue mostrando as pessoas */ } }, 'cL', 'Esconde as pessoas e as horas'), tem && chaveL('Traduzir', ligadaT(m), v => { TP.on.set(m.id, v); if (v) traduzTudo(m); }, 'cT', 'Mostra o português ao lado do que foi dito em inglês ou espanhol'), tem && ligadaT(m) && h('span.g', { id: 'cTs', role: 'status' }, ...avisoT(m)), podeOrg(m) && chaveL('Organizar', org, v => { org = v; feitos = []; }, 'cO', 'Mudar a ordem dos trechos ou apagar'));
+  // Ordem dos trechos. Só na versão final: enquanto transcreve ou revisa, o texto ainda troca sozinho
+  let org = false, feitos = [];
+  const foco = k => { const n = $(k); if (n) n.focus({ preventScroll: true }); }, podeOrg = m => m.falas.length > 0 && !m.falas.some(f => f.v) && !(proc[m.id] && proc[m.id].fase) && ![...revendo].some(k => k.startsWith(m.id));
+  function mexe(m, f, ok, k) { feitos = feitos.concat([m.falas]).slice(-20); salva(m.id, { falas: f }, ok); desenha(); foco(k); }
+  const setas = (m, ps, i) => h('div.mv', null, bt('Subir', () => mexe(m, VR.moveTrecho(ps, i, -1), '', (i > 1 ? 'oS' : 'oD') + (i - 1)), 'q', { id: 'oS' + i, disabled: !i, 'aria-label': 'Subir o trecho de ' + ps[i].quem }), bt('Descer', () => mexe(m, VR.moveTrecho(ps, i, 1), '', (i + 2 < ps.length ? 'oD' : 'oS') + (i + 1)), 'q', { id: 'oD' + i, disabled: i === ps.length - 1, 'aria-label': 'Descer o trecho de ' + ps[i].quem }), bt('Apagar trecho', () => mexe(m, VR.tiraTrecho(ps, i), 'Trecho apagado. Dá para desfazer.', 'orgD'), 'q', { 'aria-label': 'Apagar o trecho de ' + ps[i].quem }));
   const avisoT = m => { const a = TP.av.get(m.id) || ''; return [a, TP.faz.has(m.id) || !a ? '' : bt('Tentar de novo', () => traduzTudo(m), 'lk')].filter(Boolean); };
   const dizT = (m, t) => { if (t) TP.av.set(m.id, t); else TP.av.delete(m.id); const n = $('cTs'); if (n && M && M.id === m.id) n.replaceChildren(...avisoT(m)); };
   const celula = (k, v) => (v ? [T.grafia(Array.isArray(v) ? v[0] : v), Array.isArray(v) && h('small', null, 'Confira datas e números no original.')].filter(Boolean) : ['...']);
@@ -426,9 +437,10 @@
     if (on && !TP.av.get(m.id)) setTimeout(() => traduzTudo(m)); // texto que mudou depois da tradução
     const texto = (p, f, i) => { if (!on) return [editavel(m, p, f, i, [f.x], 0), ' ']; const l = tt[i], ps = l.map(u => u.x); return l.map((u, j) => (u.id === 'pt' ? h('div.tl.um', null, editavel(m, p, f, i, ps, j)) : h('div.tl', null, editavel(m, p, f, i, ps, j), h('div', { 'data-tr': u.k, lang: 'pt-BR' }, ...celula(u.k, tz[u.k]))))); };
     return [h('p.g', null, m.falas.some(f => f.v) ? 'Este é o texto ao vivo. A versão final, com quem falou, troca este aqui sozinha.' : limpo() ? 'Toque no texto para corrigir.' : 'Toque no texto para corrigir. Toque na hora para ouvir aquele trecho.'),
-      modos(m, tem),
+      modos(m, tem), Array.isArray(m.juntou) && h('p.g', null, 'Juntada de: ', m.juntou.map((j, i) => [i ? ', ' : '', h('a', { href: '#/r/' + j.id }, j.o)])),
+      org && podeOrg(m) && h('p.orgb', { role: 'status' }, 'Suba, desça ou apague um trecho. O áudio não muda. ', feitos.length > 0 && bt('Desfazer', () => { const f = feitos.pop(); salva(m.id, { falas: f }, 'Voltou como estava.'); desenha(); foco('orgD'); }, 'lk', { id: 'orgD' })),
       !limpo() && tr.length > 0 && h('details.tro', null, h('summary', null, tr.length === 1 ? '1 palavra corrigida' : tr.length + ' palavras corrigidas'), h('ul', null, tr.map(x => h('li', null, h('span', null, h('s', null, x.de), ' ', h('b', null, x.para)), bt('Desfazer', () => { salva(m.id, { falas: T.desfaz(m.falas, x.i, x.k) }, 'Voltou como estava.'); desenha(); }, 'lk', { 'aria-label': 'Desfazer a troca de ' + x.de + ' por ' + x.para }))))), on && h('p.cabt.cabl', { 'aria-hidden': 'true' }, h('span', null, 'Original'), h('span', null, 'Português')),
-      T.paragrafos(m).map(p => h('article.fala.' + cor(m, p.quem) + (so ? '.so' : '') + (on ? '.dupla' : ''), { 'data-t': p.t }, !so && h('header', null, h('b', null, p.quem), bt(T.relogio(p.t), () => (G ? st('Dá para ouvir quando a gravação terminar. Assim o som não entra nela.') : SOM.de(m, p.t)), 'tq', { 'aria-label': 'Ouvir a partir de ' + T.relogio(p.t) })), h(on ? 'div' : 'p', null, p.l.map(({ f, i }) => texto(p, f, i)))))];
+      T.paragrafos(m).map((p, ip, ps) => h('article.fala.' + cor(m, p.quem) + (so ? '.so' : '') + (on ? '.dupla' : ''), { 'data-t': p.t }, !so && h('header', null, h('b', null, p.quem), bt(T.relogio(p.t), () => (G ? st('Dá para ouvir quando a gravação terminar. Assim o som não entra nela.') : SOM.de(m, p.t)), 'tq', { 'aria-label': 'Ouvir a partir de ' + T.relogio(p.t) })), h(on ? 'div' : 'p', null, p.l.map(({ f, i }) => texto(p, f, i))), org && podeOrg(m) && setas(m, ps, ip)))];
   }
   function resumo(m) {
     const s = m.resumo, bl = (t, l, f) => l && l.length > 0 && h('section', null, h('h2', null, t), f);
@@ -457,7 +469,7 @@
       h('div.abas', { role: 'tablist' }, abas.map(([k, n]) => bt(n, () => { aba = k; desenha(); $('ab_' + k).focus(); }, '', { role: 'tab', id: 'ab_' + k, 'aria-selected': String(aba === k), 'aria-controls': 'pan' }))), h('div.pan', { id: 'pan', role: 'tabpanel', 'aria-labelledby': 'ab_' + aba }, aba === 'conversa' && !limpo() && !m.falas.some(f => f.v) && faixa(m), /^(resumo|conversa)$/.test(aba) && consertar(m), abas.find(x => x[0] === aba)[2](m)), VIDEO.linha(m.id), !G && SOM.barra(m),
       h('footer.row', null, bt('Copiar tudo', () => copia(tudoMd(m), 'Copiado. Cole em qualquer IA ou no Obsidian.'), 'q', { id: 'cpT' }), h('details.mais', { open: maisOp || apagar, toggle: e => { maisOp = e.target.open; } }, h('summary', null, 'Mais opções'), h('div.row', null, bt('Baixar para o Obsidian', () => baixa(m), 'q'), m.falas.length > 0 && !(p && p.fase) && bt(m.resumo ? 'Resumir de novo' : 'Resumir', () => resume(m.id, m.titulo, m.nomes).catch(e => fase(m.id, '', dizErro(e))), 'q'),
         m.falas.length > 0 && !EN.eh(m.id) && bt('Avaliar como entrevista', () => EN.marca(m.id, m.titulo, null).then(() => { aba = 'entrevista'; desenha(); }, () => st('Não consegui abrir. Tente de novo.')), 'q'),
-        apagar ? [h('span', null, 'Apagar o texto, o áudio e as imagens? Não dá para desfazer.'), bt('Apagar', async () => { try { certo(await sb.from('reunioes').delete().eq('id', m.id)); SOM.fecha(); await SOM.apaga(m.id).catch(() => st('O texto foi apagado. A cópia do áudio na nuvem some sozinha em até 25 dias.', true)); await FOTOS.apaga(m.id); await VIDEO.apaga(m.id).catch(() => {}); await A.guarda.apaga(m.id); C.tira('r:' + m.id); C.tira('vivo:' + m.id); espera.g(espera.l().filter(x => x.id !== m.id)); sb.from('entrevista').delete().eq('id', 'av_' + m.id).then(() => {}); devo.g(m.id); muda_depois.g(m.id); L = L && L.filter(x => x.id !== m.id); location.hash = '#/reunioes'; st('Reunião apagada.'); } catch (e) { st('Não apagou. Tente de novo.'); } }, 'per'), bt('Manter', () => { apagar = false; desenha(); }, 'q')] : bt('Apagar', () => { apagar = true; desenha(); }, 'lk'))))];
+        apagar ? [h('span', null, 'Apagar o texto, o áudio e as imagens? Não dá para desfazer.'), bt('Apagar', async () => { try { await apagaUma(m); location.hash = '#/reunioes'; st('Reunião apagada.'); } catch (e) { st('Não apagou. Tente de novo.'); } }, 'per'), bt('Manter', () => { apagar = false; desenha(); }, 'q')] : bt('Apagar', () => { apagar = true; desenha(); }, 'lk'))))];
   }
   let maisOp = false;
   // ---------- Pastas ----------
@@ -576,7 +588,7 @@
       M && h('p.g', null, 'Tudo aqui é grátis: quando um limite acaba, o app passa para o próximo e nada é cobrado. O Google não informa o saldo, então a conta dele é só do que passou por este app desde 30/12/2026.'), h('p', null, bt('Atualizar', () => { medeUso(true); }, 'q')));
   };
   const secaoEsp = () => {
-    mede(); const E = MEL.espaco({ l: (L || []).filter(comFala), audio: bytes || 0, teto: window.ReunioesSom.TETO, dias: window.ReunioesSom.DIAS, agora: Date.now() }), n = (x, c) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: c || 0 }).format(x), pc = Math.round(E.usado * 100);
+    mede(); const E = MEL.espaco({ l: (L || []).filter(m => comFala(m) && !m.juntou), audio: bytes || 0, teto: window.ReunioesSom.TETO, dias: window.ReunioesSom.DIAS, agora: Date.now() }), n = (x, c) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: c || 0 }).format(x), pc = Math.round(E.usado * 100);
     return cx('esp', 'Espaço grátis', bytes === null ? '' : 'Áudio ' + pc + '%', h('p', null, h('b', null, n(E.n) + (E.n === 1 ? ' gravação, ' : ' gravações, ') + n(E.horas, 1) + ' horas. ')), bytes !== null && h('p', null, h('progress', { max: 100, value: pc, 'aria-label': 'Áudio usado' }), h('small', null, n(bytes / 1e6) + ' MB de ' + n(window.ReunioesSom.TETO / 1e6) + ' MB de áudio na nuvem.')),
       h('p', null, 'Texto, resumos e documentos: cabem milhares de horas. Eles nunca se apagam sozinhos.'), h('p', null, 'Áudio para ouvir: fica ' + window.ReunioesSom.DIAS + ' dias. Cabem perto de ' + n(E.cabemHoras) + ' horas ao mesmo tempo, ou ' + n(E.cabePorDia, 1) + ' horas de gravação todo dia.' + (E.porDia > E.cabePorDia ? ' No seu ritmo, o áudio mais antigo sai antes dos ' + window.ReunioesSom.DIAS + ' dias. O texto fica.' : '')), h('p.g', null, 'Se passar disso, sai primeiro o áudio mais antigo da nuvem. A cópia do aparelho que gravou continua até vencer.'));
   };
@@ -607,7 +619,7 @@
   }
   async function rota() {
     if (G && (!G.g || location.hash === '#/r/' + G.id)) { if (location.hash !== '#/') history.replaceState(null, '', '#/'); if (!G.g) return; }
-    const m = /^#\/r\/([0-9a-f-]{36})$/.exec(location.hash); if (!m || m[1] !== (M && M.id)) SOM.fecha(); M = null; aba = 'resumo'; renomeia = ''; apagar = false; maisOp = false; corr = null; conversaIA = []; form.erro = ''; EN.limpa(location.hash); if (location.hash !== '#/ligar') nova = null;
+    const m = /^#\/r\/([0-9a-f-]{36})$/.exec(location.hash); if (!m || m[1] !== (M && M.id)) SOM.fecha(); M = null; VAR.sai(); org = false; feitos = []; aba = 'resumo'; renomeia = ''; apagar = false; maisOp = false; corr = null; conversaIA = []; form.erro = ''; EN.limpa(location.hash); if (location.hash !== '#/ligar') nova = null;
     desenha(); scrollTo(0, 0);
     if (m) { let data = null, error = null; if (!semNet()) ({ data, error } = await sb.from('reunioes').select('*').eq('id', m[1]).maybeSingle()); if (data) C.poe('r:' + data.id, data); else if (error || semNet() || espera.l().some(x => x.id === m[1])) { data = await local(m[1]); if (data) st('Sem internet. Esta é a cópia deste aparelho.'); error = true; } if (location.hash !== m[0]) return; if (!data) { st(error ? 'Não consegui abrir. Confira a internet.' : 'Essa reunião não existe mais.'); location.hash = '#/'; return; } M = data; }
     else if (location.hash === '#/ligar') await Promise.allSettled([leChaves(), dizVersao()]); else if (/^#\/(preparo|treino)/.test(location.hash)) await EN.carrega().catch(() => st('Sem conexão. Os cartões não abriram.', true)); else if (!naTela()) await lista().catch(() => {});

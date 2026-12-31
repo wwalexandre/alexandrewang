@@ -240,3 +240,18 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - O dia do Google vira à meia-noite da Califórnia (5h em São Paulo, 4h no horário de verão de lá). Os outros viram à meia-noite UTC (21h).
 - **Gemma 4** (`gemma-4-26b-a4b-it`): mesma chave do Google, 14.400 pedidos por dia, 16 mil tokens por minuto. Medido: 20 a 26 s por resposta e perto de metade falha. É o último da fila, só em pedido curto, e não entra na soma do medidor.
 - Deepgram: pronto para ligar com `DEEPGRAM_API_KEY`. O áudio vai com `mip_opt_out`, para não treinar modelo.
+
+## Várias gravações e ordem dos trechos (31/12/2026)
+
+- `reunioes-varias.js`: "Selecionar" troca os links da lista por caixas. Com as marcadas dá para juntar, copiar os textos, mudar de pasta e apagar (pergunta antes).
+- **Juntar cria uma gravação nova.** As originais ficam. A coluna `juntou` guarda de quais veio, em que segundo cada uma entra e quanto somar no número da parte (de 1000 em 1000), para a pessoa 1 de uma não virar a da outra.
+- O áudio não é copiado: `acha()` toca o das originais. Se a original for apagada ou o prazo de 25 dias passar, a juntada fica só com o texto. Apagar a juntada nunca apaga áudio de outra.
+- Os prints das notas ficam nas originais.
+- **Organizar**, na aba Conversa: sobe, desce ou apaga um trecho, com Desfazer (20 passos, enquanto a tela estiver aberta). A hora de cada fala não muda. Só aparece na versão final do texto.
+
+## AssemblyAI, última reserva da transcrição (31/12/2026)
+
+- Entra depois de Google, Deepgram e Groq. Chave `ASSEMBLYAI_API_KEY` (ou `assemblyai`) na Vercel; a do Deepgram também vale como `deepgram`.
+- Trabalha em fila: um pedido manda o áudio, outro abre a tarefa e os seguintes perguntam se ficou pronta. O áudio e o texto são apagados de lá no fim.
+- **Fica por último de propósito:** no plano grátis não dá para recusar o uso do áudio na melhoria do modelo deles. O Deepgram aceita a recusa (`mip_opt_out`).
+- Azure Speech ficou de fora: 5 horas por mês e pede cartão.

@@ -241,7 +241,16 @@
       return (((await x.json()).results || {}).utterances || []).map(u => ({ p: String(u.speaker || 0), t: Math.round(u.start * 10) / 10, d: Math.round((u.end - u.start) * 10) / 10, x: u.transcript })).filter(f => f.x);
     };
     const reserva = async () => { const o = []; for (const p of await pedacos(audio, mime, dur)) o.push(...(await manda(p)).falas.map(f => ({ ...f, t: Math.round((f.t + p.t) * 10) / 10 }))); return o; };
-    if (liga.google) fila.push(['g0', google(0)], ['g2', google(2)], ['g1', google(1)]); if (liga.deepgram) fila.push(['dg', deepgram]); if (liga.reserva) fila.push(['rs', reserva]);
+    // A AssemblyAI responde em minutos: manda, espera e pergunta. Até 4 minutos por pedaço
+    const assembly = async () => {
+      const o = []; let c = 0;
+      for (const p of await pedacos(audio, mime, dur)) {
+        const { audio: onde } = await manda(p, { acao: 'assembly' }), { tarefa } = await api('assembly', { audio: onde, vocab }), ate = Date.now() + 24e4; let j = {};
+        while (!j.pronta) { if (Date.now() > ate) throw new Error('tempo'); await new Promise(r => setTimeout(r, espera)); j = await api('assembly', { tarefa }); }
+        o.push(...j.falas.map(f => ({ ...f, p: String(+f.p + c * 20), t: Math.round((f.t + p.t) * 10) / 10 }))); c++; // em outro pedaço a contagem de pessoas recomeça
+      } return o;
+    };
+    if (liga.google) fila.push(['g0', google(0)], ['g2', google(2)], ['g1', google(1)]); if (liga.deepgram) fila.push(['dg', deepgram]); if (liga.reserva) fila.push(['rs', reserva]); if (liga.assembly) fila.push(['aa', assembly]);
     if (curto) fila.splice(0, 9, ...(liga.google ? [['c2', google(2)]] : []), ...(liga.reserva ? [['cr', reserva]] : [])); // reserva do texto ao vivo: não gasta a cota da versão final
     // Todos descansando: tenta a fila inteira mesmo assim
     const livres = fila.filter(([k]) => !(descansa[k] > Date.now()));
