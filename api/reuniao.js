@@ -241,10 +241,11 @@ async function groq(sis, msg, max, ms, modelo) {
 const limpaToken = v => { const t = String(v || '').trim(), b = t.match(/Bearer\s+([\w-]{20,})/i); return (b ? b[1] : t).replace(/^["'\s]+|["'\s]+$/g, ''); };
 // Só o formato, para achar erro de colagem no registro. Nunca o valor
 const formaToken = t => (/^[0-9a-f]{32}$/.test(t) ? 'parece id, não token' : /[^\w-]/.test(t) ? 'tem caractere estranho' : t.length < 35 ? 'curto' : 'formato certo');
-const temNuvem = () => /^[0-9a-f]{32}$/.test(process.env.CLOUDFLARE_ACCOUNT_ID || '') && /^[\w-]+$/.test(limpaToken(process.env.CLOUDFLARE_AI_TOKEN)), MNUVEM = '@cf/google/gemma-4-26b-a4b-it';
-async function nuvem(sis, msg, max, ms) {
-  const r = await pede('https://api.cloudflare.com/client/v4/accounts/' + process.env.CLOUDFLARE_ACCOUNT_ID + '/ai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + limpaToken(process.env.CLOUDFLARE_AI_TOKEN) }, body: JSON.stringify({ model: MNUVEM, temperature: 0.2, max_tokens: max, messages: [{ role: 'system', content: sis }, { role: 'user', content: msg }] }) }, ms);
-  if (!r.ok) { const e = await r.clone().json().catch(() => ({})); console.error('reuniao cloudflare', r.status, lista(e.errors).map(x => +x.code || 0).join(','), formaToken(limpaToken(process.env.CLOUDFLARE_AI_TOKEN))); throw recusa(r); } const j = await r.json(), t = ((((j.choices || [])[0]) || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou('gemma-4-26b (Cloudflare)', j.usage); return t.replace(/<think>[\s\S]*?<\/think>/g, '');
+const temNuvem = () => /^[0-9a-f]{32}$/.test(process.env.CLOUDFLARE_ACCOUNT_ID || '') && /^[\w-]+$/.test(limpaToken(process.env.CLOUDFLARE_AI_TOKEN)), NUVENS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/qwen/qwen3-30b-a3b-fp8'];
+async function nuvem(sis, msg, max, ms, m) {
+  const modelo = NUVENS[m] || NUVENS[0], t0 = Date.now(), leva = () => Math.round((Date.now() - t0) / 100) / 10 + ' s';
+  const r = await pede('https://api.cloudflare.com/client/v4/accounts/' + process.env.CLOUDFLARE_ACCOUNT_ID + '/ai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + limpaToken(process.env.CLOUDFLARE_AI_TOKEN) }, body: JSON.stringify({ model: modelo, temperature: 0.2, max_tokens: max, chat_template_kwargs: { enable_thinking: false }, messages: [{ role: 'system', content: sis }, { role: 'user', content: msg }] }) }, ms).catch(e => { console.error('reuniao cloudflare', modelo, 'sem resposta em', leva()); throw e; });
+  if (!r.ok) { const e = await r.clone().json().catch(() => ({})); console.error('reuniao cloudflare', r.status, lista(e.errors).map(x => +x.code || 0).join(','), formaToken(limpaToken(process.env.CLOUDFLARE_AI_TOKEN))); throw recusa(r); } const j = await r.json(), t = ((((j.choices || [])[0]) || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou(modelo.split('/').pop() + ' (Cloudflare)', j.usage); console.log('reuniao cloudflare', modelo, 'ok', leva(), (j.usage || {}).prompt_tokens, (j.usage || {}).completion_tokens); return t.replace(/<think>[\s\S]*?<\/think>/g, '');
 }
 async function livre(sis, msg, ms) {
   if (process.env.GROQ_API_KEY && sis.length + msg.length < 16000) try { return await groq(sis, msg, 3000, 15000); } catch (e) { /* segue para a próxima */ }
@@ -263,8 +264,8 @@ async function umLivre(modelo, sis, msg, max, ms, esforco) {
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { console.error('reuniao reserva texto', modelo, r.status, (j.error || {}).code, String((j.error || {}).message || '').slice(0, 120), String(((j.error || {}).metadata || {}).raw || '').slice(0, 160)); throw recusa(r.ok ? { status: +(j.error || {}).code || 502 } : r); }
   const t = (((j.choices || [])[0] || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou(modelo, j.usage); console.log('reuniao reserva texto', modelo, 'ok', Math.round((Date.now() - t0) / 100) / 10 + ' s'); return t.replace(/<think>[\s\S]*?<\/think>/g, '');
 }
-// via 'gemma' chama só o Gemma, para conferir se a reserva funciona
-const pensa = async (b, sis, msg, json, le) => { if (b.via !== 'livre') return gemini(sis, msg, json, le, b.via === 'gemma' ? GEMMA : ''); const t = await livre(sis, msg); return le ? le(t) : t; };
+// via 'gemma' ou 'nuvem0' a 'nuvem2' chama só aquele modelo, para conferir se a reserva funciona
+const pensa = async (b, sis, msg, json, le) => { if (/^nuvem[0-2]$/.test(b.via) && temNuvem()) { const t = await nuvem(sis, msg, 8000, 45000, +b.via[5]); return le ? le(t) : t; } if (b.via !== 'livre') return gemini(sis, msg, json, le, b.via === 'gemma' ? GEMMA : ''); const t = await livre(sis, msg); return le ? le(t) : t; };
 const grafia = b => { const v = vocab(b.vocab); return v.length ? '\nGrafia certa de nomes e siglas que podem aparecer: ' + v.join(', ') + '.' : ''; };
 
 // O que a IA devolve só entra se tiver a forma certa
