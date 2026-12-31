@@ -18,7 +18,7 @@ const { trocouIdioma, nomeNovo } = require('../assets/js/reunioes-entrevista.js'
 const D = require('../assets/js/reunioes-documento.js'), { AsyncLocalStorage } = require('node:async_hooks'), USO = new AsyncLocalStorage();
 const DOCS = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 // LEVE2 tem limite próprio no plano grátis: é a primeira reserva da ajuda na hora. WEB é o que pesquisa de graça, e às vezes responde sem buscar: aí tenta de novo
-// GEMMA usa a mesma chave do Google e tem 14.400 pedidos por dia, mas só 16 mil tokens por minuto: serve para pedido curto (visto no AI Studio em 30/12/2026)
+// GEMMA usa a mesma chave do Google e tem 14.400 pedidos por dia, mas só 16 mil tokens por minuto: serve para pedido curto. Medido em 30/12/2026: leva de 20 a 26 s e falha perto de metade das vezes, por isso é o último da fila
 const LEVE2 = 'gemini-3.1-flash-lite', GEMMA = 'gemma-4-26b-a4b-it', WEB = 'gemini-2.5-flash-lite';
 const VIVO = 'models/gemini-transcribe-live-1', TEXTO = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'], LIVRE = ['z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free', 'recursive/flint-v1.1:free', 'prime-intellect/intellect-4:free', 'nvidia/nemotron-3.5-lightning:free'];
 const OUVE = ['gemini-transcribe-1', 'gemini-3.5-transcribe', 'gemini-3.5-flash-lite'], REVISA = 'gemini-3.6-flash';
@@ -227,7 +227,8 @@ async function gemini(sis, msg, json, le, so) {
     const v = le ? le(t) : t; if (acentuado(t)) return v; fraco = fraco || { v }; throw new Erro(502, 'servico');
   };
   // Cada modelo tem a sua cota: se um está cheio, o seguinte costuma responder. O TEXTO[1] só tem 20 pedidos por dia, por isso fica no fim
-  const l = [[um(TEXTO[0], 0.2), 12000], [um(LEVE2, 0.2), 9000], ...(sis.length + msg.length < 40000 ? [[um(GEMMA, 0.2), 3000]] : []), [um(TEXTO[0], 0.6), 9000], [um(TEXTO[1], 0.2), 9000]]; if (process.env.GROQ_API_KEY || temNuvem() || chaveLivre()) l.push([() => livre(sis, msg, 24000).then(t => (le ? le(t) : t)), 1000]);
+  const l = [[um(TEXTO[0], 0.2), 12000], [um(LEVE2, 0.2), 9000], [um(TEXTO[0], 0.6), 9000], [um(TEXTO[1], 0.2), 9000]]; if (process.env.GROQ_API_KEY || temNuvem() || chaveLivre()) l.push([() => livre(sis, msg, 24000).then(t => (le ? le(t) : t)), 1000]);
+  if (sis.length + msg.length < 40000) l.push([um(GEMMA, 0.2), 1000]);
   try { return await corrida(so ? [[um(so, 0.2), 9000]] : l); } catch (e) { if (fraco) return fraco.v; throw e; } // sem acento ainda é melhor que nada
 }
 async function groq(sis, msg, max, ms, modelo) {

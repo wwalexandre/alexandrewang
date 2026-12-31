@@ -236,5 +236,5 @@ Em "Ligar às suas IAs", criar a chave e usar o endereço `/api/mcp` com `Author
 - Ajustes, Uso das IAs grátis: quanto usou, quanto resta e quando renova. A conta é feita em `pede()` de `api/reuniao.js`, pelo endereço chamado, e vai para a tabela `reunioes_uso` depois da resposta. Só números, nunca texto. Apaga o que passa de 60 dias.
 - OpenRouter e Tavily informam o saldo exato. O Groq informa a cada resposta. O Google não informa: vale a contagem deste app, com os limites do AI Studio em `LIM` (`reunioes-melhoria.js`). Se o Google recusar pelo limite do dia, o valor dele substitui o nosso.
 - O dia do Google vira à meia-noite da Califórnia (5h em São Paulo, 4h no horário de verão de lá). Os outros viram à meia-noite UTC (21h).
-- **Gemma 4** (`gemma-4-26b-a4b-it`): mesma chave do Google, 14.400 pedidos por dia, 16 mil tokens por minuto. Entra depois dos dois modelos principais, só em pedido curto.
+- **Gemma 4** (`gemma-4-26b-a4b-it`): mesma chave do Google, 14.400 pedidos por dia, 16 mil tokens por minuto. Medido: 20 a 26 s por resposta e perto de metade falha. É o último da fila, só em pedido curto, e não entra na soma do medidor.
 - Deepgram: pronto para ligar com `DEEPGRAM_API_KEY`. O áudio vai com `mip_opt_out`, para não treinar modelo.
