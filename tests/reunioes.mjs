@@ -335,7 +335,7 @@ await t('espanhol e mistura: idioma da pergunta, conceito e resposta', () => {
 });
 const X = (method, params, id = 1, k = K) => chama(MCP, { headers: { authorization: 'Bearer ' + k }, body: { jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params } });
 await t('mcp: sem chave e chave errada', async () => { assert.equal((await chama(MCP, { body: {} })).s, 401); assert.equal((await X('tools/list', {}, 1, 'x'.repeat(43))).s, 401); assert.equal((await chama(MCP, { method: 'GET' })).s, 405); });
-await t('mcp: só leitura', async () => { const l = (await X('tools/list')).j.result.tools; assert.equal(l.length, 3); assert.ok(l.every(f => f.annotations.readOnlyHint && !('acao' in f))); });
+await t('mcp: só leitura', async () => { const l = (await X('tools/list')).j.result.tools; assert.equal(l.length, 4); assert.ok(l.every(f => f.annotations.readOnlyHint && !('acao' in f))); });
 await t('mcp: argumento desconhecido não passa', async () => assert.deepEqual(JSON.parse((await X('tools/call', { name: 'buscar_reunioes', arguments: { texto: 'a b', p_chave: 'z', limite: 3 } })).j.result.content[0].text).recebi, { texto: 'a b', limite: '3' }));
 await t('mcp: aviso sem resposta e método desconhecido', async () => { assert.equal((await X('notifications/initialized', {}, null)).s, 202); assert.equal((await X('apagar')).j.error.code, -32601); });
 // ---------- Pastas, notas de estudo e "Mandar para a IA" ----------

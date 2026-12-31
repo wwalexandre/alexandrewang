@@ -489,7 +489,7 @@
       }
       if (itens.length) { const { r } = await api('separar', undefined, { pastas: pastas().map(({ id, n, d }) => ({ id, n, d })), itens: itens.map(i => ({ t: i.m.titulo, x: i.x })), exemplos: L.filter(m => m.assunto_meu && daPasta(m)).slice(0, 20).map(m => ({ t: m.titulo, p: m.assunto })) }); for (const [i, p] of Object.entries(r)) { const m = itens[i] && itens[i].m; if (m && !m.assunto_meu) await muda(m.id, { assunto: p }); } }
     } catch (e) { /* fica em "Sem pasta" e tenta de novo na próxima vez que abrir */ }
-    finally { separando = false; if (!naTela() && !digitando() && /^(#\/?(reunioes|r\/.*)?)?$/.test(location.hash)) desenha(); }
+    finally { separando = false; EN.poeEmDia(L || [], async id => certo(await sb.from('reunioes').select('*').eq('id', id).single())).catch(() => {}); if (!naTela() && !digitando() && /^(#\/?(reunioes|r\/.*)?)?$/.test(location.hash)) desenha(); }
   }
   const marca = m => { const p = daPasta(m); return p && h('span.pst', { style: '--p:' + p.cor }, p.n); };
   function filtros(l) {

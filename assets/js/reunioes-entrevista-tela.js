@@ -396,9 +396,21 @@
       } catch (x) { falhou = erro(x); } fazendo = ''; desenha();
     }
     // Quem é ele nesta conversa: o nome que ele já confirmou antes ou, em entrevista, quem fala muito e quase não pergunta
-    const souEu = m => { const n = [...new Set(Object.values(T.rotulos(m)))], ja = Object.values(avs).map(a => a.eu).filter(x => x && !/^Pessoa \d/.test(x)); return n.find(x => ja.includes(x)) || (avs[m.id] && (avs[m.id].tipo || 'entrevista') === 'entrevista' ? E.candidato(m.falas, f => T.rotulos(m)[f.n + '-' + f.p]) : ''); };
+    const souEu = m => { const n = [...new Set(Object.values(T.rotulos(m)))], ja = Object.values(avs).map(a => a.eu).filter(x => x && !/^Pessoa \d/.test(x)); return n.find(x => ja.includes(x)) || ((avs[m.id] ? (avs[m.id].tipo || 'entrevista') === 'entrevista' : window.ReunioesDocumento.entrevista(m)) ? E.candidato(m.falas, f => T.rotulos(m)[f.n + '-' + f.p]) : ''); };
     // Toda conversa que termina vira melhoria sozinha, se der para saber quem é ele e se ela não for curta
-    async function sozinha(m) { if (!m || fazendo || !m.falas.length || m.falas.some(f => f.v) || m.duracao_s < 240) return; if (!base) await carrega(); if (avs[m.id] && avs[m.id].r) return; const eu = souEu(m); if (eu) await avalia(m, eu); }
+    async function sozinha(m) { if (!m || fazendo || !m.falas.length || m.falas.some(f => f.v) || m.duracao_s < (window.ReunioesDocumento.entrevista(m) ? 120 : 240)) return; if (!base) await carrega(); if (avs[m.id] && avs[m.id].r) return; const eu = souEu(m); if (eu) await avalia(m, eu); }
+    // Gravação antiga, importada ou que ficou para trás: entra na fila sozinha, até 3 por vez que a página abre. Cada uma é tentada 2 vezes neste aparelho
+    let emDia = false;
+    async function poeEmDia(lista, le) {
+      if (emDia || semNet()) return 0; emDia = true; let n = 0, tent = {}; try { tent = JSON.parse(localStorage.getItem('reunioes_licao') || '{}'); } catch (e) { /* começa do zero */ }
+      try {
+        if (!base) await carrega();
+        for (const x of lista) {
+          if (n > 2 || G) break; if (x.estado !== 'pronta' || !x.resumo || (avs[x.id] && avs[x.id].r) || (tent[x.id] || 0) > 1 || !window.ReunioesDocumento.entrevista(x) || x.duracao_s < 120) continue;
+          tent[x.id] = (tent[x.id] || 0) + 1; localStorage.setItem('reunioes_licao', JSON.stringify(tent)); n++; await sozinha(await le(x.id)); if (falhou) break;
+        }
+      } catch (e) { /* tenta na próxima vez */ } finally { emDia = false; } return n;
+    }
     // Palavra corrigida: a avaliação foi feita sobre a palavra errada. Só não refaz se ele já aprovou ou descartou cartão dela
     async function refaz(m) { const a = avs[m.id]; if (!a || !a.r || !a.eu || fazendo || (a.r.cartas || []).some(x => x.fim)) return; if (!base) await carrega(); await avalia(m, a.eu); }
     const NOTA = { boa: 'Boa', media: 'Dá para melhorar', fraca: 'Treine esta' };
@@ -418,6 +430,6 @@
     }
     // O ponto que mais se repete nas avaliações dos últimos dois meses
     const temaForte = () => { const n = {}, NM = { influencia: 'convencer com resultado', curta: 'respostas curtas', numero: 'dizer um número', firmeza: 'fechar com segurança', tecnico: 'conhecimento técnico', ingles: 'inglês', escuta: 'responder ao que perguntaram', vicio: 'tirar o "né"', combinado: 'sair com dono e data', preparo: 'conhecer a empresa antes' }; for (const a of Object.values(avs)) if (a.r && Date.now() - Date.parse(a.em) < 60 * 864e5) for (const t of new Set(a.r.temas || [])) if (NM[t]) n[t] = (n[t] || 0) + 1; const [t, q] = Object.entries(n).sort((x, y) => y[1] - x[1])[0] || []; return q > 1 ? { t: NM[t], n: q } : null; };
-    return { temaForte, semPreparo: ev => ev.filter(e => !e.dia && !prepDe(e)).length, av: id => avs[id] || null, acaoAg, daSemana, abaPreparar: () => { parte = ''; }, carrega, tela, nova, sozinha, refaz, descansa, volta, fontes, prep: id => preps.find(p => p.id === id) || null, ouve, pinta, aoVivo, marca, depois, naCentral, eh: id => !!avs[id] && (avs[id].tipo || 'entrevista') === 'entrevista', nomes: id => { const p = avs[id] && preps.find(x => x.id === avs[id].prep); return (p && p.nomes) || []; }, limpa(k) { apagando = ''; quem = ''; if (!fazendo) falhou = ''; if (R && R.chave !== k) { paraTreino(); R = null; } }, titulo: p => (ehEnt(p) ? 'Entrevista: ' : '') + (p ? nomeVaga(p) : data(new Date())) };
+    return { temaForte, semPreparo: ev => ev.filter(e => !e.dia && !prepDe(e)).length, av: id => avs[id] || null, acaoAg, daSemana, abaPreparar: () => { parte = ''; }, carrega, tela, nova, sozinha, poeEmDia, refaz, descansa, volta, fontes, prep: id => preps.find(p => p.id === id) || null, ouve, pinta, aoVivo, marca, depois, naCentral, eh: id => !!avs[id] && (avs[id].tipo || 'entrevista') === 'entrevista', nomes: id => { const p = avs[id] && preps.find(x => x.id === avs[id].prep); return (p && p.nomes) || []; }, limpa(k) { apagando = ''; quem = ''; if (!fazendo) falhou = ''; if (R && R.chave !== k) { paraTreino(); R = null; } }, titulo: p => (ehEnt(p) ? 'Entrevista: ' : '') + (p ? nomeVaga(p) : data(new Date())) };
   };
 })();

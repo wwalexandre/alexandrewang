@@ -1,6 +1,6 @@
 // Servidor MCP das Reuniões: deixa o Claude (e outras IAs que falam MCP) ler as transcrições.
 //
-// - Só leitura: três ferramentas, listar, ler e buscar. Não apaga, não altera, não grava áudio.
+// - Só leitura: quatro ferramentas, listar, ler, buscar e a jornada. Não apaga, não altera, não grava áudio.
 // - A chave vai no cabeçalho Authorization: Bearer. Quem confere é o banco (mcp_reunioes), que guarda só o hash.
 // - Sem estado e sem dependência: JSON-RPC por POST (transporte Streamable HTTP, resposta em JSON).
 
@@ -12,7 +12,8 @@ const limite = { type: 'integer', minimum: 1, maximum: 50, description: 'Quantas
 const LER = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const F = [
   { acao: 'listar', name: 'listar_reunioes', title: 'Listar reuniões', annotations: LER, description: 'Lista as reuniões gravadas, da mais nova para a mais antiga, com data, pasta, duração, resumo e próximos passos. Use para "o que ficou combinado esta semana" ou para achar o id de uma reunião.', inputSchema: { type: 'object', properties: { de: data('Primeiro dia'), ate: data('Último dia'), pasta: { type: 'string', maxLength: 60, description: 'Só as reuniões desta pasta, pelo nome. Exemplos: Processo seletivo, Supply chain, Estudos' }, limite }, additionalProperties: false } },
-  { acao: 'ler', name: 'ler_reuniao', title: 'Ler reunião', annotations: LER, description: 'Traz uma reunião inteira: resumo, decisões, próximos passos, notas e a transcrição palavra por palavra com hora e quem falou. Vem até 400 falas por vez; se houver proxima_fala, chame de novo com esse número.', inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'id da reunião' }, a_partir_da_fala: { type: 'integer', minimum: 0 } }, required: ['id'], additionalProperties: false } },
+  { acao: 'ler', name: 'ler_reuniao', title: 'Ler reunião', annotations: LER, description: 'Traz uma reunião inteira: resumo, decisões, próximos passos, avaliação, notas e a transcrição palavra por palavra com hora e quem falou. Vem até 400 falas por vez; se houver proxima_fala, chame de novo com esse número.', inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'id da reunião' }, a_partir_da_fala: { type: 'integer', minimum: 0 } }, required: ['id'], additionalProperties: false } },
+  { acao: 'jornada', name: 'ler_jornada', title: 'Ler a jornada', annotations: LER, description: 'Traz o que o dono precisa melhorar, o que estudar e o próximo passo de cada entrevista e reunião avaliada, da mais nova para a mais antiga. Use para orientar estudo, treino e carreira.', inputSchema: { type: 'object', properties: { limite }, additionalProperties: false } },
   { acao: 'buscar', name: 'buscar_reunioes', title: 'Buscar nas reuniões', annotations: LER, description: 'Procura palavras no título, nas notas, no resumo e na transcrição de todas as reuniões, sem ligar para acento. A reunião precisa ter todas as palavras, então use poucas. Devolve os trechos.', inputSchema: { type: 'object', properties: { texto: { type: 'string', minLength: 2, maxLength: 120 }, de: data('Primeiro dia'), ate: data('Último dia'), limite }, required: ['texto'], additionalProperties: false } }
 ];
 const AVISO = { id: 'Não achei essa reunião. Use listar_reunioes para ver os ids.', data: 'Data inválida. Use AAAA-MM-DD.', texto: 'Escreva pelo menos duas letras para buscar.' };
