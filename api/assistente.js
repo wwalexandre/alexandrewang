@@ -83,6 +83,14 @@ const REGRAS = modo => [
 const arruma = t => t.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/`([^`\n]+)`/g, '$1').replace(/^#{1,6}\s+/gm, '').replace(/^\s*[*•]\s+/gm, '- ').replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, '$1 a $2').replace(/\s+[\u2013\u2014]\s+/g, ', ').replace(/[\u2013\u2014]/g, '-').trim();
 // Cota do dia da conta (o OpenRouter manda a hora em que ela volta) ou só fila do modelo
 const cota = (c, j) => { const v = +((((j.error || {}).metadata || {}).headers || {})['X-RateLimit-Reset']) || 0; return c === 429 && (v > Date.now() + 9e4 || /per-day/.test(String((j.error || {}).message))) ? ['cota', { volta: v || null }] : ['cheio']; };
+// Reserva quando o OpenRouter falha ou a cota acaba: Cloudflare, com cota grátis própria. O contrato dela diz que não treina com o conteúdo
+async function nuvem(messages, saida, ms) {
+  const id = process.env.CLOUDFLARE_ACCOUNT_ID || '', v = String(process.env.CLOUDFLARE_AI_TOKEN || '').trim(), tk = ((v.match(/Bearer\s+([\w-]{20,})/i) || [])[1] || v).replace(/^["'\s]+|["'\s]+$/g, ''); if (!/^[0-9a-f]{32}$/.test(id) || !/^[\w-]+$/.test(tk) || ms < 5000) return null;
+  try {
+    const r = await fetch('https://api.cloudflare.com/client/v4/accounts/' + id + '/ai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(ms), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ model: '@cf/google/gemma-4-26b-a4b-it', temperature: 0.2, max_tokens: saida, chat_template_kwargs: { enable_thinking: false }, messages }) });
+    const j = await r.json().catch(() => ({})), t = (((j.choices || [])[0] || {}).message || {}).content; if (!r.ok || !t) { console.error('assistente cloudflare', r.status); return null; } return { choices: [{ message: { content: t } }], usage: { cost: 0 } };
+  } catch (e) { console.error('assistente cloudflare', e && e.name); return null; }
+}
 const modelos = (l, padrao) => { const v = lista(l).filter(x => typeof x === 'string' && /^[a-z0-9-]+\/[a-z0-9.:-]{2,80}$/.test(x) && /:free$/.test(x)).slice(0, 3); return v.length ? v : padrao; };
 
 module.exports = async (req, res) => {
@@ -110,6 +118,7 @@ module.exports = async (req, res) => {
   if (hojeN >= POR_DIA) return fora(429, 'dia');
   const modo = ing ? 'rapido' : Object.hasOwn(MODOS, b.modo) ? b.modo : PENSAR.test(pergunta) || pergunta.length > 260 ? 'fundo' : 'rapido', m = MODOS[modo];
   const falas = lista(b.historico).slice(-MAX_FALAS).map(f => ({ role: f && f.de === 'ia' ? 'assistant' : 'user', content: texto(f && f.texto, MAX_FALA) })).filter(f => f.content);
+  const messages = ing ? [{ role: 'system', content: INGLES }, { role: 'user', content: pergunta }] : [{ role: 'system', content: REGRAS(modo) + '\n\nDADOS:\n\n' + resumo(M, hoje) }, ...falas, { role: 'user', content: pergunta }], t0 = Date.now();
   let j;
   try {
     const r = await fetch(OR_URL, {
@@ -117,13 +126,14 @@ module.exports = async (req, res) => {
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + chave, 'X-Title': 'Assistente privado' },
       body: JSON.stringify({
         models: modelos((M.ia_config || {})[modo], m.modelos),
-        messages: ing ? [{ role: 'system', content: INGLES }, { role: 'user', content: pergunta }] : [{ role: 'system', content: REGRAS(modo) + '\n\nDADOS:\n\n' + resumo(M, hoje) }, ...falas, { role: 'user', content: pergunta }],
+        messages,
         max_tokens: m.saida, reasoning: { effort: m.esforco, exclude: true }, usage: { include: true },
         provider: { zdr: true, data_collection: 'deny', max_price: GRATIS }
       })
     });
     j = await r.json().catch(() => ({}));
-    if (!r.ok || j.error) { const c = r.ok ? +(j.error || {}).code || 502 : r.status; console.error('assistente', c); return c === 401 ? fora(503, 'chave') : c === 402 || c === 403 ? fora(402, 'credito') : c === 429 || c === 404 || c === 503 ? fora(429, ...cota(c, j)) : fora(502, 'ia'); }
+    const rs = !r.ok || j.error ? await nuvem(messages, m.saida, Math.min(30000, 52000 - (Date.now() - t0))) : null;
+    if (rs) j = rs; else if (!r.ok || j.error) { const c = r.ok ? +(j.error || {}).code || 502 : r.status; console.error('assistente', c); return c === 401 ? fora(503, 'chave') : c === 402 || c === 403 ? fora(402, 'credito') : c === 429 || c === 404 || c === 503 ? fora(429, ...cota(c, j)) : fora(502, 'ia'); }
   } catch (e) { console.error('assistente', e && e.name); return fora(504, 'tempo'); }
   const custo = Math.max(0, +(j.usage || {}).cost || 0); // tem que ser zero; se não for, o teto para o assistente
   const novo = { usd: Math.round((usd + custo) * 1e6) / 1e6, n: hojeN + 1, dia: hoje, tot: (+g.tot || 0) + 1 };

@@ -45,6 +45,10 @@ docs[gid] = { usd: 0, n: 45, dia: hoje }; s = await pede({ pergunta: 'O que faç
 docs = base(); ia = { status: 402, body: { error: { code: 402 } } }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'credito');
 docs = base(); ia = { status: 429, body: { error: { code: 429, message: 'Rate limit exceeded: free-models-per-day', metadata: { headers: { 'X-RateLimit-Reset': String(Date.now() + 36e5) } } } } }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'cota'); assert.ok(s.b.volta > Date.now());
 docs = base(); ia = { status: 429, body: { error: { code: 429 } } }; s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'cheio');
+{ const velho = globalThis.fetch, foi = []; process.env.CLOUDFLARE_ACCOUNT_ID = 'a'.repeat(32); process.env.CLOUDFLARE_AI_TOKEN = 't'.repeat(40); let bom = true;
+  globalThis.fetch = (u, o) => { if (!String(u).includes('api.cloudflare.com')) return velho(u, o); foi.push(JSON.parse(o.body)); return Promise.resolve(new Response(JSON.stringify(bom ? { choices: [{ message: { content: 'Comece pela tarefa mais curta.' } }] } : {}), { status: bom ? 200 : 500 })); };
+  docs = base(); s = await pede({ pergunta: 'O que faço agora' }); assert.match(s.b.resposta, /tarefa mais curta/); assert.equal(foi.length, 1); assert.match(foi[0].messages[0].content, /DADOS:/);
+  bom = false; docs = base(); s = await pede({ pergunta: 'O que faço agora' }); assert.equal(s.b.erro, 'cheio'); globalThis.fetch = velho; delete process.env.CLOUDFLARE_ACCOUNT_ID; delete process.env.CLOUDFLARE_AI_TOKEN; }
 // Atividade mudada, tirada e criada por ele, e o passo a passo, chegam ao assistente
 docs = base(); ia = { t: 'ok' }; docs.conteudo.guias = [['Treinar SQL', { pq: 'PORQUE DO GUIA', ps: ['PASSO UM'], fim: 'FIM DO GUIA' }]]; docs['ed_' + hoje + '_2'] = { del: true }; docs.tn_1 = { t: 'Atividade nova', d: hoje };
 await pede({ pergunta: 'O que faço agora' }); { const x = chamouIA()[0].o.body; for (const y of ['PORQUE DO GUIA', 'PASSO UM', 'FIM DO GUIA', 'Atividade nova']) assert.ok(x.includes(y), y); assert.ok(!x.includes('5 consultas SQL')); }

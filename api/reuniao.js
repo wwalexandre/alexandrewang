@@ -267,10 +267,15 @@ async function gemini(sis, msg, json, le, so) {
   if (sis.length + msg.length < 40000) l.push([um(GEMMA, 0.2), 1000]);
   try { return await corrida(so ? [[um(so, 0.2), 9000]] : l); } catch (e) { if (fraco) return fraco.v; throw e; } // sem acento ainda é melhor que nada
 }
+// Cada modelo do Groq tem cota própria: quando a do primeiro acaba, o Qwen (Alibaba) responde no mesmo pedido
+const QWEN = 'qwen/qwen3.8-27b';
 async function groq(sis, msg, max, ms, modelo) {
+  const t0 = Date.now(); try { return await groqUm(sis, msg, max, ms, modelo); } catch (e) { const sobra = ms - (Date.now() - t0); if (e.message !== 'cota' || modelo === QWEN || sobra < 1500) throw e; return groqUm(sis, msg, max, sobra, QWEN); }
+}
+async function groqUm(sis, msg, max, ms, modelo) {
   const k = process.env.GROQ_API_KEY; if (!k) throw new Erro(503, 'desligado');
-  const r = await pede('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k }, body: JSON.stringify({ model: modelo || 'openai/gpt-oss-120b', reasoning_effort: 'low', temperature: 0.2, max_completion_tokens: max, messages: [{ role: 'system', content: sis }, { role: 'user', content: msg }] }) }, ms);
-  if (!r.ok) throw recusa(r); const j = await r.json(), t = ((((j.choices || [])[0]) || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou(modelo || 'gpt-oss-120b', j.usage); return t;
+  const r = await pede('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k }, body: JSON.stringify({ model: modelo || 'openai/gpt-oss-120b', ...(modelo === QWEN ? {} : { reasoning_effort: 'low' }), temperature: 0.2, max_completion_tokens: max, messages: [{ role: 'system', content: sis }, { role: 'user', content: msg }] }) }, ms);
+  if (!r.ok) throw recusa(r); const j = await r.json(), t = ((((j.choices || [])[0]) || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou(modelo || 'gpt-oss-120b', j.usage); return t.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 }
 // Cloudflare: 10 mil unidades grátis por dia, conversa longa cabe inteira e o contrato diz que não treina com o conteúdo. Só liga com as duas variáveis
 // A Cloudflare mostra o token também dentro de um comando de teste (curl ... "Bearer xxx"): se colarem o comando inteiro, vale só o token
@@ -289,10 +294,23 @@ async function livre(sis, msg, ms) {
   if (temNuvem()) try { return await nuvem(sis, msg, 8000, Math.min(24000, ms || 24000)); } catch (e) { /* segue para o OpenRouter */ }
   return roteia(sis, msg, 9000, ms || 54000);
 }
+// A lista de modelos gratuitos se atualiza sozinha, 2 vezes por dia: sai o que deixou de existir e entram, no fim da fila, até 2 novos de texto que cabem uma reunião
+let livresEm = 0, livresL = LIVRE;
+const PEQUENO = /(^|[-/])(\d(\.\d)?b|nano|mini|tiny|toolcall|guard|coder|preview)([-:]|$)/;
+function escolheLivres(dados) {
+  const zero = m => m && /^[a-z0-9-]+\/[a-z0-9.-]+:free$/.test(m.id) && +(m.pricing || {}).prompt === 0 && +(m.pricing || {}).completion === 0, l = lista(dados).filter(zero), tem = new Set(l.map(m => m.id)), ficam = LIVRE.filter(x => tem.has(x)); if (!ficam.length) return LIVRE;
+  const sai = m => lista((m.architecture || {}).output_modalities), novos = l.filter(m => !LIVRE.includes(m.id) && !m.expiration_date && m.context_length >= 200000 && lista(m.supported_parameters).includes('response_format') && sai(m).length === 1 && sai(m)[0] === 'text' && !PEQUENO.test(m.id)).sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 2).map(m => m.id);
+  return ficam.concat(novos);
+}
+async function livres() {
+  if (Date.now() - livresEm < 432e5) return livresL; livresEm = Date.now();
+  try { const r = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(2500) }); if (r.ok) livresL = escolheLivres((await r.json()).data); } catch (e) { livresEm = Date.now() - 426e5; /* tenta de novo em 10 minutos */ }
+  return livresL;
+}
 // Um modelo por pedido: com a lista inteira, o OpenRouter parava no primeiro fornecedor que respondesse 404
 async function roteia(sis, msg, max, ms) {
   if (!chaveLivre()) throw new Erro(503, 'desligado');
-  const fim = Date.now() + ms; return corrida(LIVRE.map(m => [() => umLivre(m, sis, msg, max, Math.max(500, fim - Date.now())), Math.min(4000, ms / LIVRE.length)]));
+  const fim = Date.now() + ms, l = await livres(); return corrida(l.map(m => [() => umLivre(m, sis, msg, max, Math.max(500, fim - Date.now())), Math.min(4000, ms / l.length)]));
 }
 async function umLivre(modelo, sis, msg, max, ms, esforco) {
   const k = chaveLivre(), t0 = Date.now();
@@ -747,4 +765,5 @@ module.exports = async (req, res) => {
 // O vocabulário vem num cabeçalho, e não no endereço, que fica em registros
 function vocabDe(req) { try { return termos(JSON.parse(decodeURIComponent(String((req.headers || {})['x-vocab'] || '')).slice(0, 6000))); } catch (e) { return []; } }
 module.exports.config = { maxDuration: 60 };
+module.exports.escolheLivres = escolheLivres;
 Object.assign(module.exports, { limpaToken, formaToken, duracao, qualServico, notas, semCod, itensDe, limpaItens, porExtenso, metodo, confere, falasG, falasTexto, falasS, podeTrocar, conversa, acentuado, semInventar, leituraDe, telas });

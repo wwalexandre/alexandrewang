@@ -8,7 +8,7 @@ const chama = async (f, op) => { const r = { h: {}, setHeader(k, v) { this.h[k] 
 const saiu = []; let texto = '';
 Object.assign(process.env, { GEMINI_API_KEY: 'g', OPENROUTER_API_KEY: 'o', DEEPGRAM_API_KEY: 'd' }); delete process.env.OPENROUTER_API_KEY_CENTRAL;
 globalThis.fetch = async (u, o = {}) => {
-  u = String(u); saiu.push({ u, b: o.body }); const J = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
+  u = String(u); if (u.endsWith('/api/v1/models')) return new Response('{}', { status: 503 }); saiu.push({ u, b: o.body }); const J = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
   if (u.includes('/rpc/mcp_reunioes')) { const b = JSON.parse(o.body); return J(b.p_chave !== K ? { erro: 'chave' } : b.p_acao === 'oi' ? { ok: true } : { recebi: b.p_args }); }
   if (u.includes('/rpc/is_admin')) return o.headers.Authorization === JWT ? J(true) : J({}, 401);
   if (u.includes('.supabase.co')) return o.headers.Authorization === JWT ? J([{ inicio: '2026-12-27T15:00:00Z', notas: '', nomes: {}, falas: [{ n: 1, p: '0', t: 1, d: 2, x: 'Uma conversa comprida o bastante para virar resumo.' }] }]) : J({}, 401);
@@ -35,7 +35,7 @@ await t('api: estado não mostra chave', async () => assert.deepEqual((await P({
 await t('api: Google fora do ar, o preparo sai pela reserva', async () => {
   const antes = globalThis.fetch, por = []; texto = JSON.stringify({ foco: 'Clareza sobre estoque.', perguntas: [{ p: 'Como você reduz o estoque?', k: 1, dica: 'Diga o número.' }], historias: [], perguntar: ['Qual é a prioridade?'], ideias: [], faltam: [] });
   globalThis.fetch = (u, o) => { por.push(String(u)); return String(u).includes(':generateContent') ? Promise.resolve(new Response('{}', { status: 503 })) : antes(u, o); };
-  try { const r = await P({ acao: 'preparar', vaga: { empresa: 'X', cargo: 'Y', idioma: 'pt', texto: '' }, cartas: [{ k: 1, p: 'Como você reduz o estoque?', x: 'Resposta.' }] }); assert.equal(r.s, 200); assert.equal(r.j.perguntas[0].k, 1); assert.equal(por.filter(u => u.includes(':generateContent')).length, 4); assert.ok(!por.some(u => u.includes('gemma-4-26b'))); /* a reserva rápida responde antes do Gemma */ assert.equal(por.filter(u => u.includes('openrouter')).length, 1); } finally { globalThis.fetch = antes; }
+  try { const r = await P({ acao: 'preparar', vaga: { empresa: 'X', cargo: 'Y', idioma: 'pt', texto: '' }, cartas: [{ k: 1, p: 'Como você reduz o estoque?', x: 'Resposta.' }] }); assert.equal(r.s, 200); assert.equal(r.j.perguntas[0].k, 1); assert.equal(por.filter(u => u.includes(':generateContent')).length, 4); assert.ok(!por.some(u => u.includes('gemma-4-26b'))); /* a reserva rápida responde antes do Gemma */ assert.equal(por.filter(u => u.includes('openrouter.ai/api/v1/chat')).length, 1); } finally { globalThis.fetch = antes; }
 });
 await t('api: modelo da reserva fora do ar, vai para o próximo', async () => {
   const antes = globalThis.fetch, foi = []; texto = JSON.stringify({ foco: 'Clareza.', perguntas: [{ p: 'Como você reduz o estoque?', k: 1, dica: 'Diga o número.' }], historias: [], perguntar: ['Qual é a prioridade?'], ideias: [], faltam: [] });
@@ -334,6 +334,16 @@ await t('espanhol e mistura: idioma da pergunta, conceito e resposta', () => {
   assert.ok(E.trocouIdioma('Você pode contar como foi o projeto da empresa', 'es')); assert.ok(!E.trocouIdioma('Yo calculo la cobertura con la venta de los últimos meses', 'es'));
 });
 const X = (method, params, id = 1, k = K) => chama(MCP, { headers: { authorization: 'Bearer ' + k }, body: { jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params } });
+await t('lista de modelos grátis se atualiza: só grátis, de texto e grande', () => {
+  const m = (id, o = {}) => ({ id, created: 1, context_length: 262144, pricing: { prompt: '0', completion: '0' }, supported_parameters: ['response_format'], architecture: { output_modalities: ['text'] }, ...o });
+  const l = R.escolheLivres([m('z-ai/glm-5.3:free'), m('novo/bom-70b:free', { created: 9 }), m('novo/outro-120b:free', { created: 8 }), m('novo/terceiro:free', { created: 7 }), m('novo/pago', {}), m('novo/cobra:free', { created: 99, pricing: { prompt: '0.1', completion: '0' } }), m('novo/x-1.7b:free', { created: 99 }), m('novo/musica:free', { created: 99, architecture: { output_modalities: ['audio'] } }), m('novo/curto:free', { created: 99, context_length: 8000 }), m('novo/acaba:free', { created: 99, expiration_date: '2027-01-02' }), m('~z-ai/glm-latest:free', { created: 99 })]);
+  assert.deepEqual(l, ['z-ai/glm-5.3:free', 'novo/bom-70b:free', 'novo/outro-120b:free']); assert.ok(R.escolheLivres(null).length > 3); assert.ok(R.escolheLivres([m('novo/bom:free')]).includes('z-ai/glm-5.3:free'));
+});
+await t('Groq: cota do primeiro acabou, o Qwen responde no mesmo pedido', async () => {
+  const velho = globalThis.fetch, ped = []; process.env.GROQ_API_KEY = 'q';
+  globalThis.fetch = async (u, o = {}) => { if (!String(u).includes('api.groq.com')) return velho(u, o); const b = JSON.parse(o.body); ped.push(b); return b.model.startsWith('qwen/') ? new Response(JSON.stringify({ choices: [{ message: { content: '<think>hum</think>' + JSON.stringify({ resumo: 'Veio do Qwen.' }) } }] })) : new Response('{}', { status: 429 }); };
+  try { const r = await P({ acao: 'resumir', id: ID, via: 'livre' }); assert.equal(r.s, 200); assert.equal(r.j.resumo.resumo, 'Veio do Qwen.'); assert.deepEqual(ped.map(b => b.model), ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']); assert.ok(!('reasoning_effort' in ped[1])); } finally { globalThis.fetch = velho; delete process.env.GROQ_API_KEY; }
+});
 await t('última empresa: não responde com outra', () => {
   const E = req('../assets/js/reunioes-entrevista.js'), c = [{ k: 1, p: 'Conte um projeto que você liderou.', q: 'Tell me about a project you led.', v: '', ap: 'Na Beta, liderei um projeto.', pt: [], ae: 'I led a project at Beta.', en: [] }, { k: 2, p: 'Conte um problema que resolveu.', q: 'Tell me about a problem you solved.', v: 'project you did in your last company, projeto na sua última empresa', ap: 'Na Alfa, automatizei a base.', pt: [], ae: 'At Alfa, I automated the file.', en: [] }], ix = E.indice(c), qual = q => (E.daUltima(E.acha(ix, q, 14), q, 'Alfa')[0] || { c: {} }).c.k;
   assert.equal(qual('Tell me about one project you did in your last company'), 2); assert.equal(qual('Conte um projeto da sua última empresa'), 2); assert.equal(qual('Tell me about a project you led'), 1); assert.equal(qual('Tell me a project in your Alfa'), 2);
