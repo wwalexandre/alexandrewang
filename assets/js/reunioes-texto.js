@@ -130,6 +130,16 @@
     const sei = new Set((vocab || []).map(simples)), tx = (m.falas || []).map(f => f.x).join(' '), l = ((m.resumo || {}).termos || []).map(x => x.t).concat(tx.match(/(?<![\p{L}\d])\p{Lu}[\p{Lu}\d&]{1,7}(?![\p{L}\d])/gu) || []), o = [];
     for (const x of l) if (!sei.has(simples(x)) && !o.some(y => simples(y) === simples(x)) && trocaTexto(tx, [[x, '\u0001']]) !== tx) o.push(x); return o.slice(0, 6);
   }
+  // Termos que o app aprende sozinho. Um termo só entra se outra gravação ou as notas dele confirmarem: erro de transcrição não vira palavra certa.
+  // l: gravações com resumo; fonte: texto dos cartões e das notas. Assunto pessoal e gravação sem pasta não ensinam nada
+  const NAOENSINA = new Set(['outros', 'psi', 'fin', 'sem-fala']);
+  function aprende(l, { vocab, pares, aprendidos, nao }, fonte) {
+    const p = t => ' ' + simples(t).replace(/[^\p{L}\d&]+/gu, ' ').trim() + ' ', sei = new Set([].concat(vocab || [], aprendidos || [], nao || [], (pares || []).map(x => x[0])).map(p)), fo = p(fonte || ''), uteis = (l || []).filter(m => m.resumo && m.assunto && !NAOENSINA.has(m.assunto)), tx = uteis.map(m => p(JSON.stringify(m.resumo))), o = [];
+    uteis.forEach((m, i) => (m.resumo.termos || []).forEach(({ t }) => {
+      const x = String(t || '').trim().replace(/\s+/g, ' '), k = p(x); if (x.length < 2 || x.length > 40 || x.split(' ').length > 4 || k.trim().length < 2 || sei.has(k) || COMUNS.has(k.trim())) return;
+      if (fo.includes(k) || tx.some((y, j) => j !== i && y.includes(k))) { sei.add(k); o.push(x); }
+    })); return o;
+  }
   const dataBR = d => d.slice(8, 10) + '/' + d.slice(5, 7);
   function markdown(m) {
     const d = new Date(m.inicio), dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d), s = m.resumo || {}, o = ['---', 'tipo: reunião', 'data: ' + dia, 'fonte: Minhas reuniões', 'status: fechado', '---', '# ' + m.titulo, '', '- **Quando:** ' + new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }).format(d) + ', ' + Math.max(1, Math.round((m.duracao_s || 0) / 60)) + ' min', '- **Participantes:** ' + [...new Set(Object.values(rotulos(m)))].join(', ')];
@@ -190,5 +200,5 @@
   function codTrecho(x) { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of String(x).trim().replace(/\s+/g, ' ')) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
   // Cada fala com os trechos e o idioma de cada um. Trecho curto sem marca clara segue o idioma do anterior
   function emTrechos(falas, falaEm, comeca) { let id = comeca || 'pt'; return (falas || []).map(f => pedacos(f.x).map(x => { id = falaEm(x, id); return { x, id, k: codTrecho(x) }; })); }
-  return { pedacos, codTrecho, emTrechos, pares, trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, emenda, frases, chaveAg, tituloAg, proximos, tipoAg, aPreparar, desfaz, markdown, agenda, agora, wav, dataBR };
+  return { pedacos, codTrecho, emTrechos, pares, trocaTexto, corrige, corrigeResumo, poePar, podeSempre, diferenca, suspeitas, aprende, grafia, relogio, simples, cod, rotulos, paragrafos, faixas, encaixa, ajusta, semRepetir, fala, virou, lembra, vazios, completa, troca, emenda, frases, chaveAg, tituloAg, proximos, tipoAg, aPreparar, desfaz, markdown, agenda, agora, wav, dataBR };
 });

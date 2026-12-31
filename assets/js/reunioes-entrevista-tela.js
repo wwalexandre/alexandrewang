@@ -8,6 +8,8 @@
     const VAZIA = () => ({ tipo: 'reuniao', empresa: '', cargo: '', pessoa: '', idioma: 'pt', texto: '', dia: hoje(), arqs: [] }); let vaga = VAZIA();
     const ehEnt = p => !p || p.tipo === 'entrevista' || p.tipo === 'trilha' || !p.tipo, conj = p => (ehEnt(p) ? cartas() : []).concat((p && p.cartas) || []);
     const cartas = () => (base && base.cartas) || [], carta = (k, p) => conj(p).find(c => c.k === k), agoraISO = () => new Date().toISOString();
+    // Tudo o que ele já sabe ou aprovou, num texto só: serve para confirmar um termo novo
+    const conhece = async () => { if (!base) await carrega(); await saber(); const d = await copia.le('saber'); return JSON.stringify([cartas(), mem(), (d && d.notas) || []]); };
     const guarda = async (id, dados) => { const { error } = await sb.from('entrevista').upsert({ user_id: dono(), id, dados, atualizado_em: agoraISO() }, { onConflict: 'user_id,id' }); if (error) throw new Error('banco'); };
     // Notas de estudo do segundo cérebro: arquivo grande, então só baixa quando mudou e fica guardado no aparelho
     let sx = null, lendoSaber = null;
@@ -430,6 +432,6 @@
     }
     // O ponto que mais se repete nas avaliações dos últimos dois meses
     const temaForte = () => { const n = {}, NM = { influencia: 'convencer com resultado', curta: 'respostas curtas', numero: 'dizer um número', firmeza: 'fechar com segurança', tecnico: 'conhecimento técnico', ingles: 'inglês', escuta: 'responder ao que perguntaram', vicio: 'tirar o "né"', combinado: 'sair com dono e data', preparo: 'conhecer a empresa antes' }; for (const a of Object.values(avs)) if (a.r && Date.now() - Date.parse(a.em) < 60 * 864e5) for (const t of new Set(a.r.temas || [])) if (NM[t]) n[t] = (n[t] || 0) + 1; const [t, q] = Object.entries(n).sort((x, y) => y[1] - x[1])[0] || []; return q > 1 ? { t: NM[t], n: q } : null; };
-    return { temaForte, semPreparo: ev => ev.filter(e => !e.dia && !prepDe(e)).length, av: id => avs[id] || null, acaoAg, daSemana, abaPreparar: () => { parte = ''; }, carrega, tela, nova, sozinha, poeEmDia, refaz, descansa, volta, fontes, prep: id => preps.find(p => p.id === id) || null, ouve, pinta, aoVivo, marca, depois, naCentral, eh: id => !!avs[id] && (avs[id].tipo || 'entrevista') === 'entrevista', nomes: id => { const p = avs[id] && preps.find(x => x.id === avs[id].prep); return (p && p.nomes) || []; }, limpa(k) { apagando = ''; quem = ''; if (!fazendo) falhou = ''; if (R && R.chave !== k) { paraTreino(); R = null; } }, titulo: p => (ehEnt(p) ? 'Entrevista: ' : '') + (p ? nomeVaga(p) : data(new Date())) };
+    return { temaForte, semPreparo: ev => ev.filter(e => !e.dia && !prepDe(e)).length, av: id => avs[id] || null, acaoAg, daSemana, abaPreparar: () => { parte = ''; }, carrega, tela, nova, sozinha, poeEmDia, conhece, refaz, descansa, volta, fontes, prep: id => preps.find(p => p.id === id) || null, ouve, pinta, aoVivo, marca, depois, naCentral, eh: id => !!avs[id] && (avs[id].tipo || 'entrevista') === 'entrevista', nomes: id => { const p = avs[id] && preps.find(x => x.id === avs[id].prep); return (p && p.nomes) || []; }, limpa(k) { apagando = ''; quem = ''; if (!fazendo) falhou = ''; if (R && R.chave !== k) { paraTreino(); R = null; } }, titulo: p => (ehEnt(p) ? 'Entrevista: ' : '') + (p ? nomeVaga(p) : data(new Date())) };
   };
 })();

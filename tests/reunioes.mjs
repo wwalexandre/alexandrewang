@@ -334,6 +334,12 @@ await t('espanhol e mistura: idioma da pergunta, conceito e resposta', () => {
   assert.ok(E.trocouIdioma('Você pode contar como foi o projeto da empresa', 'es')); assert.ok(!E.trocouIdioma('Yo calculo la cobertura con la venta de los últimos meses', 'es'));
 });
 const X = (method, params, id = 1, k = K) => chama(MCP, { headers: { authorization: 'Bearer ' + k }, body: { jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params } });
+await t('aprende termos: só com confirmação', () => {
+  const m = (assunto, resumo, ...ts) => ({ assunto, resumo: { resumo, termos: ts.map(t => ({ t, x: 'explica' })) } }), c = { vocab: ['MAPE'], pares: [['MEI', 'MAPE']], aprendidos: ['Delta Lake'], nao: ['Parquet'] };
+  const l = [m('dados', 'Aula', 'Unity Catalog', 'Parquet', 'Delta Lake', 'Zorblax'), m('dados', 'Falou de Unity Catalog'), m('supply', 'Erro', 'MEI', 'mape', 'Tableau'), m('outros', 'Filme', 'MCU'), m('psi', 'MCU de novo', 'Unity Catalog')];
+  assert.deepEqual(T.aprende(l, c, 'uso Tableau e MCU todo dia, MEI'), ['Unity Catalog', 'Tableau']); assert.deepEqual(T.aprende([], c, ''), []);
+  assert.deepEqual(T.aprende([m('dados', 'x', 'SAC')], c, 'SACO cheio'), []);
+});
 await t('mcp: sem chave e chave errada', async () => { assert.equal((await chama(MCP, { body: {} })).s, 401); assert.equal((await X('tools/list', {}, 1, 'x'.repeat(43))).s, 401); assert.equal((await chama(MCP, { method: 'GET' })).s, 405); });
 await t('mcp: só leitura', async () => { const l = (await X('tools/list')).j.result.tools; assert.equal(l.length, 4); assert.ok(l.every(f => f.annotations.readOnlyHint && !('acao' in f))); });
 await t('mcp: argumento desconhecido não passa', async () => assert.deepEqual(JSON.parse((await X('tools/call', { name: 'buscar_reunioes', arguments: { texto: 'a b', p_chave: 'z', limite: 3 } })).j.result.content[0].text).recebi, { texto: 'a b', limite: '3' }));
