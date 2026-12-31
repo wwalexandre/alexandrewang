@@ -220,7 +220,7 @@ const acentuado = t => (t.match(/\b(\w*(cao|coes)|nao|reuniao|voce|ate)\b/gi) ||
 // Corrida: se o primeiro demora 12 s, outra tentativa larga junto, e no fim a reserva. Resposta fora da forma (le) conta como falha
 // Quanto cada pedido leu e escreveu, para a tela mostrar o gasto do documento
 const gastou = (m, u) => { const g = USO.getStore(); if (g && u) { g.n++; g.e += +(u.promptTokenCount ?? u.prompt_tokens) || 0; g.s += (+(u.candidatesTokenCount ?? u.completion_tokens) || 0) + (+u.thoughtsTokenCount || 0); g.m = m; } };
-async function gemini(sis, msg, json, le) {
+async function gemini(sis, msg, json, le, so) {
   let fraco; const um = (m, temp) => async () => {
     const r = await pede(G + 'v1beta/models/' + m + ':generateContent', { method: 'POST', headers: cabG(), body: JSON.stringify({ systemInstruction: { parts: [{ text: sis }] }, contents: [{ parts: [{ text: msg }] }], generationConfig: { temperature: temp, maxOutputTokens: 8000, ...(json ? { responseMimeType: 'application/json' } : {}) } }) }, 27000);
     if (!r.ok) { console.error('reuniao texto', m, r.status); throw recusa(r); } const jr = await r.json(); gastou(m, jr.usageMetadata); const t = lista(((jr.candidates || [])[0]?.content || {}).parts).filter(p => !p.thought).map(p => p.text || '').join(''); if (!t) throw new Erro(502, 'servico');
@@ -228,7 +228,7 @@ async function gemini(sis, msg, json, le) {
   };
   // Cada modelo tem a sua cota: se um está cheio, o seguinte costuma responder. O TEXTO[1] só tem 20 pedidos por dia, por isso fica no fim
   const l = [[um(TEXTO[0], 0.2), 12000], [um(LEVE2, 0.2), 9000], ...(sis.length + msg.length < 40000 ? [[um(GEMMA, 0.2), 9000]] : []), [um(TEXTO[0], 0.6), 9000], [um(TEXTO[1], 0.2), 9000]]; if (process.env.GROQ_API_KEY || temNuvem() || chaveLivre()) l.push([() => livre(sis, msg, 24000).then(t => (le ? le(t) : t)), 1000]);
-  try { return await corrida(l); } catch (e) { if (fraco) return fraco.v; throw e; } // sem acento ainda é melhor que nada
+  try { return await corrida(so ? [[um(so, 0.2), 9000]] : l); } catch (e) { if (fraco) return fraco.v; throw e; } // sem acento ainda é melhor que nada
 }
 async function groq(sis, msg, max, ms, modelo) {
   const k = process.env.GROQ_API_KEY; if (!k) throw new Erro(503, 'desligado');
@@ -262,7 +262,8 @@ async function umLivre(modelo, sis, msg, max, ms, esforco) {
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { console.error('reuniao reserva texto', modelo, r.status, (j.error || {}).code, String((j.error || {}).message || '').slice(0, 120), String(((j.error || {}).metadata || {}).raw || '').slice(0, 160)); throw recusa(r.ok ? { status: +(j.error || {}).code || 502 } : r); }
   const t = (((j.choices || [])[0] || {}).message || {}).content; if (typeof t !== 'string' || !t) throw new Erro(502, 'servico'); gastou(modelo, j.usage); console.log('reuniao reserva texto', modelo, 'ok', Math.round((Date.now() - t0) / 100) / 10 + ' s'); return t.replace(/<think>[\s\S]*?<\/think>/g, '');
 }
-const pensa = async (b, sis, msg, json, le) => { if (b.via !== 'livre') return gemini(sis, msg, json, le); const t = await livre(sis, msg); return le ? le(t) : t; };
+// via 'gemma' chama só o Gemma, para conferir se a reserva funciona
+const pensa = async (b, sis, msg, json, le) => { if (b.via !== 'livre') return gemini(sis, msg, json, le, b.via === 'gemma' ? GEMMA : ''); const t = await livre(sis, msg); return le ? le(t) : t; };
 const grafia = b => { const v = vocab(b.vocab); return v.length ? '\nGrafia certa de nomes e siglas que podem aparecer: ' + v.join(', ') + '.' : ''; };
 
 // O que a IA devolve só entra se tiver a forma certa
