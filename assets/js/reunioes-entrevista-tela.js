@@ -302,7 +302,7 @@
     const troca = a => { if (S.atual && (S.atual.c || S.atual.a || (S.atual.web && S.atual.web.abre))) S.antes = [S.atual, ...S.antes.filter(x => x.q !== S.atual.q)].slice(0, 4); S.atual = a; };
     // O que já está no aparelho responde na hora: ideia, conceito ou cartão
     function local(q, en) {
-      const caso = E.pedeCaso(q), fp = (S.prep && S.prep.fatos) || [], arq = fp.length > 0 && E.soDoArquivo(q, fp.map(x => x.x), S.l.filter(c => !c.a)), top = E.acha(S.ix, q, 14).filter(x => !(caso && x.c.i) && !(arq && !x.c.a)).slice(0, 12), forte = top[0] && top[0].nota >= LOCAL && !top[0].c.a && tem(top[0].c, en) ? top[0].c : null, ideias = caso || arq || forte ? null : window.ReunioesIdeias.acha(q), tc = arq || ideias ? null : window.ReunioesConceitos.acha(q, mem()), tec = tc && !tc.so && forte && top[0].nota >= 0.6 && !/\d/.test(q) ? null : tc;
+      const caso = E.pedeCaso(q), fp = (S.prep && S.prep.fatos) || [], arq = fp.length > 0 && E.soDoArquivo(q, fp.map(x => x.x), S.l.filter(c => !c.a)), top = E.daUltima(E.acha(S.ix, q, 14), q, base && base.ultima).filter(x => !(caso && x.c.i) && !(arq && !x.c.a)).slice(0, 12), forte = top[0] && top[0].nota >= LOCAL && !top[0].c.a && tem(top[0].c, en) ? top[0].c : null, ideias = caso || arq || forte ? null : window.ReunioesIdeias.acha(q), tc = arq || ideias ? null : window.ReunioesConceitos.acha(q, mem()), tec = tc && !tc.so && forte && top[0].nota >= 0.6 && !/\d/.test(q) ? null : tc;
       return { caso, fp, arq, top, ideias, tec, forte };
     }
     async function responde(q, trecho, pediu, fixa) {

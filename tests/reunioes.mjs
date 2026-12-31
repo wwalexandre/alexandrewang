@@ -334,6 +334,11 @@ await t('espanhol e mistura: idioma da pergunta, conceito e resposta', () => {
   assert.ok(E.trocouIdioma('Você pode contar como foi o projeto da empresa', 'es')); assert.ok(!E.trocouIdioma('Yo calculo la cobertura con la venta de los últimos meses', 'es'));
 });
 const X = (method, params, id = 1, k = K) => chama(MCP, { headers: { authorization: 'Bearer ' + k }, body: { jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params } });
+await t('última empresa: não responde com outra', () => {
+  const E = req('../assets/js/reunioes-entrevista.js'), c = [{ k: 1, p: 'Conte um projeto que você liderou.', q: 'Tell me about a project you led.', v: '', ap: 'Na Beta, liderei um projeto.', pt: [], ae: 'I led a project at Beta.', en: [] }, { k: 2, p: 'Conte um problema que resolveu.', q: 'Tell me about a problem you solved.', v: 'project you did in your last company, projeto na sua última empresa', ap: 'Na Alfa, automatizei a base.', pt: [], ae: 'At Alfa, I automated the file.', en: [] }], ix = E.indice(c), qual = q => (E.daUltima(E.acha(ix, q, 14), q, 'Alfa')[0] || { c: {} }).c.k;
+  assert.equal(qual('Tell me about one project you did in your last company'), 2); assert.equal(qual('Conte um projeto da sua última empresa'), 2); assert.equal(qual('Tell me about a project you led'), 1); assert.equal(qual('Tell me a project in your Alfa'), 2);
+  const l = E.acha(ix, 'a project you led in your last job', 14); assert.deepEqual(E.daUltima(l, 'last job', 'Gama'), l); assert.deepEqual(E.daUltima(l, 'last job', ''), l);
+});
 await t('aprende termos: só com confirmação', () => {
   const m = (assunto, resumo, ...ts) => ({ assunto, resumo: { resumo, termos: ts.map(t => ({ t, x: 'explica' })) } }), c = { vocab: ['MAPE'], pares: [['MEI', 'MAPE']], aprendidos: ['Delta Lake'], nao: ['Parquet'] };
   const l = [m('dados', 'Aula', 'Unity Catalog', 'Parquet', 'Delta Lake', 'Zorblax'), m('dados', 'Falou de Unity Catalog'), m('supply', 'Erro', 'MEI', 'mape', 'Tableau'), m('outros', 'Filme', 'MCU'), m('psi', 'MCU de novo', 'Unity Catalog')];

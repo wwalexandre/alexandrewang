@@ -63,6 +63,8 @@
     for (const a of l) a.r.temas.forEach((t, i) => { if (!t) return; const z = m[t] = m[t] || { tema: t, onde: [] }; if (!z.onde.includes(a.nome)) z.onde.push(a.nome); z.x = a.r.treinar[i]; z.em = a.em; });
     return Object.values(m).sort((a, b) => b.onde.length - a.onde.length || (a.em < b.em ? 1 : -1));
   }
+  // Perguntaram da última empresa, ou pelo nome dela: história de outro emprego não responde. Sem nenhum cartão dela, a lista fica como estava
+  const daUltima = (l, q, emp) => { if (!emp || !simples(q).includes(simples(emp)) && !/\b(last|latest|current|most recent|previous) (company|employer|job|role|position)\b|\b(ultim[oa]|atual|actual) (empresa|empresas|emprego|trabalho|cargo|empleo|trabajo|puesto)\b|\b(empresa|emprego|trabalho|cargo|empleo|trabajo) (atual|actual|anterior)\b/.test(simples(q))) return l; const e = simples(emp), s = l.filter(x => simples(JSON.stringify(x.c)).includes(e)); return s.length ? s : l; };
   // Pediram um caso real: cartão de ideia não pode responder, senão vira experiência inventada
   const pedeCaso = t => /\b(voce|tu) (ja )?(fez|trabalhou|usou|lancou|conduziu|liderou|participou|criou|implementou)\b|\b(que|quando) (voce )?(ja )?fez\b|\b(uma|alguma) (vez|situacao)\b|\bexperiencia (com|em|de)\b|\b(have|did) you\b|\btell me about a time\b|\b(experience|worked) with\b|\b(usted|tu) (ya )?(ha|has|hizo|hiciste|trabajo|trabajaste|uso|lidero)\b|\b(ha|has) (hecho|trabajado|usado|liderado|creado|implementado|manejado|participado|reducido)\b|\b(cuando|que) (hizo|hiciste)\b|\b(alguna|una) (vez|situacion) (en|que|cuando|donde)\b|\bexperiencia (con|en)\b/.test(simples(t)) && !/\b(faria|fariamos|would you|harias?)\b/.test(simples(t));
   // Duas palavras ou mais do outro idioma, e nenhuma do pedido: a resposta veio no idioma errado
@@ -77,5 +79,5 @@
   const nomeNovo = (t, fonte) => { const f = simples(fonte); return [...String(t).matchAll(/(?<=[^.!?:"\s]\s+)[A-ZÀ-Ú][a-zà-ú]{2,}/g)].map(x => simples(x[0])).some(x => !f.includes(x) && !/^(january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|excel|natal|carnaval)$/.test(x)); };
   // Dado de um produto que ninguém citou não entra no contraponto
   const doAssunto = (fatos, nomes, conversa) => { const t = simples(conversa), l = nomes.map(simples).filter(n => n.length > 2); return fatos.filter(x => { const s = simples(x), n = l.filter(y => s.includes(y)); return !n.length || n.some(y => t.includes(y)); }); };
-  return { falaEm, proprias, repete, soDoArquivo, fatosDe, nomeNovo, doAssunto, junta, pergunta, indice, acha, idioma, pedeCaso, trocouIdioma, simples, mesma, mede, candidato };
+  return { falaEm, proprias, repete, soDoArquivo, fatosDe, nomeNovo, doAssunto, junta, pergunta, indice, acha, idioma, pedeCaso, trocouIdioma, simples, mesma, mede, candidato, daUltima };
 });
