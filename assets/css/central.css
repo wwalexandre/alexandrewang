@@ -78,3 +78,12 @@ label.t.vez{background:var(--s);box-shadow:inset 5px 0 var(--r);padding-left:16p
 #boot:after{content:"Está demorando. Recarregue a página.";display:block;margin-top:10px;visibility:hidden;animation:demora 0s 9s forwards}@keyframes demora{to{visibility:visible}}
 
 #cxK,#cxU{overflow-wrap:anywhere}#cxK{user-select:all;font-weight:700}#conexao li{margin:6px 0}
+
+/* melhorias-salvos-20270102: número dominante e progresso do dia (@clayton.baryo, @lara.schwartz1, @pd.andre),
+   contador por item (@piaggi_app, Threads), grade de 8 e alvo de 44px (@janm_ux). Identidade preservada. */
+#tempo{font-variant-numeric:tabular-nums}
+.agora .row button{min-height:48px;padding:0 24px}
+.pgC b{font-size:25px;font-variant-numeric:tabular-nums}
+label.t{min-height:48px;padding:8px 0}
+nav button{min-height:56px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}

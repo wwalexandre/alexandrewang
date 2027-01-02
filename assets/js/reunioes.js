@@ -11,7 +11,7 @@
   const fSP = o => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', ...o }), diaSP = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d), horaSP = d => fSP({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
   const minutos = s => (s < 60 ? 'menos de 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + 'h' + String(Math.round(s % 3600 / 60)).padStart(2, '0'));
   const nomeDia = d => { const x = diaSP(d), hj = diaSP(new Date()); return x === hj ? 'Hoje' : x === diaSP(new Date(Date.now() - 864e5)) ? 'Ontem' : fSP({ weekday: 'long', day: 'numeric', month: 'long', ...(x.slice(0, 4) !== hj.slice(0, 4) ? { year: 'numeric' } : {}) }).format(d); };
-  let uid = '', L = null, M = null, G = null, ev = [], agenda = [], leuAg = 0, ligado = { google: true, deepgram: false, reserva: false }, vocab = PADRAO, aprendidos = [], nao = [], pares = [], minhas = [], daCentral = [], pasta = '', corr = null, busca = '', achados = null, form = { titulo: '', video: localStorage.getItem('reunioes_video') === 'sim', sistema: A.podeSistema() && localStorage.getItem('reunioes_som') !== 'mic', dica: localStorage.getItem('reunioes_dica') === 'nao' ? 'nao' : 'cartoes' }, chaves = null, nova = null, aba = 'resumo', renomeia = '', apagar = false, conversaIA = [];
+  let uid = '', guardadas = new Set(), copiaEm = 0, L = null, M = null, G = null, ev = [], agenda = [], leuAg = 0, ligado = { google: true, deepgram: false, reserva: false }, vocab = PADRAO, aprendidos = [], nao = [], pares = [], minhas = [], daCentral = [], pasta = '', corr = null, busca = '', achados = null, form = { titulo: '', video: localStorage.getItem('reunioes_video') === 'sim', sistema: A.podeSistema() && localStorage.getItem('reunioes_som') !== 'mic', dica: localStorage.getItem('reunioes_dica') === 'nao' ? 'nao' : 'cartoes' }, chaves = null, nova = null, aba = 'resumo', renomeia = '', apagar = false, conversaIA = [];
   const revendo = new Set(); // partes sendo ouvidas de novo
   const proc = {}; // o que está acontecendo com cada reunião: { fase, erro }
   let relog; const st = (t, fica) => { $('st').textContent = t; clearTimeout(relog); if (t && !fica) relog = setTimeout(() => { $('st').textContent = ''; }, 5000); };
@@ -62,13 +62,27 @@
   const comEspera = () => { L = L || []; const novas = espera.l().filter(m => !L.some(x => x.id === m.id)).map(m => ({ estado: 'gravando', duracao_s: 0, resumo: null, ...m, ...muda_depois.l()[m.id] })); if (novas.length) L = L.concat(novas).sort((a, b) => (Date.parse(a.inicio) < Date.parse(b.inicio) ? 1 : -1)); };
   async function lista() {
     try { if (semNet()) throw new Error('rede'); L = certo(await sb.from('reunioes').select(CAMPOS).order('inicio', { ascending: false }).limit(300)); C.poe('lista', L.slice()); copias().catch(() => {}); }
-    catch (e) { L = (await C.le('lista')) || L; throw e; } finally { comEspera(); }
+    catch (e) { L = (await C.le('lista')) || L; throw e; } finally { comEspera(); contaGuardadas().catch(() => {}); }
   }
-  // As 30 últimas ficam inteiras no aparelho, para ler sem internet. Só baixa a que mudou
+  // As 60 últimas ficam inteiras no aparelho, para ler e buscar sem internet. Só baixa a que mudou.
+  // É cópia de leitura: sair daqui nunca apaga a reunião da nuvem.
+  const GUARDA_TEXTO = 60;
   let copiando = false;
+  async function contaGuardadas() { const ks = await C.chaves(); guardadas = new Set(ks.filter(k => /^r:/.test(k)).map(k => k.slice(2))); const i = await C.le('copia_info'); copiaEm = i && i.em || 0; return guardadas.size; }
   async function copias() {
     if (copiando || !L) return; copiando = true;
-    try { await sono(2500); const l = L.slice(0, 30); for (const k of await C.chaves()) if (/^r:/.test(k) && !L.some(x => 'r:' + x.id === k)) await C.tira(k); for (const x of l) { const c = await C.le('r:' + x.id); if (c && c.atualizado_em === x.atualizado_em) continue; if (semNet() || G) return; const { data } = await sb.from('reunioes').select('*').eq('id', x.id).maybeSingle(); if (data) await C.poe('r:' + x.id, data); } } finally { copiando = false; }
+    try { await sono(1200); const l = L.slice(0, GUARDA_TEXTO); for (const k of await C.chaves()) if (/^r:/.test(k) && !l.some(x => 'r:' + x.id === k)) await C.tira(k); for (const x of l) { const c = await C.le('r:' + x.id); if (c && c.atualizado_em === x.atualizado_em) continue; if (semNet() || G) return; const { data } = await sb.from('reunioes').select('*').eq('id', x.id).maybeSingle(); if (data) await C.poe('r:' + x.id, data); }
+      await contaGuardadas(); copiaEm = Date.now(); await C.poe('copia_info', { n: guardadas.size, em: copiaEm, limite: GUARDA_TEXTO });
+      if (!G && !M && !digitando() && /^(#\/?(reunioes)?)?$/.test(location.hash)) desenha();
+    } finally { copiando = false; }
+  }
+  // Aviso claro do que dá para ler sem internet, e do que ainda não subiu
+  function avisoGuardadas() {
+    const esperaN = espera.l().length, mudaN = Object.keys(muda_depois.l()).length, n = guardadas.size;
+    const quando = copiaEm ? ' Última cópia: ' + nomeDia(new Date(copiaEm)).toLowerCase() + ' às ' + horaSP(new Date(copiaEm)) + '.' : '';
+    return h('section.guardadas', { role: 'status' }, h('p', null, h('b', null, semNet() ? 'Sem internet, mas suas transcrições estão aqui. ' : 'Pronto para ficar sem internet. '),
+      n ? n + (n === 1 ? ' transcrição guardada' : ' transcrições guardadas') + ' neste aparelho, as ' + GUARDA_TEXTO + ' mais recentes, com texto e resumo. Dá para abrir, ler e buscar nelas sem internet.' + quando : 'Abra esta página com internet uma vez e as ' + GUARDA_TEXTO + ' transcrições mais recentes ficam guardadas neste aparelho para ler sem internet.'),
+      (esperaN || mudaN) && h('p.pendente', null, 'Ainda não subiu: ' + [esperaN && esperaN + (esperaN === 1 ? ' gravação esperando' : ' gravações esperando'), mudaN && mudaN + (mudaN === 1 ? ' mudança esperando' : ' mudanças esperando')].filter(Boolean).join(' e ') + '. Sobe sozinho quando a internet voltar.'));
   }
   // A reunião como este aparelho a conhece: a cópia, ou o que foi gravado sem internet com o texto ao vivo
   async function local(id) {
@@ -283,14 +297,14 @@
   }
   function inicio() {
     return [h('div.duas', null, painel(), proximos()),
-      h('section.arquivo', null, h('div.cab', null, h('h2', null, 'Últimas reuniões'), (L || []).length > 0 && h('a.volta', { href: '#/reunioes' }, 'Ver todas')), !(L || []).length && h('p.vazio', null, L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), porDia((L || []).filter(comFala).slice(0, 3)))];
+      h('section.arquivo', null, h('div.cab', null, h('h2', null, 'Últimas reuniões'), (L || []).length > 0 && h('a.volta', { href: '#/reunioes' }, 'Ver todas')), avisoGuardadas(), !(L || []).length && h('p.vazio', null, L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), porDia((L || []).filter(comFala).slice(0, 3)))];
   }
   // As reuniões por período, em linhas curtas. Gravação sem fala não ocupa a lista: fica só na pasta dela
   const comFala = m => m.assunto !== PA.MUDA.id;
   function porDia(l, marcar) {
     const hj = diaSP(new Date()), on = diaSP(new Date(Date.now() - 864e5)), sem = diaSP(new Date(Date.now() - 6 * 864e5)), nome = m => { const x = new Date(m.inicio), d = diaSP(x); return d === hj ? 'Hoje' : d === on ? 'Ontem' : d >= sem ? 'Nos últimos 7 dias' : fSP({ month: 'long', year: 'numeric' }).format(x).replace(/^./, z => z.toUpperCase()); };
     const dias = []; for (const m of l) { const d = nome(m); if (!dias.length || dias[dias.length - 1][0] !== d) dias.push([d, []]); dias[dias.length - 1][1].push(m); }
-    return dias.map(([d, x]) => h('div.dia', null, h('h3', null, d), h('ul', null, x.map(m => h('li', null, (marcar ? f => VAR.caixa(m, f) : f => h('a', { href: '#/r/' + m.id }, f))([h('span.hr', null, /^(Hoje|Ontem)$/.test(d) ? horaSP(new Date(m.inicio)) : fSP({ day: '2-digit', month: '2-digit' }).format(new Date(m.inicio))), h('span.tx', null, h('b', null, m.titulo), h('span', null, (proc[m.id] && (proc[m.id].fase || 'Falta transcrever')) || (m.resumo && m.resumo.resumo) || (FILA.naNoite(m.id) ? 'Na fila da madrugada' : m.estado === 'gravando' ? 'Sem transcrição neste aparelho' : 'Sem resumo')), h('small', null, marca(m), minutos(m.duracao_s), m.juntou && h('span', null, m.juntou.length + ' juntadas'), m.doc && h('span', null, 'Com documento')))])))))); 
+    return dias.map(([d, x]) => h('div.dia', null, h('h3', null, d), h('ul', null, x.map(m => h('li', null, (marcar ? f => VAR.caixa(m, f) : f => h('a', { href: '#/r/' + m.id }, f))([h('span.hr', null, /^(Hoje|Ontem)$/.test(d) ? horaSP(new Date(m.inicio)) : fSP({ day: '2-digit', month: '2-digit' }).format(new Date(m.inicio))), h('span.tx', null, h('b', null, m.titulo), h('span', null, (proc[m.id] && (proc[m.id].fase || 'Falta transcrever')) || (m.resumo && m.resumo.resumo) || (FILA.naNoite(m.id) ? 'Na fila da madrugada' : m.estado === 'gravando' ? 'Sem transcrição neste aparelho' : 'Sem resumo')), h('small', null, marca(m), (guardadas.has(m.id) || espera.l().some(x => x.id === m.id)) && h('span.noaparelho', null, 'Guardada no aparelho'), minutos(m.duracao_s), m.juntou && h('span', null, m.juntou.length + ' juntadas'), m.doc && h('span', null, 'Com documento')))])))))); 
   }
   // Uma recomendação por semana, com o motivo e o botão que resolve
   const MEL = window.ReunioesMelhoria; let bytes = null, medindo = false;
@@ -304,11 +318,18 @@
   function todas() {
     const l = achados || L || [], v = naPasta(l), pn = VAR.painel(); if (pn) return h('section.arquivo', null, h('h1', { id: 'tit', tabindex: '-1' }, 'Suas reuniões'), pn);
     return h('section.arquivo', null, h('div.cab', null, h('h1', { id: 'tit', tabindex: '-1' }, 'Suas reuniões'), l.length > 0 && VAR.liga(), h('input', { id: 'bus', type: 'search', 'aria-label': 'Buscar nas reuniões', placeholder: 'Buscar uma palavra dita', value: busca, input: e => { busca = e.target.value; clearTimeout(procura.t); procura.t = setTimeout(procura, 350); } })),
-      FILA.tela(), !VAR.ligado() && daSemana(), !l.length && h('p.vazio', null, achados ? 'Nenhuma reunião tem essas palavras.' : L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), l.length > 0 && filtros(l), l.length > 0 && !v.length && h('p.vazio', null, 'Nada nesta pasta.', ' ', bt('Ver todas', () => { pasta = ''; desenha(); }, 'lk')), porDia(v, VAR.ligado()), VAR.barra(l, v));
+      avisoGuardadas(), FILA.tela(), !VAR.ligado() && daSemana(), !l.length && h('p.vazio', null, achados ? 'Nenhuma reunião tem essas palavras.' : L ? 'A primeira reunião gravada aparece aqui, com o resumo pronto.' : 'Carregando...'), l.length > 0 && filtros(l), l.length > 0 && !v.length && h('p.vazio', null, 'Nada nesta pasta.', ' ', bt('Ver todas', () => { pasta = ''; desenha(); }, 'lk')), porDia(v, VAR.ligado()), VAR.barra(l, v));
+  }
+  // Sem internet, a busca lê as cópias guardadas neste aparelho: título, resumo e texto falado
+  async function procuraNoAparelho(w) {
+    const l = L || await C.le('lista') || [], achou = [];
+    for (const m of l) { const c = await C.le('r:' + m.id); const texto = T.simples([m.titulo, m.resumo && m.resumo.resumo, c && c.texto, c && (c.falas || []).map(f => f.x).join(' '), c && c.notas].filter(Boolean).join(' ')); if (w.every(x => texto.includes(x))) achou.push(m); }
+    return achou;
   }
   async function procura() {
     const w = T.simples(busca).split(/\s+/).filter(x => x.length > 1); if (!w.length) achados = null;
-    else { let q = sb.from('reunioes').select(CAMPOS).order('inicio', { ascending: false }).limit(60); for (const x of w.slice(0, 6)) q = q.like('texto', '%' + x.replace(/[\\%_]/g, '\\$&') + '%'); const { data } = await q; achados = data || []; }
+    else if (semNet()) achados = await procuraNoAparelho(w.slice(0, 6));
+    else { let q = sb.from('reunioes').select(CAMPOS).order('inicio', { ascending: false }).limit(60); for (const x of w.slice(0, 6)) q = q.like('texto', '%' + x.replace(/[\\%_]/g, '\\$&') + '%'); const { data, error } = await q; achados = error ? await procuraNoAparelho(w.slice(0, 6)) : data || []; }
     if (!M && $('bus')) { const p = $('bus') && $('bus').selectionStart; desenha(); $('bus').focus(); $('bus').setSelectionRange(p, p); }
   }
   // Gravando: a tela é montada uma vez e só o que muda é pintado, para não atrapalhar quem está anotando
@@ -468,7 +489,7 @@
   function reuniao(m) {
     const p = proc[m.id], abas = [['resumo', 'Resumo', resumo], ['documento', 'Documento', x => DOC.aba(x)], ['conversa', 'Conversa', conversa], ['perguntar', 'Perguntar', perguntar], ...(m.falas.length ? [['entrevista', EN.eh(m.id) ? 'Entrevista' : 'Melhorar', x => EN.depois(x, vaiPara)]] : [])];
     return [h('header.mt', null, h('h1', { id: 'tit', tabindex: '-1', contenteditable: 'plaintext-only', spellcheck: 'false', 'aria-label': 'Título, toque para mudar', blur: e => { const t = e.target.textContent.trim().slice(0, 200); if (t && t !== m.titulo) salva(m.id, { titulo: t }, 'Título salvo.'); else e.target.textContent = m.titulo; }, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } }, m.titulo), h('p.g', null, [nomeDia(new Date(m.inicio)) + ' às ' + horaSP(new Date(m.inicio)), minutos(m.duracao_s)].filter(Boolean).join(', ')), escolhePasta(m), DOC.acoes(m, () => { aba = 'documento'; desenha(); })),
-      p && p.fase ? h('p.anda', { role: 'status' }, p.fase + '...') : [...revendo].some(k => k.startsWith(m.id)) && h('p.anda', { role: 'status' }, 'Ouvindo de novo para corrigir palavras. Você já pode usar o texto.'), p && p.erro && h('p.erro', { role: 'alert' }, p.erro + ' ', bt('Tentar de novo', () => { proc[m.id] = null; processa(m.id); }, 'lk')),
+      semNet() && h('p.semnet', { role: 'status' }, guardadas.has(m.id) || espera.l().some(x => x.id === m.id) ? 'Sem internet. Você está lendo a cópia guardada neste aparelho.' : 'Sem internet. Esta transcrição não estava guardada neste aparelho, então o texto completo volta quando a internet voltar.'), p && p.fase ? h('p.anda', { role: 'status' }, p.fase + '...') : [...revendo].some(k => k.startsWith(m.id)) && h('p.anda', { role: 'status' }, 'Ouvindo de novo para corrigir palavras. Você já pode usar o texto.'), p && p.erro && h('p.erro', { role: 'alert' }, p.erro + ' ', bt('Tentar de novo', () => { proc[m.id] = null; processa(m.id); }, 'lk')),
       h('div.abas', { role: 'tablist' }, abas.map(([k, n]) => bt(n, () => { aba = k; desenha(); $('ab_' + k).focus(); }, '', { role: 'tab', id: 'ab_' + k, 'aria-selected': String(aba === k), 'aria-controls': 'pan' }))), h('div.pan', { id: 'pan', role: 'tabpanel', 'aria-labelledby': 'ab_' + aba }, aba === 'conversa' && !limpo() && !m.falas.some(f => f.v) && faixa(m), /^(resumo|conversa)$/.test(aba) && consertar(m), abas.find(x => x[0] === aba)[2](m)), VIDEO.linha(m.id), !G && SOM.barra(m),
       h('footer.row', null, bt('Copiar tudo', () => copia(tudoMd(m), 'Copiado. Cole em qualquer IA ou no Obsidian.'), 'q', { id: 'cpT' }), h('details.mais', { open: maisOp || apagar, toggle: e => { maisOp = e.target.open; } }, h('summary', null, 'Mais opções'), h('div.row', null, bt('Baixar para o Obsidian', () => baixa(m), 'q'), m.falas.length > 0 && !(p && p.fase) && bt(m.resumo ? 'Resumir de novo' : 'Resumir', () => resume(m.id, m.titulo, m.nomes).catch(e => fase(m.id, '', dizErro(e))), 'q'),
         m.falas.length > 0 && !EN.eh(m.id) && bt('Avaliar como entrevista', () => EN.marca(m.id, m.titulo, null).then(() => { aba = 'entrevista'; desenha(); }, () => st('Não consegui abrir. Tente de novo.')), 'q'),
@@ -659,8 +680,8 @@
     try { const { data: n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (n && n.nextLevel === 'aal2' && n.currentLevel !== 'aal2') { tela('mfa'); $('cod').focus(); return; } } catch (e) { /* sem internet: segue */ }
     if (!semNet()) { const { data: d } = await Promise.race([sb.rpc('is_admin'), sono(6000).then(() => ({}))]); if (d === false) { C.limpa(); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } }
     const du = await C.le('uid'); if (du && du !== uid) await C.limpa(); C.poe('uid', uid); await achaParada().catch(() => {});
-    tela('app'); rota(); pede(); DOC.limpaPdf(false).catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    await Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), assuntos(), (semNet() ? Promise.all([C.le('vocab'), C.le('pares'), C.le('pastas'), C.le('aprendidos')]).then(([v, q, k, ap]) => { if (ap) aprendidos = ap; if (v) vocab = v; if (q) pares = q; if (k) minhas = k; }) : sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && data.dados) poeCfg(data.dados); }))]);
+    tela('app'); contaGuardadas().catch(() => {}); rota(); pede(); DOC.limpaPdf(false).catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    await Promise.race([Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), assuntos(), (semNet() ? Promise.all([C.le('vocab'), C.le('pares'), C.le('pastas'), C.le('aprendidos')]).then(([v, q, k, ap]) => { if (ap) aprendidos = ap; if (v) vocab = v; if (q) pares = q; if (k) minhas = k; }) : sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && data.dados) poeCfg(data.dados); }))]), sono(6000)]); // rede ruim não prende a entrada: o resto chega depois, sozinho
     prontas = true; if (!G && !form.abrindo) desenha(); retoma().catch(() => {}); VIDEO.retoma().catch(() => {}); separa(); recebe().then(() => FILA.roda()); setTimeout(talvezBaixe, 4000); setTimeout(preparaAg, 6000);
   }
   $('login').addEventListener('submit', async e => { e.preventDefault(); const b = e.target.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); });
@@ -669,8 +690,10 @@
   // A internet voltou: sobe o que esperava, transcreve e atualiza a tela. Se abriu sem internet, só agora dá para conferir o login
   window.addEventListener('online', async () => {
     comRede(); if (!uid) return; setTimeout(talvezBaixe, 5000); st(''); const { data, error } = await sb.auth.getSession(); if (data && !data.session && !(error && !error.status)) { if (!G) tela('login'); return; }
-    retoma().catch(() => {}); if (G) return; EN.carrega().catch(() => {}); SOM.rele(); if (!M && /^(#\/?(reunioes)?)?$/.test(location.hash)) { await lista().catch(() => {}); if (!G && !M && !digitando()) desenha(); }
+    retoma().catch(() => {}); FILA.roda().catch(() => {}); copias().catch(() => {}); if (G) return; EN.carrega().catch(() => {}); SOM.rele(); if (!M && /^(#\/?(reunioes)?)?$/.test(location.hash)) { await lista().catch(() => {}); if (!G && !M && !digitando()) desenha(); }
   });
+  // O que ficou esperando sobe sozinho quando a internet volta, mesmo sem o evento online disparar
+  setInterval(() => { if (uid && !G && !semNet() && (espera.l().length || Object.keys(muda_depois.l()).length)) retoma().catch(() => {}); }, 60000);
   const digitando = () => { const e = document.activeElement; return !!e && app.contains(e) && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || e.isContentEditable); };
   // Rede ruim não prende a entrada: em 5 segundos, abre com o login guardado neste aparelho
   (async () => {
@@ -684,6 +707,8 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!tinha) return; if (performance.now() < 15000 && parado() && location.hash.length < 3) return location.reload(); temNova = true; versao = ''; if (parado() && !/^#\/treino/.test(location.hash)) desenha(); });
     // App aberto por dias também precisa saber: procura ao voltar para a tela e a cada hora
     document.addEventListener('visibilitychange', () => { if (!document.hidden) procuraNova(); }); setInterval(procuraNova, 36e5);
-    navigator.serviceWorker.register('/reunioes/sw.js', { scope: '/reunioes/' }).catch(() => { /* sem o modo offline, a página segue normal */ });
+    navigator.serviceWorker.register('/reunioes/sw.js', { scope: '/reunioes/' }).then(r => { r.update().catch(() => {}); }).catch(() => { /* sem o modo offline, a página segue normal */ });
+    // Versão nova publicada tem que aparecer: confere ao abrir, não só depois de meia hora
+    setTimeout(() => procuraNova(true), 4000); addEventListener('online', () => procuraNova(true));
   }
 })();
