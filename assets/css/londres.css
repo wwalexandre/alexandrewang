@@ -198,3 +198,11 @@ button:active,.b:active,.leg button:active,.linha:active,.fdia:active{transform:
 .lf{position:relative}.lr{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font-size:.75rem;pointer-events:none}
 .nv-f{aspect-ratio:3/2;max-width:360px;margin-bottom:10px;overflow:hidden;border-radius:10px}.nv-f img{width:100%;height:100%;object-fit:cover;display:block}
 .ntf{align-items:center}.ntf>span{font-weight:600;margin-right:4px}.ntf button b{font-weight:700}.lt .nt{margin:2px 0;color:var(--g);font-size:.9em}.lt .nt b{color:inherit}
+
+/* melhorias-salvos-20270102: foto de ponta a ponta no cartão e vidro só na camada flutuante
+   (@oelderlucas, @janm_ux), uma cor forte por seção preservada, alvo de 44px, contraste AA no vidro. */
+.lf img{width:100%;height:100%;object-fit:cover;display:block}
+nav,.faixa-wrap{backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2)}
+.tema-b{min-height:44px}
+.leg button,.fdia{min-height:48px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}

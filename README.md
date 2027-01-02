@@ -25,7 +25,7 @@ Este README serve para duas coisas: explicar o site e permitir que **qualquer pe
 
 ## Estado atual (leia primeiro)
 
-Atualizado em 28/12/2026.
+Atualizado em 02/01/2027 (branch de prévia, ver Pendências).
 
 | Item | Situação |
 |---|---|
@@ -47,6 +47,7 @@ Atualizado em 28/12/2026.
 | Central atualizada por outra IA | Feito em 28/12/2026. Uma IA grava arquivos num repositório privado, o GitHub Actions envia a `central_receber` e a página muda, sem publicar o site. Informação mais velha não entra por cima da mais nova. |
 | Treino de inglês | Desde 27/12/2026, em `/ingles/`, com o login da Central. As perguntas ficam no documento privado `en_base`, nunca no repositório |
 | Reuniões | Feito em 27/12/2026. Página privada `/reunioes/` (mesmo login da Central) que grava, mostra o texto ao vivo, transcreve separando quem fala, ouve de novo para corrigir, resume e guarda. Áudio fica só no aparelho e some em 7 dias depois de virar texto. Usa planos grátis em fila, com troca automática se um falhar. `api/mcp.js` deixa o Claude ler as reuniões. Detalhes em `docs/REUNIOES.md` |
+| Melhorias dos salvos (prévia) | Branch `melhorias-salvos-20270102`, ainda não publicada: Reuniões offline resistente (instalação do service worker um por um se o conjunto falhar, navegação cai para a cópia, entrada não trava em rede ruim, fila retoma quando a internet volta e a cada minuto para o que espera) e camada de auditoria anti cara de IA em Central, Londres, Treinos, Reuniões e site público, dentro da identidade atual. Só vai para a `main` com o OK do Alexandre na prévia |
 | Modo Apresentar | Desde 26/12/2026. Botão na abertura do site público, em português e inglês |
 | Vigia de segurança | Desde 22/12/2026. `tests/seguranca/checar_codigo.mjs` (segredos, cabeçalhos, CSP, scripts de fora, base do assistente, ataques ao chat com IA simulada e linha de base que não pode piorar) e `checar_ao_vivo.mjs` (57 ataques ao site publicado: cabeçalhos, arquivos proibidos, chat e banco com a chave pública). Rodam no GitHub Actions a cada push e todo dia às 7h (`.github/workflows/seguranca.yml`, falha vira e-mail do GitHub). Toda segunda às 10h a tarefa agendada `red-team-site` faz a revisão crítica do que mudou e escreve o relatório na nota "Segurança do Site" do vault |
 | Proteção do conteúdo | Texto não selecionável, cópia bloqueada, marca d'água (opacidade 3% desde 09/12/2026) e impressão desativada (`style.css` e `main.js`). Desencoraja, não impede |
@@ -331,4 +332,5 @@ Em ordem de prioridade.
 7. Conferir no iPhone de verdade: voz, microfone e o atalho do fone Bluetooth.
 7. Sempre que mudar texto do site ou publicar projeto novo, rodar `python scripts/gerar_conhecimento.py` para o assistente aprender a versão nova.
 8. **Mapa 3D, fase 3 em diante** (branch `mapa-3d-pcp`): as imagens dos 3 níveis foram aprovadas pelo Alexandre em 14/12/2026 e os blocos 1 a 5 da fase 3 (Incoterm, canais, estados, filtro e IBP com RACI) e o realismo (contornos reais e modelos 3D) estão na branch; a página em inglês `projetos/mapa-pcp-en.html` também está feita; o card na página inicial também; agora, a fase do Power BI. Só publicar com o "Publica" dele.
-10. **Reuniões:** testar no Android (APK) e no iPhone com a tela apagada; conferir a reserva do OpenRouter com serviço real; se quiser mais reserva, pôr `GROQ_API_KEY` ou `DEEPGRAM_API_KEY` na Vercel; criar a chave em "Ligar às suas IAs" e ligar no Claude.
+10. **Prévia das melhorias dos salvos:** abrir a prévia da branch `melhorias-salvos-20270102`, testar Reuniões sem internet (abrir, gravar, fechar, voltar com internet e ver subir) e aprovar ou pedir ajuste antes de qualquer ida para a `main`.
+11. **Reuniões:** testar no Android (APK) e no iPhone com a tela apagada; conferir a reserva do OpenRouter com serviço real; se quiser mais reserva, pôr `GROQ_API_KEY` ou `DEEPGRAM_API_KEY` na Vercel; criar a chave em "Ligar às suas IAs" e ligar no Claude.

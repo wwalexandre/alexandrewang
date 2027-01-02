@@ -660,7 +660,7 @@
     if (!semNet()) { const { data: d } = await Promise.race([sb.rpc('is_admin'), sono(6000).then(() => ({}))]); if (d === false) { C.limpa(); tela('login'); $('loginErr').textContent = 'Esta conta não tem acesso a esta página.'; return; } }
     const du = await C.le('uid'); if (du && du !== uid) await C.limpa(); C.poe('uid', uid); await achaParada().catch(() => {});
     tela('app'); rota(); pede(); DOC.limpaPdf(false).catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    await Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), assuntos(), (semNet() ? Promise.all([C.le('vocab'), C.le('pares'), C.le('pastas'), C.le('aprendidos')]).then(([v, q, k, ap]) => { if (ap) aprendidos = ap; if (v) vocab = v; if (q) pares = q; if (k) minhas = k; }) : sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && data.dados) poeCfg(data.dados); }))]);
+    await Promise.race([Promise.allSettled([api('estado').then(j => { ligado = j; }), agendaDoDia(), EN.carrega().catch(() => {}), assuntos(), (semNet() ? Promise.all([C.le('vocab'), C.le('pares'), C.le('pastas'), C.le('aprendidos')]).then(([v, q, k, ap]) => { if (ap) aprendidos = ap; if (v) vocab = v; if (q) pares = q; if (k) minhas = k; }) : sb.from('central_docs').select('dados').eq('id', 'reunioes_cfg').maybeSingle().then(({ data }) => { if (data && data.dados) poeCfg(data.dados); }))]), sono(6000)]); // rede ruim não prende a entrada: o resto chega depois, sozinho
     prontas = true; if (!G && !form.abrindo) desenha(); retoma().catch(() => {}); VIDEO.retoma().catch(() => {}); separa(); recebe().then(() => FILA.roda()); setTimeout(talvezBaixe, 4000); setTimeout(preparaAg, 6000);
   }
   $('login').addEventListener('submit', async e => { e.preventDefault(); const b = e.target.querySelector('button'), er = $('loginErr'); er.textContent = ''; b.disabled = true; const { data, error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('se').value }); b.disabled = false; if (error || !data.session) { er.textContent = 'E-mail ou senha incorretos.'; return; } $('se').value = ''; abre(data.session); });
@@ -669,8 +669,10 @@
   // A internet voltou: sobe o que esperava, transcreve e atualiza a tela. Se abriu sem internet, só agora dá para conferir o login
   window.addEventListener('online', async () => {
     comRede(); if (!uid) return; setTimeout(talvezBaixe, 5000); st(''); const { data, error } = await sb.auth.getSession(); if (data && !data.session && !(error && !error.status)) { if (!G) tela('login'); return; }
-    retoma().catch(() => {}); if (G) return; EN.carrega().catch(() => {}); SOM.rele(); if (!M && /^(#\/?(reunioes)?)?$/.test(location.hash)) { await lista().catch(() => {}); if (!G && !M && !digitando()) desenha(); }
+    retoma().catch(() => {}); FILA.roda().catch(() => {}); if (G) return; EN.carrega().catch(() => {}); SOM.rele(); if (!M && /^(#\/?(reunioes)?)?$/.test(location.hash)) { await lista().catch(() => {}); if (!G && !M && !digitando()) desenha(); }
   });
+  // O que ficou esperando sobe sozinho quando a internet volta, mesmo sem o evento online disparar
+  setInterval(() => { if (uid && !G && !semNet() && (espera.l().length || Object.keys(muda_depois.l()).length)) retoma().catch(() => {}); }, 60000);
   const digitando = () => { const e = document.activeElement; return !!e && app.contains(e) && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || e.isContentEditable); };
   // Rede ruim não prende a entrada: em 5 segundos, abre com o login guardado neste aparelho
   (async () => {

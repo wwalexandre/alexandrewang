@@ -1626,3 +1626,9 @@ h2 .sec-ico svg { width: 26px; height: 26px; }
 
 /* Celular: o mascote fica pequeno para não cobrir o texto */
 @media (max-width: 600px) { .avatar-btn { width: 52px; height: 52px; } .avatar-guia { bottom: 14px; right: 10px; } }
+
+/* melhorias-salvos-20270102: hierarquia com um botão principal, alvo de toque de 44px,
+   foco visível e respiro em múltiplos de 8 (@janm_ux, @oelderlucas). Identidade preservada. */
+a,button{min-height:44px}
+:focus-visible{outline:3px solid var(--orange-ink,#A85400);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
