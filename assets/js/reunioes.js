@@ -707,6 +707,8 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!tinha) return; if (performance.now() < 15000 && parado() && location.hash.length < 3) return location.reload(); temNova = true; versao = ''; if (parado() && !/^#\/treino/.test(location.hash)) desenha(); });
     // App aberto por dias também precisa saber: procura ao voltar para a tela e a cada hora
     document.addEventListener('visibilitychange', () => { if (!document.hidden) procuraNova(); }); setInterval(procuraNova, 36e5);
-    navigator.serviceWorker.register('/reunioes/sw.js', { scope: '/reunioes/' }).catch(() => { /* sem o modo offline, a página segue normal */ });
+    navigator.serviceWorker.register('/reunioes/sw.js', { scope: '/reunioes/' }).then(r => { r.update().catch(() => {}); }).catch(() => { /* sem o modo offline, a página segue normal */ });
+    // Versão nova publicada tem que aparecer: confere ao abrir, não só depois de meia hora
+    setTimeout(() => procuraNova(true), 4000); addEventListener('online', () => procuraNova(true));
   }
 })();
